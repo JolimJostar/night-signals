@@ -1,10 +1,12 @@
-# Night Signals 0.4.0-preview for Minecraft Java 26.3
+# Night Signals 0.4.0 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.0-preview.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.0.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
-## Jumpscare preview
+## Jumpscare rotation
 
-Try the masks in [the numbered guide](COMMANDS.md#jumpscare-designs). Each player gets an independent shuffle. The original split mask stays available as number 1. All variants use ordinary dust particles and the same cave sound. A close wall may hide some particles, so face open space. The images in the screenshots folder show an actual test in a flat world.
+Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 The Wail and 6 The Swarm**. Each player gets all four once before a reshuffle, with no back-to-back repeats. The same selection applies to automatic jumpscares when enabled. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
+
+The four optional eldritch designs are **2 The Throat, 5 Starless, 7 The Seam and 8 False Heaven**. Try one with `/horror jumpscare 7` or shuffle just these four with `/horror jumpscare pool 2 5 7 8`. Use `/horror jumpscare pool default` to restore your favorites. Run `python tools/eldritch.py` before building to regenerate these four from their curves.
 
 ## Singleplayer
 
@@ -30,7 +32,7 @@ Use Python 3.10 or later with JDK 25 tools on PATH. The build verifies the 26.3 
 
 ```sh
 python build.py --test
-python build.py --fabric-api /path/to/fabric-api-0.170.0+26.3.jar
+python build.py --test --fabric-api /path/to/fabric-api-0.170.0+26.3.jar
 ```
 
 The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with a simulated server player, checks the permission gate, exercises all 21 manual events and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.

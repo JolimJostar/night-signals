@@ -71,18 +71,28 @@ public final class Check {
             int previous = -1;
             for (int cycle=0; cycle<100; cycle++) {
                 var seen = new java.util.HashSet<Integer>();
-                for (int j=0; j<8; j++) {
+                for (int j=0; j<4; j++) {
                     int id = bag.next();
                     if (id == previous || !seen.add(id)) throw new AssertionError("repeated " + id);
                     previous = id;
                 }
+                if (!seen.equals(java.util.Set.of(1,3,4,6))) throw new AssertionError("wrong default pool " + seen);
             }
+            verify(true, "100 shuffled rounds with masks 1, 3, 4, 6 and no adjacent repeats");
             verify(bag.set("2 4 7 4") && !bag.set("2 9"), "pool validation");
             for (int j=0; j<100; j++) {
                 int id=bag.next();
                 if (id==previous || !java.util.Set.of(2,4,7).contains(id)) throw new AssertionError("pool");
                 previous=id;
             }
+            verify(bag.set("all"), "full gallery override");
+            var all = new java.util.HashSet<Integer>();
+            for (int i=0;i<8;i++) all.add(bag.next());
+            verify(all.size()==8, "all designs available");
+            verify(bag.set("default"), "restore favorites");
+            var preferred = new java.util.HashSet<Integer>();
+            for (int i=0;i<4;i++) preferred.add(bag.next());
+            verify(preferred.equals(java.util.Set.of(1,3,4,6)), "restored default pool");
             run(op,"jumpscare");
             for(int j=1;j<=8;j++) {
                 run(op,"jumpscare "+j);
@@ -90,6 +100,7 @@ public final class Check {
             }
             run(op,"jumpscare pool 2 4 7");
             run(op,"jumpscare pool all");
+            run(op,"jumpscare pool default");
             run(op,"watcher");
             run(op,"starer Alex");
             run(op,"copy");

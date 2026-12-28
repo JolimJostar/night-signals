@@ -1,6 +1,6 @@
-# Night Signals 0.4.0-preview Р В РІР‚в„ўР вЂ™Р’В· singleplayer and server commands for 26.3
+# Night Signals 0.4.0 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) Р В РІР‚в„ўР вЂ™Р’В· [Mod JAR](build/libs/night-signals-26.3-0.4.0-preview.jar) Р В РІР‚в„ўР вЂ™Р’В· [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.0.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -8,26 +8,26 @@ Manual commands bypass random odds, event toggles and the grace period. Fake joi
 
 ## Jumpscare designs
 
-Use `/horror jumpscare` for a random design. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
+Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 The Wail and 6 The Swarm**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
 
 | Command | Design | Reveal |
 |---|---|---|
 | `/horror jumpscare 1` | Split mask | The original dark mask appears instantly. |
-| `/horror jumpscare 2` | The Grin | Eyes appear before a wide, broken smile. |
+| `/horror jumpscare 2` | [The Throat](screenshots/02-the-throat.png) | Three spirals of teeth close around a black hollow. |
 | `/horror jumpscare 3` | Bloodshot | A single red eye opens around a vertical pupil. |
 | `/horror jumpscare 4` | The Wail | A pale face stretches its jaw downward. |
-| `/horror jumpscare 5` | Antlers | Antlers spread from a skull. |
+| `/horror jumpscare 5` | [Starless](screenshots/05-starless.png) | Burning roots spread out of an eclipse. |
 | `/horror jumpscare 6` | The Swarm | Ten amber eyes open in waves. |
-| `/horror jumpscare 7` | Dead Signal | Strips of cyan and red form a face. |
-| `/horror jumpscare 8` | The Reach | Two hands rise around a pair of red eyes. |
+| `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | A tear opens in the air and five eyes peer through it. |
+| `/horror jumpscare 8` | [False Heaven](screenshots/08-false-heaven.png) | Six pale wings unfold around a vertical pupil. |
 
-Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` to restore the full set. Choices reset when the world closes or the dedicated server restarts. The command does not enable automatic scares.
+Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` to include all eight or `/horror jumpscare pool default` to return to the four favorites. Closing the world or restarting the dedicated server restores the four favorites. The command does not enable automatic scares.
 
 ## Scares you can try without editing blocks
 
 | Command | What happens |
 |---|---|
-| `/horror jumpscare` | Draw a mask from your shuffle pool. Look into open space. |
+| `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
 | `/horror steps` | Footsteps approach from behind. Stand on solid ground. |
 | `/horror mining` | A sequence of nearby block-breaking sounds. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |

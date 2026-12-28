@@ -17,10 +17,12 @@ import java.util.stream.IntStream;
 
 /** Palette and per-cell reveal times are shared with the preview gallery. */
 public final class Jumpscares {
-    private record Cell(double x, double y, int c, int t) {}
+    private record Cell(double x, double y, int c, int t, double r, double z) {}
     private record Design(String name, int w, int h, double width, List<Cell> points) {}
     private static final Design[] DESIGNS = load();
     private static final List<Integer> ALL = IntStream.rangeClosed(1, DESIGNS.length).boxed().toList();
+    // Split mask, Bloodshot, The Wail and The Swarm. Keep the gallery IDs stable.
+    private static final List<Integer> DEFAULTS = List.of(1, 3, 4, 6);
     private static final Map<UUID, Rotation> pools = new HashMap<>();
     private static final Map<UUID, Burst> active = new HashMap<>();
 
@@ -36,7 +38,7 @@ public final class Jumpscares {
     public static int count() { return DESIGNS.length; }
 
     public static final class Rotation {
-        private List<Integer> choices = ALL;
+        private List<Integer> choices = DEFAULTS;
         private final ArrayDeque<Integer> remaining = new ArrayDeque<>();
         private int previous;
 
@@ -45,7 +47,7 @@ public final class Jumpscares {
                 List<Integer> draw = new ArrayList<>(choices);
                 Collections.shuffle(draw);
                 if (draw.size() > 1 && draw.getFirst() == previous)
-                    Collections.swap(draw, 0, 1);
+                    Collections.swap(draw, 0, java.util.concurrent.ThreadLocalRandom.current().nextInt(1, draw.size()));
                 remaining.addAll(draw);
             }
             return previous = remaining.removeFirst();
@@ -53,7 +55,8 @@ public final class Jumpscares {
 
         public boolean set(String input) {
             var ids = new LinkedHashSet<Integer>();
-            if (input.trim().equalsIgnoreCase("all")) ids.addAll(ALL);
+            if (input.trim().equalsIgnoreCase("default")) ids.addAll(DEFAULTS);
+            else if (input.trim().equalsIgnoreCase("all")) ids.addAll(ALL);
             else for (String token : input.trim().split("[,\\s]+")) {
                 if (!token.matches("[1-8]")) return false;
                 ids.add(Integer.parseInt(token));
@@ -72,7 +75,7 @@ public final class Jumpscares {
     public static int setPool(ServerPlayer player, String input) {
         var pool = rotation(player);
         if (!pool.set(input)) {
-            player.sendSystemMessage(Component.literal("Choose 1 through 8, or all. Example: /horror jumpscare pool 2 4 7"));
+            player.sendSystemMessage(Component.literal("Choose numbers from 1 to 8, default, or all. Try /horror jumpscare pool 1 3 4 6"));
             return 0;
         }
         player.sendSystemMessage(Component.literal("Your jumpscares for this session: " + pool.choices));
@@ -119,19 +122,22 @@ public final class Jumpscares {
             double yaw = Math.toRadians(player.getYRot());
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
             Vec3 up = right.cross(forward).normalize();
-            double distance = original ? 1.1 : 1.85;
+            boolean layered = design.points.getFirst().r > 0;
+            double distance = original ? 1.1 : layered ? 2.24 : 1.85;
             Vec3 center = player.getEyePosition().add(forward.scale(distance));
             double pitch = Math.min(design.width / design.w, 1.37 / design.h) * distance / 1.1;
             float size = original ? 1f : (float)(pitch / .144);
             boolean done = true;
             for (Cell cell : design.points) {
                 // Dust lifetimes shrink with cell size. Renew the early wave at the reveal.
-                boolean renew = !original && cell.t <= 1;
+                boolean renew = !layered && !original && cell.t <= 1;
                 if (cell.t > age || (renew && age < 5)) done = false;
                 if (cell.t != age && !(renew && age == 5)) continue;
-                var dust = new DustParticleOptions(cell.c, size);
+                float radius = layered ? (float)(size * cell.r * (1.0 + cell.z)) : size;
+                var dust = new DustParticleOptions(cell.c, Math.clamp(radius, .17f, 3.5f));
                 var pos = center.add(right.scale(cell.x * pitch)).add(up.scale(-cell.y * pitch));
-                int count = original ? (cell.c == 0xffffff ? 100 : 50) : (cell.t == age ? 13 : 8);
+                if (layered) pos = pos.add(pos.subtract(player.getEyePosition()).scale(cell.z));
+                int count = layered ? (cell.r > 1.4 ? 9 : 5) : original ? (cell.c == 0xffffff ? 100 : 50) : (cell.t == age ? 13 : 8);
                 level.sendParticles(player, dust, false, false, pos.x, pos.y, pos.z, count, 0, 0, 0, 0);
             }
             age++;
