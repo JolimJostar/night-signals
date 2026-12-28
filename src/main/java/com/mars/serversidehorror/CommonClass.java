@@ -1,11 +1,7 @@
 package com.mars.serversidehorror;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
 import com.mars.serversidehorror.mixin.PlayerAccessor;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,19 +11,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.server.players.GameProfileCache;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LevelReader;
@@ -43,7 +39,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -51,12 +46,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
-import org.joml.Vector3f;
 
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.URL;
-import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -64,7 +55,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.mars.serversidehorror.Constants.MOD_ID;
-import static com.mars.serversidehorror.Constants.SAVED_DATA_HORROR;
 import static com.mars.serversidehorror.ServersideHorrorConfig.grace_period;
 import static com.mars.serversidehorror.ServersideHorrorConfig.random_signs_texts;
 
@@ -78,8 +68,7 @@ public class CommonClass {
     public static List<ServerPlayer> TO_BE_HIT_BY_LIGHTNING = new ArrayList<>();
     public static Map<BlockPos, ServerPlayer> BLOCKS_TO_BE_MINED_FAKE = new LinkedHashMap<>();
     public static Map<BlockPos, ServerPlayer> BLOCKS_TO_BE_STEPPED_ON_FAKE = new LinkedHashMap<>();
-    public static ServerLevel currentLevel;
-    public static Map<String, String[]> SKINS = new HashMap<>();
+    public static volatile ServerLevel currentLevel;
 
     public static RandomSource random = RandomSource.create();
 
@@ -90,7 +79,7 @@ public class CommonClass {
     // ------EVENTS------
 
     public static void particleJumpScare(ServerPlayer target){
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
 
         Vec3 eyePos = target.getEyePosition(1.0F);
         Vec3 forward = target.getLookAngle().normalize();
@@ -105,137 +94,69 @@ public class CommonClass {
 
         // Original luminous split-mask pattern. No player skin artwork is embedded.
         String[] mask = {"..####..", ".######.", "##.##.##", "#WW##WW#", ".######.", ".##..##.", "..#..#..", "...##..."};
-        List<Vec3> eyes = new ArrayList<>();
 
         level.playSound(null, target.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1f, 1f);
 
-        for (int i = 0; i < 50; i++) {
-            for (int y = 0; y < 8; y++) {
-                for (int x = 0; x < 8; x++) {
-                    char cell = mask[y].charAt(x);
-                    if (cell == '.') continue;
-                    float r = cell == 'W' ? 1f : 0.08f;
-                    float g = cell == 'W' ? 1f : 0.16f;
-                    float b = cell == 'W' ? 1f : 0.21f;
-                    var dust = new DustParticleOptions(new Vector3f(r, g, b), 1);
-
-                    float offsetX = (x * spacing) - width;
-                    float offsetY = height - (y * spacing);
-                    Vec3 pos = basePos.add(right.scale(offsetX)).add(up.scale(offsetY));
-                    level.sendParticles(target, dust, false, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
-
-                    if(r == 1f)
-                        eyes.add(pos);
-                }
+        // Group identical particles into one vanilla packet per mask cell.
+        for (int y = 0; y < mask.length; y++) {
+            for (int x = 0; x < mask[y].length(); x++) {
+                char cell = mask[y].charAt(x);
+                if (cell == '.') continue;
+                var dust = new DustParticleOptions(cell == 'W' ? 0xFFFFFF : 0x142936, 1);
+                Vec3 pos = basePos.add(right.scale(x * spacing - width)).add(up.scale(height - y * spacing));
+                level.sendParticles(target, dust, false, false, pos.x, pos.y, pos.z,
+                        cell == 'W' ? 100 : 50, 0, 0, 0, 0);
             }
-        }
-
-        // Just eyes
-        for (Vec3 eye : eyes) {
-            var dust = new DustParticleOptions(new Vector3f(1, 1, 1), 1);
-            level.sendParticles(target, dust, false, eye.x, eye.y, eye.z, 1, 0, 0, 0, 0);
         }
     }
 
-    public static boolean addFakeJoiner(MinecraftServer server, String name, boolean canBeTalker) {
-        String[] skin = getSkin(name);
-        if (skin == null) {
-            Constants.LOG.info("Couldn't get fake joiners skin");
-            return false;
-        }
+    // Do not record real players' messages or reuse older history by default.
+    public static boolean historyEnabled() {
+        return "false".equalsIgnoreCase(System.getProperty("nightsignals.disableChatHistory", "true"));
+    }
 
-        if (server == null) return false;
-
+    private static ServerPlayer newVisitor(MinecraftServer server, String name) {
+        if (server == null || name == null || name.isBlank() || name.length() > 16) return null;
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
-        if (players.isEmpty()) return false;
+        if (players.isEmpty()) return null;
+        var fake = new ServerPlayer(server, server.overworld(), fakeProfile(server, name), ClientInformation.createDefault());
+        fake.connection = players.getFirst().connection;
+        ClientboundPlayerInfoUpdatePacket info;
+        try {
+            info = ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(fake));
+        } finally {
+            fake.connection = null;
+        }
+        server.getPlayerList().broadcastSystemMessage(
+                Component.translatable("multiplayer.player.joined", name).withStyle(ChatFormatting.YELLOW), false);
+        server.getPlayerList().broadcastAll(info);
+        FAKE_JOINERS.put(fake, safeRandomRange(600, 60000));
+        return fake;
+    }
 
-        // broadcast vanilla-style join message
-        Component joinMsg = Component.translatable("multiplayer.player.joined", name);
-        server.getPlayerList().broadcastSystemMessage(joinMsg.copy().withStyle(ChatFormatting.YELLOW), false);
-
-        // make the fake player
-        ServerLevel level = server.overworld();
-        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
-        //String[] skin = getSkin(name);
-        if (skin.length == 2) profile.getProperties().put("textures", new Property("textures", skin[0], skin[1]));
-
-        ServerPlayer sample = players.get(0);
-        ServerPlayer fake = new ServerPlayer(server, level, profile);
-
-        ServerGamePacketListenerImpl savedConn = fake.connection;
-        fake.connection = sample.connection;
-
-        ClientboundPlayerInfoUpdatePacket addInfo = new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, fake);
-        ClientboundPlayerInfoUpdatePacket updateListed = new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED, fake);
-
-        fake.connection = savedConn;
-
-        server.getPlayerList().broadcastAll(addInfo);
-        server.getPlayerList().broadcastAll(updateListed);
-
-        int lifeTime = safeRandomRange(600, 60000);
-        FAKE_JOINERS.put(fake, lifeTime);
-
-        DimensionDataStorage storage = level.getDataStorage();
-        SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror::load, SavedDataHorror::new, SAVED_DATA_HORROR);
-        if (canBeTalker && !Boolean.getBoolean("nightsignals.disableChatHistory") && random.nextBoolean() && !savedData.getPlayerMessages().isEmpty()) {
-            List<String> msgs = savedData.getPlayerMessages();
+    public static boolean addFakeJoiner(MinecraftServer server, String name, boolean canBeTalker) {
+        var fake = newVisitor(server, name);
+        if (fake == null) return false;
+        if (canBeTalker && historyEnabled() && random.nextBoolean()) {
+            var msgs = server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE).getPlayerMessages();
             if (!msgs.isEmpty()) {
                 String msg = msgs.get(safeRandomRange(msgs.size()));
-                int when = safeRandomRange(1, lifeTime);
+                int when = safeRandomRange(1, FAKE_JOINERS.get(fake));
                 FAKE_JOINERS_TALKERS.put(fake, new Object[]{msg, when});
             }
         }
-
         return true;
     }
 
     public static boolean addFakeJoiner(MinecraftServer server, String name, String msg) {
-        return addFakeJoiner(server,name,msg,0);
+        return addFakeJoiner(server, name, msg, 0);
     }
 
     static boolean addFakeJoiner(MinecraftServer server, String name, String msg, int delay) {
-        String[] skin = getSkin(name);
-        if (skin == null) {
-            Constants.LOG.info("Couldn't get fake joiners skin");
-            return false;
-        }
-
-        if (server == null) return false;
-
-        List<ServerPlayer> players = server.getPlayerList().getPlayers();
-        if (players.isEmpty()) return false;
-
-        // vanilla-style join toast
-        Component joinMsg = Component.translatable("multiplayer.player.joined", name);
-        server.getPlayerList().broadcastSystemMessage(joinMsg.copy().withStyle(ChatFormatting.YELLOW), false);
-
-        // create the fake tab-list entry
-        ServerLevel level = server.overworld();
-        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
-        //String[] skin = getSkin(name);
-        if (skin.length == 2) profile.getProperties().put("textures", new Property("textures", skin[0], skin[1]));
-
-        ServerPlayer sample = players.get(0); // borrow client info + connection
-        ServerPlayer fake = new ServerPlayer(server, level, profile);
-
-        ServerGamePacketListenerImpl savedConn = fake.connection;
-        fake.connection = sample.connection;
-        ClientboundPlayerInfoUpdatePacket addInfo = new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, fake);
-        ClientboundPlayerInfoUpdatePacket updateListed = new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED, fake);
-        fake.connection = savedConn;
-
-        // broadcast once each (no double-send)
-        server.getPlayerList().broadcastAll(addInfo);
-        server.getPlayerList().broadcastAll(updateListed);
-
-        int lifeTime = safeRandomRange(600, 60000); // ticks to keep in tab list
-        FAKE_JOINERS.put(fake, lifeTime);
-
-        // schedule the chat line for this fake joiner sometime before it "expires"
-        int when = delay > 0 ? delay : safeRandomRange(1, lifeTime);
+        var fake = newVisitor(server, name);
+        if (fake == null) return false;
+        int when = delay > 0 ? delay : safeRandomRange(1, FAKE_JOINERS.get(fake));
         FAKE_JOINERS_TALKERS.put(fake, new Object[]{msg, when});
-
         return true;
     }
 
@@ -252,32 +173,26 @@ public class CommonClass {
     }
 
     static void spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag, boolean manual) {
-        String[] skin = name.equals(target.getScoreboardName()) ? new String[0] : getSkin(name);
 
-        MinecraftServer server = target.getServer();
+        MinecraftServer server = target.level().getServer();
         if (server == null) return;
 
-        ServerLevel level = target.serverLevel();
-        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
-
-        // skin
-        //String[] skin = getSkin(name);
-        if (skin.length == 2) profile.getProperties().put("textures", new Property("textures", skin[0], skin[1]));
-        if (name.equals(target.getScoreboardName())) {
-            profile.getProperties().putAll("textures", target.getGameProfile().getProperties().get("textures"));
-        }
-        ServerPlayer fake = new ServerPlayer(server, level, profile);
+        ServerLevel level = target.level();
+        if (name == null || name.isBlank() || name.length() > 16) return;
+        GameProfile profile = fakeProfile(server, name);
+        ServerPlayer fake = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
 
         // hide nametag
         if (hideNameTag) {
             Scoreboard scoreboard = level.getScoreboard();
-            PlayerTeam hideTagTeam = scoreboard.getPlayerTeam("noTags");
+            PlayerTeam hideTagTeam = scoreboard.getPlayerTeam("ns_hidden");
             if (hideTagTeam == null) {
-                hideTagTeam = scoreboard.addPlayerTeam("noTags");
+                hideTagTeam = scoreboard.addPlayerTeam("ns_hidden");
                 hideTagTeam.setNameTagVisibility(Team.Visibility.NEVER);
             }
-            scoreboard.addPlayerToTeam(name, hideTagTeam);
+            if (scoreboard.getPlayersTeam(name) == null && server.getPlayerList().getPlayerByName(name) == null)
+                scoreboard.addPlayerToTeam(name, hideTagTeam);
         }
         else {
             removeFromNoTags(level.getScoreboard(), name);
@@ -286,7 +201,7 @@ public class CommonClass {
         // pick spawn
         Optional<BlockPos> spawnOpt = findValidSpawnPos(level, fake, target, radius, true, manual);
         if (spawnOpt.isEmpty()) {
-            Constants.LOG.info("couldn't find a valid location to spawn a fake entity");
+            if (hideNameTag) removeFromNoTags(level.getScoreboard(), name);
             return;
         }
         BlockPos p = spawnOpt.get();
@@ -301,21 +216,30 @@ public class CommonClass {
         float xRot = Mth.wrapDegrees((float)(-(Mth.atan2(dy, dHoriz) * 180.0F / Math.PI)));
         float yRot = Mth.wrapDegrees((float)(Mth.atan2(dz, dx) * 180.0F / Math.PI) - 90.0F);
 
-        fake.absMoveTo(x, y, z);
+        fake.absSnapTo(x, y, z);
         fake.setXRot(xRot);
         fake.setYRot(yRot);
         fake.setYHeadRot(yRot);
 
-        server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, fake));
-        server.getPlayerList().broadcastAll(new ClientboundAddPlayerPacket(fake));
+        // 26.3 reads connection latency while creating the player-info packet.
+        fake.connection = target.connection;
+        ClientboundPlayerInfoUpdatePacket info;
+        try {
+            info = new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, fake);
+        } finally {
+            fake.connection = null;
+        }
+        server.getPlayerList().broadcastAll(info, level.dimension());
+        server.getPlayerList().broadcastAll(new ClientboundAddEntityPacket(fake.getId(), fake.getUUID(), x, y, z,
+                xRot, yRot, EntityTypes.PLAYER, 0, Vec3.ZERO, yRot), level.dimension());
 
         List<SynchedEntityData.DataValue<?>> values = fake.getEntityData().getNonDefaultValues();
         if (values != null && !values.isEmpty()) {
-            server.getPlayerList().broadcastAll(new ClientboundSetEntityDataPacket(fake.getId(), values));
+            server.getPlayerList().broadcastAll(new ClientboundSetEntityDataPacket(fake.getId(), values), level.dimension());
         }
 
         byte headYawPacked = (byte) Mth.floor(fake.getYHeadRot() * 256.0F / 360.0F);
-        server.getPlayerList().broadcastAll(new ClientboundRotateHeadPacket(fake, headYawPacked));
+        server.getPlayerList().broadcastAll(new ClientboundRotateHeadPacket(fake, headYawPacked), level.dimension());
 
         FAKE_PLAYERS.put(fake, 24000);
     }
@@ -323,13 +247,13 @@ public class CommonClass {
     public static void removeFakePlayer(MinecraftServer server, ServerPlayer fake) {
         ClientboundPlayerInfoRemovePacket removeInfo = new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID()));
         ClientboundRemoveEntitiesPacket removeEntity = new ClientboundRemoveEntitiesPacket(fake.getId());
-        fake.remove(Entity.RemovalReason.DISCARDED);
+        removeFromNoTags(server.getScoreboard(), fake.getScoreboardName());
         server.getPlayerList().broadcastAll(removeEntity);
         server.getPlayerList().broadcastAll(removeInfo);
     }
 
     public static void breakTorches(ServerPlayer target, int minRange, int maxRange){
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         BlockPos playerPos = target.getOnPos();
         List<BlockPos> torches = getTorchesInRadius(target, playerPos, level, minRange, maxRange);
         if(torches.isEmpty())   return;
@@ -341,7 +265,7 @@ public class CommonClass {
     }
 
     public static void replaceTorches(ServerPlayer target, int minRange, int maxRange){
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         BlockPos playerPos = target.getOnPos();
         List<BlockPos> torches = getTorchesInRadius(target, playerPos, level, minRange, maxRange);
         if(torches.isEmpty())   return;
@@ -353,17 +277,17 @@ public class CommonClass {
     }
 
     public static boolean hitPlayerLightning(ServerPlayer target) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         if(!level.canSeeSky(target.blockPosition())) return false;
-        LightningBolt lightningbolt = EntityType.LIGHTNING_BOLT.create(level);
-        lightningbolt.moveTo(Vec3.atBottomCenterOf(target.blockPosition()));
+        LightningBolt lightningbolt = EntityTypes.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        lightningbolt.snapTo(Vec3.atBottomCenterOf(target.blockPosition()));
         level.addFreshEntity(lightningbolt);
         spawnFakePlayer(target, "MarsThePlanet_", 20, true);
         return true;
     }
 
     public static void fakeMining(ServerPlayer target) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
 
         List<BlockPos> validPos = new ArrayList<>();
         int radius = 10;
@@ -388,13 +312,13 @@ public class CommonClass {
         BlockPos.MutableBlockPos pos = validPos.get(safeRandomRange(validPos.size())).mutable();
         for (int i = 0; i < safeRandomRange(10); i++) {
             pos.move(dir);
-            BLOCKS_TO_BE_MINED_FAKE.put(new BlockPos(pos), target);
-            BLOCKS_TO_BE_MINED_FAKE.put(new BlockPos(pos.above()), target);
+            BLOCKS_TO_BE_MINED_FAKE.put(pos.immutable(), target);
+            BLOCKS_TO_BE_MINED_FAKE.put(pos.above().immutable(), target);
         }
     }
 
     public static void fakeSteps(ServerPlayer target) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
 
         List<BlockPos> validPos = new ArrayList<>();
         int radius = 10;
@@ -422,20 +346,19 @@ public class CommonClass {
     }
 
     public static void joinOnBedrock(ServerPlayer target, ServerGamePacketListenerImpl listener) {
-        MinecraftServer server = target.server;
-        BlockPos playerPos = new BlockPos((int)target.getX(), 319, (int)target.getZ());
-
+        MinecraftServer server = target.level().getServer();
+        BlockPos playerPos = new BlockPos(target.getBlockX(), 319, target.getBlockZ());
 
         server.overworld().setBlockAndUpdate(playerPos, Blocks.BEDROCK.defaultBlockState());
-        listener.teleport(((int)target.getX()) + 0.5, 320, ((int)target.getZ()) + 0.5, target.getYRot(), target.getXRot());
+        listener.teleport(playerPos.getX() + 0.5, 320, playerPos.getZ() + 0.5, target.getYRot(), target.getXRot());
     }
 
     public static void placeSmallTrap(ServerPlayer target) {
-        MinecraftServer server = target.server;
-        ServerLevel level = target.serverLevel();
+        MinecraftServer server = target.level().getServer();
+        ServerLevel level = target.level();
 
-        StructureTemplateManager manager = server.getStructureManager();
-        Optional<StructureTemplate> optionalTemplate = manager.get(new ResourceLocation(MOD_ID, "small_traps/trap_" + safeRandomRange(1, 5)));
+        StructureTemplateManager manager = server.getStructureTemplateManager();
+        Optional<StructureTemplate> optionalTemplate = manager.get(Identifier.fromNamespaceAndPath(MOD_ID, "small_traps/trap_" + safeRandomRange(1, 5)));
         if(optionalTemplate.isEmpty()) return;
         StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(Mirror.NONE).setFinalizeEntities(true).setIgnoreEntities(false);
         StructureTemplate template = optionalTemplate.get();
@@ -445,7 +368,7 @@ public class CommonClass {
     }
 
     public static boolean startFire(ServerPlayer target, int radius) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         Optional<BlockPos> targetPos = findBurnablePos(target, level, radius);
         if(targetPos.isEmpty()) return false;
         BlockPos pos = targetPos.get();
@@ -455,10 +378,10 @@ public class CommonClass {
     }
 
     public static boolean joinInDungeon(ServerPlayer target, ServerGamePacketListenerImpl listener) {
-        MinecraftServer server = target.server;
-        ServerLevel level = target.serverLevel();
-        StructureTemplateManager manager = server.getStructureManager();
-        Optional<StructureTemplate> optionalTemplate = manager.get(new ResourceLocation(MOD_ID, "rejoin_dungeon"));
+        MinecraftServer server = target.level().getServer();
+        ServerLevel level = target.level();
+        StructureTemplateManager manager = server.getStructureTemplateManager();
+        Optional<StructureTemplate> optionalTemplate = manager.get(Identifier.fromNamespaceAndPath(MOD_ID, "rejoin_dungeon"));
         if(optionalTemplate.isEmpty()) return false;
         StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(Mirror.NONE).setFinalizeEntities(true).setIgnoreEntities(false);
         StructureTemplate template = optionalTemplate.get();
@@ -473,7 +396,7 @@ public class CommonClass {
 
     public static int removeLeaves(ServerPlayer target, int maxRadius, int minRadius) {
         int removed = 0;
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         BlockPos playerPos = target.getOnPos();
 
         BlockPos aMax = playerPos.offset(-maxRadius, -maxRadius, -maxRadius);
@@ -481,7 +404,7 @@ public class CommonClass {
         Iterable<BlockPos> allBlocksInRadius = BlockPos.betweenClosed(aMax, bMax);
 
         for(BlockPos pos : allBlocksInRadius) {
-            if(pos.closerToCenterThan(playerPos.getCenter(), minRadius)) continue;
+            if(pos.closerToCenterThan(Vec3.atCenterOf(playerPos), minRadius)) continue;
             if (!(level.getBlockState(pos).getBlock() instanceof LeavesBlock)) continue;
             BlockState state = level.getBlockState(pos);
             if(state.getValue(LeavesBlock.PERSISTENT)) continue;
@@ -491,9 +414,9 @@ public class CommonClass {
     }
 
     static Optional<BlockPos> placeManualDecoration(ServerPlayer p, boolean sign, String name) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.level();
         BlockPos center = p.blockPosition().relative(p.getDirection(), 4);
-        for (BlockPos candidate : BlockPos.withinManhattan(center, 3, 2, 3)) {
+        for (BlockPos candidate : BlockPos.withinBoxByManhattanDistance(center, 3, 2, 3)) {
             BlockPos pos = candidate.immutable();
             if (pos.distSqr(p.blockPosition()) < 4 || !level.isEmptyBlock(pos)
                     || !level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP)) continue;
@@ -504,7 +427,7 @@ public class CommonClass {
     }
 
     public static boolean placeSign(ServerPlayer target, int maxRadius, int minRadius) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         BlockPos playerPos = target.getOnPos();
 
         BlockPos aMax = playerPos.offset(-maxRadius, -maxRadius, -maxRadius);
@@ -513,12 +436,12 @@ public class CommonClass {
         List<BlockPos> candidates = new ArrayList<>();
 
         for (BlockPos pos : allBlocksInRadius) {
-            if(pos.closerToCenterThan(playerPos.getCenter(), minRadius)) continue;
+            if(pos.closerToCenterThan(Vec3.atCenterOf(playerPos), minRadius)) continue;
             if (!level.isEmptyBlock(pos)) continue;
             if (!level.getFluidState(pos).isEmpty()) continue;
             if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) continue;
             if (canSeeBlock(target, pos)) continue;
-            candidates.add(new BlockPos(pos));
+            candidates.add(pos.immutable());
         }
 
         if(candidates.isEmpty()) return false;
@@ -537,13 +460,13 @@ public class CommonClass {
                 lines = Arrays.copyOf(lines, 4);
                 Arrays.fill(lines, originalLength, 4, "");
             }
-            SignText text = sign.getText(true)
-                    .setMessage(0, Component.literal(lines[0]))
-                    .setMessage(1, Component.literal(lines[1]))
-                    .setMessage(2, Component.literal(lines[2]))
-                    .setMessage(3, Component.literal(lines[3]));
+            SignText text = sign.getText(SignTextSlot.FRONT).asMutable()
+                    .setLine(0, Component.literal(lines[0]))
+                    .setLine(1, Component.literal(lines[1]))
+                    .setLine(2, Component.literal(lines[2]))
+                    .setLine(3, Component.literal(lines[3])).asImmutable();
 
-            sign.setText(text, true);
+            sign.setText(text, SignTextSlot.FRONT);
             sign.setChanged();
             level.sendBlockUpdated(finalPos, sign.getBlockState(), sign.getBlockState(), 3);
         }
@@ -552,7 +475,7 @@ public class CommonClass {
     }
 
     public static boolean placeHead(ServerPlayer target, String name, int maxRadius, int minRadius) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         BlockPos playerPos = target.getOnPos();
 
         BlockPos aMax = playerPos.offset(-maxRadius, -maxRadius, -maxRadius);
@@ -561,12 +484,12 @@ public class CommonClass {
         List<BlockPos> candidates = new ArrayList<>();
 
         for (BlockPos pos : allBlocksInRadius) {
-            if(pos.closerToCenterThan(playerPos.getCenter(), minRadius)) continue;
+            if(pos.closerToCenterThan(Vec3.atCenterOf(playerPos), minRadius)) continue;
             if (!level.isEmptyBlock(pos)) continue;
             if (!level.getFluidState(pos).isEmpty()) continue;
             if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) continue;
             if (canSeeBlock(target, pos)) continue;
-            candidates.add(new BlockPos(pos));
+            candidates.add(pos.immutable());
         }
 
         if(candidates.isEmpty()) return false;
@@ -579,8 +502,10 @@ public class CommonClass {
         if (!level.setBlockAndUpdate(finalPos, Blocks.PLAYER_HEAD.defaultBlockState().setValue(SkullBlock.ROTATION, rotation))) return false;
 
         if (level.getBlockEntity(finalPos) instanceof SkullBlockEntity head) {
-            GameProfile profile = new GameProfile(UUID.randomUUID(), name);
-            head.setOwner(profile);
+            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+            stack.set(net.minecraft.core.component.DataComponents.PROFILE,
+                    net.minecraft.world.item.component.ResolvableProfile.createUnresolved(name));
+            head.applyComponentsFromItemStack(stack);
             head.setChanged();
         }
 
@@ -588,12 +513,15 @@ public class CommonClass {
     }
 
     public static boolean playScarySound(ServerPlayer target, int radius) {
-        ServerLevel level = target.serverLevel();
+        ServerLevel level = target.level();
         List<String> soundNamesList = ServersideHorrorConfig.scary_sound_list;
         if (soundNamesList.isEmpty())
             return false;
         String soundName = soundNamesList.get(safeRandomRange(soundNamesList.size()));
-        SoundEvent scarySound = BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation(soundName));
+        var id = Identifier.tryParse(soundName);
+        if (id == null) return false;
+        SoundEvent scarySound = BuiltInRegistries.SOUND_EVENT.getValue(id);
+        if (scarySound == null) return false;
         // https://stackoverflow.com/questions/27976857/how-do-i-get-a-random-number-with-a-negative-number-in-range
         int randomX = safeRandomRange(radius + radius) - radius;
         int randomY = safeRandomRange(radius + radius) - radius;
@@ -608,7 +536,7 @@ public class CommonClass {
     // teams go by name so a real player with the same name would keep a hidden nametag forever
     public static void removeFromNoTags(Scoreboard scoreboard, String name){
         PlayerTeam team = scoreboard.getPlayersTeam(name);
-        if(team != null && team.getName().equals("noTags"))
+        if(team != null && team.getName().equals("ns_hidden") && team.getNameTagVisibility() == Team.Visibility.NEVER)
             scoreboard.removePlayerFromTeam(name);
     }
 
@@ -622,7 +550,7 @@ public class CommonClass {
     }
 
     public static boolean canSeeBlock(ServerPlayer player, BlockPos pos) {
-        ServerLevel world = player.serverLevel();
+        ServerLevel world = player.level();
         ClipContext ctx = new ClipContext(player.getEyePosition(), Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
         HitResult result = world.clip(ctx);
 
@@ -636,13 +564,13 @@ public class CommonClass {
     }
 
     public static List<String> getSeenPlayers(MinecraftServer server) {
-        Path worldPath = server.getWorldPath(LevelResource.ROOT);
+
         List<String> names = new ArrayList<>();
 
-        Path playerData = worldPath.resolve("playerdata");
+        Path playerData = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
         if (!Files.isDirectory(playerData)) return names;
 
-        GameProfileCache cache = server.getProfileCache();
+        var cache = server.services().nameToIdCache();
         Set<UUID> uuids = new HashSet<>();
 
         try (Stream<Path> paths = Files.list(playerData)) {
@@ -661,44 +589,30 @@ public class CommonClass {
         }
 
         for(UUID uuid : uuids){
-            Optional<GameProfile> opt = cache.get(uuid);
-            if (opt.isPresent())    names.add(opt.map(GameProfile::getName).get());
+            var opt = cache.get(uuid);
+            opt.ifPresent(entry -> names.add(entry.name()));
         }
 
         return names;
     }
 
-    private static String[] getSkin(String name){
-        if(SKINS.containsKey(name)) return SKINS.get(name);
-        try {
-            URL profileUrl = new URL("https://api.mojang.com/users/profiles/minecraft/" + name);
-            URLConnection profileConnection = profileUrl.openConnection();
-            profileConnection.setConnectTimeout(2000);
-            profileConnection.setReadTimeout(2000);
-            InputStreamReader inputStreamReaderProfile = new InputStreamReader(profileConnection.getInputStream());
-            String uuid = new JsonParser().parse(inputStreamReaderProfile).getAsJsonObject().get("id").getAsString();
-
-            URL userSession = new URL("https://sessionserver.mojang.com/session/minecraft/profile/" + uuid + "?unsigned=false");
-            URLConnection sessionConnection = userSession.openConnection();
-            sessionConnection.setConnectTimeout(2000);
-            sessionConnection.setReadTimeout(2000);
-            InputStreamReader inputStreamReaderSession = new InputStreamReader(sessionConnection.getInputStream());
-            JsonObject property = new JsonParser().parse(inputStreamReaderSession).getAsJsonObject().get("properties").getAsJsonArray().get(0).getAsJsonObject();
-
-            String[] skin = new String[]{
-                    property.get("value").getAsString(),
-                    property.get("signature").getAsString()
+    // Resolve optional textures off the server tick thread. Never borrow a real UUID.
+    private static final Map<String, java.util.concurrent.CompletableFuture<Optional<GameProfile>>> skins =
+            new LinkedHashMap<>(64, 0.75f, true) {
+                protected boolean removeEldestEntry(Map.Entry<String, java.util.concurrent.CompletableFuture<Optional<GameProfile>>> e) {
+                    return size() > 128;
+                }
             };
-            SKINS.put(name, skin);
-            return skin;
 
-        } catch (Exception e) {
-            Constants.LOG.info("Couldn't find player{}, the fake player is going to use the default skin", name);
-            Constants.LOG.warn(String.valueOf(e));
-            // stops it looping forever when mojang is down
-            if(name.equals("MarsThePlanet_")) return new String[0];
-            return getSkin("MarsThePlanet_");
-        }
+    private static GameProfile fakeProfile(MinecraftServer server, String name) {
+        UUID id = UUID.randomUUID();
+        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        if (online != null) return new GameProfile(id, name, online.getGameProfile().properties());
+        if (!name.matches("[A-Za-z0-9_]{1,16}")) return new GameProfile(id, name);
+        var cached = skins.computeIfAbsent(name, key -> java.util.concurrent.CompletableFuture
+                .supplyAsync(() -> server.services().profileResolver().fetchByName(key))
+                .exceptionally(error -> Optional.empty())).getNow(Optional.empty());
+        return cached.map(found -> new GameProfile(id, name, found.properties())).orElseGet(() -> new GameProfile(id, name));
     }
 
     public static List<BlockPos> getTorchesInRadius(ServerPlayer player, BlockPos centre, ServerLevel level, int minRange, int maxRange){
@@ -710,7 +624,7 @@ public class CommonClass {
         for(BlockPos pos : allBlocksInRange){
             if((level.getBlockState(pos).is(Blocks.TORCH) || level.getBlockState(pos).is(Blocks.WALL_TORCH)) &&
                     !pos.closerThan(new Vec3i(centre.getX(), centre.getY(), centre.getZ()), minRange) && !canSeeBlock(player, pos)){
-                torches.add(new BlockPos(pos));
+                torches.add(pos.immutable());
             }
         }
 
@@ -746,7 +660,7 @@ public class CommonClass {
             Vec3 dir = target.getLookAngle();
             Vec3 eyes = target.getEyePosition();
             return valid.stream().min(Comparator.comparingDouble(pos -> {
-                Vec3 delta = pos.getCenter().add(0, 1, 0).subtract(eyes);
+                Vec3 delta = Vec3.atCenterOf(pos).add(0, 1, 0).subtract(eyes);
                 return Math.abs(10 - delta.length()) + 24 * Math.abs(0.87 - delta.normalize().dot(dir));
             }));
         }
@@ -929,7 +843,7 @@ public class CommonClass {
     }
 
     private static boolean isFlammable(LevelReader level, BlockPos pos) {
-        return (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight() || level.hasChunkAt(pos)) && level.getBlockState(pos).ignitedByLava();
+        return (pos.getY() < level.getMinY() || pos.getY() > level.getMaxY() || level.hasChunkAt(pos)) && level.getBlockState(pos).ignitedByLava();
     }
 
     public static int safeRandomRange(int min, int max) {

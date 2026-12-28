@@ -2,8 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.mars.serversidehorror.mixin",
-  "refmap": "serversidehorror.refmap.json",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "FurnaceBlockEntityMixin",
     "LocateCommandMixin",
@@ -13,7 +12,8 @@
     "ServerLevelMixin",
     "ServerPlayerMixin",
     "StructureMixin",
-    "CommandsMixin"
+    "CommandsMixin",
+    "ServerPacksSourceMixin"
   ],
   "client": [],
   "server": [],
@@ -21,3 +21,4 @@
     "defaultRequire": 1
   }
 }
+

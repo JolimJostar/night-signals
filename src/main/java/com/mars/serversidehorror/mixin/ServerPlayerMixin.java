@@ -1,10 +1,7 @@
 package com.mars.serversidehorror.mixin;
 
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,7 +22,7 @@ public class ServerPlayerMixin {
     private void tick(CallbackInfo ci) {
         ServerPlayer self = (ServerPlayer)(Object)this;
 
-        if(isGracePeriodUp(self.serverLevel())) {
+        if(isGracePeriodUp(self.level())) {
             if(herobrine_starer_enable && chanceOneIn(herobrine_starer_chance) && !FAKE_PLAYERS.containsKey(self))
                 spawnFakePlayer(self, "MarsThePlanet_", 40, true);
 
@@ -35,7 +32,7 @@ public class ServerPlayerMixin {
             }
 
             if(random_starer_enable && chanceOneIn(random_starer_chance) && !FAKE_PLAYERS.containsKey(self)){
-                List<String> seenPlayers = getSeenPlayers(self.server);
+                List<String> seenPlayers = getSeenPlayers(self.level().getServer());
                 if (!seenPlayers.isEmpty()) {
                     String starersName = seenPlayers.get(safeRandomRange(seenPlayers.size()));
                     spawnFakePlayer(self, starersName, 40, false);
@@ -76,7 +73,7 @@ public class ServerPlayerMixin {
                 playScarySound(self, 16);
 
             if(random_heads_enable && chanceOneIn(random_heads_chance) && !FAKE_PLAYERS.containsKey(self)) {
-                List<String> playerNames = getSeenPlayers(self.getServer());
+                List<String> playerNames = getSeenPlayers(self.level().getServer());
                 if (!playerNames.isEmpty())
                     placeHead(self, playerNames.get(safeRandomRange(playerNames.size())), 30, 10);
             }

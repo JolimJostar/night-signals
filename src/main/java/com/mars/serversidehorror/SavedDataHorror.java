@@ -1,71 +1,46 @@
 package com.mars.serversidehorror;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.SavedData;
-
+import net.minecraft.world.level.saveddata.SavedDataType;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SavedDataHorror extends SavedData {
-    private List<String> player_messages = new ArrayList<>();
-    private static final String keyPlayerMessages = "player_messages";
-    private boolean long_night;
+public final class SavedDataHorror extends SavedData {
+    public static final Codec<SavedDataHorror> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.listOf().optionalFieldOf("player_messages", List.of()).forGetter(SavedDataHorror::getPlayerMessages),
+            Codec.BOOL.optionalFieldOf("long_night", false).forGetter(SavedDataHorror::getLongNight)
+    ).apply(instance, SavedDataHorror::new));
+    public static final SavedDataType<SavedDataHorror> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(Constants.MOD_ID, Constants.SAVED_DATA_HORROR),
+            SavedDataHorror::new, CODEC, null);
 
-    public static SavedDataHorror create() {
-        return new SavedDataHorror();
+    private final List<String> messages;
+    private boolean longNight;
+
+    public SavedDataHorror() { this(List.of(), false); }
+    private SavedDataHorror(List<String> messages, boolean longNight) {
+        this.messages = new ArrayList<>(messages);
+        this.longNight = longNight;
     }
-
-    public static SavedDataHorror load(CompoundTag tag) {
-        SavedDataHorror data = SavedDataHorror.create();
-
-        ListTag listTag = (ListTag) tag.get(keyPlayerMessages);
-        if(listTag != null){
-            listTag.forEach(i -> {
-                if(i instanceof StringTag stringTag)
-                    data.player_messages.add(stringTag.getAsString());
-            });
-        }
-
-        data.long_night = tag.getBoolean("long_night");
-        return data;
+    public void addMessage(String message) {
+        if (messages.contains(message)) return;
+        messages.add(message);
+        setDirty();
     }
-
-    @Override
-    public CompoundTag save(CompoundTag tag) {
-        ListTag listTag = new ListTag();
-        player_messages.forEach(i -> listTag.add(StringTag.valueOf(i)));
-        tag.put(keyPlayerMessages, listTag);
-
-        tag.putBoolean("long_night", this.long_night);
-
-        return tag;
-    }
-
-    public void addMessage(String msg){
-        if(!player_messages.contains(msg)){
-            player_messages.add(msg);
-            this.setDirty();
-        }
-    }
-
     public void setPlayerMessages(List<String> value) {
-        this.player_messages = value;
-        this.setDirty();
+        messages.clear();
+        messages.addAll(value);
+        setDirty();
     }
-
-    public boolean getLongNight() {
-        return long_night;
-    }
-
-
+    public List<String> getPlayerMessages() { return messages; }
+    public boolean getLongNight() { return longNight; }
     public void setLongNight(boolean value) {
-        this.long_night = value;
-        this.setDirty();
-    }
-
-    public List<String> getPlayerMessages() {
-        return player_messages;
+        if (longNight != value) {
+            longNight = value;
+            setDirty();
+        }
     }
 }

@@ -1,8 +1,10 @@
-# Night Signals 0.2.0 · singleplayer commands
+# Night Signals 0.3.0 · server commands for 26.3
 
-Put the [JAR](build/libs/night-signals-1.20.1-0.2.0.jar) in the mods folder of a **Minecraft Java 1.20.1** profile with **Fabric Loader 0.16.9 or newer**. Remove the previous Night Signals JAR or the original Server-Side Horror from that profile first. This build does not require Fabric API or Deimos.
+[Installation and testing](README.md) · [Server JAR](build/libs/night-signals-26.3-0.3.0.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
-The local world owner can use the new commands even with cheats off. Other players need permission level 2. Open chat and type `/horror` for help or `/horror ` then press Tab. You are the target. Commands bypass the initial wait, event toggles and random odds. Automatic events still run normally.
+Commands require the gamemaster permission level or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
+
+Manual commands bypass random odds, event toggles and the grace period. Fake joins and messages, clock changes, and stop affect the server. Other players may see watchers and nearby world effects.
 
 ## Scares you can try without editing blocks
 
@@ -15,7 +17,7 @@ The local world owner can use the new commands even with cheats off. Other playe
 | `/horror watcher` | A silent, nameless watcher. Try an open area. |
 | `/horror starer` | A watcher from the configured list. You can specify a name, e.g. `/horror starer Alex`. |
 | `/horror copy` | A watcher with your own appearance. |
-| `/horror join` | A fake TAB visitor and join message. Defaults to a past player or your name. Accepts a name, e.g. `/horror join Echo`. Can replay stored chat. |
+| `/horror join` | A fake TAB visitor and join message. Defaults to a past player or your name. Accepts a name, e.g. `/horror join Echo`. Can replay stored chat only when enabled. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
 | `/horror night` | Sets the Overworld to midnight and pauses daylight until the event ends or you use stop. |
 | `/horror stop` | Clears current watchers, visitors and queued effects globally, and releases a long night. It does not reverse world edits, restore the original time, or disable future random events. |
@@ -37,6 +39,6 @@ Try these in a disposable world. Lightning, fire, traps and falls can kill you. 
 | `/horror fire` | Starts a fire if there is a concealed air space next to a flammable block within eight blocks. |
 | `/horror dungeon` | Searches for deepslate to place an underground room and move you inside. Overworld only. |
 | `/horror bedrock` | Places a bedrock block at Y=319 and moves you on top of it. Overworld only. |
-| `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Use this before closing the world. |
+| `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-The original [operator commands](BEHAVIOR.md#operator-commands) remain available with cheats. The original chat history behavior is enabled by default. Add `-Dnightsignals.disableChatHistory=true` to your launcher’s JVM arguments to disable recording and replay of real messages.
+The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. Real-chat recording and replay are off by default. See [server settings](README.md#administration).

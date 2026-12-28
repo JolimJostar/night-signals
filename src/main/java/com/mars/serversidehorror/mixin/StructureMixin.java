@@ -2,8 +2,7 @@ package com.mars.serversidehorror.mixin;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -28,10 +27,10 @@ import static com.mars.serversidehorror.ServersideHorrorConfig.*;
 @Mixin(Structure.class)
 public abstract class StructureMixin {
     @Inject(method = "generate", at = @At("HEAD"), cancellable = true)
-    private void generate(RegistryAccess registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos chunkPos, int references, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome, CallbackInfoReturnable<StructureStart> cir) {
-        ResourceLocation structureID = registryAccess.registryOrThrow(Registries.STRUCTURE).getKey((Structure)(Object)this);
+    private void generate(Holder<Structure> structure, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, RegistryAccess registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, net.minecraft.world.level.biome.Climate.Sampler climate, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos chunkPos, int references, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome, CallbackInfoReturnable<StructureStart> cir) {
+        Identifier structureID = structure.unwrapKey().map(key -> key.identifier()).orElse(null);
         if (structureID == null || !MOD_ID.equals(structureID.getNamespace())) return;
-        if(!old_villages_enable && structureID.equals(new ResourceLocation(MOD_ID, "village_old_plains")))
+        if(!old_villages_enable && structureID.equals(Identifier.fromNamespaceAndPath(MOD_ID, "village_old_plains")))
             cir.setReturnValue(StructureStart.INVALID_START);
 
         if(structureID.getPath().contains("traps/trap_")) {

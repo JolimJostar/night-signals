@@ -62,7 +62,7 @@ class Piece:
             if data: block['nbt']=data
             blocks.append(block)
         obj=dict(DataVersion=3465,size=self.size,palette=palette,blocks=blocks,entities=self.entities)
-        dest=ROOT/'structures'/(path+'.nbt')
+        dest=ROOT/'structure'/(path+'.nbt')
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes(gzip.compress(b'\x0a\0\0'+encode(obj),mtime=0))
 
@@ -275,5 +275,5 @@ if __name__=='__main__':
     for pool in (ROOT/'worldgen/template_pool').rglob('*.json'):
         for entry in json.loads(pool.read_text())['elements']:
             key=entry['element'].get('location')
-            if key: assert (ROOT/'structures'/(key.split(':')[1]+'.nbt')).exists(),key
+            if key: assert (ROOT/'structure'/(key.split(':')[1]+'.nbt')).exists(),key
     print('All pools resolved.')

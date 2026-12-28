@@ -1,25 +1,20 @@
 package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.SavedDataHorror;
-import net.minecraft.commands.CommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
-import net.minecraft.util.thread.ReentrantBlockableEventLoop;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
 import net.minecraft.world.phys.Vec3;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -34,25 +29,18 @@ import java.util.function.BooleanSupplier;
 
 import static com.mars.serversidehorror.CommonClass.*;
 import static com.mars.serversidehorror.ServersideHorrorConfig.*;
-import static com.mars.serversidehorror.Constants.SAVED_DATA_HORROR;
 
 @Mixin(MinecraftServer.class)
-public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<TickTask> implements CommandSource, AutoCloseable{
+public abstract class MinecraftServerMixin{
     @Shadow public abstract PlayerList getPlayerList();
-    @Shadow private int tickCount;
-    @Shadow @Final private RandomSource random;
     @Unique private static int last_torch_breaking = 0;
     @Unique private static int last_torch_replaced = 0;
     @Unique private static int last_fake_block_broken = 0;
     @Unique private static int last_fake_block_stepped_on = 0;
 
-    public MinecraftServerMixin(String name) {
-        super(name);
-    }
-
     @Inject(at = @At("HEAD"), method = "stopServer")
     private void nightSignalsReset(CallbackInfo ci) {
-        // The integrated server can load another save without restarting Java.
+        for (var fake : FAKE_PLAYERS.keySet()) removeFromNoTags(((MinecraftServer)(Object)this).getScoreboard(), fake.getScoreboardName());
         FAKE_PLAYERS.clear();
         FAKE_JOINERS.clear();
         FAKE_JOINERS_TALKERS.clear();
@@ -107,8 +95,6 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
             int ticksLeft = (int)entry.getValue()[1] - 1;
             String msg = (String)entry.getValue()[0];
             if (ticksLeft <= 0) {
-//                DimensionDataStorage storage = (self).overworld().getDataStorage();
-//                SavedDataHorror savedData = storage.computeIfAbsent(new SavedData.Factory<>(SavedDataHorror::create, SavedDataHorror::load, null), SAVED_DATA_HORROR);
                 (self).getPlayerList().broadcastChatMessage(PlayerChatMessage.system(msg), fake, ChatType.bind(ChatType.CHAT, fake));
                 talkerIt.remove();
             } else {
@@ -119,7 +105,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
         if(!TORCHES_TO_BE_BROKEN.isEmpty()) {
             if(last_torch_breaking == 0) {
                 Map.Entry<BlockPos, ServerPlayer> nextTorch = TORCHES_TO_BE_BROKEN.entrySet().iterator().next();
-                ServerLevel level = nextTorch.getValue().serverLevel();
+                ServerLevel level = nextTorch.getValue().level();
                 BlockPos target = nextTorch.getKey();
                 BlockState state = level.getBlockState(target);
                 if(state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH))
@@ -134,7 +120,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
         if(!TORCHES_TO_BE_REPLACED.isEmpty()) {
             if(last_torch_replaced == 0) {
                 Map.Entry<BlockPos, ServerPlayer> nextTorch = TORCHES_TO_BE_REPLACED.entrySet().iterator().next();
-                ServerLevel level = nextTorch.getValue().serverLevel();
+                ServerLevel level = nextTorch.getValue().level();
                 BlockPos target = nextTorch.getKey();
                 BlockState state = level.getBlockState(target);
                 // torch might have been broken or swapped since it was queued
@@ -143,7 +129,6 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
                         level.setBlock(target, Blocks.REDSTONE_WALL_TORCH.withPropertiesOf(state), 3);
                     else
                         level.setBlock(target, Blocks.REDSTONE_TORCH.defaultBlockState(), 3);
-                    level.playSound(null, target, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1f, 0.8f);
                 }
                 level.playSound(null, target, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1f, 0.8f);
                 TORCHES_TO_BE_REPLACED.remove(target);
@@ -157,7 +142,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
             if(last_fake_block_broken == 0) {
                 Map.Entry<BlockPos, ServerPlayer> nextBlock = BLOCKS_TO_BE_MINED_FAKE.entrySet().iterator().next();
                 BlockPos target = nextBlock.getKey();
-                ServerLevel level = nextBlock.getValue().serverLevel();
+                ServerLevel level = nextBlock.getValue().level();
                 level.playSound(null, target, level.getBlockState(target).getSoundType().getBreakSound(), SoundSource.BLOCKS, 1, 1);
                 BLOCKS_TO_BE_MINED_FAKE.remove(target);
                 last_fake_block_broken = 10;
@@ -170,7 +155,7 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
             if(last_fake_block_stepped_on == 0) {
                 Map.Entry<BlockPos, ServerPlayer> nextBlock = BLOCKS_TO_BE_STEPPED_ON_FAKE.entrySet().iterator().next();
                 BlockPos target = nextBlock.getKey();
-                ServerLevel level = nextBlock.getValue().serverLevel();
+                ServerLevel level = nextBlock.getValue().level();
                 level.playSound(null, target, level.getBlockState(target).getSoundType().getStepSound(), SoundSource.BLOCKS, 1, 1);
                 BLOCKS_TO_BE_STEPPED_ON_FAKE.remove(target);
                 last_fake_block_stepped_on = 7;
@@ -201,23 +186,19 @@ public abstract class MinecraftServerMixin extends ReentrantBlockableEventLoop<T
 
         // adds a fake player to the tab with a fake join msg from the config
         if (random_fake_joiner_enable && chanceOneIn(random_fake_joiner_chance)) {
-            List<String> playerNames = getSeenPlayers(self);
-            playerNames.removeAll(List.of((self).getPlayerList().getPlayerNamesArray()));
             if (!random_fake_joiner_list.isEmpty()) {
                 String[] name_msg = random_fake_joiner_list.get(safeRandomRange(random_fake_joiner_list.size())).split(";");
-                addFakeJoiner(self, name_msg[0], name_msg[safeRandomRange(1, name_msg.length)]);
+                if (name_msg.length > 1) addFakeJoiner(self, name_msg[0], name_msg[safeRandomRange(1, name_msg.length)]);
             }
         }
     }
 
-    // literally 1984
     @Inject(at = @At("HEAD"), method = "logChatMessage")
     private void logChatMessage(Component content, ChatType.Bound boundChatType, String header, CallbackInfo ci) {
-        // Explicit runtime opt-out for private servers, including already saved messages.
-        if (Boolean.getBoolean("nightsignals.disableChatHistory")) return;
+        if (!historyEnabled()) return;
         try{
-            DimensionDataStorage storage = ((MinecraftServer)(Object) this).overworld().getDataStorage();
-            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror::load, SavedDataHorror::new, SAVED_DATA_HORROR);
+            SavedDataStorage storage = ((MinecraftServer)(Object) this).overworld().getDataStorage();
+            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror.TYPE);
             savedData.addMessage(content.getString());
         }
         catch (Exception ignored){}

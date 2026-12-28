@@ -14,13 +14,12 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
 
 import java.util.ArrayList;
 import java.util.Collection;
 
 import static com.mars.serversidehorror.CommonClass.*;
-import static com.mars.serversidehorror.Constants.SAVED_DATA_HORROR;
 import static net.minecraft.commands.Commands.literal;
 
 public class CommandRegistry {
@@ -29,7 +28,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("listFakeJoiner")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             int i = 0;
                             for (ServerPlayer fakeJoiner : FAKE_JOINERS.keySet()) {
@@ -42,12 +41,10 @@ public class CommandRegistry {
                                                 Component.literal("[REMOVE]")
                                                         .withStyle(ChatFormatting.RED)
                                                         .withStyle((style -> style
-                                                                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/removeFakeJoiner " + fakeJoiner.getStringUUID()))
-                                                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Make this fake player leave")))
+                                                                .withClickEvent(new ClickEvent.RunCommand("/removeFakeJoiner " + fakeJoiner.getStringUUID()))
+                                                                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Make this fake player leave")))
                                                         ))
                                         );
-
-
 
                                 ctx.getSource().sendSystemMessage(entry);
                                 i++;
@@ -62,7 +59,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("removeFakeJoiner")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("fakesUUID", StringArgumentType.word())
                                 .executes(ctx -> {
                                     String fakesUUID = StringArgumentType.getString(ctx, "fakesUUID");
@@ -82,7 +79,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("addFakeJoiner")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("fakesName", StringArgumentType.word())
                                 .executes(ctx -> {
                                     String fakesName = StringArgumentType.getString(ctx, "fakesName");
@@ -93,7 +90,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("spawnFakePlayer")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("fakesName", StringArgumentType.word())
                                         .then(Commands.argument("radius", IntegerArgumentType.integer(0))
@@ -110,7 +107,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("spawnFakePlayer")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             Collection<ServerPlayer> targets = ctx.getSource().getServer().getPlayerList().getPlayers();
                             targets.forEach(target -> spawnFakePlayer(target, "MarsThePlanet_", 40, true));
@@ -120,7 +117,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("hitPlayerLightning")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
@@ -131,7 +128,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("particleJumpScare")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
@@ -142,21 +139,18 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("setLongNight")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             MinecraftServer server = ctx.getSource().getServer();
                             ServerLevel level = server.overworld();
-                            DimensionDataStorage storage = level.getDataStorage();
-                            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror::load, SavedDataHorror::new, SAVED_DATA_HORROR);
-                            savedData.setLongNight(true);
-                            level.setDayTime(17999);
+                            if (!NightClock.freeze(level)) return 0;
                             ctx.getSource().sendSuccess(() -> Component.literal("Set Long Night"), true);
                             return 1;
                         }));
 
         dispatcher.register(
                 literal("breakTorches")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
@@ -171,7 +165,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("replaceTorches")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
@@ -186,7 +180,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("fakeMining")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
@@ -197,7 +191,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("fakeSteps")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
@@ -208,7 +202,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("setupNewTrap")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
@@ -220,7 +214,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("startRandomFire")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(0))
                                         .executes(ctx -> {
@@ -233,7 +227,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("removeLeaves")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
@@ -248,7 +242,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("placeSign")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
                                         .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
@@ -268,7 +262,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("placeHead")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("name", StringArgumentType.word())
                                         .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
@@ -290,7 +284,7 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("playScarySound")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("targets", EntityArgument.players()).
                                 then(Commands.argument("radius", IntegerArgumentType.integer(0))
                                         .executes(ctx -> {
@@ -308,10 +302,10 @@ public class CommandRegistry {
 
         dispatcher.register(
                 literal("resetMessages")
-                        .requires(src -> src.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
-                            DimensionDataStorage storage = (ctx.getSource().getServer()).overworld().getDataStorage();
-                            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror::load, SavedDataHorror::new, SAVED_DATA_HORROR);
+                            SavedDataStorage storage = (ctx.getSource().getServer()).overworld().getDataStorage();
+                            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror.TYPE);
                             savedData.setPlayerMessages(new ArrayList<>());
                             ctx.getSource().sendSuccess(() -> Component.literal("Successfully reset all messages"), true);
                             return 1;

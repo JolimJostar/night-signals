@@ -7,11 +7,10 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.Vec3;
@@ -34,17 +33,16 @@ public final class ManualCommands {
             Controls: back, stop (clears active effects, keeps block edits)""";
     private static final List<String> EVENTS = List.of("watcher","starer","copy","join","visitor",
             "steps","mining","sound","jumpscare","night","sign","head","myhead",
-            "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back","stop");
+            "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
 
     public static void reset() { returnPositions.clear(); }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var root = literal("horror").requires(s -> s.hasPermission(2) ||
-                (s.getPlayer() != null && s.getServer() != null && !s.getServer().isDedicatedServer()
-                        && s.getServer().isSingleplayerOwner(s.getPlayer().getGameProfile())))
+        var root = literal("horror").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
                 .executes(c -> help(c.getSource()));
         root.then(literal("help").executes(c -> help(c.getSource())));
+        root.then(literal("stop").executes(c -> stop(c.getSource())));
         for (String event : EVENTS) {
             var child = literal(event).executes(c -> trigger(c.getSource().getPlayerOrException(), event, null));
             if (event.equals("trap")) {
@@ -65,6 +63,26 @@ public final class ManualCommands {
         return 1;
     }
 
+    private static int stop(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        for (ServerPlayer fake : FAKE_PLAYERS.keySet()) {
+            removeFakePlayer(server,fake);
+        }
+        FAKE_JOINERS.keySet().forEach(f -> fakeJoinerLeave(server,f));
+        FAKE_JOINERS.clear();
+        FAKE_PLAYERS.clear();
+        FAKE_JOINERS_TALKERS.clear();
+        TO_BE_HIT_BY_LIGHTNING.clear();
+        TO_BE_JUMP_SCARED.clear();
+        TORCHES_TO_BE_BROKEN.clear();
+        TORCHES_TO_BE_REPLACED.clear();
+        BLOCKS_TO_BE_MINED_FAKE.clear();
+        BLOCKS_TO_BE_STEPPED_ON_FAKE.clear();
+        NightClock.release(server.overworld());
+        source.sendSystemMessage(Component.literal("Cleared active scares and queues. World edits and automatic events remain."));
+        return 1;
+    }
+
     private static int message(ServerPlayer p, String text, boolean success) {
         p.sendSystemMessage(Component.literal((success ? "§a" : "§e") + text));
         return success ? 1 : 0;
@@ -77,8 +95,8 @@ public final class ManualCommands {
     private static int trigger(ServerPlayer p, String event, String name) {
         if (name != null && !name.matches("[A-Za-z0-9_]{1,16}"))
             return message(p,"Use a 1–16 character player name.",false);
-        MinecraftServer server = p.server;
-        ServerLevel level = p.serverLevel();
+        MinecraftServer server = p.level().getServer();
+        ServerLevel level = p.level();
         switch (event) {
             case "jumpscare" -> particleJumpScare(p);
             case "sound" -> {
@@ -98,7 +116,7 @@ public final class ManualCommands {
                 // The queue is keyed by position. Ensure the sound is heard even on a tiny ledge.
                 if (queue.size()==1) {
                     var sound = level.getBlockState(p.getOnPos()).getSoundType();
-                    p.playNotifySound(mine ? sound.getBreakSound() : sound.getStepSound(),
+                    level.playSound(null,p.getOnPos(),mine ? sound.getBreakSound() : sound.getStepSound(),
                             net.minecraft.sounds.SoundSource.BLOCKS,1,1);
                 }
             }
@@ -128,12 +146,7 @@ public final class ManualCommands {
             }
             case "night" -> {
                 if (level != server.overworld()) return message(p,"Run this in the Overworld.",false);
-                var data = saved(server);
-                var rule = level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
-                if (!rule.get() && !data.getLongNight()) return message(p,"Daylight cycle was already off.",false);
-                data.setLongNight(true);
-                level.setDayTime(Math.floorDiv(level.getDayTime(),24000L)*24000L+18000);
-                rule.set(false,server);
+                if (!NightClock.freeze(level)) return message(p,"Daylight cycle was already off.",false);
                 return message(p,"Midnight frozen. Use /horror stop to resume time.",true);
             }
             case "sign", "head", "myhead" -> {
@@ -183,44 +196,17 @@ public final class ManualCommands {
                 p.fallDistance=0;
                 return message(p,"Use /horror back before leaving the world to return.",true);
             }
-            case "stop" -> {
-                for (ServerPlayer fake : FAKE_PLAYERS.keySet()) {
-                    removeFakePlayer(server,fake);
-                    removeFromNoTags(server.getScoreboard(),fake.getScoreboardName());
-                }
-                FAKE_JOINERS.keySet().forEach(f -> fakeJoinerLeave(server,f));
-                FAKE_JOINERS.clear();
-                FAKE_PLAYERS.clear();
-                FAKE_JOINERS_TALKERS.clear();
-                TO_BE_HIT_BY_LIGHTNING.clear();
-                TO_BE_JUMP_SCARED.clear();
-                TORCHES_TO_BE_BROKEN.clear();
-                TORCHES_TO_BE_REPLACED.clear();
-                BLOCKS_TO_BE_MINED_FAKE.clear();
-                BLOCKS_TO_BE_STEPPED_ON_FAKE.clear();
-                var data = saved(server);
-                if (data.getLongNight()) {
-                    data.setLongNight(false);
-                    server.overworld().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(true,server);
-                }
-                return message(p,"Cleared active scares and queues. World edits and automatic events remain.",true);
-            }
             default -> throw new IllegalArgumentException(event);
         }
         return 1;
     }
 
-    private static SavedDataHorror saved(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror::load,
-                SavedDataHorror::new, Constants.SAVED_DATA_HORROR);
-    }
-
     private static int trap(ServerPlayer p, int number) {
-        var template = p.server.getStructureManager().get(new ResourceLocation(Constants.MOD_ID,"small_traps/trap_"+number));
+        var template = p.level().getServer().getStructureTemplateManager().get(Identifier.fromNamespaceAndPath(Constants.MOD_ID,"small_traps/trap_"+number));
         if (template.isEmpty()) return message(p,"Missing trap template.",false);
         var settings = new StructurePlaceSettings().setFinalizeEntities(true).setIgnoreEntities(false);
         var t = template.get();
-        var level = p.serverLevel();
+        var level = p.level();
         var pos = findPlacement(level,p.blockPosition(),t,settings,12,null);
         if (pos.isEmpty() || !t.placeInWorld(level,pos.get(),pos.get(),settings,random,3))
             return message(p,"No suitable flat, clear surface nearby.",false);

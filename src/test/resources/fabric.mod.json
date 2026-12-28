@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"night_signals_tests","version":"1.0.0","name":"Night Signals GameTest driver","environment":"server","mixins":["night-tests.mixins.json"]}

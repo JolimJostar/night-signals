@@ -16,7 +16,7 @@ import static com.mars.serversidehorror.ServersideHorrorConfig.*;
 @Mixin(PlayerList.class)
 public abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
-    private void placeNewPlayer(Connection connection, ServerPlayer player, CallbackInfo ci) {
+    private void placeNewPlayer(Connection connection, ServerPlayer player, net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
         PlayerList self = (PlayerList)(Object)this;
         MinecraftServer server = self.getServer();
 
@@ -28,7 +28,7 @@ public abstract class PlayerListMixin {
         if(!isGracePeriodUp(server.overworld()))
             return;
 
-        if(player.serverLevel() != server.overworld())
+        if(player.level() != server.overworld())
             return;
 
         ServerGamePacketListenerImpl listener = (ServerGamePacketListenerImpl)connection.getPacketListener();

@@ -1,26 +1,25 @@
 {
   "schemaVersion": 1,
   "id": "serversidehorror",
-  "version": "5.4.0+local.2",
+  "version": "0.3.0+26.3",
   "name": "Night Signals",
   "authors": [
     "Mars (upstream)",
     "Night Signals contributors"
   ],
   "license": "MIT",
-  "environment": "*",
+  "environment": "server",
   "entrypoints": {
     "main": [
       "com.mars.serversidehorror.ServersideHorror"
     ]
   },
   "mixins": [
-    "serversidehorror.mixins.json",
-    "serversidehorror.fabric.mixins.json"
+    "serversidehorror.mixins.json"
   ],
   "depends": {
-    "minecraft": "1.20.1",
-    "fabricloader": ">=0.16.9",
-    "java": ">=17"
+    "minecraft": "26.3",
+    "fabricloader": ">=0.20.1",
+    "java": ">=25"
   }
 }

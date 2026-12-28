@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"smoke.mixin","compatibilityLevel":"JAVA_25","mixins":["Launch","Verify"],"injectors":{"defaultRequire":1}}
