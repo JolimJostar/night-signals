@@ -1,6 +1,10 @@
-# Night Signals 0.3.1 for Minecraft Java 26.3
+# Night Signals 0.4.0-preview for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.3.1.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.0-preview.jar). It shares the mod ID `serversidehorror` with its predecessor.
+
+## Jumpscare preview
+
+Try the masks in [the numbered guide](COMMANDS.md#jumpscare-designs). Each player gets an independent shuffle. The original split mask stays available as number 1. All variants use ordinary dust particles and the same cave sound. A close wall may hide some particles, so face open space. The images in the screenshots folder show an actual test in a flat world.
 
 ## Singleplayer
 

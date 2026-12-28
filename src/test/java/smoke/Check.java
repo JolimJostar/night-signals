@@ -67,7 +67,29 @@ public final class Check {
             run(op,"mining");
             verify(BLOCKS_TO_BE_STEPPED_ON_FAKE.size()==7 && BLOCKS_TO_BE_MINED_FAKE.size()==7,"queued sounds "+BLOCKS_TO_BE_STEPPED_ON_FAKE.size()+"/"+BLOCKS_TO_BE_MINED_FAKE.size());
             run(op,"sound");
+            var bag = new com.mars.serversidehorror.Jumpscares.Rotation();
+            int previous = -1;
+            for (int cycle=0; cycle<100; cycle++) {
+                var seen = new java.util.HashSet<Integer>();
+                for (int j=0; j<8; j++) {
+                    int id = bag.next();
+                    if (id == previous || !seen.add(id)) throw new AssertionError("repeated " + id);
+                    previous = id;
+                }
+            }
+            verify(bag.set("2 4 7 4") && !bag.set("2 9"), "pool validation");
+            for (int j=0; j<100; j++) {
+                int id=bag.next();
+                if (id==previous || !java.util.Set.of(2,4,7).contains(id)) throw new AssertionError("pool");
+                previous=id;
+            }
             run(op,"jumpscare");
+            for(int j=1;j<=8;j++) {
+                run(op,"jumpscare "+j);
+                for(int k=0;k<7;k++) com.mars.serversidehorror.Jumpscares.tick();
+            }
+            run(op,"jumpscare pool 2 4 7");
+            run(op,"jumpscare pool all");
             run(op,"watcher");
             run(op,"starer Alex");
             run(op,"copy");

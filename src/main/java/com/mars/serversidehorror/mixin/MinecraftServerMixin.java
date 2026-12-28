@@ -1,6 +1,7 @@
 package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.SavedDataHorror;
+import com.mars.serversidehorror.Jumpscares;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -50,6 +51,7 @@ public abstract class MinecraftServerMixin{
         TORCHES_TO_BE_REPLACED.clear();
         BLOCKS_TO_BE_MINED_FAKE.clear();
         BLOCKS_TO_BE_STEPPED_ON_FAKE.clear();
+        Jumpscares.reset();
         currentLevel = null;
         last_torch_breaking = last_torch_replaced = last_fake_block_broken = last_fake_block_stepped_on = 0;
         com.mars.serversidehorror.ManualCommands.reset();
@@ -58,6 +60,8 @@ public abstract class MinecraftServerMixin{
     @Inject(at = @At("HEAD"), method = "tickServer")
     private void tickServer(BooleanSupplier hasTimeLeft, CallbackInfo info) {
         MinecraftServer self = (MinecraftServer) (Object) this;
+
+        Jumpscares.tick();
 
         // remove fake players
         Iterator<Map.Entry<ServerPlayer, Integer>> lifeTimeIt = FAKE_PLAYERS.entrySet().iterator();

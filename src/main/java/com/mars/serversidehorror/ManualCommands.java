@@ -26,9 +26,10 @@ import static net.minecraft.commands.Commands.literal;
 /** Self-targeted tests. Natural chances and grace never gate these commands. */
 public final class ManualCommands {
     private static final String HELP = """
-            Night Signals В· /horror <event>
+            Night Signals Р’В· /horror <event>
             Watchers: watcher, starer, copy, join [name], visitor
             Sound & vision: steps, mining, sound, jumpscare, night
+            Jumpscare: random by default, 1-8 for a design, pool 2 4 7 to choose
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], lightning, fire, dungeon, bedrock
             Controls: back, stop (clears active effects, keeps block edits)""";
@@ -55,6 +56,12 @@ public final class ManualCommands {
         root.then(literal("stop").executes(c -> stop(c.getSource())));
         for (String event : EVENTS) {
             var child = literal(event).executes(c -> trigger(c.getSource().getPlayerOrException(), event, null));
+            if (event.equals("jumpscare")) {
+                child.then(argument("design", IntegerArgumentType.integer(1, Jumpscares.count()))
+                        .executes(c -> Jumpscares.show(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "design"))));
+                child.then(literal("pool").then(argument("designs", StringArgumentType.greedyString())
+                        .executes(c -> Jumpscares.setPool(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "designs")))));
+            }
             if (event.equals("trap")) {
                 child.then(argument("number", IntegerArgumentType.integer(1,4))
                         .executes(c -> trap(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c,"number"))));
@@ -83,6 +90,7 @@ public final class ManualCommands {
         FAKE_PLAYERS.clear();
         FAKE_JOINERS_TALKERS.clear();
         TO_BE_HIT_BY_LIGHTNING.clear();
+        Jumpscares.stop();
         TO_BE_JUMP_SCARED.clear();
         TORCHES_TO_BE_BROKEN.clear();
         TORCHES_TO_BE_REPLACED.clear();
@@ -94,7 +102,7 @@ public final class ManualCommands {
     }
 
     private static int message(ServerPlayer p, String text, boolean success) {
-        p.sendSystemMessage(Component.literal((success ? "В§a" : "В§e") + text));
+        p.sendSystemMessage(Component.literal((success ? "Р’В§a" : "Р’В§e") + text));
         return success ? 1 : 0;
     }
 
@@ -104,7 +112,7 @@ public final class ManualCommands {
 
     private static int trigger(ServerPlayer p, String event, String name) {
         if (name != null && !name.matches("[A-Za-z0-9_]{1,16}"))
-            return message(p,"Use a 1вЂ“16 character player name.",false);
+            return message(p,"Use a 1РІР‚вЂњ16 character player name.",false);
         MinecraftServer server = p.level().getServer();
         ServerLevel level = p.level();
         switch (event) {

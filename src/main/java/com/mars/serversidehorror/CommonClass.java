@@ -6,7 +6,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.*;
@@ -78,36 +77,8 @@ public class CommonClass {
 
     // ------EVENTS------
 
-    public static void particleJumpScare(ServerPlayer target){
-        ServerLevel level = target.level();
-
-        Vec3 eyePos = target.getEyePosition(1.0F);
-        Vec3 forward = target.getLookAngle().normalize();
-        Vec3 right = forward.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 up = right.cross(forward).normalize();
-
-        float spacing = 0.15f;
-        double distance = 1.1;
-        float width = 7 * spacing * 0.5f;
-        float height = 7 * spacing * 0.5f;
-        Vec3 basePos = eyePos.add(forward.scale(distance));
-
-        // Original luminous split-mask pattern. No player skin artwork is embedded.
-        String[] mask = {"..####..", ".######.", "##.##.##", "#WW##WW#", ".######.", ".##..##.", "..#..#..", "...##..."};
-
-        level.playSound(null, target.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1f, 1f);
-
-        // Group identical particles into one vanilla packet per mask cell.
-        for (int y = 0; y < mask.length; y++) {
-            for (int x = 0; x < mask[y].length(); x++) {
-                char cell = mask[y].charAt(x);
-                if (cell == '.') continue;
-                var dust = new DustParticleOptions(cell == 'W' ? 0xFFFFFF : 0x142936, 1);
-                Vec3 pos = basePos.add(right.scale(x * spacing - width)).add(up.scale(height - y * spacing));
-                level.sendParticles(target, dust, false, false, pos.x, pos.y, pos.z,
-                        cell == 'W' ? 100 : 50, 0, 0, 0, 0);
-            }
-        }
+    public static void particleJumpScare(ServerPlayer target) {
+        Jumpscares.show(target, 0);
     }
 
     // Do not record real players' messages or reuse older history by default.
