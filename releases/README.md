@@ -1,0 +1,17 @@
+# Night Signals releases
+
+Each version tag points to its source snapshot and includes the matching JAR in this directory. The commits record the import of the preserved snapshots. Their timestamps are import times. The 1.20.1 release came from the original project handoff. The 26.3 versions came from local source archives, including the preview.
+
+| Tag | Minecraft Java | JAR | Main change |
+|---|---|---|---|
+| `v0.4.4` | 26.3 | [0.4.4](night-signals-26.3-0.4.4.jar) | Save each player's jumpscare cycle across restarts |
+| `v0.4.3` | 26.3 | [0.4.3](night-signals-26.3-0.4.3.jar) | Replace The Wail with Splinter |
+| `v0.4.2` | 26.3 | [0.4.2](night-signals-26.3-0.4.2.jar) | Force Java particles and optimize Geyser effects |
+| `v0.4.1` | 26.3 | [0.4.1](night-signals-26.3-0.4.1.jar) | Add The Seam to the rotation |
+| `v0.4.0` | 26.3 | [0.4.0](night-signals-26.3-0.4.0.jar) | Add the four favorites and eldritch alternatives |
+| `v0.4.0-preview` | 26.3 | [Preview](night-signals-26.3-0.4.0-preview.jar) | Preview eight particle designs |
+| `v0.3.1` | 26.3 | [0.3.1](night-signals-26.3-0.3.1.jar) | Allow the singleplayer owner to run horror commands |
+| `v0.3.0` | 26.3 | [0.3.0](night-signals-26.3-0.3.0.jar) | Port to Minecraft 26.3 |
+| `v0.2.0` | 1.20.1 | [0.2.0](night-signals-1.20.1-0.2.0.jar) | Original handoff, with internal Fabric version `5.4.0+local.2` |
+
+Use [SHA256SUMS](SHA256SUMS) to check a JAR before installation. Keep only one version in the target instance. To inspect an older version without changing the current working tree, run `git show v0.4.3:README.md` or `git diff v0.4.3 v0.4.4 -- src`.

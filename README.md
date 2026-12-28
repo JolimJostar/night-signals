@@ -21,6 +21,8 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 ## Singleplayer
 
+For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
+
 Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 24 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
 
 ## Dedicated server
