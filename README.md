@@ -1,8 +1,12 @@
-# Night Signals 0.3.0 for Minecraft Java 26.3
+# Night Signals 0.3.1 for Minecraft Java 26.3
 
-Night Signals runs on a dedicated Fabric server. Players can join with vanilla Java clients. No client mod is required. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the server JAR](build/libs/night-signals-26.3-0.3.0.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.3.1.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
-## Before the first start
+## Singleplayer
+
+Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 24 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
+
+## Dedicated server
 
 Back up the world and stop the server before changing its mods. Keep a single Night Signals JAR in `mods/` and remove any earlier Server-Side Horror JAR from that folder. Restart the server after installation or configuration changes.
 
@@ -10,7 +14,7 @@ Back up the world and stop the server before changing its mods. Keep a single Ni
 
 **To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include torch removal, lightning, dungeon teleports, and trap placement. New structure generation affects newly generated chunks. Stop does not undo edits.
 
-## Administration
+## Server administration
 
 Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `execute as PlayerName run horror steps` with a connected player standing on solid ground. Run `horror stop` to clear active effects server-wide. A command permission check protects the entire command tree.
 

@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,7 @@ import static net.minecraft.commands.Commands.literal;
 /** Self-targeted tests. Natural chances and grace never gate these commands. */
 public final class ManualCommands {
     private static final String HELP = """
-            Night Signals · /horror <event>
+            Night Signals В· /horror <event>
             Watchers: watcher, starer, copy, join [name], visitor
             Sound & vision: steps, mining, sound, jumpscare, night
             World edits: sign, head, myhead, torches, redstone, leaves
@@ -38,8 +39,17 @@ public final class ManualCommands {
 
     public static void reset() { returnPositions.clear(); }
 
+    private static boolean canUse(CommandSourceStack source) {
+        if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source)) return true;
+        MinecraftServer server = source.getServer();
+        ServerPlayer player = source.getPlayer();
+        if (player == null || server == null || server.isDedicatedServer()) return false;
+        var owner = server.getSingleplayerProfile();
+        return owner != null && owner.id().equals(player.getUUID());
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var root = literal("horror").requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
+        var root = literal("horror").requires(ManualCommands::canUse)
                 .executes(c -> help(c.getSource()));
         root.then(literal("help").executes(c -> help(c.getSource())));
         root.then(literal("stop").executes(c -> stop(c.getSource())));
@@ -84,7 +94,7 @@ public final class ManualCommands {
     }
 
     private static int message(ServerPlayer p, String text, boolean success) {
-        p.sendSystemMessage(Component.literal((success ? "§a" : "§e") + text));
+        p.sendSystemMessage(Component.literal((success ? "В§a" : "В§e") + text));
         return success ? 1 : 0;
     }
 
@@ -94,7 +104,7 @@ public final class ManualCommands {
 
     private static int trigger(ServerPlayer p, String event, String name) {
         if (name != null && !name.matches("[A-Za-z0-9_]{1,16}"))
-            return message(p,"Use a 1–16 character player name.",false);
+            return message(p,"Use a 1вЂ“16 character player name.",false);
         MinecraftServer server = p.level().getServer();
         ServerLevel level = p.level();
         switch (event) {

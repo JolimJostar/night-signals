@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "serversidehorror",
-  "version": "0.3.0+26.3",
+  "version": "0.3.1+26.3",
   "name": "Night Signals",
   "authors": [
     "Mars (upstream)",
     "Night Signals contributors"
   ],
   "license": "MIT",
-  "environment": "server",
+  "environment": "*",
   "entrypoints": {
     "main": [
       "com.mars.serversidehorror.ServersideHorror"

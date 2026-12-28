@@ -1,8 +1,8 @@
-# Night Signals 0.3.0 · server commands for 26.3
+# Night Signals 0.3.1 Р’В· singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Server JAR](build/libs/night-signals-26.3-0.3.0.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) Р’В· [Mod JAR](build/libs/night-signals-26.3-0.3.1.jar) Р’В· [Manual-only preset](examples/manual-only/serversidehorror.json)
 
-Commands require the gamemaster permission level or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
+In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
 Manual commands bypass random odds, event toggles and the grace period. Fake joins and messages, clock changes, and stop affect the server. Other players may see watchers and nearby world effects.
 
@@ -41,4 +41,4 @@ Try these in a disposable world. Lightning, fire, traps and falls can kill you. 
 | `/horror bedrock` | Places a bedrock block at Y=319 and moves you on top of it. Overworld only. |
 | `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. Real-chat recording and replay are off by default. See [server settings](README.md#administration).
+The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. Real-chat recording and replay are off by default. See [server settings](README.md#server-administration).
