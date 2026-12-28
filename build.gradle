@@ -1,0 +1,26 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+}
+group = 'local.nightsignals'
+version = '1.20.1-0.2.0'
+repositories {
+}
+dependencies {
+    minecraft "com.mojang:minecraft:1.20.1"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:0.16.9"
+}
+loom {
+    mixin { defaultRefmapName.set("serversidehorror.refmap.json") }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+jar { from('LICENSE.txt') }
+tasks.register('checkStructures', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'CheckStructures'
+}
+check.dependsOn checkStructures
