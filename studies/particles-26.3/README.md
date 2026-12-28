@@ -24,7 +24,7 @@ A private test copy used this one-line change on the server side. The test clien
 
 ## Bedrock through Geyser
 
-I used the [Geyser Fabric 2.12.2 build 1350](https://modrinth.com/mod/geyser/version/lynfGtak) named in the [server inventory](../../../Server-mod-inventory-20261223.md), verified its published SHA-512 and read the commit ID from the JAR. The live server version was not checked.
+I used the [Geyser Fabric 2.12.2 build 1350](https://modrinth.com/mod/geyser/version/lynfGtak) listed in the local server inventory, verified its published SHA-512 and read the commit ID from the JAR. The live server version was not checked.
 
 * Use the optional [Geyser API](https://geysermc.org/wiki/geyser/api/) on the same Fabric server. Check that Geyser is loaded before using `GeyserApi.api().isBedrockPlayer(player.getUUID())`. Keep Geyser references in a separate optional integration class so that Java-only singleplayer works without the API.
 * Send standard targeted Java dust particles to the player. Geyser already translates them. The [translator](https://github.com/GeyserMC/Geyser/blob/d5e17f73c5c419af06efccb65988b6c7213cb1ad/core/src/main/java/org/geysermc/geyser/translator/protocol/java/level/JavaLevelParticlesTranslator.java#L40-L60) emits up to 100 Bedrock events per Java packet. A count of zero is a special case that still emits one. The numbers above are predicted level events before batching, not measured network datagrams.
