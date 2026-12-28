@@ -6,24 +6,46 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public final class SavedDataHorror extends SavedData {
+    public record ScareCycle(List<Integer> seen, int previous) {
+        public ScareCycle { seen = List.copyOf(seen); }
+        public static final ScareCycle EMPTY = new ScareCycle(List.of(), 0);
+        private static final Codec<ScareCycle> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.listOf().fieldOf("seen").forGetter(ScareCycle::seen),
+                Codec.INT.fieldOf("previous").forGetter(ScareCycle::previous)
+        ).apply(instance, ScareCycle::new));
+    }
+
     public static final Codec<SavedDataHorror> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.listOf().optionalFieldOf("player_messages", List.of()).forGetter(SavedDataHorror::getPlayerMessages),
-            Codec.BOOL.optionalFieldOf("long_night", false).forGetter(SavedDataHorror::getLongNight)
+            Codec.BOOL.optionalFieldOf("long_night", false).forGetter(SavedDataHorror::getLongNight),
+            Codec.unboundedMap(Codec.STRING, ScareCycle.CODEC).optionalFieldOf("jumpscare_cycles", Map.of())
+                    .forGetter(data -> data.cycles)
     ).apply(instance, SavedDataHorror::new));
     public static final SavedDataType<SavedDataHorror> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Constants.MOD_ID, Constants.SAVED_DATA_HORROR),
             SavedDataHorror::new, CODEC, null);
 
     private final List<String> messages;
+    private final Map<String, ScareCycle> cycles;
     private boolean longNight;
 
-    public SavedDataHorror() { this(List.of(), false); }
-    private SavedDataHorror(List<String> messages, boolean longNight) {
+    public SavedDataHorror() { this(List.of(), false, Map.of()); }
+    private SavedDataHorror(List<String> messages, boolean longNight, Map<String, ScareCycle> cycles) {
         this.messages = new ArrayList<>(messages);
         this.longNight = longNight;
+        this.cycles = new HashMap<>(cycles);
+    }
+    public ScareCycle cycle(UUID player) {
+        return cycles.getOrDefault(player.toString(), ScareCycle.EMPTY);
+    }
+    public void saveCycle(UUID player, ScareCycle cycle) {
+        if (!cycle.equals(cycles.put(player.toString(), cycle))) setDirty();
     }
     public void addMessage(String message) {
         if (messages.contains(message)) return;

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
 /** Palette and per-cell reveal times are shared with the preview gallery. */
@@ -39,18 +40,38 @@ public final class Jumpscares {
 
     public static final class Rotation {
         private List<Integer> choices = DEFAULTS;
-        private final ArrayDeque<Integer> remaining = new ArrayDeque<>();
+        private final Set<Integer> seen = new LinkedHashSet<>();
+        private final Set<Integer> customSeen = new LinkedHashSet<>();
         private int previous;
 
+        public Rotation() { this(SavedDataHorror.ScareCycle.EMPTY); }
+
+        public Rotation(SavedDataHorror.ScareCycle saved) {
+            previous = saved.previous();
+            seen.addAll(saved.seen());
+            seen.retainAll(DEFAULTS);
+            if (seen.size() == DEFAULTS.size()) seen.clear();
+        }
+
+        public SavedDataHorror.ScareCycle snapshot() {
+            return new SavedDataHorror.ScareCycle(List.copyOf(seen), previous);
+        }
+
         public int next() {
-            if (remaining.isEmpty()) {
-                List<Integer> draw = new ArrayList<>(choices);
-                Collections.shuffle(draw);
-                if (draw.size() > 1 && draw.getFirst() == previous)
-                    Collections.swap(draw, 0, java.util.concurrent.ThreadLocalRandom.current().nextInt(1, draw.size()));
-                remaining.addAll(draw);
-            }
-            return previous = remaining.removeFirst();
+            List<Integer> unseen = new ArrayList<>(choices);
+            unseen.removeAll(choices.equals(DEFAULTS) ? seen : customSeen);
+            // At a cycle boundary every design is unseen, but avoid an immediate repeat.
+            if (unseen.size() > 1) unseen.remove(Integer.valueOf(previous));
+            return shown(unseen.get(ThreadLocalRandom.current().nextInt(unseen.size())));
+        }
+
+        // A numbered command also counts, including the very first scare of a cycle.
+        public int shown(int id) {
+            if (DEFAULTS.contains(id) && seen.add(id) && seen.size() == DEFAULTS.size()) seen.clear();
+            if (!choices.equals(DEFAULTS) && choices.contains(id) && customSeen.add(id)
+                    && customSeen.size() == choices.size()) customSeen.clear();
+            previous = id;
+            return id;
         }
 
         public boolean set(String input) {
@@ -62,14 +83,19 @@ public final class Jumpscares {
                 ids.add(Integer.parseInt(token));
             }
             if (ids.isEmpty()) return false;
-            choices = List.copyOf(ids);
-            remaining.clear();
+            if (ids.size() == choices.size() && ids.containsAll(choices)) return true;
+            choices = ids.size() == DEFAULTS.size() && ids.containsAll(DEFAULTS) ? DEFAULTS : List.copyOf(ids);
+            customSeen.clear();
             return true;
         }
     }
 
+    private static SavedDataHorror history(ServerPlayer player) {
+        return player.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
+    }
+
     private static Rotation rotation(ServerPlayer player) {
-        return pools.computeIfAbsent(player.getUUID(), key -> new Rotation());
+        return pools.computeIfAbsent(player.getUUID(), key -> new Rotation(history(player).cycle(key)));
     }
 
     public static int setPool(ServerPlayer player, String input) {
@@ -83,18 +109,15 @@ public final class Jumpscares {
     }
 
     public static int show(ServerPlayer player, int number) {
+        if (player.isRemoved() || player.connection == null || number < 0 || number > count()) return 0;
         var pool = rotation(player);
-        if (number == 0) number = pool.next();
-        else {
-            if (number < 1 || number > count()) return 0;
-            pool.previous = number;
-            pool.remaining.remove(number);
-        }
+        number = number == 0 ? pool.next() : pool.shown(number);
         var level = player.level();
         level.playSound(null, player.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1, 1);
         var burst = new Burst(player, number - 1);
         active.remove(player.getUUID());
         if (!burst.advance()) active.put(player.getUUID(), burst);
+        history(player).saveCycle(player.getUUID(), pool.snapshot());
         return 1;
     }
 

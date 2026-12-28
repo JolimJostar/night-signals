@@ -86,6 +86,41 @@ public final class Check {
         verify(dust.isEmpty(),"stop cancels Bedrock burst");
     }
 
+    private static void checkCycles() {
+        var data = SavedDataHorror.CODEC.parse(JsonOps.INSTANCE,
+                com.google.gson.JsonParser.parseString("{\"long_night\":true}")).getOrThrow();
+        UUID first=UUID.randomUUID(), second=UUID.randomUUID();
+        verify(data.getLongNight() && data.cycle(first).seen().isEmpty(), "pre-cycle world loads");
+        var a=new Jumpscares.Rotation();
+        var b=new Jumpscares.Rotation();
+        for (int id:new int[]{4,4,2,1,6,3}) a.shown(id);
+        for (int id:new int[]{7,1,3,6}) b.shown(id);
+        data.saveCycle(first, a.snapshot());
+        data.saveCycle(second, b.snapshot());
+        var json=SavedDataHorror.CODEC.encodeStart(JsonOps.INSTANCE,data).getOrThrow();
+        var restored=SavedDataHorror.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
+        a=new Jumpscares.Rotation(restored.cycle(first));
+        b=new Jumpscares.Rotation(restored.cycle(second));
+        verify(a.next()==7 && b.next()==4, "independent players finish partial cycles after reload");
+        verify(a.snapshot().seen().isEmpty() && b.snapshot().seen().isEmpty(), "last reveal clears seen designs");
+        for(int i=0;i<100;i++) {
+            if(new Jumpscares.Rotation(a.snapshot()).next()==7) throw new AssertionError("boundary repeat");
+        }
+        a.shown(1);
+        a.set("7 6 4 3 1");
+        a.shown(3);
+        a.set("2 5");
+        a.shown(2);
+        a.set("5 2");
+        verify(a.next()==5, "reordering a custom pool keeps its progress");
+        a.set("default");
+        a.shown(7);
+        a.shown(4);
+        verify(a.next()==6, "returning to defaults preserves unfinished cycle");
+        a.set("7");
+        verify(a.next()==7 && a.next()==7, "single choice cycles");
+    }
+
     public static void run(GameTestServer server) throws Exception {
         var level=server.overworld();
         var manager=server.getStructureTemplateManager();
@@ -129,7 +164,8 @@ public final class Check {
             run(op,"mining");
             verify(BLOCKS_TO_BE_STEPPED_ON_FAKE.size()==7 && BLOCKS_TO_BE_MINED_FAKE.size()==7,"queued sounds "+BLOCKS_TO_BE_STEPPED_ON_FAKE.size()+"/"+BLOCKS_TO_BE_MINED_FAKE.size());
             run(op,"sound");
-            var bag = new com.mars.serversidehorror.Jumpscares.Rotation();
+            checkCycles();
+            var bag = new Jumpscares.Rotation();
             int previous = -1;
             for (int cycle=0; cycle<100; cycle++) {
                 var seen = new java.util.HashSet<Integer>();
@@ -152,6 +188,8 @@ public final class Check {
             for (int i=0;i<8;i++) all.add(bag.next());
             verify(all.size()==8, "all designs available");
             verify(bag.set("default"), "restore favorites");
+            // The custom selections may have already used part of the default cycle.
+            for(int i=0; i<5 && !bag.snapshot().seen().isEmpty();i++) bag.next();
             var preferred = new java.util.HashSet<Integer>();
             for (int i=0;i<5;i++) preferred.add(bag.next());
             verify(preferred.equals(java.util.Set.of(1,3,4,6,7)), "restored default pool");

@@ -1,6 +1,6 @@
-# Night Signals 0.4.3 · singleplayer and server commands for 26.3
+# Night Signals 0.4.4 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.3.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.4.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -10,7 +10,7 @@ Manual commands bypass random odds, event toggles and the grace period. Fake joi
 
 [Particle handling](README.md#java-and-bedrock-particles) is automatic for Java and locally connected Geyser players. The same commands and rotation work on both editions.
 
-Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
+Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. A numbered command always shows that design, even if already seen. It marks the design as seen in any active pool that includes it. Repeating a numbered command does not consume an additional slot in an unfinished cycle. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
 
 | Command | Design | Reveal |
 |---|---|---|
@@ -23,7 +23,7 @@ Use `/horror jumpscare` for a random design. The default rotation contains **1 S
 | `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | A tear opens in the air and five eyes peer through it. |
 | `/horror jumpscare 8` | [False Heaven](screenshots/08-false-heaven.png) | Six pale wings unfold around a vertical pupil. |
 
-Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` to include all eight or `/horror jumpscare pool default` to return to the five favorites. Closing the world or restarting the dedicated server restores the five favorites. The command does not enable automatic scares.
+Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` to include all eight or `/horror jumpscare pool default` to return to the five favorites. Closing the world or restarting the dedicated server restores the five favorites with their saved progress. Reordering the same pool keeps its progress. The command does not enable automatic scares.
 
 ## Scares you can try without editing blocks
 
