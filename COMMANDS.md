@@ -1,6 +1,6 @@
-# Night Signals 0.4.2 · singleplayer and server commands for 26.3
+# Night Signals 0.4.3 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.2.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.3.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -10,14 +10,14 @@ Manual commands bypass random odds, event toggles and the grace period. Fake joi
 
 [Particle handling](README.md#java-and-bedrock-particles) is automatic for Java and locally connected Geyser players. The same commands and rotation work on both editions.
 
-Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 The Wail, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
+Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
 
 | Command | Design | Reveal |
 |---|---|---|
 | `/horror jumpscare 1` | Split mask | The original dark mask appears instantly. |
 | `/horror jumpscare 2` | [The Throat](screenshots/02-the-throat.png) | A single black maw opens between long hooked fangs. |
 | `/horror jumpscare 3` | Bloodshot | A single red eye opens around a vertical pupil. |
-| `/horror jumpscare 4` | The Wail | A pale face stretches its jaw downward. |
+| `/horror jumpscare 4` | [Splinter](screenshots/04-splinter.png) | A cracked skull opens its jaws between curved spines. |
 | `/horror jumpscare 5` | [Starless](screenshots/05-starless.png) | Curved tendrils unfurl from the rim of a burning eclipse. |
 | `/horror jumpscare 6` | The Swarm | Ten amber eyes open in waves. |
 | `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | A tear opens in the air and five eyes peer through it. |

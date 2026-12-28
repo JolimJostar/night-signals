@@ -1,10 +1,10 @@
-# Night Signals 0.4.2 for Minecraft Java 26.3
+# Night Signals 0.4.3 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.2.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.3.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Jumpscare rotation
 
-Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 The Wail, 6 The Swarm and 7 The Seam**. Each player gets all five once before a reshuffle, with no back-to-back repeats. The same selection applies to automatic jumpscares when enabled. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
+Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player gets all five once before a reshuffle, with no back-to-back repeats. The same selection applies to automatic jumpscares when enabled. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
 
 Try the revised **2 The Throat** and **5 Starless** with `/horror jumpscare 2` and `/horror jumpscare 5`. These two and **8 False Heaven** stay outside the default rotation. To try just the two revisions in your current session, run `/horror jumpscare pool 2 5` and then `/horror jumpscare`. Use `/horror jumpscare pool default` to restore your favorites. Run `python tools/eldritch.py` before building to regenerate the curves for designs 2, 5, 7 and 8.
 

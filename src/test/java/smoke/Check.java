@@ -38,7 +38,7 @@ public final class Check {
 
     private static void checkBursts(CommandSourceStack op, ServerPlayer player,
                                     java.util.List<ClientboundLevelParticlesPacket> dust) throws Exception {
-        int[] javaCounts = {38,1243,464,362,2505,261,1604,2377};
+        int[] javaCounts = {38,1243,464,1396,2505,261,1604,2377};
         for (int id=1; id<=8; id++) {
             int original=0, optimized=0, peak=0;
             boolean[] timing=new boolean[8];

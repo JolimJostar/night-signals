@@ -21,7 +21,7 @@ public final class Jumpscares {
     private record Design(String name, int w, int h, double width, List<Cell> points) {}
     private static final Design[] DESIGNS = load();
     private static final List<Integer> ALL = IntStream.rangeClosed(1, DESIGNS.length).boxed().toList();
-    // Split mask, Bloodshot, The Wail, The Swarm and The Seam. Keep the gallery IDs stable.
+    // Split mask, Bloodshot, Splinter, The Swarm and The Seam. Keep the gallery IDs stable.
     private static final List<Integer> DEFAULTS = List.of(1, 3, 4, 6, 7);
     private static final Map<UUID, Rotation> pools = new HashMap<>();
     private static final Map<UUID, Burst> active = new HashMap<>();
@@ -127,7 +127,7 @@ public final class Jumpscares {
             if (renew) frames.get(5).add(new Dot(x, y, z, dust, bedrock ? 1 : 8));
         }
         if (bedrock) {
-            // Keep the full grid on the four sparse masks. The layered designs overlap
+            // Keep the full grid on the sparse masks. The layered designs overlap
             // heavily: merge nearby points in projected screen space before sampling.
             for (int t = 0; t < frames.size(); t++) {
                 frames.set(t, simplify(frames.get(t), distance, pitch, layered));
