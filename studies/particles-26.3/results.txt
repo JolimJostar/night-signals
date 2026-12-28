@@ -1,0 +1,7 @@
+Reference LevelEventPacket(type=FALLING_DUST, position=(1.25, 64.5, -8.125), data=14553692)
+PASS: same Bedrock event for all 12 size/flag combinations
+1 Split mask: 2100 events at original counts, 38 at one per position per wave
+3 Bloodshot: 5137 events at original counts, 464 at one per position per wave
+4 The Wail: 4086 events at original counts, 362 at one per position per wave
+6 The Swarm: 3108 events at original counts, 261 at one per position per wave
+7 The Seam: 9752 events at original counts, 1604 at one per position per wave

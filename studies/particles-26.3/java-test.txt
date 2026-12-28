@@ -1,0 +1,12 @@
+[02:16:46] [Render thread/INFO]: [STDOUT]: SOLO detail MINIMAL
+[02:16:48] [Render thread/INFO]: [STDOUT]: SOLO detail MINIMAL server received MINIMAL
+[02:16:50] [Render thread/INFO]: [STDOUT]: SOLO 1 packets 38
+[02:16:51] [Render thread/INFO]: [STDOUT]: SOLO detail MINIMAL server received MINIMAL
+[02:16:52] [Render thread/INFO]: [STDOUT]: SOLO 3 packets 464
+[02:16:54] [Render thread/INFO]: [STDOUT]: SOLO detail MINIMAL server received MINIMAL
+[02:16:55] [Render thread/INFO]: [STDOUT]: SOLO 4 packets 362
+[02:16:56] [Render thread/INFO]: [STDOUT]: SOLO detail MINIMAL server received MINIMAL
+[02:16:57] [Render thread/INFO]: [STDOUT]: SOLO 6 packets 261
+[02:16:58] [Render thread/INFO]: [STDOUT]: SOLO detail MINIMAL server received MINIMAL
+[02:17:00] [Render thread/INFO]: [STDOUT]: SOLO 7 packets 1604
+[02:17:01] [Render thread/INFO]: [STDOUT]: SOLO PASS
