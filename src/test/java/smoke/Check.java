@@ -8,6 +8,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.geysermc.geyser.api.GeyserApi.Session;
+import com.mars.serversidehorror.Jumpscares;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
@@ -29,6 +34,56 @@ public final class Check {
     }
     private static void run(CommandSourceStack source,String command) throws Exception {
         verify(source.getServer().getCommands().getDispatcher().execute("horror "+command,source)==1,command);
+    }
+
+    private static void checkBursts(CommandSourceStack op, ServerPlayer player,
+                                    java.util.List<ClientboundLevelParticlesPacket> dust) throws Exception {
+        int[] javaCounts = {38,1243,464,362,2505,261,1604,2377};
+        for (int id=1; id<=8; id++) {
+            int original=0, optimized=0, peak=0;
+            boolean[] timing=new boolean[8];
+            for (boolean bedrock : new boolean[]{false,true}) {
+                Session.bedrock=bedrock ? player.getUUID() : UUID.randomUUID();
+                int packets=0;
+                for (int tick=0;tick<8;tick++) {
+                    dust.clear();
+                    if (tick==0) run(op,"jumpscare "+id);
+                    else Jumpscares.tick();
+                    if (!bedrock) timing[tick]=!dust.isEmpty();
+                    else if (timing[tick]==dust.isEmpty()) throw new AssertionError("Reveal timing changed");
+                    packets+=dust.size();
+                    if (bedrock) peak=Math.max(peak,dust.size());
+                    var positions=new java.util.HashSet<net.minecraft.world.phys.Vec3>();
+                    for (var pkt : dust) {
+                        if (pkt.overrideLimiter()==bedrock || pkt.alwaysShow()) throw new AssertionError("particle flags");
+                        if (bedrock) {
+                            if (pkt.count()!=1 || pkt.xDist()!=0 || pkt.yDist()!=0 || pkt.zDist()!=0)
+                                throw new AssertionError("Bedrock dust must be a single point");
+                            if (!positions.add(new net.minecraft.world.phys.Vec3((float)pkt.x(),(float)pkt.y(),(float)pkt.z())))
+                                throw new AssertionError("duplicate Bedrock point");
+                            optimized++;
+                        } else original+=pkt.count();
+                    }
+                }
+                if (!bedrock && packets!=javaCounts[id-1]) throw new AssertionError("Java packet count "+packets);
+            }
+            verify(peak<=192 && optimized>0 && optimized<original && (id!=1 || optimized>38),
+                    "design "+id+" Java particles "+original+" Bedrock events "+optimized+" peak "+peak);
+        }
+        dust.clear();
+        Session.unavailable=true;
+        run(op,"jumpscare 1");
+        verify(dust.size()==38 && dust.stream().allMatch(ClientboundLevelParticlesPacket::overrideLimiter),
+                "Java fallback if the Geyser API throws");
+        Session.unavailable=false;
+        dust.clear();
+        run(op,"jumpscare 7");
+        verify(!dust.isEmpty() && dust.stream().allMatch(p -> p.count()==1), "Bedrock detection recovers");
+        Session.bedrock=null;
+        Jumpscares.stop();
+        dust.clear();
+        Jumpscares.tick();
+        verify(dust.isEmpty(),"stop cancels Bedrock burst");
     }
 
     public static void run(GameTestServer server) throws Exception {
@@ -54,7 +109,14 @@ public final class Check {
         var profile=new GameProfile(UUID.randomUUID(),"NightTester");
         var p=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
         var connection=new Connection(PacketFlow.SERVERBOUND);
-        var listener=new ServerGamePacketListenerImpl(server,connection,p,CommonListenerCookie.createInitial(profile,false));
+        var dust = new java.util.ArrayList<ClientboundLevelParticlesPacket>();
+        var listener=new ServerGamePacketListenerImpl(server,connection,p,CommonListenerCookie.createInitial(profile,false)) {
+            @Override public void send(Packet<?> packet) {
+                if (packet instanceof ClientboundLevelParticlesPacket pkt && pkt.particle() instanceof DustParticleOptions)
+                    dust.add(pkt);
+                else super.send(packet);
+            }
+        };
         server.getPlayerList().getPlayers().add(p);
         try {
             var at=new BlockPos(120,80,120);
@@ -94,10 +156,7 @@ public final class Check {
             for (int i=0;i<5;i++) preferred.add(bag.next());
             verify(preferred.equals(java.util.Set.of(1,3,4,6,7)), "restored default pool");
             run(op,"jumpscare");
-            for(int j=1;j<=8;j++) {
-                run(op,"jumpscare "+j);
-                for(int k=0;k<7;k++) com.mars.serversidehorror.Jumpscares.tick();
-            }
+            checkBursts(op, p, dust);
             run(op,"jumpscare pool 2 4 7");
             run(op,"jumpscare pool all");
             run(op,"jumpscare pool default");

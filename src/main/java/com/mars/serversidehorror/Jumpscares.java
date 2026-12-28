@@ -92,7 +92,7 @@ public final class Jumpscares {
         }
         var level = player.level();
         level.playSound(null, player.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1, 1);
-        var burst = new Burst(player, DESIGNS[number - 1], number == 1);
+        var burst = new Burst(player, number - 1);
         active.remove(player.getUUID());
         if (!burst.advance()) active.put(player.getUUID(), burst);
         return 1;
@@ -102,18 +102,103 @@ public final class Jumpscares {
     public static void stop() { active.clear(); }
     public static void reset() { stop(); pools.clear(); }
 
+    // A compiled dot is relative to the viewer's eyes, in blocks.
+    private record Dot(double x, double y, double depth, DustParticleOptions dust, int count) {}
+    private record Pattern(List<List<Dot>> frames) {}
+    private static final int BEDROCK_FRAME_LIMIT = 192;
+
+    private static Pattern compile(Design design, boolean original, boolean bedrock) {
+        boolean layered = design.points.getFirst().r > 0;
+        double distance = original ? 1.1 : layered ? 2.24 : 1.85;
+        double pitch = Math.min(design.width / design.w, 1.37 / design.h) * distance / 1.1;
+        double size = original ? 1 : pitch / .144;
+        List<List<Dot>> frames = new ArrayList<>();
+        for (Cell cell : design.points) {
+            double depth = 1 + cell.z;
+            double radius = layered ? size * cell.r * depth : size;
+            var dust = new DustParticleOptions(cell.c, bedrock ? 1f : Math.clamp((float) radius, .17f, 3.5f));
+            double x = cell.x * pitch * depth;
+            double y = -cell.y * pitch * depth;
+            double z = distance * depth;
+            int count = layered ? (cell.r > 1.4 ? 9 : 5) : original ? (cell.c == 0xffffff ? 100 : 50) : 13;
+            boolean renew = !layered && !original && cell.t <= 1;
+            while (frames.size() <= (renew ? 5 : cell.t)) frames.add(new ArrayList<>());
+            frames.get(cell.t).add(new Dot(x, y, z, dust, bedrock ? 1 : count));
+            if (renew) frames.get(5).add(new Dot(x, y, z, dust, bedrock ? 1 : 8));
+        }
+        if (bedrock) {
+            // Keep the full grid on the four sparse masks. The layered designs overlap
+            // heavily: merge nearby points in projected screen space before sampling.
+            for (int t = 0; t < frames.size(); t++) {
+                frames.set(t, simplify(frames.get(t), distance, pitch, layered));
+            }
+            // Geyser discards dust size. Fill wide areas with distinct nearby dots
+            // only when the frame still has room after the original contours.
+            List<List<Dot>> extra = new ArrayList<>();
+            for (int t = 0; t < frames.size(); t++) extra.add(new ArrayList<>());
+            for (Cell cell : design.points) {
+                if (!original && cell.r < 1.45) continue;
+                double scale = pitch * (1 + cell.z);
+                double offset = original ? .32 : .31 * cell.r;
+                var dust = new DustParticleOptions(cell.c, 1);
+                int neighbors = original ? 4 : 2;
+                double angle = original ? 0 : (cell.x + cell.y) * 2.4;
+                for (int k = 0; k < neighbors; k++) {
+                    double a = angle + k * 2 * Math.PI / neighbors;
+                    extra.get(cell.t).add(new Dot((cell.x + offset * Math.cos(a)) * scale,
+                            (-cell.y + offset * Math.sin(a)) * scale, distance * (1 + cell.z), dust, 1));
+                }
+            }
+            for (int t = 0; t < frames.size(); t++) {
+                var frame = frames.get(t);
+                sampleInto(frame, extra.get(t), BEDROCK_FRAME_LIMIT - frame.size());
+            }
+        }
+        return new Pattern(frames);
+    }
+
+    private record Grid(int x, int y) {}
+
+    private static List<Dot> simplify(List<Dot> dots, double distance, double pitch, boolean layered) {
+        if (!layered) return dots;
+        Map<Grid, Dot> grid = new LinkedHashMap<>();
+        for (Dot dot : dots) {
+            double scale = distance / (dot.depth * pitch);
+            var key = new Grid((int)Math.round(dot.x * scale), (int)Math.round(dot.y * scale));
+            // Foreground features (pupils, highlights) take precedence over the backing.
+            grid.merge(key, dot, (a, b) -> a.depth < b.depth ? a : b);
+        }
+        var result = new ArrayList<Dot>();
+        sampleInto(result, List.copyOf(grid.values()), BEDROCK_FRAME_LIMIT);
+        return result;
+    }
+
+    private static void sampleInto(List<Dot> frame, List<Dot> dots, int budget) {
+        // Take samples across the whole list so the final rows and eyes survive the cap.
+        int n = Math.min(budget, dots.size());
+        for (int i = 0; i < n; i++) frame.add(dots.get((2 * i + 1) * dots.size() / (2 * n)));
+    }
+
+    private static Pattern[] patterns(boolean bedrock) {
+        return IntStream.range(0, DESIGNS.length)
+                .mapToObj(i -> compile(DESIGNS[i], i == 0, bedrock)).toArray(Pattern[]::new);
+    }
+
+    private static final class JavaPatterns { static final Pattern[] ALL = patterns(false); }
+    private static final class BedrockPatterns { static final Pattern[] ALL = patterns(true); }
+
     private static final class Burst {
         final ServerPlayer player;
         final ServerLevel level;
-        final Design design;
-        final boolean original;
+        final Pattern pattern;
+        final boolean bedrock;
         int age;
 
-        Burst(ServerPlayer player, Design design, boolean original) {
+        Burst(ServerPlayer player, int index) {
             this.player = player;
             this.level = player.level();
-            this.design = design;
-            this.original = original;
+            this.bedrock = GeyserPlayers.isBedrock(player.getUUID());
+            this.pattern = (bedrock ? BedrockPatterns.ALL : JavaPatterns.ALL)[index];
         }
 
         boolean advance() {
@@ -122,29 +207,15 @@ public final class Jumpscares {
             double yaw = Math.toRadians(player.getYRot());
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
             Vec3 up = right.cross(forward).normalize();
-            boolean layered = design.points.getFirst().r > 0;
-            double distance = original ? 1.1 : layered ? 2.24 : 1.85;
-            Vec3 center = player.getEyePosition().add(forward.scale(distance));
-            double pitch = Math.min(design.width / design.w, 1.37 / design.h) * distance / 1.1;
-            float size = original ? 1f : (float)(pitch / .144);
-            boolean done = true;
-            for (Cell cell : design.points) {
-                // Dust lifetimes shrink with cell size. Renew the early wave at the reveal.
-                boolean renew = !layered && !original && cell.t <= 1;
-                if (cell.t > age || (renew && age < 5)) done = false;
-                if (cell.t != age && !(renew && age == 5)) continue;
-                float radius = layered ? (float)(size * cell.r * (1.0 + cell.z)) : size;
-                var dust = new DustParticleOptions(cell.c, Math.clamp(radius, .17f, 3.5f));
-                var pos = center.add(right.scale(cell.x * pitch)).add(up.scale(-cell.y * pitch));
-                if (layered) pos = pos.add(pos.subtract(player.getEyePosition()).scale(cell.z));
-                int count = layered ? (cell.r > 1.4 ? 9 : 5) : original ? (cell.c == 0xffffff ? 100 : 50) : (cell.t == age ? 13 : 8);
-                level.sendParticles(player, dust, false, false, pos.x, pos.y, pos.z, count, 0, 0, 0, 0);
+            Vec3 eye = player.getEyePosition();
+            for (Dot dot : pattern.frames.get(age++)) {
+                var pos = eye.add(forward.scale(dot.depth)).add(right.scale(dot.x)).add(up.scale(dot.y));
+                // Only Java jumpscares bypass the client's Minimal particle setting.
+                level.sendParticles(player, dot.dust, !bedrock, false, pos.x, pos.y, pos.z, dot.count, 0, 0, 0, 0);
             }
-            age++;
-            return done;
+            return age == pattern.frames.size();
         }
     }
-
     private Jumpscares() {}
 }
 

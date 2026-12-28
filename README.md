@@ -1,12 +1,21 @@
-# Night Signals 0.4.1 for Minecraft Java 26.3
+# Night Signals 0.4.2 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.1.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.2.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Jumpscare rotation
 
 Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 The Wail, 6 The Swarm and 7 The Seam**. Each player gets all five once before a reshuffle, with no back-to-back repeats. The same selection applies to automatic jumpscares when enabled. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
 
 Try the revised **2 The Throat** and **5 Starless** with `/horror jumpscare 2` and `/horror jumpscare 5`. These two and **8 False Heaven** stay outside the default rotation. To try just the two revisions in your current session, run `/horror jumpscare pool 2 5` and then `/horror jumpscare`. Use `/horror jumpscare pool default` to restore your favorites. Run `python tools/eldritch.py` before building to regenerate the curves for designs 2, 5, 7 and 8.
+
+## Java and Bedrock particles
+
+Install Night Signals on the Fabric server. Players joining that server need no client mod or resource pack. For solo play, Prism loads the same JAR for the integrated server.
+
+* Java jumpscares use the particle limiter override. They remain visible on vanilla 26.3 with Particles set to Minimal. Other effects and the player's settings are unchanged.
+* With Geyser-Fabric on the same server, Night Signals checks the player's UUID through the Geyser API at the start of each scare. No custom Geyser extension is required. If the API is missing or unavailable, the Java pattern is used. A separate Geyser proxy alone does not expose this API to the Fabric server.
+* The Bedrock pattern sends one particle per point, with nearby points for wide areas and a maximum of 192 per reveal frame. Geyser maps the dust to built-in Bedrock particles. Bedrock controls final visibility and size. Java's override does not carry through.
+* Test an individual Bedrock player from the server console with `execute as .Nickname run horror jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. The particles target that player. The existing cave sound can be heard nearby.
 
 ## Singleplayer
 
@@ -36,6 +45,8 @@ python build.py --test --fabric-api /path/to/fabric-api-0.170.0+26.3.jar
 ```
 
 The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with a simulated server player, checks the permission gate, exercises all 21 manual events and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.
+
+The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 
 These tests cannot establish what a connected client sees or hears, Bedrock translation through Geyser, compatibility with a complete third-party modpack, or natural trap frequency. Skin resolution runs asynchronously. A watcher may initially use a default appearance. Large block scans can still affect tick time.
 
