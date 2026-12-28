@@ -29,7 +29,7 @@ public final class ManualCommands {
             Night Signals · /horror <event>
             Watchers: watcher, starer, copy, join [name], visitor
             Sound & vision: steps, mining, sound, jumpscare, night
-            Jumpscare: shuffle 1, 3, 4, 6 by default. Use jumpscare 1-8 to pick a design.
+            Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], lightning, fire, dungeon, bedrock
             Controls: back, stop (clears active effects, keeps block edits)""";

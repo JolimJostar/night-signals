@@ -1,12 +1,12 @@
-# Night Signals 0.4.0 for Minecraft Java 26.3
+# Night Signals 0.4.1 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.0.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](build/libs/night-signals-26.3-0.4.1.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Jumpscare rotation
 
-Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 The Wail and 6 The Swarm**. Each player gets all four once before a reshuffle, with no back-to-back repeats. The same selection applies to automatic jumpscares when enabled. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
+Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 The Wail, 6 The Swarm and 7 The Seam**. Each player gets all five once before a reshuffle, with no back-to-back repeats. The same selection applies to automatic jumpscares when enabled. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
 
-The four optional eldritch designs are **2 The Throat, 5 Starless, 7 The Seam and 8 False Heaven**. Try one with `/horror jumpscare 7` or shuffle just these four with `/horror jumpscare pool 2 5 7 8`. Use `/horror jumpscare pool default` to restore your favorites. Run `python tools/eldritch.py` before building to regenerate these four from their curves.
+Try the revised **2 The Throat** and **5 Starless** with `/horror jumpscare 2` and `/horror jumpscare 5`. These two and **8 False Heaven** stay outside the default rotation. To try just the two revisions in your current session, run `/horror jumpscare pool 2 5` and then `/horror jumpscare`. Use `/horror jumpscare pool default` to restore your favorites. Run `python tools/eldritch.py` before building to regenerate the curves for designs 2, 5, 7 and 8.
 
 ## Singleplayer
 

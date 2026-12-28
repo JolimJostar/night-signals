@@ -1,4 +1,4 @@
-"""Generate the four optional eldritch particle patterns. Coordinates are in view-plane units."""
+"""Generate the four eldritch particle patterns. Coordinates are in view-plane units."""
 from pathlib import Path
 from math import sin, cos, tau, pi, hypot, ceil
 from random import Random
@@ -39,60 +39,65 @@ def fill(cx,cy,rx,ry,col,z,t,size=1.95):
         d=(i/n)**.5
         dot(cx+rx*d*cos(a),cy+ry*d*sin(a),col(d) if callable(col) else col,size,z, t(i) if callable(t) else t)
 
-def tendril(x,y,a,length,r,col,z,t,bend=1):
-    side=pick([-1,1])
-    pts=[]
-    for d,v in [(0,0),(.4,.65),(.69,-.7),(1,.23)]:
-        v*=side*bend
-        pts.append((x+length*(d*cos(a)-v*sin(a)),y+length*(d*sin(a)+v*cos(a))))
-    curve(pts,r,col,z,lambda u:min(7,t+int(3*u)),.85)
+# The Throat. A single gaping, black jaw and a few oversized hooked fangs.
+fill(0,0,15,11.4,ink,.15,lambda i:i%2,2.18)
+for i in range(116):
+    a=tau*i/116
+    x,y=15.7*cos(a),11.9*sin(a)
+    dot(x,y,'360615',2.04,.09,i%2)
+    dot(.97*x,.97*y,'9a0a1a' if i%4 else 'bf1622',1.32,-.01,2)
+    dot(.912*x,.912*y,'fe3320',.76,-.08,3)
+for s in [-1,1]:
+    for x,y,tx,ty,w in [(2.1,-10.2,1.9,-6.6,1.26),(7.2,-9.2,5.1,-.45,2.02),
+                         (11.8,-6,9.5,-2.5,1.18),(2.8,10,2.3,5.7,1.39),
+                         (8.7,8.4,6.9,1.7,1.74),(12.45,4.1,10.23,2.8,.93)]:
+        # A warm ivory core with one shaded edge. Tangents point into the hollow.
+        for k in [-1,0,1]:
+            root=s*(x+k*w*.4)
+            mid=s*(x+.1+w*.35*k)
+            pts=[(root,y),(mid,.5*y+.5*ty),(s*tx,ty)]
+            curve(pts,w*.86,'c58b65' if k==1 else 'ffffdf',-.18+.03*k,2 if k==1 else 3,.48,.42)
+        # A second, narrower arc extends each tip just before the first one fades.
+        tip=ty+(.65 if y<0 else -.65)
+        curve([(s*x,y),(s*(x+.12),.5*y+.5*ty),(s*tx,tip)],w*.99,
+              'fff9cd',-.21,7,.5,.62)
+        dot(s*x,y,'fff4d5',w,-.17,4)
+    curve([(s*15,-3),(s*18,-5),(s*18,-9),(s*22,-8)],1.43,'680515',.06,2,.68,.32)
+    curve([(s*15,1),(s*18,3),(s*17,8),(s*20,12)],1.37,'83091b',.04,2,.76,.34)
+save(2,'The Throat','One black maw opens between long hooked fangs')
 
-# The Throat. Successive rings of curved, inward-facing hooks.
-for j in range(19):
-    a=j*tau/19
-    tendril(11*cos(a),10*sin(a),a,rand(4,12),rand(.6,1.4),pick(blood[:2]),.06,3)
-fill(0,0,12,11,lambda d:ink if d<.72 else pick(['260516','420d1b','170613']),.13,lambda i:int(i/60),2.15)
-for ring,(radius,n) in enumerate([(4.7,13),(8.2,21),(12.1,27)]):
-    for i in range(n):
-        a=tau*(i+rand(-.16,.16))/n+.46*ring
-        rad=radius+rand(-.6,.6)
-        def xy(d,angle):return (1.13*d*cos(angle),.95*d*sin(angle))
-        x,y=xy(rad,a)
-        dist=rand(.48,.69)*rad
-        end=xy(dist,a+.32)
-        dot(x,y,pick(blood),1.95 if ring else 1.2,.04-ring*.027,ring+1)
-        dot(*xy(rad+.55,a+.12),pick(blood),1.46,.03-ring*.027,ring+2)
-        curve([(x,y),xy(rad*.85,a+.015),end],rand(.78,1.07) if ring else .73,
-              lambda u:pick(bone[1:]) if u<.35 else pick(bone[:3]),-.03-ring*.068,3+ring*2,.51,.43)
-save(2,'The Throat','Three rings of hooks uncoil toward you')
-
-# Starless. A black solar disc, rim fire and a corona of branching roots.
-for i in range(25):
-    a=i*tau/25+rand(-.11,.11)
-    length=rand(9,20)
-    x=5*cos(a);y=5*sin(a)
-    bend=pick([-1,1])*rand(.25,.53)
-    def root(d,off=0):
-        b=bend*sin(d*6.2)+off
-        return (x+length*(d*cos(a)-b*sin(a)),y+length*(d*sin(a)+b*cos(a)))
-    curve([root(0),root(.3),root(.43),root(.84),root(1)],rand(1.4,2.4),ink,.12,lambda u:1+int(u*5),.91,.45)
-    edge=.037 if i%2==0 else -.037
-    curve([root(0,edge),root(.3,edge),root(.43,edge),root(.84,edge),root(1,edge)],.82,
-          lambda u:'ffb548' if u<.28 else 'de521c' if u<.56 else '982334',-.05,lambda u:4+int(u*3),.95,.49)
+# Starless. Eight irregular tentacles, curved as if pulling the disc open.
+def polar(a,d,b=0):
+    return (d*cos(a)-b*sin(a),d*sin(a)+b*cos(a))
+for i,(a,length,bend) in enumerate([(-.12,23,7),(.53,20,-4),(1,16,6),(2.38,21,-5),
+                                   (3.04,24,6),(3.64,22,5),(4.11,17,-4),(5.42,20,5)]):
+    def tentacle(edge):
+        return [polar(a,5,edge),polar(a,11,edge-bend*1.32),polar(a,length*.65,edge*.73+bend*1.7),
+                polar(a,length+2,bend*.65),polar(a,length,-.27*bend)]
+    curve(tentacle(0),2.9,'09040a',.18,lambda u:1+int(u*3),.82,.47)
+    curve(tentacle(-1.25),1.03,lambda u:'ffa239' if u<.28 else 'db4714' if u<.72 else 'ff742a',
+          .01,lambda u:2+int(u*3),.7,.51)
+    curve(tentacle(1.13),1.1,'8c1222',.06,lambda u:1+int(u*4),.89,.37)
+    curve(tentacle(-1.16),.96,'f5641b',-.04,lambda u:6+int(u*1.9),.92,.56)
     if i%2==0:
-        tendril(x,y,a+.15,length*.83,.93,'80202a',.1,3,.48)
-for j in range(84):
-    a=tau*j/84
-    d=7.3+rand(-.26,.26)
-    dot(d*cos(a),d*sin(a),pick(['ff7a19','ffcc65','ef4309']),1.53,.03,1+j%3)
+        curve([polar(a,8),polar(a,15,-bend),polar(a,14,-bend*1.43),polar(a,20,-bend*.99)],
+              1.1,'d23616',.07,4,.76,.45)
+fill(0,0,7.59,7.59,'020107',-.12,lambda i:i%2,1.9)
+for j in range(108):
+    a=tau*j/108
+    dot(*polar(a,8.21),'fa5311',1.59,.02,1+j%2)
+    dot(*polar(a,8.02),'ffbf39',1.1,-.07,2)
+    dot(*polar(a,7.33),'020107',1.31,-.16,2)
+    dot(*polar(a,7.9),'ffffcb',.7,-.2,3+j%2)
+    dot(*polar(a,7.88),'ffdc75',.84,-.21,7)
     if j%3==0:
-        curve([(7*cos(a),7*sin(a)),(10*cos(a-.19),10*sin(a-.19)),(rand(9,13)*cos(a-.28),11*sin(a-.28))],.75,'fa832a',.01,4,.59)
-fill(0,0,6.7,6.7,'020107',-.08,0,1.82)
-for j in range(80):
-    a=tau*j/80
-    dot(6.78*cos(a),6.78*sin(a),'020107',1.26,-.13,1)
-    dot(7.38*cos(a),7.38*sin(a),pick(['fff9ba','fff4b9','ffffe3']),.62,-.17,4)
-save(5,'Starless','A solar eclipse puts down roots')
+        curve([polar(a,8),polar(a,9.3,.1),polar(a,9.65+1.15*sin(a*11),1.22)],.93,'ff9815',.06,2,.72,.27)
+save(5,'Starless','A burning eclipse spreads its hooked limbs')
+
+# Resume the 0.4.0 random stream just before The Seam so edits above never change 7 or 8.
+rng.seed(17)
+for _ in range(2494):
+    rng.getrandbits(32)
 
 # The Seam. A rent through the view, with several separate things on the far side.
 def spine(y):return .38*y+.65*sin(.57*y)

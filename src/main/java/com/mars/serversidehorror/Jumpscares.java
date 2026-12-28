@@ -21,8 +21,8 @@ public final class Jumpscares {
     private record Design(String name, int w, int h, double width, List<Cell> points) {}
     private static final Design[] DESIGNS = load();
     private static final List<Integer> ALL = IntStream.rangeClosed(1, DESIGNS.length).boxed().toList();
-    // Split mask, Bloodshot, The Wail and The Swarm. Keep the gallery IDs stable.
-    private static final List<Integer> DEFAULTS = List.of(1, 3, 4, 6);
+    // Split mask, Bloodshot, The Wail, The Swarm and The Seam. Keep the gallery IDs stable.
+    private static final List<Integer> DEFAULTS = List.of(1, 3, 4, 6, 7);
     private static final Map<UUID, Rotation> pools = new HashMap<>();
     private static final Map<UUID, Burst> active = new HashMap<>();
 
@@ -75,7 +75,7 @@ public final class Jumpscares {
     public static int setPool(ServerPlayer player, String input) {
         var pool = rotation(player);
         if (!pool.set(input)) {
-            player.sendSystemMessage(Component.literal("Choose numbers from 1 to 8, default, or all. Try /horror jumpscare pool 1 3 4 6"));
+            player.sendSystemMessage(Component.literal("Choose numbers from 1 to 8, default, or all. Try /horror jumpscare pool 1 3 4 6 7"));
             return 0;
         }
         player.sendSystemMessage(Component.literal("Your jumpscares for this session: " + pool.choices));

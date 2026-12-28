@@ -1,6 +1,6 @@
-# Night Signals 0.4.0 · singleplayer and server commands for 26.3
+# Night Signals 0.4.1 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.0.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](build/libs/night-signals-26.3-0.4.1.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -8,20 +8,20 @@ Manual commands bypass random odds, event toggles and the grace period. Fake joi
 
 ## Jumpscare designs
 
-Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 The Wail and 6 The Swarm**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
+Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 The Wail, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. An explicit number overrides the shuffle for one scare.
 
 | Command | Design | Reveal |
 |---|---|---|
 | `/horror jumpscare 1` | Split mask | The original dark mask appears instantly. |
-| `/horror jumpscare 2` | [The Throat](screenshots/02-the-throat.png) | Three spirals of teeth close around a black hollow. |
+| `/horror jumpscare 2` | [The Throat](screenshots/02-the-throat.png) | A single black maw opens between long hooked fangs. |
 | `/horror jumpscare 3` | Bloodshot | A single red eye opens around a vertical pupil. |
 | `/horror jumpscare 4` | The Wail | A pale face stretches its jaw downward. |
-| `/horror jumpscare 5` | [Starless](screenshots/05-starless.png) | Burning roots spread out of an eclipse. |
+| `/horror jumpscare 5` | [Starless](screenshots/05-starless.png) | Curved tendrils unfurl from the rim of a burning eclipse. |
 | `/horror jumpscare 6` | The Swarm | Ten amber eyes open in waves. |
 | `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | A tear opens in the air and five eyes peer through it. |
 | `/horror jumpscare 8` | [False Heaven](screenshots/08-false-heaven.png) | Six pale wings unfold around a vertical pupil. |
 
-Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` to include all eight or `/horror jumpscare pool default` to return to the four favorites. Closing the world or restarting the dedicated server restores the four favorites. The command does not enable automatic scares.
+Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` to include all eight or `/horror jumpscare pool default` to return to the five favorites. Closing the world or restarting the dedicated server restores the five favorites. The command does not enable automatic scares.
 
 ## Scares you can try without editing blocks
 
