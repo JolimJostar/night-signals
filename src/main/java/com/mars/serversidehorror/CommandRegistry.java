@@ -94,10 +94,10 @@ public final class CommandRegistry {
 
         dispatcher.register(operator(LONG_NIGHT.operator).executes(c -> {
             if (!NightClock.freeze(c.getSource().getServer().overworld(), EventCause.OPERATOR)) {
-                c.getSource().sendFailure(Component.literal("Long night is unavailable."));
+                c.getSource().sendFailure(Text.component("Long night is unavailable."));
                 return 0;
             }
-            c.getSource().sendSystemMessage(Component.literal("Set Long Night"));
+            c.getSource().sendSystemMessage(Text.component("Set Long Night"));
             return 1;
         }));
 
@@ -121,7 +121,7 @@ public final class CommandRegistry {
             PlayerMemory.clearMessages(c.getSource().getServer());
             c.getSource().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE)
                     .setPlayerMessages(List.of());
-            c.getSource().sendSystemMessage(Component.literal("Cleared saved messages."));
+            c.getSource().sendSystemMessage(Text.component("Cleared saved messages."));
             return 1;
         }));
     }
@@ -134,13 +134,13 @@ public final class CommandRegistry {
             for (var fake : visitors.entries()) {
                 var entry = Component.literal(++count + ". " + viewer.getScoreboardName() + " · "
                         + fake.getScoreboardName() + " · " + fake.getStringUUID() + " ")
-                        .append(Component.literal("[REMOVE]").withStyle(ChatFormatting.RED).withStyle(style -> style
+                        .append(Text.component("[REMOVE]").withStyle(ChatFormatting.RED).withStyle(style -> style
                                 .withClickEvent(new ClickEvent.RunCommand("/removeFakeJoiner " + fake.getStringUUID()))
-                                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Make this fake player leave")))));
+                                .withHoverEvent(new HoverEvent.ShowText(Text.component("Make this fake player leave")))));
                 source.sendSystemMessage(entry);
             }
         }
-        source.sendSystemMessage(Component.literal(count + " fake players found"));
+        source.sendSystemMessage(Component.literal(Text.pick(count + " fake players found", "Найдено гостей: " + count)));
         return 1;
     }
 
@@ -150,11 +150,11 @@ public final class CommandRegistry {
             if (visitors == null) continue;
             for (var fake : visitors.entries()) if (fake.getStringUUID().equals(id)) {
                 visitors.dismiss(fake);
-                source.sendSystemMessage(Component.literal("Removed fake joiner " + id));
+                source.sendSystemMessage(Text.component(Text.pick("Removed fake joiner ", "Удалён гость ") + id));
                 return 1;
             }
         }
-        source.sendFailure(Component.literal("No visitor with UUID " + id));
+        source.sendFailure(Text.component(Text.pick("No visitor with UUID ", "Нет гостя с UUID ") + id));
         return 0;
     }
 }

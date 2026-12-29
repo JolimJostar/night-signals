@@ -4,7 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.ResourceOrTagKeyArgument;
-import net.minecraft.network.chat.Component;
+import com.mars.serversidehorror.Text;
 import net.minecraft.server.commands.LocateCommand;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,6 +19,6 @@ public class LocateCommandMixin {
     @Inject(method = "locateStructure", at = @At("HEAD"), cancellable = true)
     private static void locateStructure(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> structure, CallbackInfoReturnable<Integer> cir) throws CommandSyntaxException {
         if (!WorldRules.locate(source.getLevel(), structure.asPrintable()))
-            throw new SimpleCommandExceptionType(Component.literal("This structure is disabled or still in world grace.")).create();
+            throw new SimpleCommandExceptionType(Text.component("This structure is disabled or still in world grace.")).create();
     }
 }

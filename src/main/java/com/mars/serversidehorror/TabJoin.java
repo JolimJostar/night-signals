@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
-import static com.mars.serversidehorror.CommonClass.*;
 
 /** Known offline profile or an explicitly supplied name. Replaying recorded chat is opt-in. */
 final class TabJoin {
@@ -24,25 +23,13 @@ final class TabJoin {
         }
         if (names.isEmpty()) return run.fail("No offline player available.");
         var selected = names.get(run.random.nextInt(names.size()));
-        java.util.function.Supplier<String> message = null;
-        if (!run.manual() && selected.speaker() != null && options.chat() && replayEnabled() && Settings.current().capabilities.visitorMessages()
-                && chanceOneIn(run.random, options.replayOneIn())) {
-            // Do not keep a copy of a real message in a pending visit. A reset or opt-out
-            // before delivery must also suppress delayed playback.
-            var saved = run.player.level().getServer().overworld().getDataStorage().get(PlayerMemory.TYPE);
-            if (saved != null && !saved.messages(selected.speaker()).isEmpty()) message = () -> {
-                if (!replayEnabled()) return null;
-                var history = saved.messages(selected.speaker());
-                return history.isEmpty() ? null : history.get(run.random.nextInt(history.size()));
-            };
-        }
-        return part.enter(run, selected.name(), message, 0, 0);
+        return part.enter(run, selected.name(), new VisitorChat(run, run.manual() ? null : selected.speaker()), null, 0, 0);
     }
 
     static boolean named(EventRun run, String name, int seconds) {
         if (seconds < 0 || seconds > 3600) return run.fail("Use a lifetime of 1 to 3600 seconds.");
         // Operator-supplied profiles never replay messages.
-        return Visitors.KEY.of(run.player).enter(run, name, null, 0, seconds * 20);
+        return Visitors.KEY.of(run.player).enter(run, name, new VisitorChat(run, null), null, 0, seconds * 20);
     }
 
     private static List<Candidate> offlineNames(Visitors part, net.minecraft.server.level.ServerPlayer owner) {

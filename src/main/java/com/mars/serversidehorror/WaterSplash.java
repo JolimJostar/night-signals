@@ -17,6 +17,8 @@ final class WaterSplash {
         var options = run.id.options(Tuning.Splash.class);
         if (play(run.player, options)) return true;
         var range = options.distance();
+        if (Text.ru()) return run.fail("Встаньте так, чтобы открытая вода была " + (options.behind() ? "позади вас " : "")
+                + "на расстоянии " + range.min() + "–" + range.max() + " блоков.");
         return run.fail("Stand by open water " + range.min() + "–" + range.max()
                 + " blocks " + (options.behind() ? "behind you." : "away."));
     }

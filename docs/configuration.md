@@ -87,7 +87,25 @@ The miner can end quietly or retreat on arrival, with relative weights of four t
 }
 ```
 
-Automatic events run only in the Overworld. Manual tests remain possible elsewhere, except for this visitor in the End. The fictional visitor chooses from its own messages. An empty message list makes a silent entry. The known-player TAB event has separate fallback names, timers and chat controls. Each visitor type has its own `minMessageTicks` and `maxMessageTicks`. A visitor who leaves before the minimum stays silent. A positive `manualDelayTicks` overrides this range for a scripted self-test. Backrooms travel skips omitted levels. Existing saves and exits remain accessible.
+Automatic events run only in the Overworld. Manual tests remain possible elsewhere, except for this visitor in the End. The fictional visitor chooses from its own messages. An empty message list makes a silent entry. Each visitor type has its own `minMessageTicks` and `maxMessageTicks`. A visitor who leaves before the minimum stays silent. A positive `manualDelayTicks` overrides this range for a scripted self-test. Backrooms travel skips omitted levels. Existing saves and exits remain accessible.
+
+### Visitor dialogue
+
+The first startup creates [config/night-signals-chat.json](../src/main/resources/night-signals-chat.json). Edit that separate UTF-8 file and restart. One language applies to everyone, including players whose clients use a different language. To try your own Russian lines, edit these lists in the `ru` section.
+
+| List | Example |
+| --- | --- |
+| `greetings` | `["ку", "привет всем"]` |
+| `questions` | `["кто на базе?", "вы где?"]` |
+| `sleep` | `["го спать", "кто ещё не лёг?"]` |
+| `reactions` | `["ахах", "понял", "ого"]` |
+
+Use `"language": "en"` to select the English lists under `en`. Each list replaces the corresponding defaults. Missing lists inherit the bundled lines. An empty list `[]` mutes the category, including replay. Use up to 4096 plain single-line strings per list, each 1–256 characters. Commands are never executed. A malformed file disables TAB dialogue and logs a diagnostic without rewriting the file.
+
+- The TAB greeting delay defaults to 60 ticks, constrained by `events.tab_join.tuning.minMessageTicks` and `maxMessageTicks`. Visitors who leave before it expires stay silent.
+- After another 140 ticks, the guest asks one question by day or requests sleep at night. Night is Overworld clock ticks 13000 through 22999. A guest who already asked a question can request sleep once if night falls during the visit.
+- Public messages, including the viewer's own, can trigger a reaction after 40 ticks. Only one guest per viewer responds, with a 120-tick cooldown. Commands, private messages, filtered lines and simulated messages never trigger replies. Responses work even with recording disabled.
+- Use `events.tab_join.tuning.chat` to silence TAB dialogue. The wider `capabilities.visitorMessages` switch also controls join and leave announcements. `privacy.replayChat` remains off by default. When enabled, an automatic visit checks `replayOneIn` per line and only samples that speaker's matching language and category at delivery. Otherwise the guest uses the configured list.
 
 ## Which switch wins?
 

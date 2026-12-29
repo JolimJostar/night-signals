@@ -257,6 +257,7 @@ public final class Check {
         run(second,"stop");
         run(op,"stop");
         com.mars.serversidehorror.ModuleCheck.visitorMessages(viewer, packets);
+        com.mars.serversidehorror.ChatCheck.run(second, first, packets);
         packets.clear();
     }
 
@@ -403,10 +404,10 @@ public final class Check {
             verify(received.isEmpty(),"no other player's watcher failure in chat");
             run(second,"watcher");
             var first=watcherMessages(received);
-            verify(first.size()==1 && first.getFirst().contains("opaque cover") && first.getFirst().contains("5 seconds")
+            verify(first.size()==1 && first.getFirst().contains("непрозрачного укрытия") && first.getFirst().contains("5 сек.")
                     && watchers(other)==0,"open field explains missing cover without spawning");
             for(int i=0;i<50;i++) PlayerEvents.tick();
-            verify(dispatcher.execute("horror watcher",second)==0 && watcherMessages(received).getLast().contains("already pending"),
+            verify(dispatcher.execute("horror watcher",second)==0 && watcherMessages(received).getLast().contains("уже в очереди"),
                     "duplicate request keeps original timer");
             run(op,"stop");
             received.clear();
@@ -414,11 +415,11 @@ public final class Check {
             for(int i=0;i<49;i++) PlayerEvents.tick();
             verify(received.isEmpty(),"no watcher check before tick 100");
             PlayerEvents.tick();
-            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().contains("20 blocks"),
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().contains("20 блоков"),
                     "tick 100 reports cover inside 20-block spawn minimum");
             received.clear();
             for(int i=0;i<300;i++) PlayerEvents.tick();
-            verify(watcherMessages(received).size()==3 && watcherMessages(received).stream().allMatch(s->s.contains("20 blocks"))
+            verify(watcherMessages(received).size()==3 && watcherMessages(received).stream().allMatch(s->s.contains("20 блоков"))
                     && watchers(p)==0 && watchers(other)==0,
                     "unchanged cover rejected consistently across retries, independent stop");
             received.clear();
@@ -428,7 +429,7 @@ public final class Check {
             verify(received.isEmpty(),"wait until next five-second check after adding cover");
             PlayerEvents.tick();
             var added=received.stream().filter(ClientboundAddEntityPacket.class::isInstance).findFirst().orElseThrow();
-            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().startsWith("Watcher spawned. Using ")
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().startsWith("Наблюдатель появился. Режим: ")
                     && received.indexOf(added)<received.indexOf(received.stream().filter(ClientboundSystemChatPacket.class::isInstance).findFirst().orElseThrow())
                     && watchers(other)==1,"natural range beyond 40, success reported after spawn at tick 500");
             for(int i=0;i<201;i++) PlayerEvents.tick();
@@ -437,7 +438,7 @@ public final class Check {
             PlayerEvents.stop(other);
             received.clear();
             run(second,"watcher");
-            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().startsWith("Watcher spawned. Using ") && watchers(other)==1,
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().startsWith("Наблюдатель появился. Режим: ") && watchers(other)==1,
                     "immediate command success with cover");
             PlayerEvents.stop(other);
             received.clear();
@@ -452,7 +453,7 @@ public final class Check {
 
             for(var block:java.util.List.of(left,left.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             run(second,"watcher pass");
-            verify(watcherMessages(received).getLast().contains("two hiding places") && watchers(other)==0,
+            verify(watcherMessages(received).getLast().contains("два укрытия") && watchers(other)==0,
                     "forced pass must never step out from a single pillar");
             run(second,"watcher cancel");
             received.clear();
@@ -465,7 +466,7 @@ public final class Check {
             for(int i=0;i<99;i++) PlayerEvents.tick();
             verify(received.isEmpty(),"strict pass waits until the retry");
             PlayerEvents.tick();
-            verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned. Using pass."))
+            verify(watcherMessages(received).equals(java.util.List.of("Наблюдатель появился. Режим: проход (pass)."))
                     && received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1
                     && watchers(p)==0,"forced crossing survives retry and stays private");
             for(int i=0;i<80;i++) PlayerEvents.tick();
@@ -478,7 +479,7 @@ public final class Check {
                 int result=dispatcher.execute(command,second);
                 var feedback=watcherMessages(received);
                 verify(result==1 && watchers(other)==1 && feedback.size()==1
-                        && feedback.getFirst().endsWith("Watcher spawned. Using "+mode+"."),
+                        && feedback.getFirst().contains("Наблюдатель появился. Режим: ") && feedback.getFirst().endsWith("("+mode+")."),
                         "exact reveal for "+command+" "+feedback);
             }
             PlayerEvents.stop(other);

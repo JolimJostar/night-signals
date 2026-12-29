@@ -41,7 +41,7 @@ OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE", "STRUCTURE_MARKERS"}
 REGISTERED = {key for ids in MODULES for key in ids.split()} | {"PREVIEW"} | RETIRED
 SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateSound Profiles ProfileStore "
-              "ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors SessionKey SessionPart").split())
+              "ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConfig Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "Escalation", "PlayerAction", "EventCommands"}

@@ -82,7 +82,8 @@ final class ChestLid extends SessionPart {
             else run.queue();
             return true;
         }
-        return request.fail("Stand with an unused, unblocked chest behind you within " + r + " blocks.");
+        return request.fail(Text.pick("Stand with an unused, unblocked chest behind you within " + r + " blocks.",
+                "Встаньте спиной к свободному сундуку на расстоянии до " + r + " блоков."));
     }
 
     private void lid(BlockPos pos, int count) {

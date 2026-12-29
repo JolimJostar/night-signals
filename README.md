@@ -73,7 +73,13 @@ Natural hauntings respect world age. Nearby openings use your personal break wit
 
 ## Fake joins in TAB
 
-Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. The manual join creates no world entity and sends no visitor chat. Automatic visitor chances and the separate speaking visitor remain available.
+Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. The visit creates no world entity.
+
+**Russian is the default for everyone.** To change the server language, edit `language` in [config/night-signals-chat.json](src/main/resources/night-signals-chat.json) and restart. The mod creates the file on first startup. Choose `ru` or `en` for visitor speech, command help, feedback, errors and built-in signs. Commands and event IDs stay the same. Custom lines are sent as written.
+
+TAB visitors greet after about three seconds. Seven seconds later they ask a daytime question or ask players to sleep if it is night. A guest who stays until nightfall can also ask for sleep once. A public message from any real player can prompt a private reaction about two seconds later. A burst of messages gets at most one response per viewer every six seconds. No one else sees your guest's lines.
+
+Add your own phrases to the [four lists](docs/configuration.md#visitor-dialogue) in the chat file. Manual TAB guests use only those lists. A natural TAB guest can also reuse a suitable line from that player's own public history if replay is explicitly enabled. The separate `/horror visitor` command still uses its configured character and script.
 
 A name already online or already visiting you cannot join a second time. A real login silently clears that name's fake entries before the real join. Names may start with a Bedrock dot and must fit the 16-character Java profile limit.
 

@@ -107,7 +107,8 @@ final class StuckDoor extends SessionPart {
         armed = options().armTicks();
         run = request;
         run.queue();
-        return run.success("Try a closed, unpowered opaque door within " + armed + " ticks.");
+        return run.success(Text.pick("Try a closed, unpowered opaque door within " + armed + " ticks.",
+                "Попробуйте открыть закрытую непрозрачную дверь без сигнала редстоуна в течение " + armed + " тактов."));
     }
 
     boolean active() { return locked; }

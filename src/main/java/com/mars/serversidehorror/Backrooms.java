@@ -2,7 +2,6 @@ package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.LevelResource;
@@ -85,7 +84,7 @@ public final class Backrooms {
 
         // Skip the entrance's already generated surroundings once, then explore adjacent rooms.
         var generator = (BackroomsGenerator)level.getChunkSource().getGenerator();
-        if (generator.source == null) return run.fail("Vanilla Backrooms data unavailable. Check config/" + VanillaBackrooms.FILE + " and restart.");
+        if (generator.source == null) return run.fail(missingData());
         int side = VanillaBackrooms.SIDE;
         int x = Math.floorDiv(player.getBlockX(), side);
         int z = Math.floorDiv(player.getBlockZ(), side);
@@ -93,7 +92,12 @@ public final class Backrooms {
         var target = landing(level, current, next, z, current == BackroomsLevel.HOTEL && player.getY() < 1);
         if (target == null) return run.fail("The next doorway is blocked or outside the border.");
         if (!move(player, level, target, 0, 0)) return run.fail("Teleport failed.");
-        return run.success(current.title + " · room " + next + ", " + z + " · /horror backrooms leave to return");
+        return run.success(Text.tr(current.title) + Text.pick(" · room ", " · комната ") + next + ", " + z + Text.pick(" · /horror backrooms leave to return", " · для возврата введите /horror backrooms leave"));
+    }
+
+    private static String missingData() {
+        return Text.pick("Vanilla Backrooms data unavailable. Check config/", "Нет данных Vanilla Backrooms. Проверьте config/")
+                + VanillaBackrooms.FILE + Text.pick(" and restart.", " и перезапустите сервер.");
     }
 
     static int escape(ServerPlayer player) {
@@ -104,12 +108,12 @@ public final class Backrooms {
                 || !move(player, spawn.newLevel(), spawn.position(), spawn.yRot(), spawn.xRot()))
             return fail(player, "World spawn unavailable.");
         player.level().getServer().overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).set(player, null);
-        player.sendSystemMessage(Component.literal("Left the Backrooms for world spawn."));
+        player.sendSystemMessage(Text.component("Left the Backrooms for world spawn."));
         return 1;
     }
 
     private static int fail(ServerPlayer player, String reason) {
-        player.sendSystemMessage(Component.literal(reason));
+        player.sendSystemMessage(Text.component(reason));
         return 0;
     }
 
@@ -151,15 +155,15 @@ public final class Backrooms {
         var destination = server.getLevel(target.key);
         if (destination == null || BackroomsLevel.current(destination) != target
                 || ((BackroomsGenerator)destination.getChunkSource().getGenerator()).source == null)
-            return run.fail("Vanilla Backrooms data unavailable. Check config/" + VanillaBackrooms.FILE + " and restart.");
+            return run.fail(missingData());
         var landing = landing(destination, target, 0, 0, boiler);
-        if (landing == null) return run.fail(target.title + " entrance blocked.");
+        if (landing == null) return run.fail(Text.tr(target.title) + Text.pick(" entrance blocked.", " · вход перекрыт."));
         boolean outside = !inside(player.level());
         var origin = new BackroomsReturns.Origin(player);
         if (!move(player, destination, landing, 0, 0)) return run.fail("Teleport failed.");
         if (outside) server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).set(player, origin);
         String title = boiler ? "Level 5 - Boiler Room" : target.title;
-        return run.success(title + " · /horror backrooms next · /horror backrooms leave");
+        return run.success(Text.tr(title) + " · /horror backrooms next · /horror backrooms leave");
     }
 
     static int leave(ServerPlayer player) {
@@ -174,7 +178,7 @@ public final class Backrooms {
             return fail(player, "Return point blocked. Use /horror backrooms spawn.");
         if (!move(player, destination, saved.pos(), saved.yaw(), saved.pitch())) return fail(player, "Teleport failed.");
         data.set(player, null);
-        player.sendSystemMessage(Component.literal("Returned from the Backrooms."));
+        player.sendSystemMessage(Text.component("Returned from the Backrooms."));
         return 1;
     }
 
