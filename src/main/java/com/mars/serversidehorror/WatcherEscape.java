@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A private, packet-only retreat. Never add the fake player to the world. */
 final class WatcherEscape {
-    private static final double SPEED = 5.612/20;
+    private static final double SPEED = 8.0/20; // blocks per tick on level ground
     private static final int INTERPOLATION_TICKS = 3, HIDDEN_TICKS = 5;
     private final WatcherPath path;
     private final WatcherDoors doors;
@@ -51,6 +51,19 @@ final class WatcherEscape {
         if (data!=null) owner.connection.send(new ClientboundSetEntityDataPacket(fake.getId(),data));
     }
 
+    // Spend the rest of this tick on the next level segment. Stopping at
+    // each block center would reduce an eight-block sprint to 6.67 blocks/s.
+    private Vec3 continueRun(Vec3 end,double left) {
+        if (left<1e-7 || route.isEmpty()) return end;
+        var target=route.getFirst();
+        Vec3 leg=Vec3.atBottomCenterOf(target).subtract(end);
+        // Leave doors, jumps and drops to their own movement checks.
+        if (leg.y!=0 || leg.lengthSqr()>2 || !path.walkable(target)) return end;
+        var next=end.add(leg.normalize().scale(left));
+        var box=fake.getBoundingBox().move(next.subtract(fake.position()));
+        return level.noCollision(fake,box) ? next : end;
+    }
+
     private void advance() {
         var target=route.getFirst();
         var start=fake.position();
@@ -75,7 +88,7 @@ final class WatcherEscape {
             double progress=Math.min(1,++jumpTick*SPEED);
             var point=takeoff.lerp(end,progress);
             next=new Vec3(point.x,start.y,point.z);
-        } else next=delta.length()<=SPEED ? end : start.add(delta.normalize().scale(SPEED));
+        } else next=delta.length()<=SPEED+1e-7 ? end : start.add(delta.normalize().scale(SPEED));
         var box=fake.getBoundingBox().move(next.subtract(start));
         if (!doors.fits(fake,box,doorway)) {
             blocked();
@@ -95,6 +108,10 @@ final class WatcherEscape {
             doorway=null;
             route.removeFirst();
             if (!next.equals(end)) route.clear();
+            else if (takeoff==null) {
+                next=continueRun(end,SPEED-delta.length());
+                delta=next.subtract(start);
+            }
             jumpTick=0;
             fallSpeed=0;
             takeoff=null;

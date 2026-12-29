@@ -74,6 +74,7 @@ public final class WatcherCheck {
             random=RandomSource.create(423);
             placement(player,at,packets);
             narrowCover(player,at,packets);
+            pursuit(player,at,packets);
             trunks(player,at,true);
             var path=new WatcherPath(player);
             for (int trial=0;trial<64;trial++) {
@@ -175,6 +176,68 @@ public final class WatcherCheck {
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             PlayerEvents.stop(player);
             player.snapTo(at,0,0);
+            packets.clear();
+        }
+    }
+
+    private static void pursuit(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        var ghost=new ServerPlayer(level.getServer(),level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        var origin=Vec3.atBottomCenterOf(at);
+        boolean wasSprinting=owner.isSprinting();
+        try {
+            owner.setSprinting(true);
+            for(boolean diagonal:new boolean[]{false,true}) {
+                var start=Vec3.atBottomCenterOf(diagonal ? at.south(5).east(5) : at.south(7));
+                var chase=start.subtract(origin).normalize();
+                var watcher=new Watcher();
+                ghost.absSnapTo(start.x,start.y,start.z);
+                var codec=new VecDeltaCodec();
+                codec.setBase(start);
+                int moves=0;
+                double covered=0,firstGap=0;
+                for(int tick=0;tick<48;tick++) {
+                    var pos=origin.add(chase.scale(tick*5.612/20));
+                    owner.snapTo(pos.x,pos.y,pos.z,diagonal ? -45 : 0,0);
+                    packets.clear();
+                    check(!watcher.expired(owner,ghost),"watcher stays visible during pursuit");
+                    var steps=packets.stream().filter(ClientboundMoveEntityPacket.PosRot.class::isInstance)
+                            .map(ClientboundMoveEntityPacket.PosRot.class::cast).toList();
+                    double gap=ghost.position().distanceTo(pos);
+                    check(gap>5.6,"sprinting viewer never reaches watcher, gap "+gap);
+                    if(steps.isEmpty()) {
+                        check(moves==0 && gap>6,"no pauses or delayed flight during a rush");
+                        continue;
+                    }
+                    check(steps.size()==1,"one movement per chase tick");
+                    var next=steps.getFirst().getPositionDelta().decode(codec).endPosition();
+                    check(next.distanceTo(ghost.position())<0.001,"chase packet matches position");
+                    double stride=next.distanceTo(codec.getBase());
+                    check(stride<=0.401,"bounded chase speed");
+                    covered+=stride;
+                    codec.setBase(next);
+                    if(++moves==1) firstGap=gap;
+                    if(moves==20) check(covered>=7.95 && covered<=8.01,"first second of pursuit "+covered);
+                    if(moves==40) {
+                        check(covered>=15.5 && gap>firstGap+3.7,"gain distance through replanning "+covered+" gap "+gap);
+                        break;
+                    }
+                }
+                check(moves==40,"two seconds of continuous escape");
+            }
+            owner.snapTo(at,0,0);
+            var waiting=new Watcher();
+            ghost.absSnapTo(origin.x,origin.y,origin.z+5);
+            for(int i=0;i<8;i++) {
+                owner.snapTo(origin.x,origin.y,origin.z-i*0.28,0,0);
+                check(!waiting.expired(owner,ghost) && ghost.getZ()==origin.z+5,"running away does not trigger pursuit");
+            }
+            System.out.println("NIGHTCHECK OK watcher outruns sprint on straight and diagonal routes through replanning");
+        } finally {
+            owner.setSprinting(wasSprinting);
+            owner.snapTo(at,0,0);
             packets.clear();
         }
     }
@@ -483,7 +546,7 @@ public final class WatcherCheck {
                 for (var packet:packets) {
                     if (packet instanceof ClientboundMoveEntityPacket.PosRot pos) {
                         var actual=pos.getPositionDelta().decode(codec).endPosition();
-                        check(actual.distanceTo(codec.getBase())<=0.282,"bounded sprint speed");
+                        check(actual.distanceTo(codec.getBase())<=0.401,"bounded sprint speed");
                         check(actual.distanceTo(ghost.position())<0.001,"client follows server coordinates");
                         check(level.noCollision(ghost,ghost.getBoundingBox()),"no wall clipping");
                         codec.setBase(actual);

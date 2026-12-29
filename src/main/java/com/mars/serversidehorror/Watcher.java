@@ -26,6 +26,7 @@ final class Watcher {
     private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
     private int focus, reaction;
+    private double lastDistance=Double.NaN;
     private WatcherEscape escape;
     PlayerTeam team;
 
@@ -169,6 +170,11 @@ final class Watcher {
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
         if (distance>64) return true;
+        // A full reaction pause lets a sprinter close almost three blocks.
+        // Break the stare early only when the viewer is actually rushing us.
+        if (distance<=6 && owner.isSprinting() && lastDistance-distance>0.15
+                && (distance<=4 || owner.hasLineOfSight(fake))) reaction=1;
+        lastDistance=distance;
         if (reaction>0) {
             if (--reaction!=0) return false;
             escape=new WatcherEscape(owner,fake);
