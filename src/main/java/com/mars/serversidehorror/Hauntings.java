@@ -22,6 +22,8 @@ import static com.mars.serversidehorror.ServersideHorrorConfig.*;
 
 /** Real doors, but only the listener sees and hears a chest move. */
 public final class Hauntings {
+    static final int DOOR_RANGE = 24;
+    final WindowBreak window;
     private final ServerPlayer owner;
     private final ServerLevel level;
     private final PlayerEvents session;
@@ -34,6 +36,7 @@ public final class Hauntings {
 
     Hauntings(ServerPlayer owner, PlayerEvents session) {
         this.owner=owner;
+        window=new WindowBreak(owner);
         this.level=owner.level();
         this.session=session;
     }
@@ -89,7 +92,7 @@ public final class Hauntings {
         if (!(state.getBlock() instanceof DoorBlock)) return false;
         var pos=state.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER ? at.below() : at.immutable();
         var lower=level.getBlockState(pos);
-        if (!eligible(lower) || !intact(level,pos,lower) || !near(pos,12)) return false;
+        if (!eligible(lower) || !intact(level,pos,lower) || !withinDoorRange(pos)) return false;
         door=null;
         if (!manual && (!haunted_doors_enable || !ready() || !chanceOneIn(door_reopen_chance))) return false;
         door=pos;
@@ -99,12 +102,16 @@ public final class Hauntings {
         return true;
     }
 
+    private boolean withinDoorRange(BlockPos pos) {
+        return owner.position().distanceToSqr(Vec3.atBottomCenterOf(pos))<=DOOR_RANGE*DOOR_RANGE;
+    }
+
     private boolean near(BlockPos pos, double range) {
         return owner.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos))<=range*range;
     }
 
     private void tickDoor() {
-        if (!near(door,12) || !level.isLoaded(door) || !intact(level,door,closed)
+        if (!withinDoorRange(door) || !level.isLoaded(door) || !intact(level,door,closed)
                 || (!previewDoor && (!haunted_doors_enable || !ready()))) {
             door=null;
             return;
@@ -112,9 +119,16 @@ public final class Hauntings {
         if (--delay>0) return;
         var pos=door;
         door=null;
-        ((DoorBlock)closed.getBlock()).setOpen(null,level,closed,pos,true);
-        if (!previewDoor && level.getBlockState(pos)==closed.setValue(DoorBlock.OPEN,true))
-            session.events.doorStarted();
+        var block=(DoorBlock)closed.getBlock();
+        block.setOpen(null,level,closed,pos,true);
+        if (level.getBlockState(pos)!=closed.setValue(DoorBlock.OPEN,true)) return;
+        // Vanilla broadcasts at volume 1 to listeners strictly inside the sound radius.
+        // Give the original listener a single audible opening beyond that cutoff.
+        var sound=block.type().doorOpen();
+        float range=sound.getRange(1f);
+        if (owner.position().distanceToSqr(Vec3.atCenterOf(pos))>=range*range)
+            PlayerEvents.sound(owner,pos,sound,SoundSource.BLOCKS,2f,1f);
+        if (!previewDoor) session.events.doorStarted();
     }
 
     private record Chest(BlockPos first, BlockPos second, BlockState state) {}
@@ -177,6 +191,7 @@ public final class Hauntings {
     }
 
     void clear() {
+        window.clear();
         door=null;
         clearChest();
     }
@@ -190,9 +205,10 @@ public final class Hauntings {
         chest=null;
     }
 
-    boolean active() { return openTicks>0; }
+    boolean active() { return openTicks>0 || window.active(); }
 
     void tick() {
+        window.tick();
         if (door!=null) tickDoor();
         if (chest==null) return;
         if (waiting>0) {
