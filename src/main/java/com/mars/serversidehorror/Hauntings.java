@@ -23,7 +23,6 @@ import static com.mars.serversidehorror.ServersideHorrorConfig.*;
 /** Real doors, but only the listener sees and hears a chest move. */
 public final class Hauntings {
     static final int DOOR_RANGE = 24;
-    final WindowBreak window;
     private final ServerPlayer owner;
     private final ServerLevel level;
     private final PlayerEvents session;
@@ -36,7 +35,6 @@ public final class Hauntings {
 
     Hauntings(ServerPlayer owner, PlayerEvents session) {
         this.owner=owner;
-        window=new WindowBreak(owner);
         this.level=owner.level();
         this.session=session;
     }
@@ -191,7 +189,6 @@ public final class Hauntings {
     }
 
     void clear() {
-        window.clear();
         door=null;
         clearChest();
     }
@@ -205,10 +202,9 @@ public final class Hauntings {
         chest=null;
     }
 
-    boolean active() { return openTicks>0 || window.active(); }
+    boolean active() { return openTicks>0; }
 
     void tick() {
-        window.tick();
         if (door!=null) tickDoor();
         if (chest==null) return;
         if (waiting>0) {

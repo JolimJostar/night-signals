@@ -413,9 +413,9 @@ public final class Check {
         for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
-        verify(root.getChildren().size()==31 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
+        verify(root.getChildren().size()==30 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "31 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "30 commands and permissions");
         var data=new SavedDataHorror();
         data.addMessage("hello");
         data.addMessage("hello");

@@ -4,8 +4,6 @@ import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -144,35 +142,7 @@ public final class HauntingCheck {
             check(level.getBlockState(d)==oak,"stop cancels pending real opening");
             System.out.println("NIGHTCHECK OK real door close, earshot, grace, command and stop");
             System.out.println("NIGHTCHECK OK exact 24-block door, single near and far sound, cancelled at 25");
-            check(dispatcher.execute("horror window",command)==0,"no mining overlay on doors");
-            level.setBlock(d.above(),Blocks.GLASS_PANE.defaultBlockState(),Block.UPDATE_NONE);
-            level.setBlock(d,Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
-            packets.clear();
-            adjacent.clear();
-            session=PlayerEvents.of(viewer);
-            check(dispatcher.execute("horror window",command)==1,"glass pane command");
-            for(int t=0;t<80;t++) session.haunts.tick();
-            var progress=packets.stream().filter(ClientboundBlockDestructionPacket.class::isInstance)
-                    .map(ClientboundBlockDestructionPacket.class::cast).toList();
-            check(progress.size()==11 && progress.getLast().getProgress()==-1,"clear once after last stage");
-            for(int i=0;i<10;i++) check(progress.get(i).getProgress()==i
-                    && progress.get(i).getPos().equals(d.above()) && progress.get(i).getId()<0,"native crack stages");
-            check(packets.stream().noneMatch(ClientboundLevelParticlesPacket.class::isInstance)
-                    && packets.stream().filter(ClientboundSoundPacket.class::isInstance).count()==7
-                    && adjacent.isEmpty() && level.getBlockState(d.above()).is(Blocks.GLASS_PANE),
-                    "private glass sounds, no particles, pane intact");
-            check(session.haunts.window.start(d),"full glass");
-            session.haunts.tick();
-            level.setBlock(d,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
-            session.haunts.tick();
-            check(!session.haunts.window.active() && packets.getLast() instanceof ClientboundBlockDestructionPacket reset
-                    && reset.getProgress()==-1 && level.getBlockState(d).is(Blocks.STONE),"replacement wins");
-            check(dispatcher.execute("horror window",command)==1,"second preview");
-            session.haunts.tick();
-            PlayerEvents.stop(viewer);
-            check(packets.getLast() instanceof ClientboundBlockDestructionPacket end && end.getProgress()==-1,
-                    "stop clears outstanding window cracks");
-            System.out.println("NIGHTCHECK OK window native 10 stages, no particles, replacement and stop");
+            check(dispatcher.getRoot().getChild("horror").getChild("window")==null,"window command removed");
             var box=Blocks.CHEST.defaultBlockState();
             level.setBlock(c,box,Block.UPDATE_NONE);
             session=PlayerEvents.of(viewer);

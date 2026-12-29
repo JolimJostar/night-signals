@@ -30,14 +30,14 @@ public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
             Watchers: watcher, starer [name], copy
-            Hauntings: chest (private lid), reopen (real door), window (private cracks)
+            Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
             Controls: back, stop (personal), stop all (server-wide)""";
-    private static final List<String> EVENTS = List.of("window","chest","reopen","watcher","starer","copy","join","visitor",
+    private static final List<String> EVENTS = List.of("chest","reopen","watcher","starer","copy","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
@@ -151,15 +151,6 @@ public final class ManualCommands {
         ServerLevel level = p.level();
         switch (event) {
             case "jumpscare" -> particleJumpScare(p);
-            case "window" -> {
-                var haunts=PlayerEvents.of(p).haunts;
-                if (haunts.active()) return message(p,"A chest or window is already active.",false);
-                var hit=aim(p,12);
-                if (hit.getType()!=HitResult.Type.BLOCK
-                        || !haunts.window.start(hit.getBlockPos()))
-                    return message(p,"Aim at a glass block or pane within 12 blocks.",false);
-                return 1;
-            }
             case "reopen" -> {
                 var hit=aim(p,Hauntings.DOOR_RANGE+1);
                 if (hit.getType()!=HitResult.Type.BLOCK
