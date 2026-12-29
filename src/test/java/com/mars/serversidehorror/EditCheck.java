@@ -4,6 +4,11 @@ import java.util.HashSet;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -209,13 +214,7 @@ public final class EditCheck {
             config.set("privacy.rememberLocations",false).apply();
             require(!EventRuntime.of(player).request(SIGN,NATURAL).accepted(),"no location lookup when disabled");
             config.set("privacy.rememberLocations",true).apply();
-            var home = new SignContext(SignContext.Kind.HOME,bed,6,List.of("Дом"));
-            level.setBlock(bed,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
-            require(!home.valid(player),"exposed bed is not a home");
-            level.setBlock(bed.above(3),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
-            level.setBlock(bed.east(2),Blocks.OAK_DOOR.defaultBlockState(),Block.UPDATE_NONE);
-            require(home.valid(player),"sheltered bed with door " + level.getBlockState(bed)
-                    + " " + level.getBlockState(bed.east(2)) + " " + level.getBlockState(bed.above(3)));
+            homeSigns(player,other,at,packets);
             System.out.println("NIGHTCHECK OK private signs and skulls, discovery, gaze, cover, no drops, contexts and cleanup");
         } finally {
             PlayerEvents.stopAll();
@@ -224,6 +223,131 @@ public final class EditCheck {
             player.snapTo(a.x,a.y,a.z,0,0);
             other.snapTo(b.x,b.y,b.z,0,0);
             packets.clear();
+        }
+    }
+
+    private static void doorway(ServerLevel level, BlockPos pos, BlockState state) {
+        level.setBlock(pos,state,Block.UPDATE_NONE);
+        level.setBlock(pos.above(),state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),Block.UPDATE_NONE);
+    }
+
+    private static void homeSigns(ServerPlayer player, ServerPlayer other, BlockPos at, List<Packet<?>> packets) {
+        var level = player.level();
+        var oldSpawn = player.getRespawnConfig();
+        var old = new java.util.HashMap<BlockPos,BlockState>();
+        var bed = at.north(18).west(14);
+        var door = bed.east(20);
+        var oak = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.EAST);
+        var open = oak.setValue(DoorBlock.OPEN,true);
+        var stone = Blocks.STONE.defaultBlockState();
+        var air = Blocks.AIR.defaultBlockState();
+        var point = LevelData.RespawnData.of(level.dimension(),bed,0,0);
+        var active = new ServerPlayer.RespawnConfig(point,false);
+        try (var settings = new TestSettings()) {
+            PlayerEvents.stopAll();
+            settings.only("sign").apply();
+            player.snapTo(at,0,0);
+            for (var pos : BlockPos.betweenClosed(bed.offset(-1,-1,-2),door.offset(3,4,2))) {
+                var p = pos.immutable();
+                old.put(p,level.getBlockState(p));
+                boolean roof = p.getY()==bed.getY()+3 && p.getX()>=bed.getX() && p.getX()<=door.getX()
+                        && Math.abs(p.getZ()-bed.getZ())<=1;
+                level.setBlock(p,roof || p.getY()<bed.getY() ? stone : air,Block.UPDATE_NONE);
+            }
+            level.setBlock(bed,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
+            for (var jamb : List.of(door.north(),door.south())) {
+                level.setBlock(jamb,stone,Block.UPDATE_NONE);
+                level.setBlock(jamb.above(),stone,Block.UPDATE_NONE);
+            }
+            doorway(level,bed.east(4),oak);
+            doorway(level,door,open);
+            ScanBudget.beginTick();
+            var scans = new ScanBudget();
+            player.setRespawnPosition(active,false);
+            require(DoorAccess.house(other,scans)==null,"another viewer cannot borrow this bed");
+            var house = DoorAccess.house(player,scans);
+            require(house!=null && house.entrances().size()==1 && house.entrances().getFirst().door().equals(door),
+                    "outer door at exactly 20 blocks, exclude interior door");
+            require(house.rooms().contains(bed.east(2)) && !house.rooms().contains(door.east()),"indoor route");
+            var entrance = house.entrances().getFirst();
+            var landing = door.east().north();
+            var context = new SignContext(SignContext.Kind.OPEN_ENTRANCE,door,2,ConfigLists.OPEN_ENTRANCE,house,entrance);
+            var probe = EventRuntime.of(player).request(SIGN, MANUAL, EventRun::queue);
+            require(context.valid(probe,landing) && !context.accepts(door.east()) && !context.accepts(door.west()),
+                    "only beside the threshold");
+            doorway(level,door,oak);
+            require(!context.valid(probe,landing) && !DoorAccess.house(player,scans).entrances().getFirst().open(),
+                    "a closing door cancels the open-door message");
+            doorway(level,door,open.setValue(DoorBlock.POWERED,true));
+            require(DoorAccess.house(player,scans)==null,"powered mechanism isn't a house entrance");
+            doorway(level,door,Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.EAST));
+            require(DoorAccess.house(player,scans)==null,"iron mechanism isn't a hand-operated entrance");
+            doorway(level,door,open);
+            level.setBlock(door.above(),air,Block.UPDATE_NONE);
+            require(!context.valid(probe,landing),"reject broken upper half");
+            doorway(level,door,open);
+            level.setBlock(door.north(),air,Block.UPDATE_NONE);
+            require(!context.valid(probe,landing),"reject unframed door");
+            level.setBlock(door.north(),stone,Block.UPDATE_NONE);
+            for (int z=-1;z<=1;z++) level.setBlock(bed.offset(6,0,z),stone,Block.UPDATE_NONE);
+            require(!context.valid(probe,landing),"nearby detached building behind a wall");
+            for (int z=-1;z<=1;z++) level.setBlock(bed.offset(6,0,z),air,Block.UPDATE_NONE);
+            level.setBlock(bed,air,Block.UPDATE_NONE);
+            require(!context.valid(probe,landing),"missing bed");
+            var far = bed.west();
+            level.setBlock(far,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
+            level.setBlock(far.above(3),stone,Block.UPDATE_NONE);
+            player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(),far,0,0),false),false);
+            require(DoorAccess.house(player,scans)==null,"door 21 blocks away");
+            level.setBlock(bed,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
+            player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(
+                    net.minecraft.world.level.Level.NETHER,bed,0,0),false),false);
+            require(!context.valid(probe,landing),"same coordinates in another dimension");
+            player.setRespawnPosition(new ServerPlayer.RespawnConfig(point,true),false);
+            require(!context.valid(probe,landing),"forced spawn cannot reuse remembered bed");
+            player.setRespawnPosition(null,false);
+            require(!context.valid(probe,landing),"cleared spawn cannot reuse remembered bed");
+            player.setRespawnPosition(active,false);
+            settings.set("privacy.rememberLocations",false).apply();
+            require(!context.valid(probe,landing),"privacy veto");
+            settings.set("privacy.rememberLocations",true).apply();
+            PlayerEvents.stop(player);
+            ScanBudget.beginTick();
+            var exhausted = new ScanBudget();
+            exhausted.reserve(Settings.current().limits.scanBlocksPerTick());
+            require(DoorAccess.house(player,exhausted)==null,"no unbudgeted house search");
+            var seen = new HashSet<String>();
+            for (int seed=0;seed<160 && seen.size()<6;seed++) {
+                ScanBudget.beginTick();
+                PlayerEvents.of(player).random = net.minecraft.util.RandomSource.create(seed);
+                packets.clear();
+                var sign = EventRuntime.of(player).request(SIGN,NATURAL);
+                for (int i=0;i<30 && sign.queued();i++) PlayerEvents.tick();
+                if (sign.started()) {
+                    var pos = lastBlock(packets).getPos();
+                    String data = lastData(packets);
+                    for (var group : List.of(ConfigLists.OPEN_ENTRANCE,ConfigLists.ENTRANCE,ConfigLists.INDOORS)) {
+                        for (String line : group) {
+                            String first = Text.tr(line).strip().lines().findFirst().orElseThrow();
+                            if (!data.contains(first)) continue;
+                            seen.add(line);
+                            require(group == ConfigLists.INDOORS ? house.rooms().contains(pos) && pos.distSqr(bed)<=36
+                                    : entrance.beside(pos),"real sign route " + line);
+                        }
+                    }
+                    require(level.isEmptyBlock(pos) && DoorAccess.intact(level,door,open),"sign cannot edit house");
+                }
+                PlayerEvents.stop(player);
+            }
+            require(seen.size()==6,"all six home messages exercised " + seen);
+            for (var line : seen) require(!SignMessages.eligible(line,2),"no home message in general pool");
+            System.out.println("NIGHTCHECK OK six private home signs, respawn, interior, open entrance and stale doors");
+        } finally {
+            PlayerEvents.stopAll();
+            player.setRespawnPosition(oldSpawn,false);
+            old.forEach((pos,state) -> level.setBlock(pos,state,Block.UPDATE_NONE));
+            packets.clear();
+            ScanBudget.beginTick();
         }
     }
 

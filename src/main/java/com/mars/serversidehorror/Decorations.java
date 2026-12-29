@@ -123,7 +123,7 @@ final class Decorations extends TerrainJob {
         if (distance < Math.max(4, min * min) || distance > max * max || !free(pos)
                 || !DecorationSites.loaded(player, pos)) return null;
         if (run.id == SIGN) {
-            if (context != null && !context.accepts(player, pos)) return null;
+            if (context != null && !context.accepts(pos)) return null;
             int face = DecorationSites.sign(player, pos);
             return face >= 0 && (DecorationSites.outsideView(player, pos, true)
                     || !DecorationSites.exposed(run, pos, true, face)) ? Site.SIGN_BOARD : null;
@@ -155,7 +155,7 @@ final class Decorations extends TerrainJob {
         if (!run.scans.canTrace(DecorationSites.MAX_RAYS)) return;
         var pos = corner != null && (chosen == null || run.random.nextBoolean()) ? corner : chosen;
         // Revalidate position, camera, cover and landmark after the last budget slice.
-        var kind = pos == null || context != null && !context.valid(player) ? null : site(pos);
+        var kind = pos == null || context != null && !context.valid(run, pos) ? null : site(pos);
         if (kind == null) {
             run.cancel("No concealed floor available.");
             return;
