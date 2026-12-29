@@ -25,6 +25,8 @@ AREAS = {
     "mimic": java("MimicSteps"),
     "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
     "particles": java("Jumpscares GeyserPlayers") + ["src/main/resources/night-signals-masks.json"],
+    "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
+                  "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),
     "clock": java("NightClock"),
     "visitors": java("Visitors TabJoin ScriptedVisitor"),

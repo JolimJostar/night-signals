@@ -38,6 +38,7 @@ public final class EventCatalog {
             case JUMPSCARE -> Jumpscares::request;
             case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE, STRUCTURE_MARKERS -> run -> run.fail(EventPolicy.RETIRED);
             case LIGHTNING -> CosmeticLightning::request;
+            case STARE -> MobStare::request;
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case MIMIC -> MimicSteps::request;

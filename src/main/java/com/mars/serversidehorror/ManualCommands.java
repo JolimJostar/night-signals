@@ -22,7 +22,7 @@ public final class ManualCommands {
             Night Signals · /horror <event>
             Watchers: watcher [step|pass|peek|door|random|cancel]
             One attempt: starer [name [mode]], copy [mode]
-            Hauntings: chest (private lid), reopen (real door)
+            Hauntings: chest (private lid), reopen (real door), stare (nearby mobs)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.

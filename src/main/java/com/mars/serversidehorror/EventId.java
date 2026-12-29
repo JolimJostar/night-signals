@@ -33,6 +33,7 @@ enum EventId {
     HEAD           (TICK,      DECOR,     EDIT,    OPENER,   "head",     "heads_from_list",    800_000, "placeHead"),
     SPLASH         (TICK,      SOUNDS,    PRIVATE, TERMINAL, "sound",    "scary_sound",      1_000_000),
     RANDOM_HEAD    (TICK,      DECOR,     EDIT,    OPENER,   null,       "random_heads",       800_000),
+    STARE          (TICK,      HAUNTINGS, MOBS,    TERMINAL, "stare",    null,                   720_000),
 
     BEDROCK        (JOIN,      HAZARDS,   RELOCATE,OPENER,   "bedrock",  "joining_on_bedrock",      70),
     DUNGEON        (JOIN,      HAZARDS,   RELOCATE,OPENER,   "dungeon",  "joining_in_dungeon",     140),
@@ -54,7 +55,7 @@ enum EventId {
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, TORCHES, HAZARDS,
         TERRAIN, DECOR, WEATHER, TIME, TRAVEL, STRUCTURES }
     enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, COMMAND, GENERATION }
-    enum Scope { PRIVATE, TRACKED, EDIT, RELOCATE, CLOCK, TRIP, WORLDGEN }
+    enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP, WORLDGEN }
     enum Flow { BOTH, OPENER, TERMINAL, ISOLATED }
 
     static final List<EventId> ALL = List.of(values());
@@ -111,7 +112,7 @@ enum EventId {
     boolean travels() { return scope == RELOCATE || scope == TRIP; }
 
     boolean needsIdle() { return this == CHEST || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
-    boolean pausesPacing() { return this == STUCK_DOOR || this == CHEST; }
+    boolean pausesPacing() { return this == STUCK_DOOR || this == CHEST || this == STARE; }
     boolean delaysFollowUp() { return family == Family.MOVEMENT || this == MINING; }
     boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 

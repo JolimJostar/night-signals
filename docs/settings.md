@@ -546,6 +546,22 @@ Use `events.random_head.tuning` for these settings.
 | `minRadius` | `10` | integer 0 to 128 | Automatic search radius in blocks |
 | `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
 
+## stare
+
+Nearby mobs silently face you even during combat, then resume together.
+
+Fields under `events.stare` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.stare.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `radius` | `32` | integer 1 to 64 | Maximum search radius in blocks |
+| `minMobs` | `3` | integer 1 to 64 | Minimum eligible mobs at the start. Losing mobs later does not shorten the event |
+| `minStareTicks` | `120` | integer 20 to 1200 | Total time mobs remain still, including the ending |
+| `maxStareTicks` | `240` | integer 20 to 1200 | Total time mobs remain still, including the ending |
+| `followingGazePercent` | `10` | integer 0 to 100 | Chance per group to look behind you for the final half, up to five seconds |
+
 ## bedrock
 
 Move to an Overworld bedrock platform.

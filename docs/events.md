@@ -27,6 +27,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`head`](settings.md#head) | `decor` | edit | `/horror head` | `placeHead` | Place a head from a name list or an explicit name |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
 | [`random_head`](settings.md#random_head) | `decor` | edit | — | — | Place a head from known player files |
+| [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | — | Nearby mobs silently face you even during combat, then resume together |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | — | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | — | Build a dungeon in empty space and move the viewer inside |
 | [`fire`](settings.md#fire) | `hazards` | edit | `/horror fire` | `startRandomFire` | Removed to prevent fire spread |
@@ -72,6 +73,7 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `head` | tick | yes | 800000 | yes | opener | yes |
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
 | `random_head` | tick | yes | 800000 | yes | opener | yes |
+| `stare` | tick | yes | 720000 | yes | terminal | yes |
 | `bedrock` | join | no | 70 | yes | opener | yes |
 | `dungeon` | join | yes | 140 | yes | opener | yes |
 | `long_night` | midnight | yes | 75 | yes | opener | yes |

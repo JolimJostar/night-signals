@@ -34,8 +34,8 @@ public final class IsolationCheck {
             for (var b : BlockPos.betweenClosed(at.offset(-55,-3,-55), at.offset(55,-1,55)))
                 world.setBlock(b, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
             WatcherCheck.trunks(player, at, true);
-            // The dedicated fixtures exercise these nine effects in isolation via their real hooks.
-            var tested = EnumSet.of(CHEST, SPLASH, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS,
+            // The dedicated fixtures exercise these effects in isolation via their real hooks.
+            var tested = EnumSet.of(CHEST, SPLASH, STARE, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS,
                     OLD_VILLAGES, WORLD_TRAPS, STRUCTURE_MARKERS);
             for (var event : ALL) {
                 if (tested.contains(event)) continue;

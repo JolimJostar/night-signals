@@ -26,6 +26,7 @@ interface Tuning {
             case TAB_JOIN, VISITOR -> new Join(id, r);
             case JUMPSCARE -> new Scare(r);
             case LIGHTNING -> new Bolt(r);
+            case STARE -> new Stare(r);
             case SPLASH -> new Splash(r);
             case BREAK_TORCHES, REPLACE_TORCHES -> new Torches(id, r);
             case LEAVES -> new Leaves(r);
@@ -61,6 +62,14 @@ interface Tuning {
         int select(int ticket) {
             for (int i = 0; i < values.size(); i++) if ((ticket -= values.get(i)) < 0) return i;
             return -1;
+        }
+    }
+
+    record Stare(int radius, int minMobs, Range duration, int followingGazePercent) implements Tuning {
+        Stare(ConfigReader r) {
+            this(r.integer("radius", 32, 1, 64), r.integer("minMobs", 3, 1, 64),
+                    new Range(r, "StareTicks", 120, 240, 20, 1200),
+                    r.integer("followingGazePercent", 10, 0, 100));
         }
     }
 

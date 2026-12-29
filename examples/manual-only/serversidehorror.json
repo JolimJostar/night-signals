@@ -744,6 +744,24 @@
         "maxRadius": 30
       }
     },
+    "stare": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 720000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "radius": 32,
+        "minMobs": 3,
+        "minStareTicks": 120,
+        "maxStareTicks": 240,
+        "followingGazePercent": 10
+      }
+    },
     "bedrock": {
       "enabled": true,
       "manual": true,

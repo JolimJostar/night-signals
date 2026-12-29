@@ -545,11 +545,11 @@ public final class Check {
         for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
-        verify(root.getChildren().size()==32 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
+        verify(root.getChildren().size()==33 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "32 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "33 commands and permissions");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");
@@ -588,6 +588,7 @@ public final class Check {
             dust.clear();
             updates.clear();
             com.mars.serversidehorror.LightningCheck.run(op,at);
+            com.mars.serversidehorror.StareCheck.run(op,at);
             com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);
             com.mars.serversidehorror.EventCheck.run(p,at,sounds,dust);
             checkFootsteps(op,p,at,sounds);

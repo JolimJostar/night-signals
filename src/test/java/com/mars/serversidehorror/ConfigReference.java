@@ -195,6 +195,7 @@ final class ConfigReference {
             case BREAK_TORCHES -> "Removed to preserve standing and wall torches";
             case REPLACE_TORCHES -> "Removed to prevent torch conversion and redstone activation";
             case LIGHTNING -> "Show a cosmetic strike without a world entity";
+            case STARE -> "Nearby mobs silently face you even during combat, then resume together";
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a walk, a sprint or both";
             case MIMIC -> "Echo the viewer's real step rhythm";
@@ -312,6 +313,9 @@ final class ConfigReference {
                     : "Delay for a manual door test";
             case "minDelayTicks", "maxDelayTicks" -> "Automatic delay after closing a door";
             case "radius" -> "Maximum search radius in blocks";
+            case "minMobs" -> "Minimum eligible mobs at the start. Losing mobs later does not shorten the event";
+            case "minStareTicks", "maxStareTicks" -> "Total time mobs remain still, including the ending";
+            case "followingGazePercent" -> "Chance per group to look behind you for the final half, up to five seconds";
             case "minRadius", "maxRadius" -> "Automatic search radius in blocks";
             case "manualRadius" -> "Search radius for the self command";
             case "minDistance", "maxDistance" -> "Eligible distance in blocks";

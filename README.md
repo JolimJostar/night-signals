@@ -49,6 +49,10 @@ Each player gets separate rolls for personal events, including fake visitors. On
 
 Each player’s pending events clear on death, disconnect or dimension change. Signs, heads, traps, constructed destinations and generated structures remain in the shared world.
 
+**The Stare** is available in development builds with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
+
+In 10% of encounters, **Following Gaze** makes the group look at one fixed spot behind your left or right shoulder for the final half of the event, up to five seconds. Turning around leaves their gaze fixed. Nothing spawns and the event adds no sound. All surviving participants resume together. Adjust the [stare settings](docs/settings.md#stare) to change the radius, minimum group size, duration or ending chance.
+
 **Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The flash and thunder are the whole event. Lightning never summons a watcher or schedules a follow-up. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.

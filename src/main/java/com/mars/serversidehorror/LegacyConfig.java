@@ -82,7 +82,8 @@ final class LegacyConfig {
         // Keep old all-off presets quiet even as new automatic modules are added.
         if (!anyAutomatic) {
             output.addProperty("natural", false);
-            events.getAsJsonObject(STRUCTURE_MARKERS.key).addProperty("natural", false);
+            for (var id : ALL) if (id.automatic() && id.legacy == null)
+                events.getAsJsonObject(id.key).addProperty("natural", false);
         }
         // These keys were already inert in 0.4.53. Never activate retired content.
         if (flat.has("starer_list")) notes.add("Legacy starer_list is retired and remains ignored.");

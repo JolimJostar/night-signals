@@ -14,6 +14,7 @@ MODULES = {
     "STEPS": "Footsteps",
     "MIMIC": "MimicSteps",
     "MINING": "PhantomMining",
+    "STARE": "MobStare",
     "LIGHTNING": "CosmeticLightning",
     "JUMPSCARE": "Jumpscares GeyserPlayers",
     "SPLASH": "WaterSplash",
