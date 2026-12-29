@@ -10,9 +10,10 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $mods = Get-Item -LiteralPath $ModsDirectory
 if (!$mods.PSIsContainer -or $mods.Name -ne 'mods') { throw 'Specify an existing instance mods folder.' }
 $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $projectRoot 'src/main/resources/fabric.mod.json') | ConvertFrom-Json
-if ($manifest.version -notmatch '^(\d+\.\d+\.\d+)\+26\.3$') { throw 'Expected a 26.3 release version.' }
+if ($manifest.version -notmatch '^(\d+\.\d+\.\d+)(-preview)?\+26\.3$') { throw 'Expected a 26.3 release version.' }
 $version = [version]$Matches[1]
-$name = "night-signals-26.3-$version.jar"
+$preview = [bool]$Matches[2]
+$name = "night-signals-26.3-$version$($Matches[2]).jar"
 $source = Join-Path $projectRoot "build/libs/$name"
 if (!(Test-Path -LiteralPath $source -PathType Leaf)) { $source = Join-Path $projectRoot "releases/$name" }
 $target = Join-Path $mods.FullName $name
@@ -48,7 +49,7 @@ $previous = foreach ($file in Get-ChildItem -LiteralPath $mods.FullName -Force -
         continue
     }
     if (!$meta) { continue }
-    if ($meta.version -notmatch '^(\d+\.\d+\.\d+)(-preview)?\+26\.3$' -or [version]$Matches[1] -gt $version) {
+    if ($meta.version -notmatch '^(\d+\.\d+\.\d+)(-preview)?\+26\.3$' -or [version]$Matches[1] -gt $version -or ($preview -and [version]$Matches[1] -eq $version -and !$Matches[2])) {
         throw "Review unexpected Night Signals version in $($file.FullName)"
     }
     [pscustomobject]@{ Path = $file.FullName; Hash = Get-NightSignalsHash $file.FullName }
