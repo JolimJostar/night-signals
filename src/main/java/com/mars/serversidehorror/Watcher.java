@@ -151,7 +151,7 @@ final class Watcher {
         var random = PlayerEvents.random(owner);
         var kind=requested!=null ? requested : WatcherReveal.roll(options.reveals(), random);
         if (placement.directed() && kind != WatcherReveal.Kind.STEP && kind != WatcherReveal.Kind.PEEK)
-            return Site.rejected("A directed entrance needs a step or peek.");
+            return Site.rejected("Reveal disabled.");
         if (kind == null) kind = WatcherReveal.Kind.DOOR;
         var candidates = new ArrayList<Candidate>();
         search.begin(owner,max,requested);

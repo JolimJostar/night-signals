@@ -60,12 +60,14 @@ final class WatcherSession extends SessionPart {
     static boolean directed(EventRun run, WatcherPlacement placement) {
         var options = run.id.options(WatcherOptions.class);
         var part = KEY.of(run.player);
-        if (part.full(run.id, options) || part.pending.keySet().stream().anyMatch(slot -> slot.id == run.id))
-            return run.fail("Watcher busy.");
+        if (part.full(run.id, options)) return run.fail("Watcher limit reached.");
+        if (part.pending.keySet().stream().anyMatch(slot -> slot.id == run.id))
+            return run.fail("A watcher request is already pending.");
         var weights = options.reveals().values();
         int step = weights.get(WatcherReveal.Kind.STEP.ordinal());
         int peek = weights.get(WatcherReveal.Kind.PEEK.ordinal());
-        if (step + peek == 0 || !ScanBudget.watcher()) return run.fail("No silent entrance available.");
+        if (step + peek == 0) return run.fail("Reveal disabled.");
+        if (!ScanBudget.watcher()) return run.fail("No suitable conditions.");
         var mode = run.random.nextInt(step + peek) < step ? WatcherReveal.Kind.STEP : WatcherReveal.Kind.PEEK;
         var search = part.search(run.id, run.manual()).directed(placement);
         var result = Apparitions.spawn(run, null, Math.min(50, options.radius()), mode, search, part);
