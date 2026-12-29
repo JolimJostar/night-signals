@@ -1,6 +1,9 @@
 package com.mars.serversidehorror;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -29,8 +32,22 @@ public class CommandRegistry {
                 : java.util.List.of(source.getPlayer());
     }
 
+    @FunctionalInterface
+    interface RevealCommand {
+        int run(CommandContext<CommandSourceStack> ctx,WatcherReveal.Kind requested) throws CommandSyntaxException;
+    }
+
+    // Omitting the mode keeps the natural roll and its terrain fallback.
+    static <T extends ArgumentBuilder<CommandSourceStack,T>> T withReveals(T node,RevealCommand command) {
+        node.executes(ctx -> command.run(ctx,null));
+        node.then(literal("random").executes(ctx -> command.run(ctx,null)));
+        for (var kind:WatcherReveal.Kind.values())
+            node.then(literal(kind.command()).executes(ctx -> command.run(ctx,kind)));
+        return node;
+    }
+
     private static int spawnWatchers(CommandSourceStack source, Collection<ServerPlayer> targets,
-                                     String name, int radius, boolean hidden) {
+                                     String name, int radius, boolean hidden,WatcherReveal.Kind requested) {
         if (WatcherAppearance.excluded(name)) {
             source.sendFailure(Component.literal("That skin is disabled for watchers and starers."));
             return 0;
@@ -41,7 +58,7 @@ public class CommandRegistry {
         }
         int accepted=0;
         for (var player:targets)
-            if (PlayerEvents.of(player).requestWatcher(source,name,radius,hidden)) accepted++;
+            if (PlayerEvents.of(player).requestWatcher(source,name,radius,hidden,requested)) accepted++;
         return accepted;
     }
 
@@ -117,28 +134,17 @@ public class CommandRegistry {
                                     return 1;
                                 })));
 
-        dispatcher.register(
-                literal("spawnFakePlayer")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("fakesName", StringArgumentType.word())
-                                        .then(Commands.argument("radius", IntegerArgumentType.integer(0))
-                                                .then(Commands.argument("hideNametag", BoolArgumentType.bool())
-                                                        .executes(ctx -> {
-                                                            Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                            String fakesName = StringArgumentType.getString(ctx, "fakesName");
-                                                            int radius = IntegerArgumentType.getInteger(ctx, "radius");
-                                                            boolean hideNametag = BoolArgumentType.getBool(ctx, "hideNametag");
-                                                            return spawnWatchers(ctx.getSource(), targets, fakesName, radius, hideNametag);
-                                                        }))))));
-
-        dispatcher.register(
-                literal("spawnFakePlayer")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .executes(ctx -> {
-                            Collection<ServerPlayer> targets = ctx.getSource().getServer().getPlayerList().getPlayers();
-                            return spawnWatchers(ctx.getSource(), targets, null, Watcher.SPAWN_RADIUS, true);
-                        }));
+        var hideName=withReveals(Commands.argument("hideNametag", BoolArgumentType.bool()),
+                (ctx,mode) -> spawnWatchers(ctx.getSource(),EntityArgument.getPlayers(ctx,"targets"),
+                        StringArgumentType.getString(ctx,"fakesName"),IntegerArgumentType.getInteger(ctx,"radius"),
+                        BoolArgumentType.getBool(ctx,"hideNametag"),mode));
+        dispatcher.register(literal("spawnFakePlayer")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .executes(ctx -> spawnWatchers(ctx.getSource(),ctx.getSource().getServer().getPlayerList().getPlayers(),
+                        null,Watcher.SPAWN_RADIUS,true,null))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .then(Commands.argument("fakesName", StringArgumentType.word())
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(0)).then(hideName)))));
 
         dispatcher.register(
                 literal("hitPlayerLightning")

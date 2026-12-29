@@ -139,7 +139,7 @@ public final class PlayerEvents {
 
     // Owned by the target session. Manual retries are independent of natural
     // odds, grace and escalation. Only the operator who asked gets feedback.
-    private record WatcherRequest(CommandSourceStack source,String name,int radius,boolean hidden) {
+    private record WatcherRequest(CommandSourceStack source,String name,int radius,boolean hidden,WatcherReveal.Kind requested) {
         void reply(ServerPlayer target,String text,ChatFormatting color) {
             var sender=source.getPlayer();
             String prefix=sender==target ? "" : "["+target.getScoreboardName()+"] ";
@@ -149,14 +149,21 @@ public final class PlayerEvents {
         }
     }
 
-    boolean requestWatcher(CommandSourceStack source,String name,int radius,boolean hidden) {
-        var request=new WatcherRequest(source,name,radius,hidden);
+    boolean requestWatcher(CommandSourceStack source,String name,int radius,boolean hidden,WatcherReveal.Kind requested) {
+        var request=new WatcherRequest(source,name,radius,hidden,requested);
         if (pendingWatcher!=null) {
             request.reply(owner,"A watcher request is already pending. Checking every 5 seconds.",ChatFormatting.YELLOW);
             return false;
         }
         pendingWatcher=request;
         checkWatcher();
+        return true;
+    }
+
+    boolean cancelWatcherRequest() {
+        if (pendingWatcher==null || pendingWatcher.source.getPlayer()!=owner) return false;
+        pendingWatcher=null;
+        watcherCheck=0;
         return true;
     }
 
@@ -167,13 +174,14 @@ public final class PlayerEvents {
             pendingWatcher=null;
             return;
         }
-        var result=spawnWatcher(owner,request.name,request.radius,request.hidden);
+        var result=spawnWatcher(owner,request.name,request.radius,request.hidden,request.requested);
         if (result.spawned()) {
             pendingWatcher=null;
             request.reply(owner,result.message(),ChatFormatting.GREEN);
         } else {
             watcherCheck=5*20;
-            request.reply(owner,"Watcher waiting. "+result.message()+" Retrying in 5 seconds.",ChatFormatting.YELLOW);
+            String mode=request.requested==null ? "" : " ("+request.requested.command()+")";
+            request.reply(owner,"Watcher waiting"+mode+". "+result.message()+" Retrying in 5 seconds.",ChatFormatting.YELLOW);
         }
     }
 

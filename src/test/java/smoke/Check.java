@@ -384,8 +384,10 @@ public final class Check {
         var level=p.level();
         var pillar=at.south(47);
         var near=at.east(16);
+        var left=at.offset(-2,0,24);
+        var right=at.offset(2,0,24);
         var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
-        for(var pos:java.util.List.of(pillar,pillar.above(),near,near.above())) old.put(pos,level.getBlockState(pos));
+        for(var pos:java.util.List.of(pillar,pillar.above(),near,near.above(),left,left.above(),right,right.above())) old.put(pos,level.getBlockState(pos));
         boolean enabled=ServersideHorrorConfig.herobrine_starer_enable;
         try {
             PlayerEvents.stopAll();
@@ -422,7 +424,7 @@ public final class Check {
             verify(received.isEmpty(),"wait until next five-second check after adding cover");
             PlayerEvents.tick();
             var added=received.stream().filter(ClientboundAddEntityPacket.class::isInstance).findFirst().orElseThrow();
-            verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned."))
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().startsWith("Watcher spawned. Using ")
                     && received.indexOf(added)<received.indexOf(received.stream().filter(ClientboundSystemChatPacket.class::isInstance).findFirst().orElseThrow())
                     && PlayerEvents.of(other).watcherCount()==1,"natural range beyond 40, success reported after spawn at tick 500");
             for(int i=0;i<201;i++) PlayerEvents.tick();
@@ -431,7 +433,7 @@ public final class Check {
             PlayerEvents.stop(other);
             received.clear();
             run(second,"watcher");
-            verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned.")) && PlayerEvents.of(other).watcherCount()==1,
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().startsWith("Watcher spawned. Using ") && PlayerEvents.of(other).watcherCount()==1,
                     "immediate command success with cover");
             PlayerEvents.stop(other);
             received.clear();
@@ -443,6 +445,42 @@ public final class Check {
             received.clear();
             for(int i=0;i<105;i++) PlayerEvents.tick();
             verify(received.isEmpty(),"stop all clears queued operator requests");
+
+            for(var block:java.util.List.of(left,left.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            run(second,"watcher pass");
+            verify(watcherMessages(received).getLast().contains("two hiding places") && PlayerEvents.of(other).watcherCount()==0,
+                    "forced pass must never step out from a single pillar");
+            run(second,"watcher cancel");
+            received.clear();
+            for(int i=0;i<105;i++) PlayerEvents.tick();
+            verify(received.isEmpty(),"cancel only the pending request");
+            run(second,"watcher pass");
+            verify(dispatcher.execute("horror watcher peek",second)==0,"duplicate cannot replace forced pass");
+            received.clear();
+            for(var block:java.util.List.of(right,right.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            for(int i=0;i<99;i++) PlayerEvents.tick();
+            verify(received.isEmpty(),"strict pass waits until the retry");
+            PlayerEvents.tick();
+            verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned. Using pass."))
+                    && received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1
+                    && PlayerEvents.of(p).watcherCount()==0,"forced crossing survives retry and stays private");
+            for(int i=0;i<80;i++) PlayerEvents.tick();
+            verify(PlayerEvents.of(other).watcherCount()==0,"pass reaches the second hiding place");
+            for(String command:java.util.List.of("horror watcher step","horror watcher peek","horror copy pass",
+                    "horror starer Alex peek","spawnFakePlayer @s Alex 50 true step")) {
+                PlayerEvents.stop(other);
+                received.clear();
+                String mode=command.substring(command.lastIndexOf(' ')+1);
+                int result=dispatcher.execute(command,second);
+                var feedback=watcherMessages(received);
+                verify(result==1 && PlayerEvents.of(other).watcherCount()==1 && feedback.size()==1
+                        && feedback.getFirst().endsWith("Watcher spawned. Using "+mode+"."),
+                        "exact reveal for "+command+" "+feedback);
+            }
+            PlayerEvents.stop(other);
+            run(second,"watcher random");
+            verify(PlayerEvents.of(other).watcherCount()==1,"explicit random reveal");
+            System.out.println("NIGHTCHECK OK forced watcher modes, cancellation, strict pass retry and private placement");
         } finally {
             ServersideHorrorConfig.herobrine_starer_enable=enabled;
             PlayerEvents.stopAll();

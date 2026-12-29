@@ -118,12 +118,16 @@ final class Watcher {
     // Every trigger uses the same rules. These are possible *visible*
     // waypoints. Only a fully concealed start can become a spawn packet.
     static Site find(ServerPlayer owner, int radius) {
+        return find(owner,radius,null);
+    }
+
+    static Site find(ServerPlayer owner,int radius,WatcherReveal.Kind requested) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
         if (max < MIN_SPAWN) return Site.rejected("The search radius must be at least 20 blocks.");
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
         Vec3 look=owner.getLookAngle();
-        var kind=WatcherReveal.roll(random.nextInt(10));
+        var kind=requested!=null ? requested : WatcherReveal.roll(random.nextInt(10));
         var candidates = new ArrayList<Candidate>();
         var edges = corners(owner,max);
         var sampled = new HashSet<>(edges);
@@ -192,7 +196,7 @@ final class Watcher {
         int corners=0,other=0;
         for (var spot:candidates) {
             // Do not trade a near-aim step for a crossing far off screen.
-            if (fallback!=null && spot.score<bestScore-6) break;
+            if (requested==null && fallback!=null && spot.score<bestScore-6) break;
             if ((spot.corner ? corners++ : other++)>=ROUTE_CHECKS) continue;
             var plan=WatcherReveal.plan(owner,path,spot.feet,max,kind);
             if (plan==null) continue;
@@ -202,7 +206,11 @@ final class Watcher {
                 fallback=plan;
             }
         }
-        if (fallback!=null) return Site.found(fallback);
+        if (fallback!=null) {
+            if (requested!=null)
+                return Site.rejected("A pass needs two hiding places on opposite sides of a walkable gap.");
+            return Site.found(fallback);
+        }
         if (!candidates.isEmpty()) return Site.rejected("No clear walk from full cover with a short escape route. Try a wider corner.");
         if (obscured) return Site.rejected("The view of the cover edge is blocked. Move where you can see the edge.");
         if (close) return Site.rejected("Nearby cover is too close. Move at least 20 blocks away.");

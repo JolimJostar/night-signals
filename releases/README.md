@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.49` | 26.3 | [0.4.49](night-signals-26.3-0.4.49.jar) | Choose step, pass or peek by command and keep the chosen reveal across retries |
 | `v0.4.48` | 26.3 | [0.4.48](night-signals-26.3-0.4.48.jar) | Add command-only Backrooms levels 1 through 5 and a separate boiler room |
 | `v0.4.47` | 26.3 | [0.4.47](night-signals-26.3-0.4.47.jar) | Watchers search up to 50 blocks away and 15 above or below, and step up without jumping |
 | `v0.4.46` | 26.3 | [0.4.46](night-signals-26.3-0.4.46.jar) | Watchers favor cover near your crosshair at least 20 blocks away and ignore sprinting |

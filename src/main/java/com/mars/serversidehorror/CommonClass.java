@@ -109,20 +109,21 @@ public class CommonClass {
     }
 
     public static boolean spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag) {
-        return spawnWatcher(target,name,radius,hideNameTag).spawned();
+        return spawnWatcher(target,name,radius,hideNameTag,null).spawned();
     }
 
     record WatcherResult(boolean spawned,String message) {
         static WatcherResult failed(String why) { return new WatcherResult(false,why); }
     }
 
-    static WatcherResult spawnWatcher(ServerPlayer target, String name, int radius, boolean hideNameTag) {
+    static WatcherResult spawnWatcher(ServerPlayer target, String name, int radius, boolean hideNameTag,
+                                      WatcherReveal.Kind requested) {
         MinecraftServer server = target.level().getServer();
         if (server == null) return WatcherResult.failed("The world is unavailable.");
         ServerLevel level = target.level();
         if (name != null && (name.isBlank() || name.length() > 16))
             return WatcherResult.failed("Use a name of 1 to 16 characters.");
-        var site = Watcher.find(target,radius);
+        var site = Watcher.find(target,radius,requested);
         if (site.plan()==null) return WatcherResult.failed(site.reason());
         var appearance = WatcherAppearance.of(server).choose(target,name).orElse(null);
         if (appearance == null) return WatcherResult.failed("No eligible player skin is available.");
@@ -153,7 +154,7 @@ public class CommonClass {
         if (!level.noCollision(fake,fake.getBoundingBox())) return WatcherResult.failed("The hiding spot is occupied.");
         PlayerEvents.of(target).watch(fake,hideNameTag,site.plan());
         showWatcher(target,fake,appearance);
-        return new WatcherResult(true,"Watcher spawned.");
+        return new WatcherResult(true,"Watcher spawned. Using "+site.plan().kind().command()+".");
     }
 
     private static void showWatcher(ServerPlayer target,ServerPlayer fake,WatcherAppearance.Sample appearance) {

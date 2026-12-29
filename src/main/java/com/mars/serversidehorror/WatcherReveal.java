@@ -12,7 +12,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** Per-viewer walk from a concealed starting position. */
 final class WatcherReveal {
-    enum Kind { STEP, PASS, PEEK }
+    enum Kind {
+        STEP, PASS, PEEK;
+        String command() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
     enum Result { WALKING, STAND, FLEE }
     record Plan(List<BlockPos> route,BlockPos stand,Kind kind) {
         BlockPos start() { return route.getFirst(); }

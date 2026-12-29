@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
+import static com.mars.serversidehorror.CommandRegistry.withReveals;
 import static com.mars.serversidehorror.CommonClass.*;
 import static com.mars.serversidehorror.ServersideHorrorConfig.*;
 import static net.minecraft.commands.Commands.argument;
@@ -29,7 +30,8 @@ import static net.minecraft.commands.Commands.literal;
 public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
-            Watchers: watcher (retries every 5s), starer [name], copy
+            Watchers: watcher [step|pass|peek|random|cancel] (retries every 5s)
+            One attempt: starer [name [mode]], copy [mode]
             Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
@@ -38,7 +40,7 @@ public final class ManualCommands {
             Hazards: trap [1-4], fire, dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: back, stop (personal), stop all (server-wide)""";
-    private static final List<String> EVENTS = List.of("chest","reopen","watcher","starer","copy","join","visitor",
+    private static final List<String> EVENTS = List.of("chest","reopen","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
@@ -63,6 +65,22 @@ public final class ManualCommands {
                 .then(literal("all").executes(c -> stop(c.getSource(), true))));
         root.then(literal("leave").then(argument("name",StringArgumentType.word())
                 .executes(c -> leave(c.getSource().getPlayerOrException(),StringArgumentType.getString(c,"name")))));
+        root.then(withReveals(literal("watcher"),(c,mode) -> {
+            var p=c.getSource().getPlayerOrException();
+            return PlayerEvents.of(p).requestWatcher(p.createCommandSourceStack(),null,Watcher.SPAWN_RADIUS,true,mode) ? 1 : 0;
+        }).then(literal("cancel").executes(c -> {
+            var p=c.getSource().getPlayerOrException();
+            boolean cancelled=PlayerEvents.of(p).cancelWatcherRequest();
+            return message(p,cancelled ? "Pending watcher request cancelled." : "You have no pending watcher request.",cancelled);
+        })));
+        root.then(withReveals(literal("copy"),(c,mode) -> {
+            var p=c.getSource().getPlayerOrException();
+            return starer(p,p.getScoreboardName(),mode);
+        }));
+        // Keep the first argument a name, including players named "step" or "peek".
+        root.then(literal("starer").executes(c -> starer(c.getSource().getPlayerOrException(),null,null))
+                .then(withReveals(argument("name",StringArgumentType.word()),(c,mode) ->
+                        namedStarer(c.getSource().getPlayerOrException(),StringArgumentType.getString(c,"name"),mode))));
         for (String event : EVENTS) {
             var child = literal(event).executes(c -> trigger(c.getSource().getPlayerOrException(), event, null));
             if (event.equals("jumpscare")) {
@@ -82,7 +100,7 @@ public final class ManualCommands {
                                 .executes(c -> join(c.getSource().getPlayerOrException(),
                                         StringArgumentType.getString(c,"name"),IntegerArgumentType.getInteger(c,"seconds")))));
             }
-            if (event.equals("starer") || event.equals("head")) {
+            if (event.equals("head")) {
                 child.then(argument("name", StringArgumentType.word())
                         .executes(c -> trigger(c.getSource().getPlayerOrException(), event, StringArgumentType.getString(c,"name"))));
             }
@@ -146,6 +164,18 @@ public final class ManualCommands {
                 ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
     }
 
+    private static int namedStarer(ServerPlayer p,String name,WatcherReveal.Kind mode) {
+        if (!name.matches("[A-Za-z0-9_]{1,16}")) return message(p,"Use a 1–16 character player name.",false);
+        return starer(p,name,mode);
+    }
+
+    private static int starer(ServerPlayer p,String name,WatcherReveal.Kind mode) {
+        if (WatcherAppearance.excluded(name))
+            return message(p,"That skin is disabled for watchers and starers.",false);
+        var result=spawnWatcher(p,name,Watcher.SPAWN_RADIUS,false,mode);
+        return message(p,result.message(),result.spawned());
+    }
+
     private static int trigger(ServerPlayer p, String event, String name) {
         if (name != null && !name.matches("[A-Za-z0-9_]{1,16}"))
             return message(p,"Use a 1–16 character player name.",false);
@@ -187,16 +217,6 @@ public final class ManualCommands {
             case "mining" -> {
                 if (!PlayerEvents.of(p).mining.start(true))
                     return message(p,"Mining is already active or no solid tunnel is nearby.",false);
-            }
-            case "watcher" -> {
-                return PlayerEvents.of(p).requestWatcher(p.createCommandSourceStack(),null,Watcher.SPAWN_RADIUS,true) ? 1 : 0;
-            }
-            case "starer", "copy" -> {
-                String id = event.equals("copy") ? p.getScoreboardName() : name;
-                if (WatcherAppearance.excluded(id))
-                    return message(p,"That skin is disabled for watchers and starers.",false);
-                var result=spawnWatcher(p,id,Watcher.SPAWN_RADIUS,false);
-                if (!result.spawned()) return message(p,result.message(),false);
             }
             case "join" -> { return join(p,null,0); }
             case "visitor" -> {
