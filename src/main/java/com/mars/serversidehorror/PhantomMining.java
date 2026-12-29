@@ -2,6 +2,7 @@ package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +17,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.PriorityQueue;
 
 import static com.mars.serversidehorror.CommonClass.random;
 import static com.mars.serversidehorror.PlayerEvents.sound;
@@ -31,7 +35,10 @@ public final class PhantomMining {
     private BlockPos column, torch;
     private Vec3 origin;
     private BlockState material;
-    private boolean manual, upper, reacted, waitingForLookAway, rushing, digging;
+    private enum Awareness { UNAWARE, SUSPICIOUS, DISCOVERED }
+    private Awareness awareness;
+    private boolean manual, upper, waitingForLookAway, rushing, digging;
+    private int torchDelay;
     private int age, duration, gap, gaze, pause, torchTicks, retreat;
 
     PhantomMining(ServerPlayer player) {
@@ -40,6 +47,7 @@ public final class PhantomMining {
     }
 
     public boolean active() { return column != null; }
+    boolean busy() { return active() || retreat > 0 || torchDelay > 0; }
 
     private boolean outsideByDay() {
         if (level.dimension() != Level.OVERWORLD) return false;
@@ -58,7 +66,34 @@ public final class PhantomMining {
                 && state.getDestroySpeed(level,pos) >= 0;
     }
 
-    private boolean valid(BlockPos base) { return solid(base) && solid(base.above()); }
+    // Only faces on the viewer's side can be visible. Require a full layer
+    // over those faces, including when the player is looking elsewhere.
+    private boolean covered(BlockPos pos) {
+        var toEye = player.getEyePosition().subtract(Vec3.atCenterOf(pos));
+        for (Direction side : Direction.values()) {
+            double toward = toEye.x*side.getStepX()+toEye.y*side.getStepY()+toEye.z*side.getStepZ();
+            if (toward <= 0.5) continue;
+            var cover = pos.relative(side);
+            if (!level.isLoaded(cover) || !level.getBlockState(cover).isSolidRender()) return false;
+        }
+        return true;
+    }
+
+    private boolean valid(BlockPos base) {
+        return solid(base) && solid(base.above()) && covered(base) && covered(base.above())
+                && !CommonClass.canSeeBlock(player,base) && !CommonClass.canSeeBlock(player,base.above());
+    }
+
+    private boolean natural(BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER)
+                || state.is(Blocks.DIRT) || state.is(Blocks.GRAVEL) || state.is(Blocks.END_STONE);
+    }
+
+    private boolean reached(BlockPos pos) {
+        double dx = pos.getX()+0.5-player.getX(), dz = pos.getZ()+0.5-player.getZ();
+        return dx*dx+dz*dz <= STOP_DISTANCE_SQ && distance2(pos) <= 12.25;
+    }
 
     private double distance2(BlockPos base) {
         return Vec3.atCenterOf(base).add(0,0.5,0).distanceToSqr(player.position());
@@ -79,44 +114,78 @@ public final class PhantomMining {
         for (var pos : BlockPos.betweenClosed(at.offset(-12,-3,-12),at.offset(12,1,12))) {
             double d = distance2(pos);
             if (d < 36 || d > 144 || !valid(pos)) continue;
-            if (random.nextInt(++count)==0) chosen = pos.immutable();
+            int weight = natural(pos) ? 3 : 1;
+            count += weight;
+            if (random.nextInt(count)<weight) chosen = pos.immutable();
         }
         return chosen;
     }
 
     public boolean start(boolean preview) {
-        if (active() || retreat > 0 || !player.isAlive() || player.hasDisconnected()
+        if (busy() || !player.isAlive() || player.hasDisconnected()
                 || (!preview && outsideByDay())) return false;
         manual = preview;
         column = findStart();
         if (column == null) return false;
         origin = player.position();
         trail.clear();
-        upper = reacted = waitingForLookAway = rushing = digging = false;
+        awareness = Awareness.UNAWARE;
+        upper = waitingForLookAway = rushing = digging = false;
         age = gap = gaze = pause = 0;
         return true;
     }
 
+    private record Node(BlockPos pos, BlockPos first, int length, double cost, double priority)
+            implements Comparable<Node> {
+        public int compareTo(Node other) { return Double.compare(priority,other.priority); }
+    }
+
+    // A bounded A* search returns only the first step. Replan each section
+    // against live terrain. Never cross air or revisit a completed section.
     private BlockPos nextColumn(BlockPos from) {
-        BlockPos best = null;
-        double nearest = distance2(from);
-        for (var dir : Direction.Plane.HORIZONTAL) {
-            var pos = from.relative(dir);
-            double d = distance2(pos);
-            if (d < 4 || d >= nearest || trail.contains(pos) || !valid(pos)) continue;
-            nearest = d;
-            best = pos;
+        var open = new PriorityQueue<Node>();
+        var cost = new HashMap<BlockPos,Double>();
+        var blocked = new HashSet<>(trail);
+        open.add(new Node(from,null,0,0,0));
+        cost.put(from,0.0);
+        double startDistance = Math.sqrt(distance2(from));
+        double closest = startDistance;
+        BlockPos fallback = null;
+        for (int visited=0; visited<128 && !open.isEmpty(); visited++) {
+            var node = open.remove();
+            if (node.cost > cost.get(node.pos)) continue;
+            if (node.first != null && reached(node.pos)) return node.first;
+            if (node.length >= Math.min(16,MAX_COLUMNS-trail.size())) continue;
+            for (var dir : Direction.Plane.HORIZONTAL) {
+                var pos = node.pos.relative(dir);
+                if (blocked.contains(pos)) continue;
+                double d = Math.sqrt(distance2(pos));
+                if (d < 2 || d > Math.min(14,startDistance+2)) continue;
+                double nextCost = node.cost + 1;
+                if (cost.getOrDefault(pos,Double.MAX_VALUE) <= nextCost) continue;
+                if (!valid(pos)) { blocked.add(pos); continue; }
+                if (!natural(pos)) nextCost += 0.6;
+                if (cost.getOrDefault(pos,Double.MAX_VALUE) <= nextCost) continue;
+                var first = node.first == null ? pos : node.first;
+                cost.put(pos,nextCost);
+                open.add(new Node(pos,first,node.length+1,nextCost,nextCost+d));
+                if (d < closest) { closest = d; fallback = first; }
+            }
         }
-        return best;
+        return fallback;
     }
 
     // Same destroy progress as a grounded, dry player without effects. Vanilla
-    // Efficiency V adds 5^2 + 1 only when the pickaxe is effective on this block.
+    // Efficiency V adds 5^2 + 1 only when the axe or pickaxe is effective on this block.
     static int breakTicks(BlockState state, ServerLevel level, BlockPos pos) {
-        boolean shovel = state.is(Blocks.DIRT) || state.is(Blocks.GRAVEL);
-        var tool = new ItemStack(shovel ? Items.DIAMOND_SHOVEL : Items.DIAMOND_PICKAXE);
+        boolean shovel = state.is(Blocks.DIRT) || state.is(Blocks.GRAVEL)
+                || state.is(BlockTags.SAND) || state.is(Blocks.CLAY);
+        boolean shears = state.is(BlockTags.WOOL);
+        boolean axe = state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS);
+        var tool = new ItemStack(shovel ? Items.DIAMOND_SHOVEL : shears ? Items.SHEARS
+                : axe ? Items.DIAMOND_AXE : Items.DIAMOND_PICKAXE);
         float speed = tool.getDestroySpeed(state);
-        if (!shovel && speed > 1) speed += 26;
+        if (!shovel && !shears && speed > 1) speed += 26;
         int divisor = !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state) ? 30 : 100;
         float progress = speed / state.getDestroySpeed(level,pos) / divisor;
         return Math.max(1,(int)Math.ceil(1.0 / progress));
@@ -125,7 +194,7 @@ public final class PhantomMining {
     private Vec3 source() { return Vec3.atCenterOf(column).add(0,0.5,0); }
 
     void dugAt(BlockPos pos) {
-        if (!active() || reacted) return;
+        if (!active() || awareness == Awareness.DISCOVERED) return;
         var eye = player.getEyePosition();
         var target = Vec3.atCenterOf(pos).subtract(eye);
         if (target.lengthSqr() <= 36 && target.normalize().dot(source().subtract(eye).normalize()) > 0.85)
@@ -133,6 +202,15 @@ public final class PhantomMining {
     }
 
     private boolean investigating() {
+        if (digging) {
+            awareness = Awareness.DISCOVERED;
+            int roll = random.nextInt(100);
+            if (roll >= 90) Footsteps.sprintBehind(player);
+            else if (roll >= 75) scheduleTorch();
+            else if (roll >= 50) beginRetreat();
+            column = null;
+            return true;
+        }
         var direction = source().subtract(player.getEyePosition()).normalize();
         boolean looking = player.getLookAngle().dot(direction) >= 0.94;
         if (waitingForLookAway) {
@@ -140,12 +218,12 @@ public final class PhantomMining {
             return looking;
         }
         if (pause > 0) { pause--; return true; }
-        if (reacted) return false;
+        if (awareness != Awareness.UNAWARE) return false;
         gaze = looking ? gaze + 1 : 0;
         // Only player motion counts. The miner's own approach must not trigger a reaction.
         double approach = player.position().subtract(origin).dot(source().subtract(origin).normalize());
-        if (gaze < 20 && approach < 1.5 && !digging) return false;
-        reacted = true;
+        if (gaze < 20 && approach < 1.5) return false;
+        awareness = Awareness.SUSPICIOUS;
         int roll = random.nextInt(100);
         if (roll < 35) column = null;
         else if (roll < 65) pause = 79 + random.nextInt(101);
@@ -181,42 +259,48 @@ public final class PhantomMining {
         }
         upper = false;
         trail.add(column);
-        if (distance2(column) <= STOP_DISTANCE_SQ) {
+        if (reached(column)) {
             column = null;
             finish(random.nextInt(100));
         } else {
-            column = trail.size() < MAX_COLUMNS ? nextColumn(column) : null;
+            if (trail.size() >= MAX_COLUMNS) column = null;
         }
     }
 
     void tick() {
         if (torch != null && (--torchTicks <= 0 || !level.isLoaded(torch) || !level.isEmptyBlock(torch)
                 || !Blocks.REDSTONE_TORCH.defaultBlockState().canSurvive(level,torch))) clearTorch();
+        if (torchDelay > 0 && --torchDelay == 0) placeTorch();
         if (retreat > 0) { retreatStep(); return; }
         if (!active()) return;
         if ((!manual && outsideByDay()) || distance2(column) > 14*14) { column = null; return; }
-        if (!valid(column)) {
-            column = nextColumn(trail.isEmpty() ? column : trail.getLast());
-            upper = false;
-            age = 0;
-            if (column == null) return;
-        }
         if (investigating()) return;
         if (distance2(column) < 4) { column = null; return; }
         if (gap > 0 && --gap > 0) return;
         // The player may move during a pause or between one pair and the next.
         if (!upper && age == 0 && !trail.isEmpty()) {
             column = nextColumn(trail.getLast());
-            if (column == null) return;
+        } else if (!valid(column)) {
+            column = nextColumn(trail.isEmpty() ? column : trail.getLast());
+            upper = false;
+            age = 0;
         }
-        mineBlock();
+        if (column != null) mineBlock();
     }
 
     void finish(int roll) {
         if (roll < 55) return;
-        if (roll < 80) placeTorch();
-        else if (roll < 95) retreat = Math.min(5,trail.size());
+        if (roll < 80) scheduleTorch();
+        else if (roll < 95) beginRetreat();
         else Footsteps.sprintBehind(player);
+    }
+
+    private void scheduleTorch() { torchDelay = 8 + random.nextInt(9); }
+
+    private void beginRetreat() {
+        if (column != null && !trail.contains(column)) trail.add(column);
+        retreat = Math.min(5,trail.size());
+        gap = 4;
     }
 
     private void retreatStep() {

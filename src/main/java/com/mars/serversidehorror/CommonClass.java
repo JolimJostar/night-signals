@@ -217,18 +217,18 @@ public class CommonClass {
         listener.teleport(playerPos.getX() + 0.5, 320, playerPos.getZ() + 0.5, target.getYRot(), target.getXRot());
     }
 
-    public static void placeSmallTrap(ServerPlayer target) {
+    public static boolean placeSmallTrap(ServerPlayer target) {
         MinecraftServer server = target.level().getServer();
         ServerLevel level = target.level();
 
         StructureTemplateManager manager = server.getStructureTemplateManager();
         Optional<StructureTemplate> optionalTemplate = manager.get(Identifier.fromNamespaceAndPath(MOD_ID, "small_traps/trap_" + safeRandomRange(1, 5)));
-        if(optionalTemplate.isEmpty()) return;
+        if(optionalTemplate.isEmpty()) return false;
         StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(Mirror.NONE).setFinalizeEntities(true).setIgnoreEntities(false);
         StructureTemplate template = optionalTemplate.get();
 
-        findPlacement(level, target.blockPosition(), template, settings, 80, target)
-                .ifPresent(origin -> template.placeInWorld(level, origin, origin, settings, random, 3));
+        return findPlacement(level, target.blockPosition(), template, settings, 80, target)
+                .map(origin -> template.placeInWorld(level, origin, origin, settings, random, 3)).orElse(false);
     }
 
     public static boolean startFire(ServerPlayer target, int radius) {

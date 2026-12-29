@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -59,12 +61,14 @@ public final class Jumpscares {
             return new SavedDataHorror.ScareCycle(List.copyOf(seen), previous);
         }
 
-        public int next() {
+        public int next() { return shown(draw()); }
+
+        private int draw() {
             List<Integer> unseen = new ArrayList<>(choices);
             unseen.removeAll(choices.equals(DEFAULTS) ? seen : customSeen);
             // At a cycle boundary every design is unseen, but avoid an immediate repeat.
             if (unseen.size() > 1) unseen.remove(Integer.valueOf(previous));
-            return shown(unseen.get(ThreadLocalRandom.current().nextInt(unseen.size())));
+            return unseen.get(ThreadLocalRandom.current().nextInt(unseen.size()));
         }
 
         // A numbered command also counts, including the very first scare of a cycle.
@@ -106,6 +110,7 @@ public final class Jumpscares {
             player.sendSystemMessage(Component.literal("Choose numbers from 1 to 8, default, or all. Try /horror jumpscare pool 1 3 4 6 7"));
             return 0;
         }
+        PlayerEvents.of(player).events.redraw();
         player.sendSystemMessage(Component.literal("Your jumpscares for this session: " + pool.choices));
         return 1;
     }
@@ -121,8 +126,33 @@ public final class Jumpscares {
                 new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z, 0.5f, 1f, seed))));
     }
 
+    /** Only automatic scares wait. A blocked view never spends a rotation entry. */
+    static final class Pending {
+        private Vec3 anchor, direction;
+        private int stable, retry, design;
+
+        boolean tryShow(ServerPlayer player) {
+            Vec3 eye = player.getEyePosition(), look = player.getLookAngle().normalize();
+            if (anchor == null || eye.distanceToSqr(anchor) > 0.0009 || direction.dot(look) < 0.99985) {
+                anchor = eye;
+                direction = look;
+                stable = retry = 0;
+                return false;
+            }
+            if (++stable < 6 || retry-- > 0 || active.containsKey(player.getUUID())) return false;
+            retry = 9;
+            if (design == 0) design = rotation(player).draw();
+            var burst = new Burst(player, design-1);
+            if (!burst.clearView()) return false;
+            return show(player,design) == 1;
+        }
+
+        void redraw() { design = 0; }
+    }
+
     public static int show(ServerPlayer player, int number) {
         if (player.isRemoved() || player.connection == null || number < 0 || number > count()) return 0;
+        PlayerEvents.of(player).events.redraw();
         var pool = rotation(player);
         number = number == 0 ? pool.next() : pool.shown(number);
         playCue(player);
@@ -235,6 +265,20 @@ public final class Jumpscares {
             this.level = player.level();
             this.bedrock = GeyserPlayers.isBedrock(player.getUUID());
             this.pattern = (bedrock ? BedrockPatterns.ALL : JavaPatterns.ALL)[index];
+        }
+
+        boolean clearView() {
+            var eye = player.getEyePosition();
+            var forward = player.getLookAngle().normalize();
+            double yaw = Math.toRadians(player.getYRot());
+            var right = new Vec3(-Math.cos(yaw),0,-Math.sin(yaw));
+            var up = right.cross(forward).normalize();
+            for (var frame : pattern.frames) for (var dot : frame) {
+                Vec3 point = eye.add(forward.scale(dot.depth)).add(right.scale(dot.x)).add(up.scale(dot.y));
+                if (level.clip(new ClipContext(eye,point,ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE,player)).getType() != HitResult.Type.MISS) return false;
+            }
+            return true;
         }
 
         boolean advance() {

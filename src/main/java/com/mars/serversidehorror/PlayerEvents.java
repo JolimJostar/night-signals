@@ -29,13 +29,17 @@ public final class PlayerEvents {
     private final ServerLevel level;
     public final BlockQueue breaking = new BlockQueue(), replacing = new BlockQueue();
     public final PhantomMining mining;
-    public boolean lightning, jumpscare;
+    public boolean lightning;
+    final MimicSteps mimic;
+    public final Escalation events;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
     private final Map<ServerPlayer, Visitor> visitors = new HashMap<>();
 
     private PlayerEvents(ServerPlayer player) {
         owner = player;
         mining = new PhantomMining(player);
+        mimic = new MimicSteps(player);
+        events = new Escalation(player,this);
         level = player.level();
     }
 
@@ -177,16 +181,18 @@ public final class PlayerEvents {
         owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
     }
 
-    public void rollVisitors() {
+    public boolean rollVisitors() {
+        int before = visitors.size();
         if (fake_joiner_enable && chanceOneIn(fake_joiner_chance)) {
             var names = getSeenPlayers(level.getServer());
             names.removeAll(List.of(level.getServer().getPlayerList().getPlayerNamesArray()));
             if (!names.isEmpty()) addFakeJoiner(owner, names.get(safeRandomRange(names.size())), true);
         }
-        if (random_fake_joiner_enable && !random_fake_joiner_list.isEmpty() && chanceOneIn(random_fake_joiner_chance)) {
+        if (visitors.size()==before && random_fake_joiner_enable && !random_fake_joiner_list.isEmpty() && chanceOneIn(random_fake_joiner_chance)) {
             var words = random_fake_joiner_list.get(safeRandomRange(random_fake_joiner_list.size())).split(";");
             if (words.length > 1) addFakeJoiner(owner, words[0], words[safeRandomRange(1,words.length)], 0);
         }
+        return visitors.size() > before;
     }
 
     public static void dugAt(ServerPlayer player, BlockPos pos) {
@@ -198,6 +204,7 @@ public final class PlayerEvents {
         breaking.tick(pos -> torch(pos, false));
         replacing.tick(pos -> torch(pos, true));
         mining.tick();
+        mimic.tick();
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();
             if (--watcher.ticks <= 0) {

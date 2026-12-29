@@ -235,9 +235,11 @@ public final class Check {
         next.breaking.add(b);
         PlayerEvents.tick();
         verify(level.isEmptyBlock(a) && level.isEmptyBlock(b), "two independent torch breaks in one tick");
-        first.jumpscare = next.jumpscare = first.lightning = next.lightning = true;
+        first.events.requestScare();
+        next.events.requestScare();
+        first.lightning = next.lightning = true;
         run(op,"stop");
-        verify(next.jumpscare && next.lightning && next.watcherCount()==1 && next.visitors().size()==1
+        verify(next.events.awaitingScare() && next.lightning && next.watcherCount()==1 && next.visitors().size()==1
                 && next.mining.active() && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
                 "stopping one player preserves the other's pending scares, watchers and visitors");
         // Discard the torch sound and the first swing already heard by each player.
@@ -327,9 +329,9 @@ public final class Check {
         for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
-        verify(root.getChildren().size()==24 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
+        verify(root.getChildren().size()==26 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "24 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "26 commands and permissions");
         var data=new SavedDataHorror();
         data.addMessage("hello");
         data.addMessage("hello");
@@ -363,6 +365,7 @@ public final class Check {
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             run(op,"help");
             com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);
+            com.mars.serversidehorror.EventCheck.run(p,at,sounds,dust);
             checkFootsteps(op,p,at,sounds);
             run(op,"steps");
             run(op,"mining");

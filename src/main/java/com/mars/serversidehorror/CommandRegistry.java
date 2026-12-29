@@ -139,8 +139,8 @@ public class CommandRegistry {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    targets.forEach(target -> PlayerEvents.of(target).jumpscare = true);
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Jump-scared players"), true);
+                                    targets.forEach(target -> PlayerEvents.of(target).events.requestScare());
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Queued jumpscares for a steady, unobstructed view"), true);
                                     return 1;
                                 })));
 

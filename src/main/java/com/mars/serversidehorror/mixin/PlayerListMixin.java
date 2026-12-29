@@ -37,11 +37,6 @@ public abstract class PlayerListMixin {
 
         ServerGamePacketListenerImpl listener = (ServerGamePacketListenerImpl)connection.getPacketListener();
 
-        if(joining_on_bedrock_enable && chanceOneIn(joining_on_bedrock_chance)) {
-            joinOnBedrock(player, listener);
-        }
-
-        if(joining_in_dungeon_enable && chanceOneIn(joining_in_dungeon_chance))
-            joinInDungeon(player, listener);
+        PlayerEvents.of(player).events.join(listener);
     }
 }

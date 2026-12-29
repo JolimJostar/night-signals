@@ -30,6 +30,9 @@ final class ConfigFile {
                     }
                 }
             }
+            // Old manual-only presets have no mimic key. Do not enable a new random event there.
+            if (existing && !config.has("mimic_steps_enable"))
+                ServersideHorrorConfig.mimic_steps_enable = ServersideHorrorConfig.fake_steps_enable;
             if (!existing) {
                 Files.createDirectories(file.getParent());
                 Files.writeString(file, JSON.toJson(config));

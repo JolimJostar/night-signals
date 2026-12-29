@@ -32,6 +32,11 @@ public class ServersideHorrorConfig {
     public static int fake_mining_chance = 500000;
     public static boolean fake_mining_enable = true;
 
+    public static int mimic_steps_chance = 720000;
+    public static boolean mimic_steps_enable = true;
+    public static boolean escalation_enable = true;
+    public static int escalation_grace_seconds = 300;
+
     public static int fake_steps_chance = 500000;
     public static boolean fake_steps_enable = true;
 

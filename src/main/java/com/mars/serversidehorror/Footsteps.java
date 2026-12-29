@@ -40,19 +40,23 @@ public final class Footsteps {
         if (behind) {
             var direction = player.getDirection().getOpposite();
             for (int i = 7; i > 0; i--) event.addFloor(origin.relative(direction, i));
+            if (event.walk.isEmpty()) event.addFloor(origin);
         } else {
-            // Bound the search even in empty air. Keep the original rerolled walk length.
-            for (int attempt = 0; attempt < 32 && event.walk.isEmpty(); attempt++) {
-                var pos = origin.offset(random.nextInt(21)-10, 0, random.nextInt(21)-10);
-                if (pos.distSqr(origin) < 4 || !event.addFloor(pos)) continue;
+            // Keep random bearings. Reject walks that are too short or entirely distant.
+            for (int attempt=0;attempt<48 && event.walk.isEmpty();attempt++) {
+                var pos = origin.offset(random.nextInt(21)-10,0,random.nextInt(21)-10);
                 var direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-                for (int i = 1; i < random.nextInt(20); i++) {
-                    pos = pos.relative(direction);
-                    if (!event.addFloor(pos)) break;
+                int length = 4 + random.nextInt(6);
+                int audible = 0;
+                for (int i=0;i<length;i++,pos=pos.relative(direction)) {
+                    var floor = event.ground(pos);
+                    if (pos.distSqr(origin)<4 || floor==null) break;
+                    event.walk.add(pos);
+                    if (player.distanceToSqr(pos.getX()+0.5,floor.getY()+1,pos.getZ()+0.5)<=64) audible++;
                 }
+                if (event.walk.size()<4 || audible<2) event.walk.clear();
             }
         }
-        if (event.walk.isEmpty()) event.addFloor(origin);
         if (event.walk.isEmpty()) return false;
         active.put(player.getUUID(), event);
         return true;
@@ -71,7 +75,10 @@ public final class Footsteps {
         return true;
     }
 
-    private BlockPos ground(BlockPos column) {
+    private BlockPos ground(BlockPos column) { return ground(player,column); }
+
+    static BlockPos ground(ServerPlayer player, BlockPos column) {
+        var level = player.level();
         if (!level.isLoaded(column)) return null;
         for (int dy = 2; dy >= -6; dy--) {
             var pos = column.above(dy);

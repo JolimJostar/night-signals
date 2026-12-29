@@ -40,7 +40,10 @@ public final class NightClock {
         } else if (ServersideHorrorConfig.long_night_enable && CommonClass.isGracePeriodUp(level)
                 && Math.floorMod(level.getOverworldClockTime(), 24000L) == 18000
                 && CommonClass.chanceOneIn(ServersideHorrorConfig.long_night_chance)) {
-            freeze(level);
+            if (freeze(level)) {
+                for (var player : level.getServer().getPlayerList().getPlayers())
+                    PlayerEvents.of(player).events.longNight();
+            }
         }
     }
 

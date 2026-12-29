@@ -27,13 +27,13 @@ public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
             Watchers: watcher, starer, copy, join [name], visitor
-            Sound & vision: steps, mining, sound, jumpscare, night
+            Sound & vision: steps, mimic, escalation, mining, sound, jumpscare, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], lightning, fire, dungeon, bedrock
             Controls: back, stop (personal), stop all (server-wide)""";
     private static final List<String> EVENTS = List.of("watcher","starer","copy","join","visitor",
-            "steps","mining","sound","jumpscare","night","sign","head","myhead",
+            "steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
 
@@ -110,6 +110,14 @@ public final class ManualCommands {
             case "jumpscare" -> particleJumpScare(p);
             case "sound" -> {
                 if (!playScarySound(p, 5)) return message(p,"Add a sound to scary_sound_list first.",false);
+            }
+            case "mimic" -> {
+                if (!PlayerEvents.of(p).mimic.start()) return message(p,"Footsteps already active.",false);
+                return message(p,"Walk or sprint to hear your steps echoed.",true);
+            }
+            case "escalation" -> {
+                if (!PlayerEvents.of(p).events.preview()) return message(p,"Stop active effects first.",false);
+                return message(p,"Testing footsteps, then a jumpscare when the view is steady and clear.",true);
             }
             case "steps" -> {
                 if (Footsteps.busy(p)) return message(p,"A footstep sequence is already in progress.",false);

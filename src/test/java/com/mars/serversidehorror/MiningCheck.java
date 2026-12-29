@@ -27,8 +27,12 @@ public final class MiningCheck {
         var pick=new ItemStack(Items.DIAMOND_PICKAXE);
         pick.enchant(p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY),5);
         checkTool(p,at,pick,Blocks.STONE,Blocks.DEEPSLATE,Blocks.IRON_ORE,Blocks.OBSIDIAN,
-                Blocks.OAK_PLANKS,Blocks.NETHERRACK,Blocks.DEEPSLATE_DIAMOND_ORE,Blocks.SAND);
-        checkTool(p,at,new ItemStack(Items.DIAMOND_SHOVEL),Blocks.DIRT,Blocks.GRAVEL);
+                Blocks.NETHERRACK,Blocks.DEEPSLATE_DIAMOND_ORE);
+        var axe=new ItemStack(Items.DIAMOND_AXE);
+        axe.enchant(p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY),5);
+        checkTool(p,at,axe,Blocks.OAK_PLANKS,Blocks.SPRUCE_LOG);
+        checkTool(p,at,new ItemStack(Items.DIAMOND_SHOVEL),Blocks.DIRT,Blocks.GRAVEL,Blocks.SAND,Blocks.CLAY);
+        checkTool(p,at,new ItemStack(Items.SHEARS),Blocks.WOOL.asList().getFirst());
     }
 
     private static void checkTool(ServerPlayer p, BlockPos at, ItemStack tool, Block... blocks) {
@@ -78,7 +82,7 @@ public final class MiningCheck {
                 for (int i=0;i<4;i++) miner.tick();
                 check(!sounds.isEmpty(),"resumes after looking away");
             } else {
-                PlayerEvents.dugAt(p,at.north(2));
+                p.snapTo(at.north(2),0,0);
                 if (roll==35) {
                     for (int i=0;i<80;i++) miner.tick();
                     check(miner.active() && sounds.isEmpty(),"four-second investigation pause");
@@ -109,6 +113,37 @@ public final class MiningCheck {
         PlayerEvents.stop(p);
     }
 
+    private static void discovery(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
+                                  List<ClientboundBlockUpdatePacket> updates) {
+        for (int result:new int[]{49,50,75,90}) {
+            PlayerEvents.stop(p);
+            p.snapTo(at,0,0);
+            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(4L) {
+                int rolls;
+                @Override public int nextInt(int bound) {
+                    return bound==100 ? (rolls++==0 ? 35 : result) : 0;
+                }
+            };
+            var miner=PlayerEvents.of(p).mining;
+            check(miner.start(true),"discovery start");
+            miner.tick();
+            p.snapTo(at.north(2),0,0);
+            miner.tick(); // suspicious, in a four-second pause
+            sounds.clear();
+            updates.clear();
+            PlayerEvents.dugAt(p,at.north(4).below());
+            miner.tick();
+            check(!miner.active(),"digging interrupts suspicion");
+            check(Footsteps.busy(p)==(result==90),"discovery sprint");
+            for(int i=0;i<8;i++) miner.tick();
+            check((updates.size()==1)==(result==75),"discovery torch");
+            check(sounds.size()==(result==75 || result==50 ? 1 : 0),"discovery audio "+result);
+        }
+        PlayerEvents.stop(p);
+        p.snapTo(at,0,0);
+        System.out.println("NIGHTCHECK OK all discovery outcomes after previous suspicion");
+    }
+
     public static void run(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
                            List<ClientboundBlockUpdatePacket> updates) {
         var level=p.level();
@@ -118,6 +153,7 @@ public final class MiningCheck {
         try {
             timing(p,at);
             reactionTests(p,at,sounds);
+            discovery(p,at,sounds,updates);
             random=RandomSource.create(123);
             level.clockManager().setTotalTicks(clock,6000);
             check(!fakeMining(p),"outside in daylight");
@@ -166,7 +202,31 @@ public final class MiningCheck {
             mining.clearTorch();
             Footsteps.stop(p);
             System.out.println("NIGHTCHECK OK approach to two blocks and 2-4 tick gaps");
-            var startPos=at.north(7).below(2);
+            var startPos=at.north(7).below(3);
+            PlayerEvents.stop(p);
+            mining=PlayerEvents.of(p).mining;
+            check(mining.start(true),"concealment start");
+            sounds.clear();
+            mining.tick();
+            check(sounds.getFirst().getY()==startPos.getY()+0.5,"keeps a solid layer below visible floor");
+            level.setBlock(startPos.above(2),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            for(int i=0;i<9;i++) mining.tick();
+            check(sounds.stream().skip(1).noneMatch(pkt->pkt.getX()==startPos.getX()+0.5 &&
+                    pkt.getZ()==startPos.getZ()+0.5),"no further hits or breaks on exposed column");
+            level.setBlock(startPos.above(2),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            PlayerEvents.stop(p);
+            mining=PlayerEvents.of(p).mining;
+            var barrier=startPos.south(2);
+            level.setBlock(barrier,Blocks.BEDROCK.defaultBlockState(),Block.UPDATE_NONE);
+            check(mining.start(true),"detour start");
+            sounds.clear();
+            for(int i=0;i<160 && mining.active();i++) mining.tick();
+            check(sounds.stream().anyMatch(pkt->pkt.getX()!=at.getX()+0.5)
+                    && sounds.stream().anyMatch(pkt->pkt.getZ()>barrier.getZ()+0.5),"detour around bedrock");
+            check(sounds.stream().noneMatch(pkt->pkt.getX()==barrier.getX()+0.5 &&
+                    pkt.getZ()==barrier.getZ()+0.5),"never excavate bedrock");
+            level.setBlock(barrier,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            System.out.println("NIGHTCHECK OK exposed faces stop mid-swing and path detours sideways around bedrock");
             for (var invalid:List.of(Blocks.AIR,Blocks.WATER,Blocks.BEDROCK)) {
                 PlayerEvents.stop(p);
                 mining=PlayerEvents.of(p).mining;
@@ -199,11 +259,15 @@ public final class MiningCheck {
             mining=PlayerEvents.of(p).mining;
             updates.clear();
             mining.finish(55);
+            for(int i=0;i<7;i++) mining.tick();
+            check(updates.isEmpty(),"torch placed too early");
+            for(int i=7;i<16 && updates.isEmpty();i++) mining.tick();
             check(updates.size()==1 && updates.getFirst().getBlockState().is(Blocks.REDSTONE_TORCH)
                     && updates.getFirst().getPos().equals(at.north(2)) && level.isEmptyBlock(at.north(2)),"private torch behind");
             for(int i=0;i<600;i++) mining.tick();
             check(updates.size()==2 && updates.getLast().getBlockState().isAir(),"torch expiry");
             mining.finish(79);
+            for(int i=0;i<16;i++) mining.tick();
             PlayerEvents.stop(p);
             check(updates.size()==4 && updates.getLast().getBlockState().isAir(),"torch stop");
             mining.finish(95);
