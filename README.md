@@ -1,6 +1,6 @@
-# Night Signals 0.4.49 for Minecraft Java 26.3
+# Night Signals 0.4.50 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.49.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.50.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Backrooms
 
@@ -78,11 +78,19 @@ To compare reveals, build two opaque pillars two blocks high with three empty bl
 
 Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Commands, natural spawns and torch events use the same visibility checks.
 
+## Water splash
+
+Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/horror sound splash` to hear one splash on the Ambient channel. Only you hear it. Nothing spawns, moves or changes in the water.
+
+The server looks behind you and to either side for a clear path to an exposed surface 4-10 blocks from your ears. It needs two adjacent water source blocks and space above the splash. An isolated irrigation hole, a frozen surface, a solid wall or a submerged listener rules it out. Without a suitable spot the command explains where to stand and a natural attempt consumes no event.
+
+Automatic splashes reuse `scary_sound_enable` and `scary_sound_chance`. The manual-only preset keeps them off. The old `scary_sound_list` still works with the operator command `/playScarySound <targets> <radius>`.
+
 ## Escalation
 
-Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include footsteps, a mimic, mining, a sound, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
+Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include footsteps, a mimic, mining, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
 
-The follow-up starts a five-minute break from new personal rolls. Automatic lightning skips the follow-up and starts this break immediately. Set `escalation_enable` and `escalation_grace_seconds` to change this behavior. The original event odds and initial world-age check remain in place. To add an automatic event, register its successful start in [Escalation.java](src/main/java/com/mars/serversidehorror/Escalation.java). Add it to the follow-up list only if it is private and safe to trigger in that role.
+The follow-up starts a five-minute break from new personal rolls. Automatic lightning and water splashes skip the follow-up and start this break immediately. Set `escalation_enable` and `escalation_grace_seconds` to change this behavior. The original event odds and initial world-age check remain in place. To add an automatic event, register its successful start in [Escalation.java](src/main/java/com/mars/serversidehorror/Escalation.java). Add it to the follow-up list only if it is private and safe to trigger in that role.
 
 Use `/horror escalation` to preview the walk and sprint followed by a jumpscare after at least 12 seconds. Stop moving and face an open area for the reveal. Other `/horror` tests run separately. Use `/horror stop` to clear your sequence and personal break.
 

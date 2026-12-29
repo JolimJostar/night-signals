@@ -34,7 +34,7 @@ public final class ManualCommands {
             One attempt: starer [name [mode]], copy [mode]
             Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor
-            Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
+            Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
@@ -83,6 +83,9 @@ public final class ManualCommands {
                         namedStarer(c.getSource().getPlayerOrException(),StringArgumentType.getString(c,"name"),mode))));
         for (String event : EVENTS) {
             var child = literal(event).executes(c -> trigger(c.getSource().getPlayerOrException(), event, null));
+            if (event.equals("sound")) {
+                child.then(literal("splash").executes(c -> trigger(c.getSource().getPlayerOrException(),event,null)));
+            }
             if (event.equals("jumpscare")) {
                 child.then(argument("design", IntegerArgumentType.integer(1, Jumpscares.count()))
                         .executes(c -> Jumpscares.show(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "design"))));
@@ -196,7 +199,8 @@ public final class ManualCommands {
                 return 1;
             }
             case "sound" -> {
-                if (!playScarySound(p, 5)) return message(p,"Add a sound to scary_sound_list first.",false);
+                if (!WaterSplash.play(p))
+                    return message(p,"Stand by open water and turn so the water is 4-10 blocks behind you.",false);
             }
             case "door" -> {
                 if (!PlayerEvents.of(p).stuck.arm()) return message(p,"A door is already stuck.",false);
