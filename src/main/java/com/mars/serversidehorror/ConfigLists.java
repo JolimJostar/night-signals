@@ -45,6 +45,12 @@ final class ConfigLists {
     static final List<String> SOUNDS = List.of(
             "minecraft:block.bell.resonate",
             "minecraft:block.bell.use",
+            "minecraft:entity.splash_potion.break");
+
+    // Older first-run configs wrote the entire library, in this order.
+    static final List<String> OLD_DEFAULT_SOUNDS = List.of(
+            "minecraft:block.bell.resonate",
+            "minecraft:block.bell.use",
             "minecraft:entity.tnt.primed",
             "minecraft:entity.generic.explode",
             "minecraft:entity.creeper.primed",

@@ -308,8 +308,13 @@ interface Tuning {
             return sounds.isEmpty() || volume <= 0 ? "Sound list empty or muted." : null;
         }
         Sounds(ConfigReader r) {
-            this(r.matching("sounds", ConfigLists.SOUNDS, ConfigReader.SOUND, "expected a sound ID"),
-                    r.volume("volume", 1), r.pitch("pitch", 1));
+            this(library(r), r.volume("volume", 1), r.pitch("pitch", 1));
+        }
+        private static List<String> library(ConfigReader r) {
+            var ids = r.matching("sounds", ConfigLists.SOUNDS, ConfigReader.SOUND, "expected a sound ID");
+            if (!ids.equals(ConfigLists.OLD_DEFAULT_SOUNDS)) return ids;
+            r.resolved.add("sounds", ConfigReader.JSON.toJsonTree(ConfigLists.SOUNDS));
+            return ConfigLists.SOUNDS;
         }
     }
 

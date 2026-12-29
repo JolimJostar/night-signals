@@ -699,7 +699,7 @@ Use `events.legacy_sound.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `sounds` | 16 entries | up to 4096 items from text | Sound event IDs for the legacy command |
+| `sounds` | 3 entries | up to 4096 items from text | Bell resonance, bell ringing and potion breaking by default. The original 16 IDs in their original order also select these defaults. Other lists keep their configured sounds |
 | `volume` | `1.0` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 | `pitch` | `1.0` | number 0.5 to 2.0 | Sound pitch multiplier |
 

@@ -439,7 +439,7 @@ final class ConfigReference {
             case "materials" -> id == STUCK_DOOR ? "Eligible opaque wood types. Empty disables the lock"
                     : "Hand-openable door IDs. Empty allows all eligible materials";
             case "reminderVolume" -> "Private cue for the closer outside normal hearing range";
-            case "sounds" -> "Sound event IDs for the legacy command";
+            case "sounds" -> "Bell resonance, bell ringing and potion breaking by default. The original 16 IDs in their original order also select these defaults. Other lists keep their configured sounds";
             case "levels" -> "Level numbers available for new visits. Exits remain accessible";
             case "boiler" -> "Allow the lower hotel boiler area";
             case "next" -> "Allow the next-level shortcut";
