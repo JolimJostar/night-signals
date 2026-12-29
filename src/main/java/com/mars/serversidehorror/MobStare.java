@@ -12,14 +12,14 @@ import net.minecraft.world.phys.Vec3;
 
 /** A single server-side encounter owns each real mob until the group releases it. */
 public final class MobStare extends SessionPart {
-    private static final SessionKey<MobStare> KEY = new SessionKey<>(MobStare::new);
+    static final SessionKey<MobStare> KEY = new SessionKey<>(MobStare::new);
     // Server thread only. Never write NoAI or Silent to entity data, even across a save or unload.
     private static final Map<Mob, MobStare> owners = new IdentityHashMap<>();
     private final ServerPlayer player;
     private List<Mob> group = List.of();
     private EventRun run;
     private int remaining, gazeTicks;
-    private Vec3 fixedPoint;
+    private Vec3 gazeTarget;
 
     private MobStare(ServerPlayer player) { this.player = player; }
 
@@ -64,8 +64,8 @@ public final class MobStare extends SessionPart {
         mob.setYya(0);
         mob.setZza(0);
         mob.setDeltaMovement(0, Math.min(0, mob.getDeltaMovement().y), 0);
-        boolean following = stare.fixedPoint != null;
-        Vec3 target = following ? stare.fixedPoint : stare.player.getEyePosition();
+        boolean following = stare.gazeTarget != null;
+        Vec3 target = following ? stare.gazeTarget : stare.player.getEyePosition();
         Vec3 delta = target.subtract(mob.getEyePosition());
         float yaw = (float)Math.toDegrees(Math.atan2(-delta.x, delta.z));
         float pitch = (float)-Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance()));
@@ -95,14 +95,24 @@ public final class MobStare extends SessionPart {
         } else if (remaining == gazeTicks) {
             // Freeze one point past a shoulder, even if the player turns to investigate.
             float side = run.random.nextBoolean() ? 115 : -115;
-            fixedPoint = player.getEyePosition().add(Vec3.directionFromRotation(0, player.getYRot() + side).scale(9));
+            gazeTarget = player.getEyePosition().add(Vec3.directionFromRotation(0, player.getYRot() + side).scale(9));
         }
+    }
+
+    // Only the first tick of the ending may request a destination. A missed
+    // opportunity keeps the original empty point without extending the stare.
+    int gazeWindow() {
+        return run != null && !group.isEmpty() && remaining == gazeTicks ? remaining : 0;
+    }
+
+    void aimAt(Vec3 point) {
+        if (gazeTarget != null && point != null) gazeTarget = point;
     }
 
     private void release() {
         for (var mob : group) owners.remove(mob, this);
         group = List.of();
-        fixedPoint = null;
+        gazeTarget = null;
         run = null;
     }
 

@@ -32,7 +32,7 @@ MODULES = {
     "LONG_NIGHT": "NightClock",
     "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns VanillaBackrooms",
     "WATCHER STARER RANDOM_STARER COPY": (
-        "WatcherSession Apparitions Watcher WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
+        "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
     # Both generated structure sets and operator locate checks use the same world policy.
     "OLD_VILLAGES WORLD_TRAPS TRAP DUNGEON": "WorldRules",

@@ -18,7 +18,7 @@ def java(main="", tests=""):
 
 # Keep the frequently shared files separate so unrelated module work can proceed independently.
 AREAS = {
-    "watcher": java("Watcher WatcherPath WatcherEscape WatcherDoors WatcherReveal WatcherSession WatcherTerrain "
+    "watcher": java("Watcher WatcherPlacement WatcherPath WatcherEscape WatcherDoors WatcherReveal WatcherSession WatcherTerrain "
                     "WatcherAppearance Apparitions mixin/PlayerAccessor", "WatcherCheck AppearanceCheck"),
     "mining": java("PhantomMining mixin/MiningActionMixin", "MiningCheck"),
     "steps": java("Footsteps"),

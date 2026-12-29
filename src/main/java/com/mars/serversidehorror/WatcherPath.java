@@ -23,7 +23,12 @@ final class WatcherPath {
 
     final WatcherOptions options;
 
-    WatcherPath(ServerPlayer owner, WatcherOptions options) {
+    private final boolean allowDoors;
+
+    WatcherPath(ServerPlayer owner, WatcherOptions options) { this(owner, options, true); }
+
+    WatcherPath(ServerPlayer owner, WatcherOptions options, boolean allowDoors) {
+        this.allowDoors = allowDoors && options.useDoors();
         this.options = options;
         this.owner=owner;
         level=owner.level();
@@ -186,7 +191,7 @@ final class WatcherPath {
                 if (diagonal && (!walkable(pos.offset(dx,0,0)) || !walkable(pos.offset(0,0,dz)))) continue;
                 // A doorway is a straight two-block crossing. Never stop in
                 // the threshold or cut diagonally through the swung panel.
-                if (!diagonal && options.useDoors() && WatcherDoors.usable(level,next,dx==0 ? Direction.Axis.Z : Direction.Axis.X)) {
+                if (!diagonal && allowDoors && WatcherDoors.usable(level,next,dx==0 ? Direction.Axis.Z : Direction.Axis.X)) {
                     next=next.offset(dx,0,dz);
                     if (!walkable(next)) continue;
                     cost+=1;

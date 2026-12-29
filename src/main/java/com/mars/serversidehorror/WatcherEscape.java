@@ -28,11 +28,15 @@ final class WatcherEscape {
     private boolean hasCover;
 
     WatcherEscape(ServerPlayer owner,ServerPlayer fake,WatcherOptions options) {
+        this(owner, fake, options, true);
+    }
+
+    WatcherEscape(ServerPlayer owner,ServerPlayer fake,WatcherOptions options,boolean allowDoors) {
         speed = options.escapeSpeed() / 20;
         this.owner=owner;
         this.fake=fake;
         level=owner.level();
-        path=new WatcherPath(owner,options);
+        path=new WatcherPath(owner,options,allowDoors);
         doors=WatcherDoors.KEY.of(owner);
         codec.setBase(fake.position());
     }

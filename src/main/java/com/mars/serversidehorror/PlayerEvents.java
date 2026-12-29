@@ -95,6 +95,7 @@ public final class PlayerEvents {
         // New parts join on the next tick, even if a callback creates one during iteration.
         int size = order.size(), jobs = terrain.size();
         for (int i = 0; i < size && !closed; i++) order.get(i).tick();
+        if (!closed) runtime.escalation.overlap();
         // Rotate jobs only when this viewer had access to the shared server quota.
         if (jobs > 1 && ScanBudget.available()) firstJob = (firstJob + 1) % jobs;
         for (int i = 0; i < jobs && !closed; i++) terrain.get((firstJob + i) % jobs).tick();

@@ -6,6 +6,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
 
@@ -52,6 +53,32 @@ final class WatcherSession extends SessionPart {
         if (!check.attempt()) return run.accepted();
         part.pending.put(slot, check);
         return run.queue();
+    }
+
+    /** One synchronous attempt. No feedback, delayed retry, pass or door entrance. */
+    static boolean directed(EventRun run, WatcherPlacement placement) {
+        var options = run.id.options(WatcherOptions.class);
+        var part = KEY.of(run.player);
+        if (part.full(run.id, options) || part.pending.keySet().stream().anyMatch(slot -> slot.id == run.id))
+            return run.fail("Watcher busy.");
+        var weights = options.reveals().values();
+        int step = weights.get(WatcherReveal.Kind.STEP.ordinal());
+        int peek = weights.get(WatcherReveal.Kind.PEEK.ordinal());
+        if (step + peek == 0 || !ScanBudget.watcher()) return run.fail("No silent entrance available.");
+        var mode = run.random.nextInt(step + peek) < step ? WatcherReveal.Kind.STEP : WatcherReveal.Kind.PEEK;
+        var search = part.search(run.id, run.manual()).directed(placement);
+        var result = Apparitions.spawn(run, null, Math.min(50, options.radius()), mode, search, part);
+        return result.spawned() || run.fail(result.message());
+    }
+
+    Vec3 gazePoint(EventRun run) {
+        for (var entry : watchers.entrySet()) {
+            if (entry.getValue().run != run) continue;
+            var fake = entry.getKey();
+            var reveal = entry.getValue().watcher.reveal;
+            return reveal == null ? fake.getEyePosition() : reveal.gazePoint(fake);
+        }
+        return null;
     }
 
     private boolean full(EventId id, WatcherOptions options) {
@@ -150,6 +177,7 @@ final class WatcherSession extends SessionPart {
         var watcher = new Watcher(options, run.random);
         watchers.put(fake, new Active(watcher, run));
         if (plan == null) return;
+        watcher.silentRoute = search.placement.directed();
         watcher.reveal = new WatcherReveal(owner, plan, options);
         search.remember(plan, owner.level().getGameTime(), options);
         if (hide) {

@@ -6,20 +6,42 @@ import static com.mars.serversidehorror.EventCause.PREVIEW;
 import static com.mars.serversidehorror.EventId.*;
 import static com.mars.serversidehorror.EventOutcome.Phase.*;
 
-/** The existing pair only. A second event can never become an opener. */
+/** Delayed pairs and the single overlapping gaze cue. Followers never open another pair. */
 final class Escalation {
     private static final EventId[] FOLLOWERS = ALL.stream().filter(EventId::follows).toArray(EventId[]::new);
     private final EventRuntime runtime;
     private EventId first;
     private EventRun pending, preview;
+    private EventRun stare, guided;
     private int countdown, grace, waiting;
 
     Escalation(EventRuntime runtime) { this.runtime = runtime; }
     boolean available() { return grace == 0 && first == null; }
     int graceTicks() { return grace; }
 
+    // Stare pauses ordinary pacing. Check its cue after all session parts have
+    // advanced so new and pre-existing watcher sessions follow the same timing.
+    void overlap() {
+        if (stare == null) return;
+        if (guided == null) {
+            int ticks = EventCatalog.gazeWindow(runtime.player);
+            if (ticks == 0 || first != null || !Settings.current().escalation.enabled()) return;
+            var cause = stare.manual() ? EventCause.MANUAL : FOLLOW_UP;
+            if (runtime.blocked(WATCHER, cause) != null) return;
+            var attempt = runtime.request(EventCatalog.gazeWatcher(ticks), cause);
+            if (!attempt.started()) return;
+            guided = attempt;
+        }
+        if (guided.live()) EventCatalog.updateGaze(guided);
+    }
+
     void changed(EventRun run) {
+        if (run == stare && !run.live()) {
+            // Drop the link only. The apparition keeps its own lifetime and escape.
+            stare = guided = null;
+        }
         if (run.phase() == STARTED) {
+            if (run.id == STARE) stare = run;
             if (run.cause == NATURAL) started(run.id);
             else if (run.cause == FOLLOW_UP || run.cause == PREVIEW && run.id == JUMPSCARE)
                 finish(run.id, true);
