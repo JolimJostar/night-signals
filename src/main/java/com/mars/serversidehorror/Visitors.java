@@ -24,9 +24,9 @@ final class Visitors extends SessionPart {
         final Tuning.Join options;
         int ticks, delay;
         final VisitorChat conversation;
-        String message;
+        Text.Pool message;
 
-        Visit(EventRun run, Tuning.Join options, int lifetime, VisitorChat conversation, String message, int delay) {
+        Visit(EventRun run, Tuning.Join options, int lifetime, VisitorChat conversation, Text.Pool message, int delay) {
             this.run = run;
             this.options = options;
             ticks = lifetime > 0 ? lifetime : options.lifetime().roll(run.random::nextInt);
@@ -53,7 +53,7 @@ final class Visitors extends SessionPart {
 
     Set<ServerPlayer> entries() { return Collections.unmodifiableSet(visits.keySet()); }
 
-    boolean enter(EventRun run, String name, VisitorChat conversation, String message, int delay, int lifetime) {
+    boolean enter(EventRun run, String name, VisitorChat conversation, Text.Pool message, int delay, int lifetime) {
         var options = run.id.options(Tuning.Join.class);
         if (!canVisit(name)) return run.fail("Use an offline name of up to 16 characters absent from TAB.");
         if (visits.values().stream().filter(v -> v.run.id == run.id).count() >= options.maxVisitors())
@@ -120,16 +120,22 @@ final class Visitors extends SessionPart {
                 if (visit.run.live()) visit.run.complete();
                 return true;
             }
+            return false;
+        });
+        if (visits.isEmpty()) return;
+        // The owner is always listening. Exclude the speaker and all other viewers' private TAB entries.
+        boolean group = visits.size() > 1 || owner.level().getServer().getPlayerList().getPlayers().size() > 1;
+        visits.forEach((fake, visit) -> {
             String line = null;
-            if (visit.conversation != null) line = visit.conversation.tick();
+            if (visit.conversation != null) line = visit.conversation.tick(group);
             else if (visit.message != null && --visit.delay == 0) {
-                line = visit.message;
+                var options = visit.message.forAudience(group);
+                if (!options.isEmpty()) line = options.get(visit.run.random.nextInt(options.size()));
                 visit.message = null;
             }
             if (line != null && Settings.current().capabilities.visitorMessages() && visit.run.id.options(Tuning.Join.class).chat())
                 owner.connection.send(new ClientboundDisguisedChatPacket(Component.literal(line),
-                        ChatType.bind(ChatType.CHAT, entry.getKey())));
-            return false;
+                        ChatType.bind(ChatType.CHAT, fake)));
         });
     }
 

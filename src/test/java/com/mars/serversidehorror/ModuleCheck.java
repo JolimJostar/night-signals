@@ -88,7 +88,10 @@ public final class ModuleCheck {
                     .set("events.tab_join.tuning.minMessageTicks", 3).set("events.tab_join.tuning.maxMessageTicks", 3)
                     .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("TestGuest", List.of("scripted"))))
                     .set("events.visitor.tuning.minMessageTicks", 2).set("events.visitor.tuning.maxMessageTicks", 2);
-            for (String mode : List.of("unknown", "allowed", "reset", "optOut", "muted", "scripted", "short")) {
+            var players = server.getPlayerList().getPlayers();
+            var other = players.stream().filter(p -> p != viewer).findFirst().orElseThrow();
+            int index = players.indexOf(other);
+            for (String mode : List.of("unknown", "allowed", "solo", "group", "reset", "optOut", "muted", "scripted", "short")) {
                 PlayerEvents.stop(viewer);
                 packets.clear();
                 boolean script = mode.equals("scripted") || mode.equals("short");
@@ -97,7 +100,7 @@ public final class ModuleCheck {
                 memory.append(viewer.getUUID(), "different player");
                 if (!mode.equals("unknown")) {
                     memory.append(speaker, "outside retained window");
-                    memory.append(speaker, "Приветик!");
+                    memory.append(speaker, mode.equals("solo") || mode.equals("group") ? "Всем привет!" : "Приветик!");
                 }
                 config.only(id.key).isolate(id).set("privacy.replayChat", !script)
                         .set("capabilities.visitorMessages", true)
@@ -118,12 +121,18 @@ public final class ModuleCheck {
                 PlayerEvents.tick();
                 require(packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()
                         == (mode.equals("scripted") ? 1 : 0), "per-visitor speech delay " + mode);
-                PlayerEvents.tick();
+                if (mode.equals("solo")) players.remove(index);
+                try {
+                    PlayerEvents.tick();
+                } finally {
+                    if (mode.equals("solo")) players.add(index, other);
+                }
                 var lines = packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
                         .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
                 var expected = switch (mode) {
                     case "allowed" -> List.of("Приветик!");
-                    case "unknown", "reset", "optOut" -> List.of("здесь");
+                    case "group" -> List.of("Всем привет!");
+                    case "unknown", "reset", "optOut", "solo" -> List.of("здесь");
                     case "scripted" -> List.of("scripted");
                     default -> List.of();
                 };

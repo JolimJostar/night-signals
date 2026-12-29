@@ -53,8 +53,8 @@ public final class ChatCheck {
                 String invalid = "{\"ru\":{\"reactions\":[\"hello\"typo]}}";
                 Files.writeString(broken, invalid);
                 Text.load(broken);
-                require(Files.readString(broken).equals(invalid) && Text.language().lines().greetings().isEmpty()
-                        && Text.language().lines().reactions().isEmpty(), "invalid file preserved and chat muted");
+                require(Files.readString(broken).equals(invalid) && Text.language().lines().greetings().equals(Text.Pool.EMPTY)
+                        && Text.language().lines().reactions().equals(Text.Pool.EMPTY), "invalid file preserved and chat muted");
             } finally {
                 Text.install(language);
                 Files.deleteIfExists(broken);
@@ -67,6 +67,7 @@ public final class ChatCheck {
                 require(!Text.tr(id.trigger.name()).equals(id.trigger.name()) && !Text.tr(id.scope.name()).equals(id.scope.name()),
                         "localized trigger and scope " + id);
             for (String bad : List.of("{\"language\":\"other\"}", "{\"ru\":{\"greetings\":[4]}}",
+                    "{\"ru\":{\"sleep\":{\"groups\":[]}}}", "{\"en\":{\"questions\":{\"single\":[false]}}}",
                     "{\"ru\":{\"sleep\":[\"a\\nb\"]}}", "{\"en\":{\"typo\":[]}}")) {
                 try { Text.parse(bad); throw new AssertionError("accepted invalid chat file"); }
                 catch (IllegalArgumentException expected) { /* bad type or key */ }
@@ -126,6 +127,10 @@ public final class ChatCheck {
             ticks(40);
             require(speech(packets).equals(List.of("hello there", "hmm")), "viewer also triggers reaction");
             commands.execute("horror stop", source);
+            manager.setTotalTicks(clock, 6000);
+            config.set("events.visitor.tuning.chat", false).apply();
+            checkAudience(source, other, packets, () -> manager.setTotalTicks(clock, 14000));
+            commands.execute("horror stop", source);
             config.set("events.tab_join.tuning.chat", false).apply();
             packets.clear();
             commands.execute("horror join Cedar 30", source);
@@ -139,5 +144,66 @@ public final class ChatCheck {
             packets.clear();
         }
         System.out.println("NIGHTCHECK OK Russian and English, custom greetings, questions, sleep, public reactions and cleanup");
+    }
+
+    private static void checkAudience(CommandSourceStack source, ServerPlayer other, List<Packet<?>> packets,
+                                      Runnable sunset) throws Exception {
+        var viewer = source.getPlayerOrException();
+        var players = source.getServer().getPlayerList();
+        var commands = source.getServer().getCommands().getDispatcher();
+        var legacy = Text.parse("""
+                {"ru":{"sleep":["го спать","поспи пж","ложитесь пж","давайте скипнем ночь"]}}
+                """).lines().sleep();
+        require(legacy.single().equals(List.of("го спать", "поспи пж"))
+                && legacy.group().equals(List.of("го спать", "ложитесь пж", "давайте скипнем ночь")),
+                "legacy mixed lists keep neutral lines for both audiences");
+        var english = Text.parse("{\"language\":\"en\"}").lines();
+        require(english.greetings().group().contains("hi everyone") && !english.greetings().single().contains("hi everyone"),
+                "English defaults distinguish groups");
+        Text.install(Text.parse("""
+                {"ru":{
+                  "greetings":{"single":["привет"],"group":["всем привет"]},
+                  "questions":{"single":["ты где?"],"group":["вы где?"]},
+                  "reactions":{"single":[],"group":["вы серьёзно?"]},
+                  "sleep":{"single":["ложись"],"group":["ложитесь"]}
+                }}
+                """));
+        require(ScriptedVisitor.messages(ConfigLists.VISITORS.getFirst()).group().contains("хочу с вами поиграть"),
+                "scripted visitor addresses a group");
+        int index = players.getPlayers().indexOf(other);
+        require(index >= 0 && players.getPlayers().size() == 2, "two connected viewers");
+        require(commands.execute("horror join Hidden 60", source.withEntity(other)) == 1, "other viewer's private guest");
+        players.getPlayers().remove(index);
+        try {
+            packets.clear();
+            require(commands.execute("horror join Pine 30", source) == 1
+                    && commands.execute("horror visitor", source) == 1, "silent scripted guest");
+            ticks(60);
+            require(speech(packets).equals(List.of("всем привет")), "visible silent guest counts for greeting");
+            commands.execute("horror stop", source);
+            packets.clear();
+            require(commands.execute("horror join Birch 40", source) == 1
+                    && commands.execute("horror join Short 3", source) == 1, "visitors with different lifetimes");
+            ticks(60);
+            require(speech(packets).equals(List.of("привет")) && Visitors.KEY.of(other).entries().size() == 1,
+                    "exclude speaker, other viewer's guest and guest expiring on this tick");
+            players.broadcastChatMessage(PlayerChatMessage.unsigned(viewer.getUUID(), "ку"), viewer,
+                    ChatType.bind(ChatType.CHAT, viewer));
+            ticks(30);
+            require(commands.execute("horror join Elm 30", source) == 1, "visible guest joins during reaction delay");
+            ticks(10);
+            require(speech(packets).equals(List.of("привет", "вы серьёзно?")), "late guest counts at delivery");
+            require(commands.execute("horror leave Elm", source) == 1, "visible guest leaves");
+            ticks(100);
+            require(speech(packets).equals(List.of("привет", "вы серьёзно?", "ты где?")), "back to one listener");
+        } finally {
+            players.getPlayers().add(index, other);
+            PlayerEvents.stop(other);
+        }
+        sunset.run();
+        ticks(40);
+        require(speech(packets).equals(List.of("привет", "вы серьёзно?", "ты где?", "ложитесь")),
+                "the returning real player counts for sleep");
+        System.out.println("NIGHTCHECK OK per-viewer chat audience, simultaneous departure and delayed reactions");
     }
 }
