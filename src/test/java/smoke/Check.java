@@ -160,10 +160,11 @@ public final class Check {
                     // Distinguish phases by the gap, independently of sound channel.
                     if (firstRun<0 && (lastWalk<0 || tick-lastWalk<100)) {
                         if (tick!=lastWalk+8 && tick!=0) throw new AssertionError("walk cadence");
+                        if (pkt.getVolume()!=1.35f) throw new AssertionError("walk volume");
                         lastWalk=tick;
                     } else {
                         if (firstRun<0) firstRun=tick;
-                        if (pkt.getVolume()!=1.35f ||
+                        if (pkt.getVolume()!=1.50f ||
                                 pkt.getPitch()<.94f || pkt.getPitch()>1.06f ||
                                 tick-firstRun!=new int[]{0,4,7,11,14,18}[strides])
                             throw new AssertionError("sprint sound or timing");

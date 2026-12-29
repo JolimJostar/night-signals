@@ -80,7 +80,7 @@ public final class Footsteps {
         // Presence Footsteps filters player-channel steps when they match the floor.
         // Both phases are phantom sounds, with no player entity to generate replacements.
         PlayerEvents.sound(player, x, floor.getY() + 1, z, sound.getStepSound(),
-                SoundSource.BLOCKS, sound.getVolume() * 1.35f, pitch);
+                SoundSource.BLOCKS, sound.getVolume() * (sprint ? 1.50f : 1.35f), pitch);
     }
 
     private boolean advance() {

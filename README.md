@@ -1,6 +1,6 @@
-# Night Signals 0.4.10 for Minecraft Java 26.3
+# Night Signals 0.4.11 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.10.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.11.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -18,7 +18,7 @@ Run `/horror steps` on solid ground. The walk starts seven blocks behind you and
 
 After the last walking sound, the game waits 100–200 ticks (5–10 seconds at 20 TPS). Six steps close from eight blocks behind you to three. Each step follows your current position and facing, at [normal sprint speed](https://minecraft.wiki/w/Sprint) on level ground. Both phases use the Blocks sound channel so Presence Footsteps can stay enabled. The sprint adds slight pitch variation.
 
-Both phases search from two blocks above foot level down to six below, skipping columns without a solid surface. They play the surface's step sound at 135% of its base volume. Only the target hears it. Each player's sequence runs independently, even at the same coordinates. While a sequence is active, the game ignores new triggers for that player. Leaving the world, dying or changing dimensions cancels that player's sequence. Run `/horror stop` to cancel your walk or pending sprint.
+Both phases search from two blocks above foot level down to six below, skipping columns without a solid surface. Walking steps use 135% of the surface's base volume. Sprinting steps use 150%. Only the target hears it. Each player's sequence runs independently, even at the same coordinates. While a sequence is active, the game ignores new triggers for that player. Leaving the world, dying or changing dimensions cancels that player's sequence. Run `/horror stop` to cancel your walk or pending sprint.
 
 ## Jumpscare rotation
 

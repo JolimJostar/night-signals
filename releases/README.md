@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.11` | 26.3 | [0.4.11](night-signals-26.3-0.4.11.jar) | Raise sprint footsteps to 150% of block volume and keep walking at 135% |
 | `v0.4.10` | 26.3 | [0.4.10](night-signals-26.3-0.4.10.jar) | Restore the 0.4.7 walking paths and keep the louder jumpscare cue |
 | `v0.4.9` | 26.3 | [0.4.9](night-signals-26.3-0.4.9.jar) | Raise the jumpscare sound level for all designs |
 | `v0.4.8` | 26.3 | [0.4.8](night-signals-26.3-0.4.8.jar) | Make the opening footsteps pass close behind each listener |
