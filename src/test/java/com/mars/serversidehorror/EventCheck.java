@@ -94,8 +94,9 @@ public final class EventCheck {
                 move(p,echo,i==3 || i==14 || i==21);
                 int expected=(i>=3?1:0)+(i>=14?1:0)+(i>=21?1:0);
                 require(sounds.size()==expected,"matched native step timing");
+                if (i==3 || i==14 || i==21)
+                    require(Math.abs(p.getZ()-sounds.getLast().getZ()-1.5)<0.13,"matched distance");
             }
-            require(sounds.getLast().getZ()<p.getZ(),"fixed offset behind movement");
             sounds.clear();
             if (trial%2==0) {
                 echo.tick();
@@ -120,11 +121,44 @@ public final class EventCheck {
             stops.add(tail);
             var foot=sounds.getFirst();
             var scare=sounds.getLast();
+            require(Math.abs(p.getZ()-foot.getZ()-1)<0.13,"extra step closes to one block");
             require(foot.getSource()==SoundSource.BLOCKS && scare.getSource()==SoundSource.AMBIENT
                     && scare.getSound().value().equals(SoundEvents.SCULK_SHRIEKER_SHRIEK)
                     && foot.getX()==scare.getX() && foot.getZ()==scare.getZ(),"private cue at last step");
         }
         require(stops.size()==4 && shrieks.size()==2 && cancellations>0 && durations.size()>1,"independently varying timings");
+        // Measure actual packet origins across every phase. Vanilla quantizes them to eighths.
+        p.snapTo(at,0,0);
+        sounds.clear();
+        require(echo.start(),"continuous approach");
+        double previous=7, first=0;
+        boolean middle=false, near=false;
+        for (int t=0;t<670;t++) {
+            int before=sounds.size();
+            p.snapTo(p.getX(),p.getY(),p.getZ()+0.02,0,0);
+            p.setOnGround(true);
+            if (t%9==0) p.level().gameEvent(GameEvent.STEP,p.position(),GameEvent.Context.of(p));
+            echo.tick();
+            if (sounds.size()==before) continue;
+            var packet=sounds.getLast();
+            double gap=p.getZ()-packet.getZ();
+            require(Math.abs(p.getX()-packet.getX())<0.13 && gap<=previous+0.13,"progressive approach");
+            if (first==0) first=gap;
+            if (echo.phase()==DELAYED) require(gap>=5 && gap<=7.13,"delayed range");
+            if (echo.phase()==LEARNING) {
+                middle=true;
+                require(gap>=2.5 && gap<=5.13,"learning range");
+            }
+            if (echo.phase()==CLOSE) {
+                near=true;
+                require(gap>=1.5 && gap<=2.63,"near-sync range");
+            }
+            previous=gap;
+        }
+        require(first>6.8 && middle && near && Math.abs(previous-1.5)<0.13,"seven to 1.5 blocks");
+        System.out.println("NIGHTCHECK OK progressive mimic distance, matched stride and one-block finale");
+        PlayerEvents.stop(p);
+        echo=PlayerEvents.of(p).mimic;
         // Use the same stride spacing throughout the learning period and compare both ends.
         p.snapTo(at,0,0);
         sounds.clear();

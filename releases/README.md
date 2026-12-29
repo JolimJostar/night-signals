@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.20` | 26.3 | [0.4.20](night-signals-26.3-0.4.20.jar) | Bring the mimic closer as it learns your rhythm, ending one block behind you |
 | `v0.4.19` | 26.3 | [0.4.19](night-signals-26.3-0.4.19.jar) | Halve mimic learning phases, reaction times and final sound delays |
 | `v0.4.18` | 26.3 | [0.4.18](night-signals-26.3-0.4.18.jar) | Sync mimic footsteps with player steps, react to discovery and wait for a stop before the final shriek |
 | `v0.4.17` | 26.3 | [0.4.17](night-signals-26.3-0.4.17.jar) | Extend mimic footsteps to 45–60 seconds and vary start and stop delays independently |

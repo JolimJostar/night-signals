@@ -15,7 +15,7 @@ final class MimicSteps {
     private static final int DELAYED_TICKS = 300;
     private static final int INVESTIGATION_TICKS = 80;
     private static final int STOP_TICKS = 2;
-    private record Echo(int due, BlockPos column) {}
+    private record Echo(int due, Vec3 direction) {}
     private final ServerPlayer player;
     private final ArrayDeque<Echo> pending = new ArrayDeque<>();
     private Phase phase = Phase.IDLE;
@@ -23,7 +23,7 @@ final class MimicSteps {
     private boolean step, looking;
     private Vec3 last;
     private double farthest;
-    private BlockPos stride, heard;
+    private Vec3 stride, heard;
     private int heardAt, firstLook;
 
     MimicSteps(ServerPlayer player) { this.player = player; }
@@ -59,7 +59,7 @@ final class MimicSteps {
             pending.clear();
         }
         double d = delta.horizontalDistance();
-        stride = BlockPos.containing(last.x-3*delta.x/d, last.y, last.z-3*delta.z/d);
+        stride = new Vec3(delta.x/d,0,delta.z/d);
         // Replay the actual intervals. Reduce both the lag and the mistakes as it learns.
         double remaining = Math.clamp((closeAt-age)/(double)(closeAt-DELAYED_TICKS),0,1);
         int halfTicks = phase == Phase.MATCHED ? 0 : 1 + (int)Math.round((lagHalfTicks-1)*remaining);
@@ -75,16 +75,25 @@ final class MimicSteps {
         pending.addLast(new Echo(when,stride));
     }
 
-    private boolean footfall(BlockPos column) {
-        var floor = Footsteps.ground(player,column);
+    // Interpolate over this encounter's actual phase lengths. Measure from the
+    // listener at playback so sprinting during the echo delay cannot widen the gap.
+    private double distanceBehind() {
+        if (age < DELAYED_TICKS) return 7.0 - 2.0*age/DELAYED_TICKS;
+        if (age < closeAt) return 5.0 - 2.5*(age-DELAYED_TICKS)/(closeAt-DELAYED_TICKS);
+        if (age < matchAt) return 2.5 - (double)(age-closeAt)/(matchAt-closeAt);
+        return 1.5;
+    }
+
+    private boolean footfall(Vec3 point) {
+        var floor = Footsteps.ground(player,BlockPos.containing(point));
         if (floor == null) return false;
         var type = player.level().getBlockState(floor).getSoundType();
-        heard = floor.above();
+        heard = new Vec3(point.x,floor.getY()+1.5,point.z);
         heardAt = age;
-        Vec3 toward = Vec3.atCenterOf(heard).subtract(last);
+        Vec3 toward = heard.subtract(last);
         farthest = toward.horizontalDistance();
         looking = player.getLookAngle().dot(toward.normalize()) > .85;
-        PlayerEvents.sound(player,heard,type.getStepSound(),SoundSource.BLOCKS,
+        PlayerEvents.sound(player,heard.x,heard.y,heard.z,type.getStepSound(),SoundSource.BLOCKS,
                 type.getVolume()*1.35f,type.getPitch());
         return true;
     }
@@ -97,8 +106,7 @@ final class MimicSteps {
 
     private void investigate() {
         if (heard == null || age-heardAt > INVESTIGATION_TICKS) return;
-        Vec3 source = Vec3.atCenterOf(heard);
-        Vec3 toward = source.subtract(last);
+        Vec3 toward = heard.subtract(last);
         boolean facing = player.getLookAngle().dot(toward.normalize()) > .85;
         boolean turned = facing && !looking;
         looking = facing;
@@ -129,15 +137,16 @@ final class MimicSteps {
             due = when;
             if (age >= due) lastStep();
         } else {
-            BlockPos tail = stride;
+            Vec3 tail = stride;
             freeze();
             pending.add(new Echo(when,tail));
         }
     }
 
     private void lastStep() {
-        // If the offset is over a chasm, use the remembered surface, then the player's.
-        if (footfall(stride) || (heard != null && footfall(heard)) || footfall(player.blockPosition())) {
+        // Take one last half-block toward the listener. At a ledge try a shorter offset.
+        if (footfall(last.subtract(stride)) || footfall(last.subtract(stride.scale(0.5)))
+                || (heard != null && footfall(heard)) || footfall(last)) {
             phase = Phase.SHRIEK;
             due = age + 2 + random.nextInt(2); // 2.5 ticks on average
         } else end();
@@ -152,7 +161,7 @@ final class MimicSteps {
         step = false;
         if (phase == Phase.SHRIEK) {
             if (age++ >= due) {
-                PlayerEvents.sound(player,heard,SoundEvents.SCULK_SHRIEKER_SHRIEK,SoundSource.AMBIENT,1f,1f);
+                PlayerEvents.sound(player,heard.x,heard.y,heard.z,SoundEvents.SCULK_SHRIEKER_SHRIEK,SoundSource.AMBIENT,1f,1f);
                 end();
             }
             return;
@@ -188,8 +197,10 @@ final class MimicSteps {
             // Ignore brief gaps in movement packets.
             stopped();
         }
-        if ((stillTicks == 0 || stillTicks >= STOP_TICKS) && !pending.isEmpty() && pending.getFirst().due <= age)
-            footfall(pending.removeFirst().column);
+        if ((stillTicks == 0 || stillTicks >= STOP_TICKS) && !pending.isEmpty() && pending.getFirst().due <= age) {
+            Vec3 direction = pending.removeFirst().direction;
+            footfall(last.subtract(direction.scale(distanceBehind())));
+        }
         age++;
     }
 }
