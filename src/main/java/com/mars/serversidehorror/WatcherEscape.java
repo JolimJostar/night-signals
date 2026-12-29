@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.game.VecDeltaCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /** A private, packet-only retreat. Never add the fake player to the world. */
@@ -49,20 +50,7 @@ final class WatcherEscape {
     private void advance() {
         var target=route.getFirst();
         var start=fake.position();
-        if (target.getY()<start.y-0.5 && (takeoff==null || takeoff.y>target.getY())) {
-            // Recheck the shaft on approach and while falling. A fresh floor
-            // changes the landing and invalidates the rest of this route.
-            var lip=new BlockPos(target.getX(),Mth.ceil(start.y),target.getZ());
-            var landing=path.landing(lip);
-            if (landing==null) { blocked(); return; }
-            if (!landing.equals(target)) {
-                target=landing;
-                route.clear();
-                route.add(target);
-                hasCover=false;
-            }
-        }
-        if (!path.walkable(target)) { blocked(); return; }
+        if (takeoff==null && target.getY()>=start.y && !path.walkable(target)) { blocked(); return; }
         var end=Vec3.atBottomCenterOf(target);
         Vec3 delta=end.subtract(start);
         Vec3 next;
@@ -74,15 +62,25 @@ final class WatcherEscape {
         } else if (takeoff!=null) {
             double progress=Math.min(1,++jumpTick*SPEED);
             var point=takeoff.lerp(end,progress);
-            if (progress==1) fallSpeed=(fallSpeed+0.08)*0.98;
-            next=new Vec3(point.x,Math.max(end.y,start.y-fallSpeed),point.z);
+            next=new Vec3(point.x,start.y,point.z);
         } else next=delta.length()<=SPEED ? end : start.add(delta.normalize().scale(SPEED));
         if (!level.noCollision(fake,fake.getBoundingBox().move(next.subtract(start)))) {
             blocked();
             return;
         }
-        if (next.equals(end)) {
+        // The planned depth is where the viewer loses sight. Gravity
+        // continues past it until the terrain stops us or we disappear.
+        boolean grounded=next.equals(end);
+        if (takeoff!=null && end.y<takeoff.y && next.x==end.x && next.z==end.z) {
+            fallSpeed=(fallSpeed+0.08)*0.98;
+            var fall=Entity.collideBoundingBox(fake,new Vec3(0,-fallSpeed,0),
+                    fake.getBoundingBox().move(next.subtract(start)),level,java.util.List.of());
+            grounded=fall.y>-fallSpeed;
+            next=next.add(fall);
+        }
+        if (grounded) {
             route.removeFirst();
+            if (!next.equals(end)) route.clear();
             jumpTick=0;
             fallSpeed=0;
             takeoff=null;
@@ -115,12 +113,12 @@ final class WatcherEscape {
 
     boolean tick() {
         var feet=fake.position();
-        // Finish the physical move even if the rim briefly occludes the fall.
-        if (takeoff==null && path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
-            // Allow time for the viewer's interpolated movement to catch up.
-            return ++hiddenTicks>=HIDDEN_TICKS;
-        }
-        hiddenTicks=0;
+        if (feet.y<level.getMinY()-64) return true;
+        if (path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
+            // Let client interpolation catch up without suspending a fall.
+            if (++hiddenTicks>=HIDDEN_TICKS) return true;
+            if (takeoff==null) return false;
+        } else hiddenTicks=0;
         // No physical cover: never blink out in front of the viewer.
         if (!hasCover && (runningTicks>=12 || route.isEmpty() && cooldown>0)
                 && owner.getLookAngle().dot(feet.subtract(owner.position()))<0) {

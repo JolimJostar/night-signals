@@ -8,7 +8,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipBlockStateContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -16,7 +15,6 @@ import net.minecraft.world.phys.Vec3;
 /** Terrain and visibility rules shared by spawn selection and the actual retreat. */
 final class WatcherPath {
     private static final double SPAWN_COST = 5;
-    static final int MAX_DROP = 20;
     private static final double[] HEIGHTS = {1.76,0.9,0.08};
     private static final double[] SIDES = {-0.30,0.30};
     private final ServerPlayer owner;
@@ -27,30 +25,22 @@ final class WatcherPath {
         level=owner.level();
     }
 
-    private boolean clear(BlockPos p) {
-        var state=level.getBlockState(p);
-        return state.getCollisionShape(level,p).isEmpty() && state.getFluidState().isEmpty()
-                && !state.is(Blocks.FIRE) && !state.is(Blocks.SOUL_FIRE) && !state.is(Blocks.POWDER_SNOW);
+    static boolean clear(ServerLevel level,BlockPos p) {
+        return level.getBlockState(p).getCollisionShape(level,p).isEmpty();
+    }
+
+    private boolean supported(BlockPos p) {
+        var floor=p.below();
+        return level.getBlockState(floor).isFaceSturdy(level,floor,Direction.UP);
+    }
+
+    private boolean passable(BlockPos p) {
+        return level.isLoaded(p) && level.getWorldBorder().isWithinBounds(p)
+                && clear(level,p) && clear(level,p.above());
     }
 
     boolean walkable(BlockPos p) {
-        if (!level.isLoaded(p) || !level.getWorldBorder().isWithinBounds(p)) return false;
-        var floor=level.getBlockState(p.below());
-        return floor.isFaceSturdy(level,p.below(),Direction.UP) && floor.getFluidState().isEmpty()
-                && !floor.is(Blocks.MAGMA_BLOCK) && clear(p) && clear(p.above());
-    }
-
-    // Start at the lip and stop at the first obstruction. Never scan through
-    // a fluid, partial block or hazard to find a more convenient floor below it.
-    BlockPos landing(BlockPos lip) {
-        if (!level.isLoaded(lip) || !level.getWorldBorder().isWithinBounds(lip)
-                || !clear(lip.above()) || !clear(lip)) return null;
-        for (int depth=1;depth<=MAX_DROP;depth++) {
-            var feet=lip.below(depth);
-            if (feet.getY()<=level.getMinY() || !clear(feet)) return null;
-            if (walkable(feet)) return feet;
-        }
-        return null;
+        return passable(p) && supported(p);
     }
 
     boolean loadedTo(BlockPos end) {
@@ -70,12 +60,12 @@ final class WatcherPath {
         return true;
     }
 
-    private record Node(BlockPos feet,Node previous,double cost,boolean deepDrop) implements Comparable<Node> {
+    private record Node(BlockPos feet,Node previous,double cost) implements Comparable<Node> {
         public int compareTo(Node other) { return Double.compare(cost,other.cost); }
     }
 
     private double range(BlockPos pos) {
-        return Vec3.atBottomCenterOf(pos).distanceTo(owner.position());
+        return Vec3.atBottomCenterOf(pos).subtract(owner.position()).horizontalDistance();
     }
 
     private record Route(Node end,boolean covered) {}
@@ -93,10 +83,10 @@ final class WatcherPath {
         return result.covered;
     }
 
-    // Prefer the shortest safe route to cover. On an open field use the route
+    // Prefer the shortest route to cover. On an open field use the route
     // that increases distance most, then look for cover again from there.
     private Route search(BlockPos start,double limit,int nodeLimit) {
-        Node root=new Node(start,null,0,false), best=root;
+        Node root=new Node(start,null,0), best=root;
         var open=new PriorityQueue<Node>();
         var costs=new HashMap<BlockPos,Double>();
         open.add(root);
@@ -109,10 +99,21 @@ final class WatcherPath {
             if (node!=root && loadedTo(pos) && concealed(Vec3.atBottomCenterOf(pos))) {
                 return new Route(node,true);
             }
+            // An unsupported waypoint can only continue downward. Stop the
+            // search at the first concealed position, even in midair. Falling
+            // consumes the same bounded search budget as other movement.
+            if (!supported(pos)) {
+                var below=pos.below();
+                if (below.getY()>=level.getMinY() && clear(level,below)
+                        && node.cost<costs.getOrDefault(below,Double.MAX_VALUE)) {
+                    costs.put(below,node.cost);
+                    // Keep one waypoint for the entire fall, regardless of depth.
+                    open.add(new Node(below,node.previous,node.cost));
+                }
+                continue;
+            }
             double distance=range(pos);
-            // A deep pit is an escape only if the route really breaks sight.
-            // Never choose one just because falling adds vertical distance.
-            if (!node.deepDrop && distance>farthest+0.01) { farthest=distance; best=node; }
+            if (distance>farthest+0.01) { farthest=distance; best=node; }
             if (node.cost>=12 || node.cost>=limit) continue;
             for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) {
                 if (dx==0 && dz==0) continue;
@@ -121,24 +122,21 @@ final class WatcherPath {
                 double cost=node.cost+(diagonal ? Math.sqrt(2) : 1);
                 if (cost>limit || costs.getOrDefault(next,Double.MAX_VALUE)<=cost) continue;
                 if (diagonal && (!walkable(pos.offset(dx,0,0)) || !walkable(pos.offset(0,0,dz)))) continue;
-                if (!walkable(next)) {
-                    if (diagonal || !level.isLoaded(next)) continue;
-                    // A one-block jump needs space over the takeoff and landing.
-                    if (walkable(next.above()) && clear(pos.above(2)) && clear(pos.above(3))
-                            && clear(next.above(3))) next=next.above();
-                    else {
-                        next=landing(next);
-                        if (next==null) continue;
-                        cost+=0.05*(pos.getY()-next.getY()-1);
-                    }
+                if (!passable(next)) {
+                    if (diagonal || !walkable(next.above()) || !clear(level,pos.above(2))
+                            || !clear(level,pos.above(3)) || !clear(level,next.above(3))) continue;
+                    next=next.above();
                     cost+=1.5;
+                } else if (!supported(next)) {
+                    if (diagonal || !clear(level,next.below())) continue;
+                    next=next.below();
                 }
                 double d=range(next);
                 if (d<Math.max(1.5,initial-0.8) || d>54) continue;
                 cost+=Math.max(0,distance-d)*2;
                 if (cost>limit || costs.getOrDefault(next,Double.MAX_VALUE)<=cost) continue;
                 costs.put(next,cost);
-                open.add(new Node(next,node,cost,node.deepDrop || pos.getY()-next.getY()>1));
+                open.add(new Node(next,node,cost));
             }
         }
         return new Route(best,false);

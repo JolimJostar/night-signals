@@ -386,7 +386,8 @@ public final class Check {
         server.getPlayerList().getPlayers().add(p);
         try {
             var at=new BlockPos(120,80,120);
-            for (var b:BlockPos.betweenClosed(at.offset(-20,-3,-20),at.offset(20,-1,20)))
+            // The edge itself now counts as cover. Keep it beyond the entire spawn search.
+            for (var b:BlockPos.betweenClosed(at.offset(-44,-3,-44),at.offset(44,-1,44)))
                 level.setBlock(b,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);

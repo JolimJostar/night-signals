@@ -106,9 +106,9 @@ final class Watcher {
             probe.setWithOffset(feet,x,1,z);
             if (level.getBlockState(probe).isSolidRender()) return true;
             // A pit can be the only cover in an otherwise flat field. The
-            // path search still has to find a landing hidden from this viewer.
+            // path search still has to confirm the rim blocks the view.
             probe.setWithOffset(feet,x,-1,z);
-            if (level.isEmptyBlock(probe) && level.isEmptyBlock(probe.below())) return true;
+            if (WatcherPath.clear(level,probe) && WatcherPath.clear(level,probe.below())) return true;
         }
         return false;
     }
