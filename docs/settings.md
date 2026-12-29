@@ -64,7 +64,6 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `families.torches` | `true` | boolean | Retired family, ignored |
 | `families.hazards` | `true` | boolean | Enable all members of the hazards family |
 | `families.terrain` | `true` | boolean | Retired family, ignored |
-| `families.decor` | `true` | boolean | Enable all members of the decor family |
 | `families.weather` | `true` | boolean | Enable all members of the weather family |
 | `families.time` | `true` | boolean | Enable all members of the time family |
 | `families.travel` | `true` | boolean | Enable all members of the travel family |
@@ -483,39 +482,6 @@ Removed to preserve foliage and the blocks it supports.
 
 Older settings are accepted for compatibility. No setting can restore this effect.
 
-## sign
-
-Show a private sign with configured text.
-
-Fields under `events.sign` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.sign.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `minRadius` | `10` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
-| `manualDistance` | `4` | integer 1 to 16 | Preferred placement distance ahead of the viewer |
-| `texts` | 14 entries | up to 4096 items from text | General messages, one per entry. Stock messages use the server language and live player names |
-| `bedTexts` | `["\nWhy did you move\nthe bed?"]` | up to 4096 items from text | Within three blocks of the viewer’s last verified bed. Defaults to the bed question |
-| `homeTexts` | `[]` | up to 4096 items from text | Only near that bed under a roof with a nearby door |
-| `logoutTexts` | `["\nYou vanished here"]` | up to 4096 items from text | Within three blocks of the viewer’s last logout. Defaults to the disappearance message |
-
-## head
-
-Show a private head from a name list or an explicit name.
-
-Fields under `events.head` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.head.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `minRadius` | `4` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `14` | integer 0 to 128 | Automatic search radius in blocks |
-| `manualDistance` | `4` | integer 1 to 16 | Preferred placement distance ahead of the viewer |
-| `names` | 7 entries | up to 4096 items from text | Player names for the head pool |
-
 ## splash
 
 Play a private splash at an open water surface.
@@ -532,19 +498,6 @@ Use `events.splash.tuning` for these settings.
 | `behind` | `true` | boolean | Restrict the splash to the rear half of the shoreline |
 | `volume` | `0.88` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 | `pitch` | `0.89` | number 0.5 to 2.0 | Sound pitch multiplier |
-
-## random_head
-
-Show a private head from known player files.
-
-Fields under `events.random_head` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.random_head.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `minRadius` | `4` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `14` | integer 0 to 128 | Automatic search radius in blocks |
 
 ## stare
 
@@ -755,18 +708,6 @@ Use `events.copy.tuning` for these settings.
 | `doorVolume` | `1.0` | number 0.0 to 4.0 | Private door audio volume |
 | `rememberSites` | `4` | integer 0 to 32 | Recent locations to avoid. Zero disables memory |
 | `avoidRepeatTicks` | `2400` | integer 0 to 72000 | Location penalty lifetime. Zero disables it |
-
-## self_head
-
-Show the viewer their own head privately.
-
-Fields under `events.self_head` include `enabled`, `manual`, `dimensions`, `excludedDimensions`.
-
-Use `events.self_head.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `manualDistance` | `4` | integer 1 to 16 | Preferred placement distance ahead of the viewer |
 
 ## legacy_sound
 

@@ -28,10 +28,7 @@ enum EventId {
     STEPS          (TICK,      MOVEMENT,  PRIVATE, BOTH,     "steps",    "fake_steps",         500_000, "fakeSteps"),
     MIMIC          (TICK,      MOVEMENT,  PRIVATE, BOTH,     "mimic",    "mimic_steps",        720_000),
     LEAVES         (TICK,      TERRAIN,   EDIT,    OPENER,   "leaves",   "removing_leaves",  2_000_000, "removeLeaves"),
-    SIGN           (TICK,      DECOR,     PRIVATE, TERMINAL,   "sign",     "random_signs",       500_000, "placeSign"),
-    HEAD           (TICK,      DECOR,     PRIVATE, TERMINAL,   "head",     "heads_from_list",    800_000, "placeHead"),
     SPLASH         (TICK,      SOUNDS,    PRIVATE, TERMINAL, "sound",    "scary_sound",      1_000_000),
-    RANDOM_HEAD    (TICK,      DECOR,     PRIVATE, TERMINAL,   null,       "random_heads",       800_000),
     STARE          (TICK,      HAUNTINGS, MOBS,    TERMINAL, "stare",    null,                   720_000),
 
     VOID_LOOP      (TICK,      VISITORS,  PRIVATE, TERMINAL, "chain void",            null, 4_320_000),
@@ -49,7 +46,6 @@ enum EventId {
     DOOR_UNLOAD    (UNLOAD,    HAUNTINGS, EDIT,    ISOLATED, null,       "door_unload",            500),
 
     COPY           (COMMAND,   WATCHERS,  PRIVATE, ISOLATED, "copy",       null, 0),
-    SELF_HEAD      (COMMAND,   DECOR,     PRIVATE, ISOLATED, "myhead",     null, 0),
     LEGACY_SOUND   (COMMAND,   SOUNDS,    PRIVATE, ISOLATED, null,         null, 0, "playScarySound"),
     PREVIEW        (COMMAND,   SCARES,    PRIVATE, ISOLATED, "escalation", null, 0),
     BACKROOMS      (COMMAND,   TRAVEL,    TRIP,    ISOLATED, "backrooms",  null, 0),
@@ -57,7 +53,7 @@ enum EventId {
     STRUCTURE_MARKERS(GENERATION,STRUCTURES,WORLDGEN,ISOLATED, null,     null, 0);
 
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, TORCHES, HAZARDS,
-        TERRAIN, DECOR, WEATHER, TIME, TRAVEL, STRUCTURES }
+        TERRAIN, WEATHER, TIME, TRAVEL, STRUCTURES }
     enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, COMMAND, GENERATION }
     enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP, WORLDGEN }
     enum Flow { BOTH, OPENER, TERMINAL, ISOLATED }

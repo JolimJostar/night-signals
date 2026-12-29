@@ -23,7 +23,7 @@ const paths = {
   users:'M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20a6 6 0 0 1 12 0M16 4q7 4 0 7m1 4q5 0 5 5',
   skull:'M8 21v-4a8 8 0 1 1 8 0v4zM8 11h1m6 0h1m-4 10v-3',
   chest:'M3 5h18v14H3zM3 11h7m4 0h7m-11-1h4v4h-4z', door:'M3 21h18M6 21V3h12v18m-4-9h.5',
-  sign:'M2 5h20v11H2zM12 16v6m-5-12h10', box:'M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10',
+  box:'M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10',
   loop:'M3 12a9 9 0 1 1 3 7M3 5v7h7', message:'M3 4h18v13H9l-6 4z',
   bolt:'M14 2 4 14h7l-1 8 10-12h-7z', moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z',
   spark:'M10 4q1 8 8 8-7 1-8 9-1-8-8-9 7-1 8-8zM19 2v6m-3-3h6',

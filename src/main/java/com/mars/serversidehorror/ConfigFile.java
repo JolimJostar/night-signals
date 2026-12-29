@@ -41,11 +41,11 @@ final class ConfigFile {
         boolean legacy = !input.has("schemaVersion") && !input.isEmpty();
         var notes = new ArrayList<String>();
         // Drop removed sections before strict validation. Never rewrite the original file.
-        if (!legacy && input.get("events") instanceof JsonObject events) {
-            events.remove("trap");
-            events.remove("world_traps");
-            for (var key : List.of("sign", "head", "random_head"))
-                if (events.get(key) instanceof JsonObject rule) rule.remove("startsEscalation");
+        if (!legacy) {
+            if (input.get("events") instanceof JsonObject events)
+                for (var key : List.of("trap", "world_traps", "sign", "head", "self_head", "random_head"))
+                    events.remove(key);
+            if (input.get("families") instanceof JsonObject families) families.remove("decor");
         }
         var reader = new ConfigReader(legacy ? LegacyConfig.translate(input, notes) : input);
         var settings = new Settings(reader, legacy);

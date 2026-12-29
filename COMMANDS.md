@@ -77,35 +77,6 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 
 The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form is `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|door|random]`. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. The final boolean selects the watcher or visible starer rule. These rules have separate retries, gear, name tags and reveal settings. Only the issuer receives the reports. Invalid names and radii outside the allowed range fail immediately.
 
-## Private signs and heads
-
-These previews appear on clear floor about four blocks ahead. Only you see them. Breaking one dismisses it without drops.
-
-| Command | What happens |
-|---|---|
-| `/horror sign` | Read either side. The sign stays when you turn away or go behind cover. |
-| `/horror head [name]` | Show a configured or named head. Look at it for 0.3 seconds, turn away, then look back. It now faces you. Put a solid wall between you and it to make it vanish. |
-| `/horror myhead` | Try the same behavior with your own profile. |
-
-### Check sign and head placement
-
-Run these as the single-player owner or an operator in game. Only you see the result. Manual checks work with automatic rolls off and respect the event's manual permissions, privacy and configured distances.
-
-| Command | What to check |
-|---|---|
-| `/horror check` | Read the ranges, manual and automatic availability, active checks, respawn bed and its closest door, including open or closed status. Nothing appears. |
-| `/horror check sign` | Run the normal hidden placement search. By default, stand 10–30 blocks from the target and look away. |
-| `/horror check sign general` | Try the general text pool anywhere with a valid hidden floor. |
-| `/horror check sign bed` or `/horror check sign logout` | Look within three blocks of your remembered bed (№32) or last logout (№48). |
-| `/horror check sign home` | Look under cover within six blocks of your respawn bed (№15 and №26). |
-| `/horror check sign entrance` | Check beside the door closest to your bed, open or closed (№29 and №59). |
-| `/horror check sign open` | Check beside the same door if it is already open (№14 and №27). The command leaves doors untouched. |
-| `/horror check head` | Search behind you or around a walkable corner, by default 4–14 blocks away. |
-| `/horror check head behind [name]` or `/horror check head corner [name]` | Test just one route. For example, try `/horror check head behind Alex` on clear ground. For a corner, face down the first leg of a path with a solid wall hiding the bend. |
-| `/horror check stop` | Cancel your pending checks and dismiss their visions. Ordinary events and previews stay active. |
-
-The house door is the nearest intact door within 20 blocks of your current respawn bed. Height counts. An interior door can win even with a wall between it and the bed. A requested route never falls back to a different one. Wait for the placement coordinates or a failure hint before moving. Look directly at the vision for six ticks (about 0.3 seconds) within 16 blocks. Chat confirms discovery. For a head, turn away, look back, then move behind solid cover to check rotation and disappearance.
-
 ## World edits and hazards
 
 Try these in a disposable world. Falls can kill you. Edits persist when you save.
@@ -119,6 +90,6 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 
 **Removed to protect player builds.** `/horror torches`, `/horror redstone`, `/horror leaves` and `/horror fire` return zero without changing the world. The same applies to `/breakTorches`, `/replaceTorches`, `/removeLeaves` and `/startRandomFire`. Old settings cannot restore these effects. See the [full list of changes](README.md#protecting-player-builds).
 
-The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. The `/placeSign` and `/placeHead` commands take maximum then minimum radius. Each target sees only their own vision. Searches take several ticks and recheck the view and terrain before sending. See the [event directory](docs/events.md) for each operator command's rule.
+The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. See the [event directory](docs/events.md) for each operator command's rule.
 
 The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. The legacy visitor commands `addFakeJoiner`, `listFakeJoiner` and `removeFakeJoiner` operate on the executing player’s visitors. From the console they cover all connected players. Public chat recording is on by default. Any TAB mimic can repeat suitable new public messages from the shared pool. Use `/resetMessages` to clear recorded chat and learned lines. See [server settings](README.md#server-administration).

@@ -36,8 +36,6 @@ public final class ModuleCheck {
             case BREAK_TORCHES -> List.of("breakTorches @s 1 10");
             case REPLACE_TORCHES -> List.of("replaceTorches @s 1 10");
             case LEAVES -> List.of("removeLeaves @s 10 1");
-            case SIGN -> List.of("placeSign @s 10 1");
-            case HEAD -> List.of("horror head Alex", "placeHead @s Alex 10 1");
             case LONG_NIGHT -> List.of("setLongNight");
             case BACKROOMS -> List.of("horror backrooms next", "horror backrooms room", "horror backrooms 3",
                     "horror backrooms level 1", "horror backrooms boiler", "horror backrooms level boiler");

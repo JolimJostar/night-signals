@@ -67,15 +67,8 @@ public final class CommandRegistry {
     private static LiteralArgumentBuilder<CommandSourceStack> ranged(EventId id, boolean minFirst) {
         var range = argument(minFirst ? "minRadius" : "maxRadius", IntegerArgumentType.integer(0))
                 .then(argument(minFirst ? "maxRadius" : "minRadius", IntegerArgumentType.integer(0))
-                        .executes(c -> {
-                            int min = getInteger(c, "minRadius"), max = getInteger(c, "maxRadius");
-                            String name = id == HEAD ? getString(c, "name") : null;
-                            return selected(c, EventCatalog.ranged(id, min, max, name));
-                        }));
-        var selector = argument("targets", EntityArgument.players());
-        if (id == HEAD) selector.then(argument("name", StringArgumentType.word()).then(range));
-        else selector.then(range);
-        return operator(id.operator).then(selector);
+                        .executes(c -> selected(c, EventCatalog.action(id))));
+        return operator(id.operator).then(argument("targets", EntityArgument.players()).then(range));
     }
 
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -88,8 +81,6 @@ public final class CommandRegistry {
         dispatcher.register(ranged(BREAK_TORCHES, true));
         dispatcher.register(ranged(REPLACE_TORCHES, true));
         dispatcher.register(ranged(LEAVES, false));
-        dispatcher.register(ranged(SIGN, false));
-        dispatcher.register(ranged(HEAD, false));
 
         dispatcher.register(operator(LONG_NIGHT.operator).executes(c -> {
             if (!NightClock.freeze(c.getSource().getServer().overworld(), EventCause.OPERATOR)) {

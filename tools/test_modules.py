@@ -45,7 +45,7 @@ class Boundaries(unittest.TestCase):
                 self.assertIn(expected, diagnostics)
 
     def test_deny_sibling_dependencies(self):
-        for source, target in (("PhantomMining", "Footsteps"), ("Decorations", "WatcherSession$Pending"),
+        for source, target in (("PhantomMining", "Footsteps"), ("ChestLid", "WatcherSession$Pending"),
                                ("StuckDoor", "HauntedDoor"), ("TabJoin", "ScriptedVisitor"),
                                ("ChestLid", "StuckDoor"), ("BedrockPlatform", "DungeonEntry"),
                                ("StepAudio$Sprint", "MimicSteps"), ("EventRuntime", "Jumpscares")):
@@ -57,14 +57,14 @@ class Boundaries(unittest.TestCase):
         for source in ("PhantomMining", "WatcherSession$Pending", "StepAudio$Sprint", "Profiles"):
             for target in ("EventRuntime", "EventCatalog", "NaturalEvents", "ManualCommands", "Escalation"):
                 self.assertTrue(violation(source, target), (source, target))
-        for source, key in (("Decorations", "WATCHER"), ("MimicSteps", "STEPS"), ("StepAudio", "MINING")):
+        for source, key in (("ChestLid", "WATCHER"), ("MimicSteps", "STEPS"), ("StepAudio", "MINING")):
             self.assertTrue(foreign_id(source, key))
 
     def test_allow_local_and_shared_code(self):
         for source, target in (("PhantomMining", "StepAudio$Sprint"), ("WatcherPath", "WatcherDoors"),
                                ("TabJoin", "Visitors"), ("EventCatalog", "Footsteps"), ("StuckDoor", "EventRun")):
             self.assertFalse(violation(source, target), (source, target))
-        self.assertFalse(foreign_id("Decorations", "RANDOM_HEAD"))
+        self.assertFalse(foreign_id("WatcherSession", "RANDOM_STARER"))
         with self.assertRaises(ValueError):
             group("UnknownFeature")
 

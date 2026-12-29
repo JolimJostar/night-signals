@@ -66,8 +66,6 @@ public final class ChatCheck {
                 Text.install(language);
                 Files.deleteIfExists(broken);
             }
-            for (String line : ConfigLists.SIGNS)
-                require(line.isBlank() || !line.equals(Text.tr(line)), "Russian sign " + line);
             for (var guest : ConfigLists.VISITORS) for (var line : guest.messages())
                 require(!line.equals(Text.tr(line)), "Russian visitor " + line);
             for (var id : EventId.ALL)

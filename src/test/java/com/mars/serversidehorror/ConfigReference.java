@@ -205,10 +205,6 @@ final class ConfigReference {
             case STEPS -> "Play a walk, a sprint or both";
             case MIMIC -> "Echo the viewer's real step rhythm";
             case LEAVES -> "Removed to preserve foliage and the blocks it supports";
-            case SIGN -> "Show a private sign with configured text";
-            case HEAD -> "Show a private head from a name list or an explicit name";
-            case SELF_HEAD -> "Show the viewer their own head privately";
-            case RANDOM_HEAD -> "Show a private head from known player files";
             case SPLASH -> "Play a private splash at an open water surface";
             case LEGACY_SOUND -> "Play a sound from a list with /playScarySound";
             case BEDROCK -> "Move to an Overworld bedrock platform";
@@ -333,8 +329,7 @@ final class ConfigReference {
             case "minRadius", "maxRadius" -> "Automatic search radius in blocks";
             case "manualRadius" -> "Search radius for the self command";
             case "minDistance", "maxDistance" -> "Eligible distance in blocks";
-            case "manualDistance" -> id == MINING ? "Preferred starting distance behind the viewer"
-                    : "Preferred placement distance ahead of the viewer";
+            case "manualDistance" -> "Preferred starting distance behind the viewer";
             case "verticalRange" -> "Vertical search extent above and below the viewer";
             case "columns" -> "Ranked terrain columns considered per search page";
             case "routeChecks" -> "Route search budget, scaled by reveal type";
@@ -441,11 +436,6 @@ final class ConfigReference {
             case "maxCandidates" -> "Limit candidate location checks per placement";
             case "perTick" -> "Maximum leaf removals per tick";
             case "maxBlocks" -> "Maximum leaves removed by one job";
-            case "bedTexts" -> "Within three blocks of the viewer’s last verified bed. Defaults to the bed question";
-            case "homeTexts" -> "Only near that bed under a roof with a nearby door";
-            case "logoutTexts" -> "Within three blocks of the viewer’s last logout. Defaults to the disappearance message";
-            case "texts" -> "General messages, one per entry. Stock messages use the server language and live player names";
-            case "names" -> "Player names for the head pool";
             case "depth" -> "Water surface search depth below the viewer";
             case "behind" -> "Restrict the splash to the rear half of the shoreline";
             case "floorY" -> "Bottom Y of the five-block dungeon. Requires air on all sides";
