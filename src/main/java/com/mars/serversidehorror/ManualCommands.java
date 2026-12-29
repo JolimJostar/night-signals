@@ -33,6 +33,7 @@ public final class ManualCommands {
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
+            Level 0: backrooms (enter), backrooms leave (return), backrooms spawn (emergency exit)
             Controls: back, stop (personal), stop all (server-wide)""";
     private static final List<String> EVENTS = List.of("chest","reopen","watcher","starer","copy","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
@@ -54,6 +55,7 @@ public final class ManualCommands {
         var root = literal("horror").requires(ManualCommands::canUse)
                 .executes(c -> help(c.getSource()));
         root.then(literal("help").executes(c -> help(c.getSource())));
+        root.then(Backrooms.command());
         root.then(literal("stop").executes(c -> stop(c.getSource(), c.getSource().getPlayer() == null))
                 .then(literal("all").executes(c -> stop(c.getSource(), true))));
         root.then(literal("leave").then(argument("name",StringArgumentType.word())
