@@ -29,7 +29,7 @@ import static net.minecraft.commands.Commands.literal;
 public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
-            Watchers: watcher, starer [name], copy
+            Watchers: watcher (retries every 5s), starer [name], copy
             Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
@@ -188,16 +188,15 @@ public final class ManualCommands {
                 if (!PlayerEvents.of(p).mining.start(true))
                     return message(p,"Mining is already active or no solid tunnel is nearby.",false);
             }
-            case "watcher", "starer", "copy" -> {
-                String id = switch(event) {
-                    case "watcher" -> null;
-                    case "copy" -> p.getScoreboardName();
-                    default -> name;
-                };
+            case "watcher" -> {
+                return PlayerEvents.of(p).requestWatcher(p.createCommandSourceStack(),null,Watcher.SPAWN_RADIUS,true) ? 1 : 0;
+            }
+            case "starer", "copy" -> {
+                String id = event.equals("copy") ? p.getScoreboardName() : name;
                 if (WatcherAppearance.excluded(id))
                     return message(p,"That skin is disabled for watchers and starers.",false);
-                if (!spawnFakePlayer(p,id,20,event.equals("watcher")))
-                    return message(p,"No hidden route away from your crosshair. Try a pillar or wall corner 15-18 blocks to one side.",false);
+                var result=spawnWatcher(p,id,20,false);
+                if (!result.spawned()) return message(p,result.message(),false);
             }
             case "join" -> { return join(p,null,0); }
             case "visitor" -> {

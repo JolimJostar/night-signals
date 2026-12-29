@@ -82,7 +82,7 @@ public final class WatcherCheck {
         var obstacle=start.south();
         try {
             for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
-            check(!Double.isFinite(path.cover(start).cost()) && Watcher.find(player,20).isEmpty(),"glass cannot hide a watcher");
+            check(!Double.isFinite(path.cover(start).cost()) && Watcher.find(player,20).plan()==null,"glass cannot hide a watcher");
             for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
             check(path.cover(start).cost()<=5,"short route around a trunk");
             check(!Double.isFinite(path.cover(start.north(4)).cost()),"distant hiding place is insufficient");
@@ -112,7 +112,7 @@ public final class WatcherCheck {
             var path=new WatcherPath(player);
             for (int trial=0;trial<64;trial++) {
                 player.snapTo(at,trial*37,trial%3*50-50);
-                var plan=Watcher.find(player,40).orElseThrow();
+                var plan=java.util.Objects.requireNonNull(Watcher.find(player,40).plan());
                 var pos=plan.stand();
                 check(path.concealed(Vec3.atBottomCenterOf(plan.start())),"starts fully hidden");
                 check(path.cover(pos).cost()<=5,"reachable nearby cover for every spawn");
@@ -132,7 +132,7 @@ public final class WatcherCheck {
             check(Watcher.atmosphere(level,at.east(4))>open,"tree preference");
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             player.snapTo(at.above(16),0,0);
-            check(Watcher.find(player,40).isEmpty(),"no unsupported or forward fallback");
+            check(Watcher.find(player,40).plan()==null,"no unsupported or forward fallback");
             player.snapTo(at,0,0);
             System.out.println("NIGHTCHECK OK 64 watcher bearings, loaded terrain, cover and no unsupported fallback");
 
@@ -443,7 +443,7 @@ public final class WatcherCheck {
             for(boolean preview:new boolean[]{true,false}) {
                 owner.snapTo(at,preview ? 55 : 180,0);
                 for(int trial=0;trial<12;trial++) {
-                    var spot=Watcher.find(owner,preview?20:40).orElseThrow().stand();
+                    var spot=java.util.Objects.requireNonNull(Watcher.find(owner,preview?20:40).plan()).stand();
                     var escape=path.cover(spot);
                     check(!escape.drop() && escape.cost()<=5 && spot.getY()==at.getY(),"spawn by pillar instead of pit");
                 }
@@ -460,10 +460,10 @@ public final class WatcherCheck {
                 float yaw=(float)Math.toDegrees(Math.atan2(-x,z));
                 for(boolean preview:new boolean[]{true,false}) {
                     owner.snapTo(at,yaw,0);
-                    check(Watcher.find(owner,preview?20:40).isEmpty(),"no reveal under crosshair");
+                    check(Watcher.find(owner,preview?20:40).plan()==null,"no reveal under crosshair");
                     owner.snapTo(at,preview ? yaw+60 : yaw+180,0);
                     var spot=Watcher.find(owner,preview?20:40);
-                    check(spot.isPresent() && spot.get().start().getY()==at.getY(),"single pillar at "+x+","+z+" preview="+preview);
+                    check(spot.plan()!=null && spot.plan().start().getY()==at.getY(),"single pillar at "+x+","+z+" preview="+preview);
                 }
                 old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             }
@@ -589,7 +589,7 @@ public final class WatcherCheck {
                 if(material==Blocks.LAVA) {
                     owner.snapTo(at,180,0);
                     for(boolean preview:new boolean[]{true,false}) {
-                        check(Watcher.find(owner,preview?20:40).isEmpty(),"no walk out of bottomless pit");
+                        check(Watcher.find(owner,preview?20:40).plan()==null,"no walk out of bottomless pit");
                     }
                     owner.snapTo(at,0,0);
                 }

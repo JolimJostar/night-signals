@@ -109,15 +109,23 @@ public class CommonClass {
     }
 
     public static boolean spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag) {
-        MinecraftServer server = target.level().getServer();
-        if (server == null) return false;
+        return spawnWatcher(target,name,radius,hideNameTag).spawned();
+    }
 
+    record WatcherResult(boolean spawned,String message) {
+        static WatcherResult failed(String why) { return new WatcherResult(false,why); }
+    }
+
+    static WatcherResult spawnWatcher(ServerPlayer target, String name, int radius, boolean hideNameTag) {
+        MinecraftServer server = target.level().getServer();
+        if (server == null) return WatcherResult.failed("The world is unavailable.");
         ServerLevel level = target.level();
-        if (name != null && (name.isBlank() || name.length() > 16)) return false;
-        var spawnOpt = Watcher.find(target,radius);
-        if (spawnOpt.isEmpty()) return false;
+        if (name != null && (name.isBlank() || name.length() > 16))
+            return WatcherResult.failed("Use a name of 1 to 16 characters.");
+        var site = Watcher.find(target,radius);
+        if (site.plan()==null) return WatcherResult.failed(site.reason());
         var appearance = WatcherAppearance.of(server).choose(target,name).orElse(null);
-        if (appearance == null) return false;
+        if (appearance == null) return WatcherResult.failed("No eligible player skin is available.");
         GameProfile profile = appearance.profile();
         // Name-based teams must never hide a real player or another watcher.
         if (hideNameTag) profile = new GameProfile(profile.id(),
@@ -125,7 +133,7 @@ public class CommonClass {
         ServerPlayer fake = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
 
-        BlockPos p = spawnOpt.get().start();
+        BlockPos p = site.plan().start();
         double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;
 
         // face target
@@ -142,10 +150,10 @@ public class CommonClass {
         fake.setYRot(yRot);
         fake.setYHeadRot(yRot);
 
-        if (!level.noCollision(fake,fake.getBoundingBox())) return false;
-        PlayerEvents.of(target).watch(fake,hideNameTag,spawnOpt.get());
+        if (!level.noCollision(fake,fake.getBoundingBox())) return WatcherResult.failed("The hiding spot is occupied.");
+        PlayerEvents.of(target).watch(fake,hideNameTag,site.plan());
         showWatcher(target,fake,appearance);
-        return true;
+        return new WatcherResult(true,"Watcher spawned.");
     }
 
     private static void showWatcher(ServerPlayer target,ServerPlayer fake,WatcherAppearance.Sample appearance) {

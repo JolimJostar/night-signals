@@ -138,7 +138,7 @@ public final class Escalation {
     }
 
     private boolean watch(boolean hidden) {
-        return spawnFakePlayer(player,null,40,hidden);
+        return spawnFakePlayer(player,null,Watcher.SPAWN_RADIUS,hidden);
     }
 
     private boolean follow(Event event) {

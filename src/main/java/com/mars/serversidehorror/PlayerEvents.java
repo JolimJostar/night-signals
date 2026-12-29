@@ -1,6 +1,7 @@
 package com.mars.serversidehorror;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ChatType;
@@ -40,6 +41,8 @@ public final class PlayerEvents {
     final StuckDoor stuck;
     public final Escalation events;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
+    private WatcherRequest pendingWatcher;
+    private int watcherCheck;
     private final Map<ServerPlayer, Visitor> visitors = new HashMap<>();
 
     private PlayerEvents(ServerPlayer player) {
@@ -132,6 +135,46 @@ public final class PlayerEvents {
         var block = state.is(Blocks.WALL_TORCH) ? Blocks.REDSTONE_WALL_TORCH : Blocks.REDSTONE_TORCH;
         level.setBlock(pos, block.withPropertiesOf(state), 3);
         sound(owner, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1f, 0.8f);
+    }
+
+    // Owned by the target session. Manual retries are independent of natural
+    // odds, grace and escalation. Only the operator who asked gets feedback.
+    private record WatcherRequest(CommandSourceStack source,String name,int radius,boolean hidden) {
+        void reply(ServerPlayer target,String text,ChatFormatting color) {
+            var sender=source.getPlayer();
+            String prefix=sender==target ? "" : "["+target.getScoreboardName()+"] ";
+            var line=Component.literal(prefix+text).withStyle(color);
+            if (sender!=null) sender.sendSystemMessage(line);
+            else source.sendSystemMessage(line);
+        }
+    }
+
+    boolean requestWatcher(CommandSourceStack source,String name,int radius,boolean hidden) {
+        var request=new WatcherRequest(source,name,radius,hidden);
+        if (pendingWatcher!=null) {
+            request.reply(owner,"A watcher request is already pending. Checking every 5 seconds.",ChatFormatting.YELLOW);
+            return false;
+        }
+        pendingWatcher=request;
+        checkWatcher();
+        return true;
+    }
+
+    private void checkWatcher() {
+        var request=pendingWatcher;
+        var sender=request.source.getPlayer();
+        if (sender!=null && sender.hasDisconnected()) {
+            pendingWatcher=null;
+            return;
+        }
+        var result=spawnWatcher(owner,request.name,request.radius,request.hidden);
+        if (result.spawned()) {
+            pendingWatcher=null;
+            request.reply(owner,result.message(),ChatFormatting.GREEN);
+        } else {
+            watcherCheck=5*20;
+            request.reply(owner,"Watcher waiting. "+result.message()+" Retrying in 5 seconds.",ChatFormatting.YELLOW);
+        }
     }
 
     void watch(ServerPlayer fake,boolean hide,WatcherReveal.Plan plan) {
@@ -280,6 +323,7 @@ public final class PlayerEvents {
     }
 
     private void advance() {
+        if (pendingWatcher!=null && --watcherCheck==0) checkWatcher();
         breaking.tick(pos -> torch(pos, false));
         replacing.tick(pos -> torch(pos, true));
         mining.tick();

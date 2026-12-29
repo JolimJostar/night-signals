@@ -3,7 +3,6 @@ package com.mars.serversidehorror;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
@@ -26,7 +25,7 @@ final class Watcher {
     private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
     private int focus, reaction;
-    static final int FLIGHT_RADIUS=12;
+    static final int FLIGHT_RADIUS=12, SPAWN_RADIUS=40;
     private Vec3 lastOwnerPosition;
 
     Watcher(ServerPlayer owner) {
@@ -85,12 +84,19 @@ final class Watcher {
         return level.isLoaded(p) && WatcherPath.clear(level,p) && WatcherPath.clear(level,p.above());
     }
 
+    // A failed search reports the most useful obstacle encountered in this
+    // sample. Never scan again just for feedback or pick a different route.
+    record Site(WatcherReveal.Plan plan,String reason) {
+        static Site rejected(String reason) { return new Site(null,reason); }
+        static Site found(WatcherReveal.Plan plan) { return new Site(plan,null); }
+    }
+
     // Every trigger uses the same rules. These are possible *visible*
     // waypoints. Only a fully concealed start can become a spawn packet.
-    static Optional<WatcherReveal.Plan> find(ServerPlayer owner, int radius) {
+    static Site find(ServerPlayer owner, int radius) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
-        if (max <= FLIGHT_RADIUS) return Optional.empty();
+        if (max <= FLIGHT_RADIUS) return Site.rejected("The search radius must exceed 12 blocks.");
         double min = FLIGHT_RADIUS;
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
         Vec3 forward = Vec3.directionFromRotation(0,owner.getYRot());
@@ -107,16 +113,24 @@ final class Watcher {
                     origin.z+Math.cos(bearing)*distance);
             sampled.add(center);
         }
+        boolean close=false, aimed=false, loaded=false, standingRoom=false, obscured=false;
         for (BlockPos center:sampled) {
             Vec3 delta = Vec3.atBottomCenterOf(center).subtract(origin);
             double horizontal = delta.horizontalDistance();
-            if (horizontal < min || horizontal > max) continue;
+            if (horizontal < min || horizontal > max) {
+                if (horizontal<min && edges.contains(center)) close=true;
+                continue;
+            }
             double direction = forward.dot(delta)/horizontal;
-            if (direction>0.85) continue;
+            if (direction>0.85) {
+                if (edges.contains(center)) aimed=true;
+                continue;
+            }
             // Include the sight ray and adjacent cover in the loaded-area check.
             BlockPos here = owner.blockPosition();
             if (!level.hasChunksAt(Math.min(here.getX(),center.getX())-COVER_RADIUS,Math.min(here.getZ(),center.getZ())-COVER_RADIUS,
                     Math.max(here.getX(),center.getX())+COVER_RADIUS,Math.max(here.getZ(),center.getZ())+COVER_RADIUS)) continue;
+            loaded=true;
             for (int j=0;j<=2*VERTICAL_RANGE;j++) {
                 int dy = (j+1)/2 * (j%2==0 ? 1 : -1);
                 BlockPos feet = center.above(dy);
@@ -126,9 +140,20 @@ final class Watcher {
                 Vec3 eyes = Vec3.atBottomCenterOf(feet).add(0,1.62,0);
                 Vec3 sight = eyes.subtract(eye);
                 double range = sight.length();
-                if (range<=FLIGHT_RADIUS || range>max || !WatcherReveal.offAim(owner,Vec3.atBottomCenterOf(feet))) continue;
+                if (range<=FLIGHT_RADIUS || range>max) {
+                    if (range<=FLIGHT_RADIUS && edges.contains(center)) close=true;
+                    continue;
+                }
+                standingRoom=true;
+                if (!WatcherReveal.offAim(owner,Vec3.atBottomCenterOf(feet))) {
+                    if (edges.contains(center)) aimed=true;
+                    continue;
+                }
                 if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
-                        ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
+                        ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) {
+                    if (edges.contains(center)) obscured=true;
+                    continue;
+                }
                 if (!nearCover(level,feet)) continue;
                 // Favor the periphery, then dim spots and short walking routes.
                 double score=atmosphere(level,feet)-0.5*Math.abs(Math.min(18,max*0.75)-range)
@@ -147,10 +172,17 @@ final class Watcher {
             if ((spot.corner ? corners++ : other++)>=ROUTE_CHECKS) continue;
             var plan=WatcherReveal.plan(owner,path,spot.feet,max,kind);
             if (plan==null) continue;
-            if (plan.kind()==kind) return Optional.of(plan);
+            if (plan.kind()==kind) return Site.found(plan);
             if (fallback==null) fallback=plan;
         }
-        return Optional.ofNullable(fallback);
+        if (fallback!=null) return Site.found(fallback);
+        if (!candidates.isEmpty()) return Site.rejected("No clear walk from full cover with a short escape route. Try a wider corner.");
+        if (aimed) return Site.rejected("Cover is too close to the crosshair. Turn about 55 degrees away from it.");
+        if (obscured) return Site.rejected("The view of the cover edge is blocked. Move where you can see the edge.");
+        if (close) return Site.rejected("Nearby cover is too close. Move more than 12 blocks away.");
+        if (!loaded) return Site.rejected("No loaded terrain in range. Move toward loaded ground.");
+        if (!standingRoom) return Site.rejected("No solid floor with two clear blocks above it in range.");
+        return Site.rejected("No usable opaque cover found within "+max+" blocks. Try a two-block pillar or wall corner.");
     }
 
     private static boolean nearCover(ServerLevel level,BlockPos feet) {

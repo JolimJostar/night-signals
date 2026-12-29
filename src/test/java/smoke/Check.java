@@ -22,6 +22,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -117,6 +118,10 @@ public final class Check {
         new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),other,
                 CommonListenerCookie.createInitial(profile,false)) {
             @Override public void send(Packet<?> packet) { received.add(packet); }
+            @Override public void send(Packet<?> packet,io.netty.channel.ChannelFutureListener listener) {
+                if (packet instanceof ClientboundSystemChatPacket) received.add(packet);
+                else super.send(packet,listener);
+            }
         };
         other.snapTo(at,0,0);
         server.getPlayerList().getPlayers().add(other);
@@ -347,10 +352,7 @@ public final class Check {
         WatcherCheck.run(other,at,received);
         verify(sounds.isEmpty(),"nearby player hears no watcher doors");
         com.mars.serversidehorror.HauntingCheck.run(op,other,p,at,received,sounds);
-        var dispatcher=op.getServer().getCommands().getDispatcher();
-        verify(dispatcher.execute("horror watcher",op)==0 && dispatcher.execute("spawnFakePlayer",op)==0
-                && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
-                "watcher commands report no cover without creating a watcher");
+        checkWatcherRequests(op,p,other,at,received);
         boolean before = ServersideHorrorConfig.random_fake_joiner_enable;
         int chance = ServersideHorrorConfig.random_fake_joiner_chance;
         try {
@@ -366,6 +368,89 @@ public final class Check {
             ServersideHorrorConfig.random_fake_joiner_enable = before;
             ServersideHorrorConfig.random_fake_joiner_chance = chance;
             PlayerEvents.stopAll();
+        }
+    }
+
+    private static java.util.List<String> watcherMessages(java.util.List<Packet<?>> packets) {
+        return packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(ClientboundSystemChatPacket.class::cast).filter(msg -> !msg.overlay())
+                .map(msg -> msg.content().getString()).toList();
+    }
+
+    private static void checkWatcherRequests(CommandSourceStack op,ServerPlayer p,ServerPlayer other,
+                                             BlockPos at,java.util.List<Packet<?>> received) throws Exception {
+        var dispatcher=op.getServer().getCommands().getDispatcher();
+        var second=op.withEntity(other);
+        var level=p.level();
+        var pillar=at.south(28);
+        var near=at.east(7);
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        for(var pos:java.util.List.of(pillar,pillar.above(),near,near.above())) old.put(pos,level.getBlockState(pos));
+        boolean enabled=ServersideHorrorConfig.herobrine_starer_enable;
+        try {
+            PlayerEvents.stopAll();
+            ServersideHorrorConfig.herobrine_starer_enable=false;
+            p.snapTo(at,55,0);
+            other.snapTo(at,0,0);
+            received.clear();
+            run(op,"watcher");
+            verify(received.isEmpty(),"no other player's watcher failure in chat");
+            run(second,"watcher");
+            var first=watcherMessages(received);
+            verify(first.size()==1 && first.getFirst().contains("opaque cover") && first.getFirst().contains("5 seconds")
+                    && PlayerEvents.of(other).watcherCount()==0,"open field explains missing cover without spawning");
+            for(int i=0;i<50;i++) PlayerEvents.tick();
+            verify(dispatcher.execute("horror watcher",second)==0 && watcherMessages(received).getLast().contains("already pending"),
+                    "duplicate request keeps original timer");
+            run(op,"stop");
+            received.clear();
+            for(var block:java.util.List.of(near,near.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            for(int i=0;i<49;i++) PlayerEvents.tick();
+            verify(received.isEmpty(),"no watcher check before tick 100");
+            PlayerEvents.tick();
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().contains("12 blocks"),
+                    "tick 100 reports nearby cover inside flight radius");
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            for(var block:java.util.List.of(pillar,pillar.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            received.clear();
+            for(int i=0;i<300;i++) PlayerEvents.tick();
+            verify(watcherMessages(received).size()==3 && watcherMessages(received).stream().allMatch(s->s.contains("crosshair"))
+                    && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
+                    "repeated aim failures after three retries, independent stop");
+            received.clear();
+            other.snapTo(at,55,0);
+            for(int i=0;i<99;i++) PlayerEvents.tick();
+            verify(received.isEmpty(),"wait until next five-second check after turning");
+            PlayerEvents.tick();
+            var added=received.stream().filter(ClientboundAddEntityPacket.class::isInstance).findFirst().orElseThrow();
+            verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned."))
+                    && received.indexOf(added)<received.indexOf(received.stream().filter(ClientboundSystemChatPacket.class::isInstance).findFirst().orElseThrow())
+                    && PlayerEvents.of(other).watcherCount()==1,"natural range beyond 20, success reported after spawn at tick 500");
+            for(int i=0;i<201;i++) PlayerEvents.tick();
+            verify(watcherMessages(received).size()==1 && received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1,
+                    "no retry or duplicate notification after success");
+            PlayerEvents.stop(other);
+            received.clear();
+            run(second,"watcher");
+            verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned.")) && PlayerEvents.of(other).watcherCount()==1,
+                    "immediate command success with cover");
+            PlayerEvents.stop(other);
+            received.clear();
+            verify(dispatcher.execute("spawnFakePlayer @s Alex 12 true",second)==0,"impossible radius rejected");
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            verify(dispatcher.execute("spawnFakePlayer",second)==2 && watcherMessages(received).size()==2,
+                    "operator receives one failure per target");
+            run(second,"stop all");
+            received.clear();
+            for(int i=0;i<105;i++) PlayerEvents.tick();
+            verify(received.isEmpty(),"stop all clears queued operator requests");
+        } finally {
+            ServersideHorrorConfig.herobrine_starer_enable=enabled;
+            PlayerEvents.stopAll();
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            other.snapTo(at,0,0);
+            p.snapTo(at,0,0);
+            received.clear();
         }
     }
 

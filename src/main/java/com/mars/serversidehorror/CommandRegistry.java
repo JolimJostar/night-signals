@@ -35,15 +35,14 @@ public class CommandRegistry {
             source.sendFailure(Component.literal("That skin is disabled for watchers and starers."));
             return 0;
         }
-        int placed = 0;
-        for (var player : targets) if (spawnFakePlayer(player,name,radius,hidden)) placed++;
-        if (placed == 0) {
-            source.sendFailure(Component.literal("No hidden watcher route away from the crosshair. Try a wall corner more than 12 blocks away to one side."));
+        if (radius<=Watcher.FLIGHT_RADIUS || name!=null && (name.isBlank() || name.length()>16)) {
+            source.sendFailure(Component.literal("Use a radius above 12 blocks and a name of 1 to 16 characters."));
             return 0;
         }
-        String result = "Spawned a watcher for " + placed + " of " + targets.size() + " players.";
-        source.sendSuccess(() -> Component.literal(result), true);
-        return placed;
+        int accepted=0;
+        for (var player:targets)
+            if (PlayerEvents.of(player).requestWatcher(source,name,radius,hidden)) accepted++;
+        return accepted;
     }
 
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -138,7 +137,7 @@ public class CommandRegistry {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             Collection<ServerPlayer> targets = ctx.getSource().getServer().getPlayerList().getPlayers();
-                            return spawnWatchers(ctx.getSource(), targets, null, 40, true);
+                            return spawnWatchers(ctx.getSource(), targets, null, Watcher.SPAWN_RADIUS, true);
                         }));
 
         dispatcher.register(

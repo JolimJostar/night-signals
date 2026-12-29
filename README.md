@@ -1,6 +1,6 @@
-# Night Signals 0.4.43 for Minecraft Java 26.3
+# Night Signals 0.4.44 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.43.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.44.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Level 0
 
@@ -60,7 +60,7 @@ The watcher walks at 2.5 blocks per second. It prefers dim spots to either side 
 | Passing figure | 30% | It crosses a gap and disappears behind different cover. With no second hiding place it steps out instead. |
 | Partial reveal | 20% | It stops as soon as it can see you past the edge. |
 
-The visible waypoint must be in range. Each level approach or crossing leg can extend up to four blocks from that point. It must have a floor, space to walk and a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Commands report the missing route immediately.
+The visible waypoint must be in range. Each level approach or crossing leg can extend up to four blocks from that point. It must have a floor, space to walk and a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Automatic encounters stay silent in chat.
 
 The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS) to scare it away. Looking away or losing sight resets an unfinished look.
 
@@ -72,7 +72,9 @@ The watcher will run off a cliff or into lava if the edge hides it. It ignores h
 
 The watcher checks the route again when it starts running. If you moved or someone removed its cover, it can run into open ground and keep searching. If cornered, it waits. When there is no route to cover, turning your back gives it a chance to disappear. An unnoticed watcher times out after 30–60 seconds or when you leave the area.
 
-For testing, face about 55° away from a pillar or a wall corner 15–18 blocks away, run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns and torch events use the same visibility checks.
+`/horror watcher` checks immediately using the natural 40-block search. It skips the random roll and grace period and does not schedule a follow-up. If placement fails, it reports the obstacle in private chat and checks again every five seconds (100 server ticks) from your current position and viewing direction. One request stays pending until the watcher spawns, you use `/horror stop`, die, disconnect or change dimensions. Repeating the command keeps the original timer. The green **Watcher spawned.** message follows the actual spawn behind cover.
+
+For testing, face about 55° away from a pillar or a wall corner 15–18 blocks away and run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns and torch events use the same visibility checks.
 
 ## Escalation
 
