@@ -22,7 +22,7 @@ import java.util.UUID;
 
 public final class BackroomsCheck {
     private static void check(boolean ok, String message) {
-        if (!ok) throw new AssertionError("Level 0: " + message);
+        if (!ok) throw new AssertionError("Backrooms: " + message);
     }
 
     private static void layouts() {
@@ -98,6 +98,51 @@ public final class BackroomsCheck {
         System.out.println("NIGHTCHECK OK Level 0 actual blocks across 18 chunks including negative X");
     }
 
+    // Check the placed blocks, not a second invocation of the generator.
+    private static String inspect(ServerLevel level, BackroomsLevel area, int x0, int z0) {
+        int feet = level.getMinY() + 2;
+        int lights = 0, landmarks = 0;
+        StringBuilder plan = new StringBuilder();
+        var marker = switch (area) {
+            case GARAGE -> Blocks.CONCRETE.yellow();
+            case UTILITY -> Blocks.CUT_COPPER.waxed().oxidized();
+            case STATION -> Blocks.POLISHED_BASALT;
+            case OFFICE -> Blocks.STAINED_GLASS.lightBlue();
+            case HOTEL -> Blocks.QUARTZ_PILLAR;
+            case BOILER -> Blocks.SHROOMLIGHT;
+            default -> throw new AssertionError(area);
+        };
+        for (int z = 0; z < 32; ++z) for (int x = 0; x < 32; ++x) {
+            var pos = new BlockPos(x0+x, feet, z0+z);
+            level.getChunkAt(pos);
+            check(level.getBlockState(pos.above(area.height + 1)).is(Blocks.BEDROCK), "roof " + area);
+            check(!level.getBlockState(pos.below()).isAir(), "floor " + area);
+            plan.append(level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir() ? '.' : '#');
+            for (int y = -1; y <= area.height; y++) {
+                var state = level.getBlockState(pos.above(y));
+                if (state.getLightEmission() > 0) lights++;
+                if (state.is(marker)) landmarks++;
+            }
+        }
+        check(lights > 0 && landmarks > 0, "missing lights or features " + area);
+        var queue = new ArrayDeque<Integer>();
+        var open = new HashSet<Integer>();
+        queue.add(2*32+15);
+        while (!queue.isEmpty()) {
+            int n = queue.removeFirst();
+            if (plan.charAt(n) != '.' || !open.add(n)) continue;
+            if (n % 32 > 0) queue.add(n - 1);
+            if (n % 32 < 31) queue.add(n + 1);
+            if (n >= 32) queue.add(n - 32);
+            if (n < 992) queue.add(n + 32);
+        }
+        for (int n : new int[]{15, 15+31*32, 15*32, 15*32+31})
+            check(open.contains(n), "blocked exit " + area + " " + n);
+        check(open.size() > 280, "room inaccessible " + area);
+        System.out.println("NIGHTCHECK OK " + area + " at " + x0 + " routes " + open.size() + " lights " + lights);
+        return plan.toString();
+    }
+
     private static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
         var profile = new GameProfile(UUID.randomUUID(), name);
         var level = server.overworld();
@@ -122,9 +167,17 @@ public final class BackroomsCheck {
         check(server.getCommands().getDispatcher().getRoot().getChild("horror").getChild("backrooms") != null,
                 "command missing");
         layouts();
-        var level = server.getLevel(Backrooms.LEVEL);
+        var level = server.getLevel(BackroomsLevel.LOBBY.key);
         check(level != null, "dimension absent");
         terrain(level);
+        var footprints = new HashSet<String>();
+        for (var area : BackroomsLevel.values()) {
+            if (area == BackroomsLevel.LOBBY) continue;
+            var destination = server.getLevel(area.key);
+            check(destination != null && BackroomsLevel.current(destination) == area, "missing " + area);
+            check(footprints.add(inspect(destination, area, 0, 0)), "repeated floor plan " + area);
+            inspect(destination, area, -32, -32);
+        }
         var world = server.overworld();
         var first = new BlockPos(180, 80, 180);
         var second = first.east(3);
@@ -138,8 +191,8 @@ public final class BackroomsCheck {
         var data = world.getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         try {
             var origin = new BackroomsReturns.Origin(a);
-            check(command(a, " leave") == 0 && command(a, " spawn") == 0 && command(a, " next") == 0,
-                    "Level 0 subcommands from outside");
+            check(command(a, " leave") == 0 && command(a, " spawn") == 0 && command(a, " room") == 0
+                    && command(a, " next") == 0, "Backrooms subcommands from outside");
             check(command(a, "") == 1 && a.level() == level && b.level() == world, "private entry");
             check(command(a, "") == 0 && data.get(a).equals(origin), "repeat entry overwrote origin");
             check(command(b, "") == 1 && b.level() == level, "second entry");
@@ -149,15 +202,27 @@ public final class BackroomsCheck {
             var doorway = level.getBlockState(next);
             try {
                 level.setBlock(next, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
-                check(command(a, " next") == 0 && a.blockPosition().equals(entry), "blocked next doorway");
+                check(command(a, " room") == 0 && a.blockPosition().equals(entry), "blocked next doorway");
             } finally {
                 level.setBlock(next, doorway, Block.UPDATE_NONE);
             }
-            check(command(a, " next") == 1 && a.blockPosition().equals(next), "skip starting area");
-            check(command(a, " next") == 1 && a.blockPosition().equals(next.east(BackroomsLayout.SIDE)),
+            check(command(a, " room") == 1 && a.blockPosition().equals(next), "skip starting area");
+            check(command(a, " room") == 1 && a.blockPosition().equals(next.east(BackroomsLayout.SIDE)),
                     "advance to adjacent room");
             check(b.blockPosition().equals(entry) && data.get(a).equals(origin), "next changed visitor or origin");
-            System.out.println("NIGHTCHECK OK Level 0 next skips entrance, respects blocks and keeps the return point");
+            System.out.println("NIGHTCHECK OK Level 0 room skips entrance, respects blocks and keeps the return point");
+            for (var step : new BackroomsLevel[]{BackroomsLevel.GARAGE, BackroomsLevel.UTILITY,
+                    BackroomsLevel.STATION, BackroomsLevel.OFFICE, BackroomsLevel.HOTEL, BackroomsLevel.BOILER,
+                    BackroomsLevel.LOBBY}) {
+                check(command(a, " next") == 1 && a.level().dimension().equals(step.key), "advance " + step);
+                check(data.get(a).equals(origin) && b.level() == level, "tour changed origin or bystander");
+                check(a.level().noCollision(a.getBoundingBox()), "unsafe entry " + step);
+            }
+            check(command(a, " boiler") == 1 && BackroomsLevel.current(a.level()) == BackroomsLevel.BOILER,
+                    "direct boiler shortcut");
+            check(command(a, " room") == 1 && BackroomsLevel.current(a.level()) == BackroomsLevel.BOILER,
+                    "room travel changed level");
+            check(command(a, " level 4") == 1 && command(a, " 0") == 1 && a.level() == level, "level selectors");
             var json = BackroomsReturns.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
             var saved = BackroomsReturns.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
             check(saved.get(a).equals(origin) && saved.get(b).equals(data.get(b)), "return persistence");
@@ -167,7 +232,12 @@ public final class BackroomsCheck {
                     && data.get(b) == null && a.level() == level, "independent return");
             world.setBlock(first, before, Block.UPDATE_NONE);
             check(command(a, " leave") == 1 && origin.equals(new BackroomsReturns.Origin(a)), "exact return");
-            check(command(a, "") == 1 && command(a, " spawn") == 1 && a.level() == world, "spawn exit");
+            for (var step : BackroomsLevel.values()) {
+                check(command(a, " " + step.command) == 1 && a.level().dimension().equals(step.key), "direct " + step);
+                check(command(a, " leave") == 1 && origin.equals(new BackroomsReturns.Origin(a)), "return " + step);
+            }
+            check(command(a, " boiler") == 1 && command(a, " spawn") == 1 && a.level() == world, "spawn exit");
+            System.out.println("NIGHTCHECK OK all six levels plus boiler, tour, room, direct and return");
             System.out.println("NIGHTCHECK OK Level 0 two players, saved return, blocked destination, emergency exit");
         } finally {
             for (var p : new ServerPlayer[]{a, b}) {

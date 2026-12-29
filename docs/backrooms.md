@@ -1,19 +1,34 @@
-# Level 0 playtest
+# Backrooms playtest
 
-Night Signals provides the shared `serversidehorror:backrooms` dimension on Minecraft Java 26.3. Use a disposable world for the first playthrough. No additional mod or data pack is needed. The normal `/horror` permission checks apply. Entry is manual.
+Use the Night Signals JAR on Minecraft Java 26.3. No other Backrooms mod or data pack is required. Access is command-only. Night Signals adds no automatic entry, level transitions, keys or portals. Each destination is a separate shared dimension built from vanilla blocks. Only the command user travels. A singleplayer owner can run these commands in Survival with cheats off. LAN guests and dedicated players need gamemaster permission.
 
-| Command | Result |
-| --- | --- |
-| `/horror backrooms` | Enter through the same four-block doorway each time. The command saves your position, dimension and facing in this world. |
-| `/horror backrooms next` | From near the entrance, jump to room X = 16 in the same row. Outside the starting area, advance one room east. Your original return point stays saved. |
-| `/horror backrooms leave` | Return to your own saved location. An obstructed return fails and keeps the saved location for another try. |
-| `/horror backrooms spawn` | Exit to world spawn if a return point is missing or unsafe. This clears the saved return point. |
+## Destinations
 
-Other players stay where they are. Travel ends your personal scares. The world and any block edits inside it are shared. `/horror back` remains for the existing dungeon and bedrock tests.
+| Command | Destination | What to look for |
+| --- | --- | --- |
+| `/horror backrooms 0` | The Lobby | Yellow spaces, bamboo partitions and fluorescent lighting |
+| `/horror backrooms 1` | Habitable Zone | Painted parking bays, concrete columns, glass booths and loading areas |
+| `/horror backrooms 2` | Abandoned Utility Halls | Low brick arches, oxidized pipes, valves and service rooms |
+| `/horror backrooms 3` | Electrical Station | Transformer banks, illuminated switchboards, cable runs and hazard stripes |
+| `/horror backrooms 4` | Abandoned Office | Fabric dividers, desks, false windows and glass conference rooms |
+| `/horror backrooms 5` | Terror Hotel | Red runners, chandeliers, reception, library and guest suites |
+| `/horror backrooms boiler` | Hotel boiler annex | Twelve-block ceiling, copper pressure vessels, glowing fireboxes, pipes and overhead grating |
 
-## Compare generation
+These are original Night Signals interpretations of the six level themes. The boiler room is a separate stop on the tour. The numbered commands also accept `/horror backrooms level 3` style syntax. You can go directly to any destination, including from outside the Backrooms.
 
-Starting with 0.4.45, the generator keeps both signed room coordinates when choosing layouts. This fixes duplicate plans at opposite coordinates. The same layouts can still recur by chance. The materials and shell are shared throughout Level 0. Existing chunks keep the old geometry, including any repeats. Use `/horror backrooms next` to reach a different part of the level without resetting the world.
+## Travel
+
+- `/horror backrooms` takes you to the original Level 0 entrance.
+- `/horror backrooms next` goes from 0 through 5, then to the boiler room and back to 0.
+- `/horror backrooms room` explores the current level. This is the previous behavior of `next`. Near the entrance it skips to room X = 16 in the same row. Farther out it advances one room east.
+- `/horror backrooms leave` returns you to your original position, dimension and facing even after several stops. A blocked return preserves that location for another attempt.
+- `/horror backrooms spawn` exits to world spawn from any of the destinations and clears your saved return point.
+
+Travel ends your personal scares. Block edits are shared. Use the same save to keep existing Level 0 terrain. Have everyone leave before reverting to a version that lacks their current destination.
+
+## Level 0 generation
+
+Starting with 0.4.45, the generator keeps both signed room coordinates when choosing layouts. This fixes duplicate plans at opposite coordinates. The same layouts can still recur by chance. The materials and shell are shared throughout Level 0. Existing chunks keep the old geometry, including any repeats. Use `/horror backrooms room` to reach a different part of the level without resetting the world.
 
 Each 48 × 48 room occupies nine chunks. Its four 23 × 23 interiors draw independently from one pool. Eight base layouts have weight two each. Sixteen layouts from the generation experiment have weight one each. The choice between families is 50/50 per interior. Both sets are original Night Signals layouts. The base set uses broad partitions and alcoves, while the extra set uses short runs of walls and clusters of pillars.
 
@@ -23,4 +38,4 @@ The switch affects newly generated chunks. Existing rooms keep their blocks. A p
 
 ## Test coverage
 
-`BackroomsCheck` checks all rotated layouts for reachable floor and aligned doorways, compares both pool settings, examines real blocks in two rooms across negative and positive chunk coordinates and exercises player travel through the registered commands. The emergency exit and saved return data are covered. Lighting and atmosphere still need a visual playthrough.
+`BackroomsCheck` checks the Level 0 pool, distinct room plans, rotated layouts and seams. For each other destination it scans blocks in two generated rooms, checks overhead clearance and routes to all four edges and compares the entrance floor plans. Two simulated players exercise the tour, direct selection, blocked travel, saved returns and emergency exit. Server tests do not verify the client view.
