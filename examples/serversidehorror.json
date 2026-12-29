@@ -29,7 +29,7 @@
     "previewDelayTicks": 240
   },
   "privacy": {
-    "recordChat": false,
+    "recordChat": true,
     "replayChat": false,
     "historyLimit": 50,
     "rememberLocations": true,

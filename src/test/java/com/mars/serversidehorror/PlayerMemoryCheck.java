@@ -47,7 +47,12 @@ public final class PlayerMemoryCheck {
             var type = ChatType.bind(ChatType.CHAT, player);
             var line = PlayerChatMessage.unsigned(id, "repeat");
             list.broadcastChatMessage(line, player, type);
-            require(memory.messages(id).isEmpty(), "recording disabled by default");
+            require(memory.messages(id).equals(List.of("repeat")) && !CommonClass.replayEnabled(),
+                    "record ordinary public chat by default without replay");
+            PlayerMemory.clearMessages(server);
+            config.set("privacy.recordChat", false).apply();
+            list.broadcastChatMessage(line, player, type);
+            require(memory.messages(id).isEmpty(), "explicit opt-out prevents recording");
             config.set("privacy.recordChat", true).set("privacy.historyLimit", 256).apply();
             list.broadcastChatMessage(line, player.createCommandSourceStack(), type);
             list.broadcastChatMessage(line, player, ChatType.bind(ChatType.MSG_COMMAND_INCOMING, player));

@@ -217,12 +217,12 @@ Run `horror help` from the server console or `/horror help` as an in-game operat
 
 Night Signals saves four kinds of information by player UUID in the world's `serversidehorror/player_memory.dat` saved data. There is no continuous movement sampling.
 
-- **Public chat** is off by default. With the players' knowledge, enable `privacy.recordChat` to keep each player's newest 50 ordinary public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. The separate `privacy.replayChat` switch is also off by default. An automatic TAB visitor can only reuse that player's own lines. Older anonymous history stays in its original save and is never replayed. Use `/resetMessages` to clear both histories.
+- **Public chat recording is on by default.** Tell players that Night Signals keeps each player's newest 50 public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. Set `privacy.recordChat` to `false` to stop recording. Existing files with an explicit `false` keep that setting. Replay stays off by default. If you enable `privacy.replayChat`, an automatic TAB visitor can only reuse that player's own lines. Older anonymous history stays in its original save and is never replayed. Use `/resetMessages` to clear both histories.
 - **Bed and respawn** track the last verified bed separately from the current personal respawn setting. Clearing that setting leaves the bed memory intact. The mod checks only loaded terrain and never assumes a remembered bed still exists.
 - **Login habits** count joins by weekday and hour in the server's local time and summarize completed session lengths. The save contains no individual login timeline.
 - **Last logout** stores one dimension, exact position and facing, replaced on the next disconnect.
 
-The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. For chat, the original flat-file JVM opt-in still applies. The JVM setting `-Dnightsignals.disableChatHistory=true` vetoes both recording and replay. See [migration and validation](docs/configuration.md#migration-and-validation). Minecraft's normal logs and configured fictional lines are separate.
+The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. The JVM setting `-Dnightsignals.disableChatHistory=true` vetoes both recording and replay. See [migration and validation](docs/configuration.md#migration-and-validation). Minecraft's normal logs and configured fictional lines are separate.
 
 ## Build and test
 

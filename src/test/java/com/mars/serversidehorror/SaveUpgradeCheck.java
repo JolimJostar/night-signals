@@ -50,8 +50,8 @@ public final class SaveUpgradeCheck {
         SettingsCheck.require(data != null && data.nightStart() == -1 && MASKS.equals(data.cycle(ID))
                 && data.doorReadyAt(ID) == READY && data.getPlayerMessages().equals(List.of("test-only synthetic line")),
                 "preserve flat save records and initialize optional clock field");
-        SettingsCheck.require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(),
-                "existing messages cannot activate recording or replay");
+        SettingsCheck.require(CommonClass.historyEnabled() && !CommonClass.replayEnabled(),
+                "upgrade records new public chat without enabling replay");
         var returns = saves.get(BackroomsReturns.TYPE);
         SettingsCheck.require(returns != null && new BackroomsReturns.Origin(player).equals(returns.get(player)),
                 "preserve saved dimension, position and rotation");

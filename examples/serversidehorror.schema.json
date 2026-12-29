@@ -165,7 +165,7 @@
       "properties": {
         "recordChat": {
           "type": "boolean",
-          "default": false,
+          "default": true,
           "description": "Save ordinary public player chat by speaker, including repeated lines"
         },
         "replayChat": {

@@ -65,7 +65,7 @@ final class Settings {
                    boolean rememberLogins, boolean rememberSkins,
                    boolean readPlayerFiles, boolean resolveTextures, boolean useRememberedSkins) {
         Privacy(ConfigReader r) {
-            this(r.flag("recordChat", false), r.flag("replayChat", false), r.integer("historyLimit", 50, 1, 4096),
+            this(r.flag("recordChat", true), r.flag("replayChat", false), r.integer("historyLimit", 50, 1, 4096),
                     r.flag("rememberLocations", true), r.flag("rememberLogins", true),
                     r.flag("rememberSkins", true), r.flag("readPlayerFiles", true), r.flag("resolveTextures", true),
                     r.flag("useRememberedSkins", true));
