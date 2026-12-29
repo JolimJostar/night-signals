@@ -125,12 +125,24 @@ Use `events.tab_join.tuning` for these settings.
 | `minLifetimeTicks` | `600` | integer 2 to 72000 | Duration of the visit or watch |
 | `maxLifetimeTicks` | `59999` | integer 2 to 72000 | Duration of the visit or watch |
 | `maxVisitors` | `16` | integer 1 to 128 | Simultaneous entries of this type per viewer |
-| `minMessageTicks` | `1` | integer 1 to 72000 | Speech delay in ticks. A visit ending before the minimum stays silent |
-| `maxMessageTicks` | `72000` | integer 1 to 72000 | Speech delay in ticks. A visit ending before the minimum stays silent |
+| `minMessageTicks` | `1` | integer 1 to 72000 | Bounds for the 40 to 240 tick greeting delay |
+| `maxMessageTicks` | `72000` | integer 1 to 72000 | Bounds for the 40 to 240 tick greeting delay |
 | `chat` | `true` | boolean | Allow this visitor to speak |
 | `announceJoin` | `true` | boolean | Show the arrival message |
 | `announceLeave` | `true` | boolean | Show the departure message |
 | `learnedOneIn` | `2` | integer 0 to 2147483647 | One in N chance to try shared public chat before the configured list. Zero uses only configured lines |
+| `silentPercent` | `35` | integer 0 to 100 | Percent of entire visits without chat |
+| `greetingPercent` | `65` | integer 0 to 100 | Chance in percent to greet on arrival |
+| `questionPercent` | `25` | integer 0 to 100 | Chance in percent to ask one daytime question |
+| `sleepPercent` | `40` | integer 0 to 100 | Chance in percent to request sleep once at night |
+| `reactionPercent` | `30` | integer 0 to 100 | Chance in percent to reply to an eligible public message |
+| `goodbyePercent` | `20` | integer 0 to 100 | Chance in percent to say goodbye before a timed departure |
+| `minQuestionTicks` | `300` | integer 1 to 72000 | Delay after arrival before a question or sleep request |
+| `maxQuestionTicks` | `1800` | integer 1 to 72000 | Delay after arrival before a question or sleep request |
+| `minReactionTicks` | `40` | integer 1 to 72000 | Delay in ticks between public chat and a reply |
+| `maxReactionTicks` | `160` | integer 1 to 72000 | Delay in ticks between public chat and a reply |
+| `minGoodbyeTicks` | `40` | integer 1 to 72000 | Lead time in ticks before departure |
+| `maxGoodbyeTicks` | `160` | integer 1 to 72000 | Lead time in ticks before departure |
 | `replayOneIn` | `0` | integer 0 to 2147483647 | Ignored for compatibility. Use learnedOneIn for the shared pool |
 
 ## visitor
@@ -147,8 +159,8 @@ Use `events.visitor.tuning` for these settings.
 | `minLifetimeTicks` | `600` | integer 2 to 72000 | Duration of the visit or watch |
 | `maxLifetimeTicks` | `59999` | integer 2 to 72000 | Duration of the visit or watch |
 | `maxVisitors` | `16` | integer 1 to 128 | Simultaneous entries of this type per viewer |
-| `minMessageTicks` | `1` | integer 1 to 72000 | Speech delay in ticks. A visit ending before the minimum stays silent |
-| `maxMessageTicks` | `72000` | integer 1 to 72000 | Speech delay in ticks. A visit ending before the minimum stays silent |
+| `minMessageTicks` | `1` | integer 1 to 72000 | Scripted speech delay in ticks |
+| `maxMessageTicks` | `72000` | integer 1 to 72000 | Scripted speech delay in ticks |
 | `manualDelayTicks` | `60` | integer 0 to 72000 | Manual speech delay. Zero randomizes within the visit |
 | `chat` | `true` | boolean | Allow this visitor to speak |
 | `announceJoin` | `true` | boolean | Show the arrival message |
@@ -549,6 +561,67 @@ Use `events.stare.tuning` for these settings.
 | `minStareTicks` | `120` | integer 20 to 1200 | Total time mobs remain still, including the ending |
 | `maxStareTicks` | `240` | integer 20 to 1200 | Total time mobs remain still, including the ending |
 | `followingGazePercent` | `10` | integer 0 to 100 | Chance per group to look behind you for the final half, up to five seconds |
+
+## void_loop
+
+Accelerating private void deaths followed by a departure.
+
+Fields under `events.void_loop` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.void_loop.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
+| `greetingPercent` | `40` | integer 0 to 100 | Chance in percent to greet on arrival |
+
+## wrong_dimension
+
+Private Nether and End advancements, void death and departure.
+
+Fields under `events.wrong_dimension` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.wrong_dimension.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
+
+## reconnect
+
+Repeated private disconnects and reconnects.
+
+Fields under `events.reconnect` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.reconnect.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
+
+## other_you
+
+Messages and a brief matching apparition where cover permits.
+
+Fields under `events.other_you` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.other_you.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
+
+## last_message
+
+A visitor repeats their greeting after leaving.
+
+Fields under `events.last_message` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.last_message.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
 
 ## bedrock
 

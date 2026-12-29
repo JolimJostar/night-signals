@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.8` | 26.3 | [0.5.8](night-signals-26.3-0.5.8.jar) | Silent visits, optional speech, goodbyes and five private visitor sequences |
 | `v0.5.7` | 26.3 | [0.5.7](night-signals-26.3-0.5.7.jar) | 16 reviewed signs with private bed and logout messages and live names for groups of two or three |
 | `v0.5.6` | 26.3 | [0.5.6](night-signals-26.3-0.5.6.jar) | Private signs and player heads, separate spawn rules, optional location-specific texts and discovery without follow-ups |
 | `v0.5.5` | 26.3 | [0.5.5](night-signals-26.3-0.5.5.jar) | TAB mimics learn shared dialogue from new public chat with bounded retention and no speaker matching |

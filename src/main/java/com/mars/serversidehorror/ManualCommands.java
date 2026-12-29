@@ -23,7 +23,8 @@ public final class ManualCommands {
             Watchers: watcher [step|pass|peek|door|random|cancel]
             One attempt: starer [name [mode]], copy [mode]
             Hauntings: chest (private lid), reopen (real door), stare [watcher] (nearby mobs)
-            TAB: join [name] [seconds], leave <name>, visitor
+            TAB: join [name] [seconds] [silent|normal], leave <name>, visitor
+            Private sequences · chain <void|dimension|reconnect|other_you|last_message> [name], chain stop
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
             Private visions: sign, head, myhead
@@ -36,7 +37,8 @@ public final class ManualCommands {
             Наблюдатель · watcher [step|pass|peek|door|random|cancel]
             Одна попытка · starer [имя [режим]], copy [режим]
             Странности · chest (крышка сундука), reopen (открыть дверь), stare [watcher] (взгляд мобов)
-            Список TAB · join [имя] [секунды], leave <имя>, visitor
+            Список TAB · join [имя] [секунды] [silent|normal], leave <имя>, visitor
+            Личные события · chain <void|dimension|reconnect|other_you|last_message> [имя], chain stop
             Звуки и эффекты · door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [1|3|4|6|7]. Выбор набора · jumpscare pool
             Личные видения · sign, head, myhead
@@ -71,7 +73,20 @@ public final class ManualCommands {
                 return 1;
             return message(player, "No such fake visitor in your TAB list.", false);
         })));
-        for (var id : ALL) if (id.command != null) root.then(event(id));
+        var chain = literal("chain").then(literal("stop").executes(c -> {
+            var viewer = c.getSource().getPlayerOrException();
+            var tab = Visitors.KEY.find(viewer);
+            if (tab != null && tab.stopStory(true)) return 1;
+            return message(viewer, Text.pick("No active visitor sequence.", "Сейчас нет цепочки событий с гостем."), false);
+        }));
+        for (var id : ALL) if (id.command != null) {
+            if (id.chain()) chain.then(literal(id.command.substring(6))
+                    .executes(c -> self(c.getSource().getPlayerOrException(), id))
+                    .then(argument("name", StringArgumentType.word()).executes(c ->
+                            self(c.getSource().getPlayerOrException(), EventCatalog.chain(id, StringArgumentType.getString(c, "name"))))));
+            else root.then(event(id));
+        }
+        root.then(chain);
         dispatcher.register(root);
     }
 
@@ -102,12 +117,18 @@ public final class ManualCommands {
                         .executes(c -> Jumpscares.setPool(c.getSource().getPlayerOrException(),
                                 StringArgumentType.getString(c, "designs")))));
             }
-            case TAB_JOIN -> node.then(argument("name", StringArgumentType.word()).executes(c ->
-                    self(c.getSource().getPlayerOrException(), EventCatalog.join(
-                            StringArgumentType.getString(c, "name"), 0)))
-                    .then(argument("seconds", IntegerArgumentType.integer(1, 3600)).executes(c ->
-                            self(c.getSource().getPlayerOrException(), EventCatalog.join(
-                                    StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "seconds"))))));
+            case TAB_JOIN -> {
+                var duration = argument("seconds", IntegerArgumentType.integer(1, 3600)).executes(c ->
+                        self(c.getSource().getPlayerOrException(), EventCatalog.join(
+                                StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "seconds"))));
+                for (var mode : java.util.List.of(VisitorChat.Mode.SILENT, VisitorChat.Mode.NORMAL))
+                    duration.then(literal(mode.name().toLowerCase(java.util.Locale.ROOT)).executes(c ->
+                            self(c.getSource().getPlayerOrException(), EventCatalog.join(StringArgumentType.getString(c, "name"),
+                                    IntegerArgumentType.getInteger(c, "seconds"), mode))));
+                node.then(argument("name", StringArgumentType.word()).executes(c ->
+                        self(c.getSource().getPlayerOrException(), EventCatalog.join(StringArgumentType.getString(c, "name"), 0)))
+                        .then(duration));
+            }
             case HEAD -> node.then(argument("name", StringArgumentType.word()).executes(c ->
                     self(c.getSource().getPlayerOrException(), EventCatalog.head(
                             StringArgumentType.getString(c, "name")))));

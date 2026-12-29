@@ -44,7 +44,14 @@ public final class ChatCheck {
         var msg = PlayerChatMessage.unsigned(other.getUUID(), "проверка");
         var players = server.getPlayerList();
         try (var config = new TestSettings()) {
-            config.only().set("privacy.resolveTextures", false).set("privacy.recordChat", false).apply();
+            config.only().set("privacy.resolveTextures", false).set("privacy.recordChat", false);
+            String tab = "events.tab_join.tuning.";
+            for (String option : List.of("greeting", "question", "sleep", "reaction"))
+                config.set(tab + option + "Percent", 100);
+            for (String end : List.of("min", "max"))
+                config.set(tab + end + "MessageTicks", 60).set(tab + end + "QuestionTicks", 200)
+                        .set(tab + end + "ReactionTicks", 40);
+            config.set(tab + "silentPercent", 0).set(tab + "goodbyePercent", 0).apply();
             var path = FabricLoader.getInstance().getConfigDir().resolve(Text.FILE);
             require(Files.isRegularFile(path) && Text.parse(Files.readString(path)).equals(language) && Text.ru(),
                     "first run writes bilingual chat file, Russian selected");

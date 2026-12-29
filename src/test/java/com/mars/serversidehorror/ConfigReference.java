@@ -186,6 +186,11 @@ final class ConfigReference {
         return switch (id) {
             case CHEST -> "Open and close a private chest lid without touching its inventory";
             case TAB_JOIN -> "Show an offline name in the viewer's player list";
+            case VOID_LOOP -> "Accelerating private void deaths followed by a departure";
+            case WRONG_DIMENSION -> "Private Nether and End advancements, void death and departure";
+            case RECONNECT -> "Repeated private disconnects and reconnects";
+            case OTHER_YOU -> "Messages and a brief matching apparition where cover permits";
+            case LAST_MESSAGE -> "A visitor repeats their greeting after leaving";
             case VISITOR -> "Show a fictional visitor with optional scripted speech";
             case WATCHER -> "Approach from cover with the name tag hidden by default";
             case STARER -> "Stage a visible-name apparition";
@@ -288,6 +293,7 @@ final class ConfigReference {
     }
 
     private static String option(EventId id, String key) {
+        if (id.chain() && key.equals("speed")) return "Sequence speed multiplier from 1 to 4";
         return switch (key) {
             case "volume" -> id == JUMPSCARE ? "Cue volume. A second layer carries the part above 1"
                     : "Sound volume multiplier. Zero mutes this layer";
@@ -298,7 +304,16 @@ final class ConfigReference {
             case "alternatePitch" -> "Pitch on every second knock";
             case "waitTicks" -> "Time to linger near a chest before it opens automatically";
             case "openTicks" -> "Time the private lid stays open";
-            case "minMessageTicks", "maxMessageTicks" -> "Speech delay in ticks. A visit ending before the minimum stays silent";
+            case "minMessageTicks", "maxMessageTicks" -> id == TAB_JOIN ? "Bounds for the 40 to 240 tick greeting delay" : "Scripted speech delay in ticks";
+            case "silentPercent" -> "Percent of entire visits without chat";
+            case "greetingPercent" -> "Chance in percent to greet on arrival";
+            case "questionPercent" -> "Chance in percent to ask one daytime question";
+            case "sleepPercent" -> "Chance in percent to request sleep once at night";
+            case "reactionPercent" -> "Chance in percent to reply to an eligible public message";
+            case "goodbyePercent" -> "Chance in percent to say goodbye before a timed departure";
+            case "minQuestionTicks", "maxQuestionTicks" -> "Delay after arrival before a question or sleep request";
+            case "minReactionTicks", "maxReactionTicks" -> "Delay in ticks between public chat and a reply";
+            case "minGoodbyeTicks", "maxGoodbyeTicks" -> "Lead time in ticks before departure";
             case "minLifetimeTicks", "maxLifetimeTicks" -> "Duration of the visit or watch";
             case "maxVisitors" -> "Simultaneous entries of this type per viewer";
             case "chat" -> "Allow this visitor to speak";

@@ -102,16 +102,43 @@ Each category under `ru` or `en` accepts its own pair of lists. You can use the 
 | `greetings` | `{"single":["ку"], "group":["привет всем"]}` |
 | `questions` | `{"single":["ты где?"], "group":["вы где?"]}` |
 | `sleep` | `{"single":["ложись пж"], "group":["ложитесь пж"]}` |
+| `goodbyes` | `{"single":["пока"], "group":["всем пока"]}` |
 | `reactions` | `{"single":["ого", "ты серьёзно?"], "group":["ого", "вы серьёзно?"]}` |
 
 Omitting a category keeps its bundled defaults. Within a pair, an empty or omitted list mutes that audience for the category. A single array such as `"reactions": ["ахах", "пон"]` still works. For old arrays and custom scripted messages, the mod checks common words such as `ты`, `вы` and `everyone` and treats unrecognized wording as neutral. Use explicit pairs for precise control. Existing files stay untouched.
 
 Use up to 4096 plain single-line strings per list, each 1–256 characters. Commands are never executed. A malformed file disables TAB dialogue and logs a diagnostic without rewriting the file.
 
-- The TAB greeting delay defaults to 60 ticks, constrained by `events.tab_join.tuning.minMessageTicks` and `maxMessageTicks`. Visitors who leave before it expires stay silent.
-- After another 140 ticks, the guest asks one question by day or requests sleep at night. Night is Overworld clock ticks 13000 through 22999. A guest who already asked a question can request sleep once if night falls during the visit.
-- Public messages, including the viewer's own, can trigger a reaction after 40 ticks. Only one guest per viewer responds, with a 120-tick cooldown. Commands, private messages, filtered lines and simulated messages never trigger replies. Responses work even with recording disabled.
-- Use `events.tab_join.tuning.chat` to silence TAB dialogue. The wider `capabilities.visitorMessages` switch also controls join and leave announcements. Automatic and manual TAB mimics use the same four shared lists for every player name. The separate fictional `/horror visitor` event keeps its configured script.
+### Conversation chances
+
+Set these values under `events.tab_join.tuning`. The mod checks `silentPercent` once on arrival. A silent visitor stays in TAB and keeps the usual arrival and departure notices. Other visitors roll separately for each opportunity, so they can skip a greeting and still reply.
+
+| Setting | Default | When the roll happens |
+| --- | --- | --- |
+| `silentPercent` | 35 | Once per visit |
+| `greetingPercent` | 65 | 2–12 seconds after joining, within the existing message delay bounds |
+| `questionPercent` | 25 | Once during daytime, 15–90 seconds after joining |
+| `sleepPercent` | 40 | Once if it is already night at question time or night falls later |
+| `reactionPercent` | 30 | Once per eligible public chat message, with a 2–8 second reply delay |
+| `goodbyePercent` | 20 | 2–8 seconds before a scheduled departure if there is time to speak |
+
+Use 0 to skip an opportunity or 100 to take it whenever possible. Night runs from Overworld tick 13000 through 22999. Each viewer gets one potential responder and a six-second cooldown, including when the responder skips the line. Early reactions wait for the greeting window. A visitor leaves at least two seconds between lines and stops speaking after a goodbye. Manual dismissal skips the goodbye.
+
+Use `events.tab_join.tuning.chat` to silence ordinary TAB dialogue. The wider `capabilities.visitorMessages` switch also controls join and leave announcements and the five sequences below. The separate fictional `/horror visitor` event keeps its own script.
+
+### Private visitor sequences
+
+Each sequence is an independent event in the visitors family. The default chance is one in 4,320,000 per eligible player tick for each event. Each uses its own `enabled`, `natural`, `oneIn`, `manual` and `cooldownSeconds` settings. Set `natural` to false to keep a sequence available only for testing. Use `tuning.speed` from 1 through 4 to speed up its timeline. An example path is `events.void_loop.tuning.speed`.
+
+| Event ID | Test command | Default behavior |
+| --- | --- | --- |
+| `void_loop` | `/horror chain void Alex` | Optional greeting at 8 seconds (`tuning.greetingPercent`, default 40). The first void death appears after 40–50 seconds. Four more follow at shorter intervals, then a burst of 5–10. The guest always leaves. |
+| `wrong_dimension` | `/horror chain dimension Alex` | Nether and End advancements appear, followed by a void death and departure at 16 seconds. |
+| `reconnect` | `/horror chain reconnect Alex` | Three joins and three departures. The guest asks if they are connected before leaving for the last time. |
+| `other_you` | `/horror chain other_you Alex` | The guest asks where you are, then says they see you. A matching figure can step out of cover 20–50 blocks away. If the search finds no safe entrance, the conversation still finishes. |
+| `last_message` | `/horror chain last_message Alex` | After a greeting and a void death the guest leaves TAB. The same greeting arrives 30 seconds later. |
+
+Omit the name to pick an offline player. Manual tests have fictional fallback names. One sequence can run per viewer. It never starts another event or clears chat. Only that viewer receives the packets. No deaths or advancements are recorded. The scripted lines are independent of ordinary visitor chat rolls and history. A real login under that name cancels pending cues, including after a departure. Use `/horror chain stop` to end the sequence without interrupting other visits.
 
 ### Learning from public chat
 

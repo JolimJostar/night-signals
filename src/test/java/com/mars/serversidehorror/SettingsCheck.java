@@ -33,7 +33,11 @@ final class SettingsCheck {
                 config.apply();
                 require(EventCatalog.action(id).id == id, "mismatched binding " + id);
                 var commands = level.getServer().getCommands().getDispatcher().getRoot();
-                if (id.command != null) require(commands.getChild("horror").getChild(id.command) != null, "self command " + id);
+                if (id.command != null) {
+                    var node = commands.getChild("horror");
+                    for (String part : id.command.split(" ")) node = node.getChild(part);
+                    require(node != null, "self command " + id);
+                }
                 if (id.operator != null) require(commands.getChild(id.operator) != null, "operator command " + id);
                 if (id.retired()) {
                     for (var cause : EventCause.values()) require(!allowed(id, cause), "removed " + id + cause);

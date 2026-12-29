@@ -4,44 +4,67 @@ import com.mars.serversidehorror.SharedChat.Kind;
 
 /** Conversation timers belong to one TAB visit. A queued reaction contains no player text. */
 final class VisitorChat {
-    private final EventRun run;
-    private final int greetingAt;
-    private int age, nextLine, reactAt, trigger;
-    private boolean greeted, asked, sleepRequested;
+    enum Mode { AUTO, NORMAL, SILENT }
 
-    VisitorChat(EventRun run) {
-        this.run = run;
-        var range = run.id.options(Tuning.Join.class).messageDelay();
-        greetingAt = Math.clamp(60, range.min(), range.max());
+    private final EventRun run;
+    private final Tuning.Speech speech;
+    private final int greetingAt, questionAt, goodbyeLead;
+    private int age, nextLine, reactAt, trigger;
+    private boolean asked, sleepChecked, ended;
+
+    static VisitorChat create(EventRun run, Mode mode) {
+        var options = run.id.options(Tuning.Join.class);
+        if (mode == Mode.SILENT || !options.chat()) return null;
+        if (mode == Mode.AUTO && run.random.nextInt(100) < options.speech().silent()) return null;
+        return new VisitorChat(run, options);
     }
 
+    private VisitorChat(EventRun run, Tuning.Join options) {
+        this.run = run;
+        speech = options.speech();
+        var bounds = options.messageDelay();
+        greetingAt = Math.clamp(run.random.nextInt(40, 241), bounds.min(), bounds.max());
+        questionAt = Math.max(greetingAt + 40, speech.questionDelay().roll(run.random::nextInt));
+        goodbyeLead = roll(speech.goodbye()) ? speech.goodbyeDelay().roll(run.random::nextInt) : 0;
+    }
+
+    private boolean roll(int percent) { return run.random.nextInt(100) < percent; }
+
+    boolean canReact() { return !ended && reactAt == 0; }
+
     void react(int fingerprint) {
-        if (reactAt != 0) return;
-        reactAt = Math.max(age + 40, greetingAt + 40);
+        if (!canReact() || !roll(speech.reaction())) return;
+        reactAt = Math.max(age + speech.reactionDelay().roll(run.random::nextInt), greetingAt + 40);
         trigger = fingerprint;
     }
 
-    String tick(boolean group) {
+    String tick(boolean group, int remaining) {
         age++;
-        if (age < greetingAt || age < nextLine) return null;
+        if (ended || age < greetingAt) return null;
         var lines = Text.language().lines();
-        if (!greeted) {
-            greeted = true;
-            return say(Kind.GREETING, lines.greetings(), group);
+        if (remaining == goodbyeLead && age >= nextLine && age > greetingAt) {
+            var choices = lines.goodbyes().forAudience(group);
+            if (!choices.isEmpty()) {
+                ended = true;
+                return choices.get(run.random.nextInt(choices.size()));
+            }
         }
+        if (age < nextLine) return null;
+        if (age == greetingAt)
+            return roll(speech.greeting()) ? say(Kind.GREETING, lines.greetings(), group) : null;
         if (reactAt > 0 && age >= reactAt) {
             reactAt = 0;
             return say(Kind.REACTION, lines.reactions(), group);
         }
-        if (age < greetingAt + 140 || sleepRequested || (asked && age % 20 != 0)) return null;
+        if (age < questionAt || sleepChecked || (asked && age % 20 != 0)) return null;
         long time = Math.floorMod(run.player.level().getOverworldClockTime(), 24000L);
         if (time >= 13000 && time < 23000) {
-            sleepRequested = true;
-            return say(Kind.SLEEP, lines.sleep(), group);
+            sleepChecked = true;
+            return roll(speech.sleep()) ? say(Kind.SLEEP, lines.sleep(), group) : null;
         }
         if (asked) return null;
         asked = true;
-        return say(Kind.QUESTION, lines.questions(), group);
+        return roll(speech.question()) ? say(Kind.QUESTION, lines.questions(), group) : null;
     }
 
     private String say(Kind kind, Text.Pool pool, boolean group) {

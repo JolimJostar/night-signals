@@ -41,7 +41,15 @@ final class Apparitions {
         ServerPlayer fake = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
 
-        BlockPos p = site.plan().start();
+        position(target, fake, site.plan().start());
+        if (!level.noCollision(fake,fake.getBoundingBox())) return WatcherResult.failed("The hiding spot is occupied.");
+        session.watch(run, fake, hideNameTag, site.plan(), search);
+        showWatcher(target,fake,appearance);
+        run.start();
+        return new WatcherResult(true,Text.pick("Watcher spawned. Using ", "Наблюдатель появился. Режим: ") + Text.tr(site.plan().kind().command()) + ".");
+    }
+
+    private static void position(ServerPlayer target, ServerPlayer fake, BlockPos p) {
         double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;
 
         // face target
@@ -57,12 +65,26 @@ final class Apparitions {
         fake.setXRot(xRot);
         fake.setYRot(yRot);
         fake.setYHeadRot(yRot);
+    }
 
-        if (!level.noCollision(fake,fake.getBoundingBox())) return WatcherResult.failed("The hiding spot is occupied.");
-        session.watch(run, fake, hideNameTag, site.plan(), search);
-        showWatcher(target,fake,appearance);
-        run.start();
-        return new WatcherResult(true,Text.pick("Watcher spawned. Using ", "Наблюдатель появился. Режим: ") + Text.tr(site.plan().kind().command()) + ".");
+    // The chain owns this short appearance. Reuse the guest's listed UUID and never add a world entity.
+    static Visitors.Glimpse glimpse(EventRun run, ServerPlayer fake) {
+        var owner = run.player;
+        var name = fake.getScoreboardName();
+        if (WatcherAppearance.excluded(name) || !ScanBudget.watcher()) return null;
+        var options = WatcherOptions.GLIMPSE;
+        var site = Watcher.find(owner, options.radius(), WatcherReveal.Kind.STEP, new Watcher.Search(), options);
+        if (site.plan() == null) return null;
+        var appearance = WatcherAppearance.choose(ProfileStore.of(owner.level().getServer()), owner, name, options).orElse(null);
+        if (appearance == null) return null;
+        position(owner, fake, site.plan().start());
+        if (!owner.level().noCollision(fake, fake.getBoundingBox())) return null;
+        fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
+        var watcher = new Watcher(options, run.random);
+        watcher.silentRoute = true;
+        watcher.reveal = new WatcherReveal(owner, site.plan(), options);
+        showBody(owner, fake, appearance);
+        return () -> watcher.expired(owner, fake);
     }
 
     private static void showWatcher(ServerPlayer target,ServerPlayer fake,WatcherAppearance.Sample appearance) {
@@ -75,6 +97,10 @@ final class Apparitions {
             fake.connection = null;
         }
         target.connection.send(info);
+        showBody(target, fake, appearance);
+    }
+
+    private static void showBody(ServerPlayer target, ServerPlayer fake, WatcherAppearance.Sample appearance) {
         target.connection.send(new ClientboundAddEntityPacket(fake.getId(), fake.getUUID(), fake.getX(),fake.getY(),fake.getZ(),
                 fake.getXRot(),fake.getYRot(),EntityTypes.PLAYER,0,Vec3.ZERO,fake.getYRot()));
 

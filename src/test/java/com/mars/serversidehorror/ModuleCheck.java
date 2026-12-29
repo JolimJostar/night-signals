@@ -23,7 +23,9 @@ public final class ModuleCheck {
             case STARE -> List.of("horror stare watcher");
             case STARER -> List.of("horror starer Alex peek", "spawnFakePlayer @s Alex 32 false");
             case COPY -> List.of("horror copy step");
-            case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "addFakeJoiner Guest");
+            case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "horror join Guest 2 silent",
+                    "horror join Guest 2 normal", "addFakeJoiner Guest");
+            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> List.of("horror " + id.command + " Guest");
             case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare pool all", "particleJumpScare @s");
             case LIGHTNING -> List.of("hitPlayerLightning @s");
             case MINING -> List.of("fakeMining @s");
@@ -85,6 +87,7 @@ public final class ModuleCheck {
                     speaker, "ReplayProbe"))));
             config.set("privacy.resolveTextures", false).set("privacy.readPlayerFiles", false).set("privacy.historyLimit", 1)
                     .set("events.tab_join.tuning.replayOneIn", 1).set("events.tab_join.tuning.learnedOneIn", 1)
+                    .set("events.tab_join.tuning.silentPercent", 0).set("events.tab_join.tuning.greetingPercent", 100)
                     .set("events.tab_join.tuning.minMessageTicks", 3).set("events.tab_join.tuning.maxMessageTicks", 3)
                     .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("TestGuest", List.of("scripted"))))
                     .set("events.visitor.tuning.minMessageTicks", 2).set("events.visitor.tuning.maxMessageTicks", 2);

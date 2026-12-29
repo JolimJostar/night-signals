@@ -29,7 +29,7 @@ AREAS = {
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),
     "clock": java("NightClock"),
-    "visitors": java("Visitors TabJoin ScriptedVisitor VisitorChat SharedChat Text", "ChatCheck") + [
+    "visitors": java("Visitors TabJoin ScriptedVisitor VisitorChat SharedChat VisitorChain Text", "ChatCheck ChainCheck") + [
         "src/main/resources/night-signals-chat.json", "src/main/resources/night-signals-ru.json"],
     "profiles": java("Profiles ProfileStore PlayerMemory", "PlayerMemoryCheck"),
     "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),

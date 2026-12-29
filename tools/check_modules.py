@@ -20,6 +20,7 @@ MODULES = {
     "SPLASH": "WaterSplash",
     "LEGACY_SOUND": "SoundList",
     "TAB_JOIN": "TabJoin",
+    "VOID_LOOP WRONG_DIMENSION RECONNECT OTHER_YOU LAST_MESSAGE": "VisitorChain",
     "VISITOR": "ScriptedVisitor",
     "CHEST": "ChestLid",
     "STUCK_DOOR": "StuckDoor DoorTarget",

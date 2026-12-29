@@ -53,10 +53,11 @@ public final class Text {
         }
     }
 
-    record Lines(Pool greetings, Pool questions, Pool sleep, Pool reactions) {
+    record Lines(Pool greetings, Pool questions, Pool sleep, Pool reactions, Pool goodbyes) {
         Lines(ConfigReader reader, JsonObject section) {
             this(Pool.read(reader, section, "greetings"), Pool.read(reader, section, "questions"),
-                    Pool.read(reader, section, "sleep"), Pool.read(reader, section, "reactions"));
+                    Pool.read(reader, section, "sleep"), Pool.read(reader, section, "reactions"),
+                    Pool.read(reader, section, "goodbyes"));
         }
     }
 
@@ -110,7 +111,7 @@ public final class Text {
             language = parse(Files.readString(config));
         } catch (IOException | IllegalArgumentException bad) {
             Constants.LOG.error("Check {} and restart. TAB conversation disabled. {}", config, bad.getMessage());
-            language = new Language(true, new Lines(Pool.EMPTY, Pool.EMPTY, Pool.EMPTY, Pool.EMPTY));
+            language = new Language(true, new Lines(Pool.EMPTY, Pool.EMPTY, Pool.EMPTY, Pool.EMPTY, Pool.EMPTY));
         }
     }
 

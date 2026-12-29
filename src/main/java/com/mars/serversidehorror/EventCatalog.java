@@ -34,6 +34,7 @@ public final class EventCatalog {
             case CHEST -> ChestLid::request;
             case TAB_JOIN -> TabJoin::request;
             case VISITOR -> ScriptedVisitor::request;
+            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> sequence(id, null);
             case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
             case JUMPSCARE -> Jumpscares::request;
             case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE, STRUCTURE_MARKERS -> run -> run.fail(EventPolicy.RETIRED);
@@ -55,6 +56,15 @@ public final class EventCatalog {
             case DOOR_UNLOAD, OLD_VILLAGES ->
                     run -> run.fail("Only available from a world hook.");
         };
+    }
+
+    private static PlayerAction sequence(EventId id, String name) {
+        return run -> VisitorChain.request(run, name, id == OTHER_YOU ? Apparitions::glimpse : null);
+    }
+
+    static Binding chain(EventId id, String name) {
+        if (!id.chain()) throw new IllegalArgumentException(id.key);
+        return new Binding(id, sequence(id, name));
     }
 
     static Binding watch(EventId id, CommandSourceStack source, String name, int radius, WatcherReveal.Kind mode) {
@@ -99,7 +109,10 @@ public final class EventCatalog {
     }
 
     static Binding scare(int design) { return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design)); }
-    static Binding join(String name, int seconds) { return new Binding(TAB_JOIN, run -> TabJoin.named(run, name, seconds)); }
+    static Binding join(String name, int seconds) { return join(name, seconds, VisitorChat.Mode.AUTO); }
+    static Binding join(String name, int seconds, VisitorChat.Mode mode) {
+        return new Binding(TAB_JOIN, run -> TabJoin.named(run, name, seconds, mode));
+    }
     static Binding head(String name) { return new Binding(HEAD, run -> Decorations.request(run, name)); }
 
     static Binding trip(BackroomsLevel level, boolean boiler) {

@@ -1,6 +1,6 @@
-# Night Signals 0.5.7 for Minecraft Java 26.3
+# Night Signals 0.5.8 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.7.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.8.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -87,9 +87,11 @@ Use `/horror join EchoVale 30` to show a yellow join message and a private playe
 
 **Russian is the default for everyone.** To change the server language, edit `language` in [config/night-signals-chat.json](src/main/resources/night-signals-chat.json) and restart. The mod creates the file on first startup. Choose `ru` or `en` for visitor speech, command help, feedback, errors and built-in signs. Commands and event IDs stay the same. Custom lines are sent as written.
 
-TAB visitors greet after about three seconds. Seven seconds later they ask a daytime question or ask players to sleep if it is night. A guest who stays until nightfall can also ask for sleep once. A public message from any real player can prompt a private reaction about two seconds later. A burst of messages gets at most one response per viewer every six seconds. No one else sees your guest's lines.
+A visitor has a 35% chance to stay silent for the entire visit. Other visitors roll separately for greetings, questions, sleep requests, replies and goodbyes. Try `/horror join EchoVale 120 silent` or `/horror join EchoVale 120 normal`. Normal mode skips the full-visit silence roll and keeps the individual chances.
 
-Add your own phrases to the [four lists](docs/configuration.md#visitor-dialogue) in the chat file. Every TAB mimic can also learn from new public chat in this world. By default, each line has a 50% chance to try a learned phrase that fits the language, occasion and visible audience. If there is no match, the mimic uses your configured list. Use `events.tab_join.tuning.learnedOneIn` to change this chance. The separate `/horror visitor` command still uses its configured character and script.
+Use `/horror chain void EchoVale` to test the Void Loop. The guest joins, repeatedly falls out of the world and always leaves. The [five private sequences](docs/configuration.md#private-visitor-sequences) run independently. Only the chosen player sees them. They preserve chat and never award advancements or kill a real player. Use `/horror chain stop` to end just your sequence.
+
+Add your own phrases to the [five lists](docs/configuration.md#visitor-dialogue) in the chat file. Every TAB mimic can also learn from new public chat in this world. Goodbyes come from the configured list. By default, each other line has a 50% chance to try a learned phrase that fits the language, occasion and visible audience. If there is no match, the mimic uses your configured list. Use `events.tab_join.tuning.learnedOneIn` to change this chance. The separate `/horror visitor` command still uses its configured character and script.
 
 A name already online or already visiting you cannot join a second time. A real login silently clears that name's fake entries before the real join. Names may start with a Bedrock dot and must fit the 16-character Java profile limit.
 

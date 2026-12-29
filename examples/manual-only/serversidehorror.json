@@ -113,6 +113,18 @@
         "announceJoin": true,
         "announceLeave": true,
         "learnedOneIn": 2,
+        "silentPercent": 35,
+        "greetingPercent": 65,
+        "questionPercent": 25,
+        "sleepPercent": 40,
+        "reactionPercent": 30,
+        "goodbyePercent": 20,
+        "minQuestionTicks": 300,
+        "maxQuestionTicks": 1800,
+        "minReactionTicks": 40,
+        "maxReactionTicks": 160,
+        "minGoodbyeTicks": 40,
+        "maxGoodbyeTicks": 160,
         "replayOneIn": 0
       }
     },
@@ -729,6 +741,77 @@
         "minStareTicks": 120,
         "maxStareTicks": 240,
         "followingGazePercent": 10
+      }
+    },
+    "void_loop": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 4320000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "speed": 1,
+        "greetingPercent": 40
+      }
+    },
+    "wrong_dimension": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 4320000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "speed": 1
+      }
+    },
+    "reconnect": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 4320000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "speed": 1
+      }
+    },
+    "other_you": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 4320000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "speed": 1
+      }
+    },
+    "last_message": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 4320000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "speed": 1
       }
     },
     "bedrock": {

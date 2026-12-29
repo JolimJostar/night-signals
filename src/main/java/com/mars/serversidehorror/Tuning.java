@@ -23,6 +23,7 @@ interface Tuning {
             case DOOR_UNLOAD -> new Unload(r);
             case STUCK_DOOR -> new Stuck(r);
             case TAB_JOIN, VISITOR -> new Join(id, r);
+            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> new Chain(id, r);
             case JUMPSCARE -> new Scare(r);
             case LIGHTNING -> new Bolt(r);
             case STARE -> new Stare(r);
@@ -196,9 +197,27 @@ interface Tuning {
 
     record Guest(String name, List<String> messages) {}
 
+    record Chain(int speed, int greetingPercent) implements Tuning {
+        Chain(EventId id, ConfigReader r) {
+            this(r.integer("speed", 1, 1, 4), id == VOID_LOOP ? r.integer("greetingPercent", 40, 0, 100) : 0);
+        }
+    }
+
+    record Speech(int silent, int greeting, int question, int sleep, int reaction, int goodbye,
+                  Range questionDelay, Range reactionDelay, Range goodbyeDelay) {
+        Speech(ConfigReader r) {
+            this(r.integer("silentPercent", 35, 0, 100), r.integer("greetingPercent", 65, 0, 100),
+                    r.integer("questionPercent", 25, 0, 100), r.integer("sleepPercent", 40, 0, 100),
+                    r.integer("reactionPercent", 30, 0, 100), r.integer("goodbyePercent", 20, 0, 100),
+                    new Range(r, "QuestionTicks", 300, 1800, 1, 72000),
+                    new Range(r, "ReactionTicks", 40, 160, 1, 72000),
+                    new Range(r, "GoodbyeTicks", 40, 160, 1, 72000));
+        }
+    }
+
     record Join(EventId source, List<Guest> entries, List<String> fallbackNames, Range lifetime, int maxVisitors,
                 Range messageDelay, int manualDelayTicks,
-                boolean chat, boolean announceJoin, boolean announceLeave, int learnedOneIn) implements Tuning {
+                boolean chat, boolean announceJoin, boolean announceLeave, int learnedOneIn, Speech speech) implements Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
             return source == VISITOR && entries.isEmpty() ? "No scripted visitors configured." : null;
         }
@@ -210,7 +229,8 @@ interface Tuning {
                     r.integer("maxVisitors", 16, 1, 128), new Range(r, "MessageTicks", 1, 72000, 1, 72000),
                     id == VISITOR ? r.ticks("manualDelayTicks", 60) : 0,
                     r.flag("chat", true), r.flag("announceJoin", true), r.flag("announceLeave", true),
-                    id == TAB_JOIN ? r.odds("learnedOneIn", 2) : 0);
+                    id == TAB_JOIN ? r.odds("learnedOneIn", 2) : 0,
+                    id == TAB_JOIN ? new Speech(r) : null);
             if (id == TAB_JOIN) r.odds("replayOneIn", 0); // Legacy setting, ignored.
         }
     }

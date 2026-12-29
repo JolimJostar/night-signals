@@ -13,6 +13,11 @@ record WatcherOptions(int radius, int minDistance, int verticalRange, int column
                       Weights reveals, int doorOneIn, double revealSpeed, int maxActive,
                       boolean hideNameTag, boolean randomOnline, boolean randomOffline, boolean selfFallback,
                       boolean useDoors, int doorHoldTicks, float doorVolume, int rememberSites, int avoidRepeatTicks) implements Tuning {
+    // One short step from cover, no doors, retries, random identity or fallback to the viewer.
+    static final WatcherOptions GLIMPSE = new WatcherOptions(50, 20, 15, 96, 12, 18, 6, 15, 10,
+            12, 8, new Range(40, 60), 0, 0, 0, 1, true, true, true, List.of(),
+            new Weights(List.of(1, 0, 0)), 0, 1, 1, false, false, false, false, false, 4, 0, 0, 0);
+
     WatcherOptions(EventId id, ConfigReader r) {
         this(r.integer("radius", 50, 20, 64), r.integer("minDistance", 20, 20, 64),
                 r.integer("verticalRange", 15, 1, 24), r.integer("columns", 96, 1, 256),

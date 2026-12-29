@@ -13,6 +13,10 @@
       "single": ["го спать", "поспи пж", "давай скипнем ночь"],
       "group": ["го спать", "ложитесь пж", "давайте скипнем ночь"]
     },
+    "goodbyes": {
+      "single": ["пока", "бб", "я выхожу"],
+      "group": ["всем пока", "бб всем", "я выхожу"]
+    },
     "reactions": {
       "single": ["ахах", "пон", "лол"],
       "group": ["ахах", "пон", "лол"]
@@ -30,6 +34,10 @@
     "sleep": {
       "single": ["lets sleep", "sleep?", "can you sleep?", "can we skip the night"],
       "group": ["lets sleep", "everyone sleep pls", "beds pls", "can we skip the night"]
+    },
+    "goodbyes": {
+      "single": ["bye", "cya", "gtg"],
+      "group": ["bye everyone", "cya guys", "gtg"]
     },
     "reactions": {
       "single": ["lol", "oh ok", "wow", "gotcha", "hmm"],

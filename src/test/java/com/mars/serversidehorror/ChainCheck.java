@@ -1,0 +1,171 @@
+package com.mars.serversidehorror;
+
+import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.server.level.ServerPlayer;
+import static com.mars.serversidehorror.SettingsCheck.require;
+
+/** Real Brigadier paths, two viewers and private packet assertions on the smoke server. */
+public final class ChainCheck {
+    private static void ticks(int count) {
+        for (int i = 0; i < count; i++) PlayerEvents.tick();
+    }
+
+    private static long count(List<Packet<?>> packets, Class<?> type) {
+        return packets.stream().filter(type::isInstance).count();
+    }
+
+    private static long system(List<Packet<?>> packets, String text) {
+        return packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(ClientboundSystemChatPacket.class::cast).filter(p -> p.content().getString().contains(text)).count();
+    }
+
+    private static List<String> chat(List<Packet<?>> packets) {
+        return packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
+                .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
+    }
+
+    public static void run(CommandSourceStack first, ServerPlayer viewer, BlockPos at, List<Packet<?>> packets) throws Exception {
+        var cmd = first.getServer().getCommands().getDispatcher();
+        var source = first.withEntity(viewer);
+        var player = first.getPlayerOrException();
+        var lang = Text.language();
+        var previous = viewer.position();
+        float yaw = viewer.getYRot(), pitch = viewer.getXRot();
+        try (var cfg = new TestSettings()) {
+            viewer.snapTo(at, 0, 0);
+            String tab = "events.tab_join.tuning.";
+            cfg.only().set("privacy.resolveTextures", false).set("privacy.recordChat", false)
+                    .set(tab + "silentPercent", 100).set(tab + "greetingPercent", 0)
+                    .set(tab + "questionPercent", 0).set(tab + "sleepPercent", 0)
+                    .set(tab + "reactionPercent", 0).set(tab + "goodbyePercent", 100)
+                    .set(tab + "minMessageTicks", 40).set(tab + "maxMessageTicks", 40)
+                    .set(tab + "minGoodbyeTicks", 40).set(tab + "maxGoodbyeTicks", 40)
+                    .set("events.void_loop.tuning.greetingPercent", 0).apply();
+            Text.install(Text.parse("""
+                    {"ru":{"goodbyes":{"single":["пока"],"group":["всем пока"]}}}
+                    """));
+            packets.clear();
+            require(cmd.execute("horror join Pine 15", source) == 1
+                    && cmd.execute("horror join Birch 15 silent", source) == 1, "silent visitors");
+            ticks(70);
+            EventCatalog.publicMessage(player, "ку");
+            ticks(230);
+            require(chat(packets).isEmpty() && system(packets, "покинул игру") == 2, "silence includes replies and goodbye");
+            cfg.set(tab + "silentPercent", 0).set(tab + "greetingPercent", 100).apply();
+            packets.clear();
+            cmd.execute("horror join Cedar 15 silent", source);
+            ticks(300);
+            require(chat(packets).isEmpty(), "silent command overrides speech");
+            cfg.set(tab + "silentPercent", 100).set(tab + "greetingPercent", 0).apply();
+            packets.clear();
+            cmd.execute("horror join Cedar 15 normal", source);
+            ticks(50);
+            EventCatalog.publicMessage(player, "ку");
+            ticks(209);
+            require(chat(packets).isEmpty(), "skipped greeting and reaction");
+            ticks(41);
+            require(chat(packets).equals(List.of("всем пока")), "normal mode bypasses full silence only");
+
+            packets.clear();
+            require(cmd.execute("horror chain void Ash", first) == 1, "start another viewer's chain");
+            ticks(1700);
+            require(packets.isEmpty(), "entire chain is private");
+            require(cmd.execute("horror chain void " + player.getScoreboardName(), source) == 0, "reject real name");
+            packets.clear();
+            var part = Visitors.KEY.of(viewer);
+            require(cmd.execute("horror chain void Ash", source) == 1, "start void loop");
+            require(cmd.execute("horror chain dimension Pine", source) == 0, "no overlapping sequences");
+            ticks(799);
+            require(system(packets, "выпал из мира") == 0, "no early void death");
+            ticks(900);
+            long deaths = system(packets, "Ash выпал из мира");
+            require(deaths >= 10 && deaths <= 15 && system(packets, "Ash покинул игру") == 1
+                    && !part.playing() && part.entries().isEmpty() && chat(packets).isEmpty()
+                    && count(packets, ClientboundPlayerInfoRemovePacket.class) == 1, "bounded deaths and one departure");
+            packets.clear();
+            cmd.execute("horror chain dimension Ash", source);
+            ticks(320);
+            require(system(packets, "получил достижение") == 2 && system(packets, "выпал из мира") == 1
+                    && count(packets, ClientboundAddEntityPacket.class) == 0 && !part.playing(), "cosmetic dimension trip");
+            packets.clear();
+            cmd.execute("horror chain reconnect Ash", source);
+            ticks(430);
+            require(count(packets, ClientboundPlayerInfoUpdatePacket.class) == 3
+                    && count(packets, ClientboundPlayerInfoRemovePacket.class) == 3
+                    && chat(packets).equals(List.of("я тут?")) && !part.playing(), "three balanced connections");
+            packets.clear();
+            cmd.execute("horror chain last_message Ash", source);
+            ticks(899);
+            require(chat(packets).equals(List.of("ку")) && part.entries().isEmpty() && part.playing()
+                    && !part.canVisit("ash"), "invisible reserved name");
+            ticks(1);
+            require(chat(packets).equals(List.of("ку", "ку")) && !part.playing() && part.canVisit("ash"),
+                    "one echo exactly thirty seconds after departure");
+            packets.clear();
+            cmd.execute("horror chain other_you Ash", source);
+            var fake = part.entries().iterator().next();
+            ticks(371);
+            require(chat(packets).equals(List.of("вы где?", "я вас вижу"))
+                    && packets.stream().anyMatch(p -> p instanceof ClientboundAddEntityPacket spawn
+                    && spawn.getUUID().equals(fake.getUUID())), "matching private apparition from cover");
+            ticks(220);
+            require(count(packets, ClientboundRemoveEntitiesPacket.class) == 1
+                    && !part.playing() && part.entries().isEmpty(), "glimpse removed and TAB cleared");
+            for (String key : List.of("last_message", "reconnect")) {
+                cmd.execute("horror chain " + key + " Ash", source);
+                ticks(key.equals("reconnect") ? 110 : 320);
+                EventCatalog.realJoin("aSH");
+                packets.clear();
+                ticks(920);
+                require(!part.playing() && packets.isEmpty(), "real join cancels hidden guest " + key);
+            }
+            cmd.execute("horror join Pine 120 silent", source);
+            cmd.execute("horror chain void Ash", source);
+            require(cmd.execute("horror chain stop", source) == 1 && !part.playing()
+                    && part.entries().size() == 1 && part.visitor("Pine").isPresent(), "scoped cancellation");
+            cmd.execute("horror leave Pine", source);
+            cmd.execute("horror chain dimension Ash", source);
+            cfg.set("events.wrong_dimension.enabled", false).apply();
+            ticks(1);
+            require(!part.playing() && part.entries().isEmpty(), "policy cancellation");
+            cfg.set("events.void_loop.tuning.speed", 4).set("events.void_loop.tuning.greetingPercent", 100).apply();
+            packets.clear();
+            cmd.execute("horror chain void Oak", source);
+            int elapsed = 0;
+            while (elapsed++ < 420 && system(packets, "выпал из мира") < 6) ticks(1);
+            require(system(packets, "выпал из мира") == 6 && chat(packets).equals(List.of("ку")), "enter final burst");
+            cmd.execute("horror chain stop", source);
+            packets.clear();
+            ticks(420);
+            require(!part.playing() && packets.isEmpty(), "stop cancels remaining burst");
+            var storage = first.getServer().overworld().getDataStorage();
+            var original = ProfileStore.of(first.getServer());
+            try {
+                storage.set(ProfileStore.TYPE, new ProfileStore(List.of(new com.mojang.authlib.GameProfile(
+                        java.util.UUID.randomUUID(), "NaturalTest"))));
+                cfg.only("reconnect").set("privacy.readPlayerFiles", false).set("events.reconnect.oneIn", 1).apply();
+                packets.clear();
+                NaturalEvents.tick(viewer);
+                require(part.playing() && part.visitor("NaturalTest").isPresent(), "natural reconnect uses offline profile");
+                ticks(430);
+                require(!part.playing() && system(packets, "NaturalTest покинул игру") == 3,
+                        "natural sequence ends without another chain");
+            } finally {
+                storage.set(ProfileStore.TYPE, original);
+            }
+            cfg.set("capabilities.visitorMessages", false).apply();
+            require(cmd.execute("horror chain void Ash", source) == 0, "global silence blocks sequence");
+            System.out.println("NIGHTCHECK OK five private visitor chains, silent and normal visits, goodbye and scoped cancellation");
+        } finally {
+            PlayerEvents.stop(player);
+            PlayerEvents.stop(viewer);
+            viewer.snapTo(previous.x, previous.y, previous.z, yaw, pitch);
+            Text.install(lang);
+            packets.clear();
+        }
+    }
+}

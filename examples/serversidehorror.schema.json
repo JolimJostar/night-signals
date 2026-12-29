@@ -595,14 +595,14 @@
                   "minimum": 1,
                   "maximum": 72000,
                   "default": 1,
-                  "description": "Speech delay in ticks. A visit ending before the minimum stays silent"
+                  "description": "Bounds for the 40 to 240 tick greeting delay"
                 },
                 "maxMessageTicks": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 72000,
                   "default": 72000,
-                  "description": "Speech delay in ticks. A visit ending before the minimum stays silent"
+                  "description": "Bounds for the 40 to 240 tick greeting delay"
                 },
                 "chat": {
                   "type": "boolean",
@@ -625,6 +625,90 @@
                   "maximum": 2147483647,
                   "default": 2,
                   "description": "One in N chance to try shared public chat before the configured list. Zero uses only configured lines"
+                },
+                "silentPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 35,
+                  "description": "Percent of entire visits without chat"
+                },
+                "greetingPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 65,
+                  "description": "Chance in percent to greet on arrival"
+                },
+                "questionPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 25,
+                  "description": "Chance in percent to ask one daytime question"
+                },
+                "sleepPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 40,
+                  "description": "Chance in percent to request sleep once at night"
+                },
+                "reactionPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 30,
+                  "description": "Chance in percent to reply to an eligible public message"
+                },
+                "goodbyePercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 20,
+                  "description": "Chance in percent to say goodbye before a timed departure"
+                },
+                "minQuestionTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 72000,
+                  "default": 300,
+                  "description": "Delay after arrival before a question or sleep request"
+                },
+                "maxQuestionTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 72000,
+                  "default": 1800,
+                  "description": "Delay after arrival before a question or sleep request"
+                },
+                "minReactionTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 72000,
+                  "default": 40,
+                  "description": "Delay in ticks between public chat and a reply"
+                },
+                "maxReactionTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 72000,
+                  "default": 160,
+                  "description": "Delay in ticks between public chat and a reply"
+                },
+                "minGoodbyeTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 72000,
+                  "default": 40,
+                  "description": "Lead time in ticks before departure"
+                },
+                "maxGoodbyeTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 72000,
+                  "default": 160,
+                  "description": "Lead time in ticks before departure"
                 },
                 "replayOneIn": {
                   "type": "integer",
@@ -786,14 +870,14 @@
                   "minimum": 1,
                   "maximum": 72000,
                   "default": 1,
-                  "description": "Speech delay in ticks. A visit ending before the minimum stays silent"
+                  "description": "Scripted speech delay in ticks"
                 },
                 "maxMessageTicks": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 72000,
                   "default": 72000,
-                  "description": "Speech delay in ticks. A visit ending before the minimum stays silent"
+                  "description": "Scripted speech delay in ticks"
                 },
                 "manualDelayTicks": {
                   "type": "integer",
@@ -4071,6 +4155,418 @@
           },
           "additionalProperties": false,
           "description": "Nearby mobs silently face you even during combat, then resume together"
+        },
+        "void_loop": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests, operator commands and applicable preview steps"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 4320000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts and followers"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4,
+                  "default": 1,
+                  "description": "Sequence speed multiplier from 1 to 4"
+                },
+                "greetingPercent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 40,
+                  "description": "Chance in percent to greet on arrival"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Accelerating private void deaths followed by a departure"
+        },
+        "wrong_dimension": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests, operator commands and applicable preview steps"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 4320000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts and followers"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4,
+                  "default": 1,
+                  "description": "Sequence speed multiplier from 1 to 4"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Private Nether and End advancements, void death and departure"
+        },
+        "reconnect": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests, operator commands and applicable preview steps"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 4320000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts and followers"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4,
+                  "default": 1,
+                  "description": "Sequence speed multiplier from 1 to 4"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Repeated private disconnects and reconnects"
+        },
+        "other_you": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests, operator commands and applicable preview steps"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 4320000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts and followers"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4,
+                  "default": 1,
+                  "description": "Sequence speed multiplier from 1 to 4"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Messages and a brief matching apparition where cover permits"
+        },
+        "last_message": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests, operator commands and applicable preview steps"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 4320000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts and followers"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4,
+                  "default": 1,
+                  "description": "Sequence speed multiplier from 1 to 4"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "A visitor repeats their greeting after leaving"
         },
         "bedrock": {
           "type": "object",

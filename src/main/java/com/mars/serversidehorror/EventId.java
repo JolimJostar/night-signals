@@ -34,6 +34,12 @@ enum EventId {
     RANDOM_HEAD    (TICK,      DECOR,     PRIVATE, TERMINAL,   null,       "random_heads",       800_000),
     STARE          (TICK,      HAUNTINGS, MOBS,    TERMINAL, "stare",    null,                   720_000),
 
+    VOID_LOOP      (TICK,      VISITORS,  PRIVATE, TERMINAL, "chain void",            null, 4_320_000),
+    WRONG_DIMENSION(TICK,      VISITORS,  PRIVATE, TERMINAL, "chain dimension",       null, 4_320_000),
+    RECONNECT      (TICK,      VISITORS,  PRIVATE, TERMINAL, "chain reconnect",       null, 4_320_000),
+    OTHER_YOU      (TICK,      VISITORS,  PRIVATE, TERMINAL, "chain other_you",       null, 4_320_000),
+    LAST_MESSAGE   (TICK,      VISITORS,  PRIVATE, TERMINAL, "chain last_message",    null, 4_320_000),
+
     BEDROCK        (JOIN,      HAZARDS,   RELOCATE,OPENER,   "bedrock",  "joining_on_bedrock",      70),
     DUNGEON        (JOIN,      HAZARDS,   RELOCATE,OPENER,   "dungeon",  "joining_in_dungeon",     140),
     FIRE           (WAKE,      HAZARDS,   EDIT,    OPENER,   "fire",     "burn_down_house",        100, "startRandomFire"),
@@ -109,8 +115,14 @@ enum EventId {
     boolean edits() { return scope == EDIT || scope == WORLDGEN || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }
 
-    boolean needsIdle() { return this == CHEST || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
-    boolean pausesPacing() { return this == STUCK_DOOR || this == CHEST || this == STARE; }
+    boolean chain() {
+        return switch (this) {
+            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> true;
+            default -> false;
+        };
+    }
+    boolean needsIdle() { return chain() || this == CHEST || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
+    boolean pausesPacing() { return chain() || this == STUCK_DOOR || this == CHEST || this == STARE; }
     boolean delaysFollowUp() { return family == Family.MOVEMENT || this == MINING; }
     boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 

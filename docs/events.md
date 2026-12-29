@@ -27,6 +27,11 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
 | [`random_head`](settings.md#random_head) | `decor` | private | — | — | Show a private head from known player files |
 | [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | — | Nearby mobs silently face you even during combat, then resume together |
+| [`void_loop`](settings.md#void_loop) | `visitors` | private | `/horror chain void` | — | Accelerating private void deaths followed by a departure |
+| [`wrong_dimension`](settings.md#wrong_dimension) | `visitors` | private | `/horror chain dimension` | — | Private Nether and End advancements, void death and departure |
+| [`reconnect`](settings.md#reconnect) | `visitors` | private | `/horror chain reconnect` | — | Repeated private disconnects and reconnects |
+| [`other_you`](settings.md#other_you) | `visitors` | private | `/horror chain other_you` | — | Messages and a brief matching apparition where cover permits |
+| [`last_message`](settings.md#last_message) | `visitors` | private | `/horror chain last_message` | — | A visitor repeats their greeting after leaving |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | — | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | — | Build a dungeon in empty space and move the viewer inside |
 | [`fire`](settings.md#fire) | `hazards` | edit | `/horror fire` | `startRandomFire` | Removed to prevent fire spread |
@@ -71,6 +76,11 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
 | `random_head` | tick | yes | 800000 | yes | terminal | yes |
 | `stare` | tick | yes | 720000 | yes | terminal | yes |
+| `void_loop` | tick | yes | 4320000 | yes | terminal | yes |
+| `wrong_dimension` | tick | yes | 4320000 | yes | terminal | yes |
+| `reconnect` | tick | yes | 4320000 | yes | terminal | yes |
+| `other_you` | tick | yes | 4320000 | yes | terminal | yes |
+| `last_message` | tick | yes | 4320000 | yes | terminal | yes |
 | `bedrock` | join | no | 70 | yes | opener | yes |
 | `dungeon` | join | yes | 140 | yes | opener | yes |
 | `long_night` | midnight | yes | 75 | yes | opener | yes |

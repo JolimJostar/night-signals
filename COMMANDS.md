@@ -1,6 +1,6 @@
-# Night Signals 0.5.7 · singleplayer and server commands for 26.3
+# Night Signals 0.5.8 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.7.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.8.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -56,8 +56,16 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror watcher cancel` | Cancel your pending request. This leaves active watchers and other events alone. |
 | `/horror starer` | One immediate attempt at 20–50 blocks with a random skin and visible name. Choose a name with `/horror starer Alex` and optionally a reveal with `/horror starer Alex peek`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
 | `/horror copy` | One immediate attempt at 20–50 blocks with your current skin, armor and both held items. Append a mode, for example `/horror copy step`. |
-| `/horror join` | A fake TAB visitor and join message. Defaults to an offline player, falling back to a fictional name. The visitor greets you, asks one daytime question or requests sleep at night, and reacts to public chat. Edit [visitor dialogue](docs/configuration.md#visitor-dialogue) to change the lines. |
-| `/horror join EchoVale 30` | Test a private 30-second visit from EchoVale. Say something in public chat to hear a reaction. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
+| `/horror join` | A fake TAB visitor and join message. Defaults to an offline player, falling back to a fictional name. A visitor may stay silent, greet you, ask a question, request sleep, react or say goodbye. Edit [visitor dialogue](docs/configuration.md#visitor-dialogue) to change the lines. |
+| `/horror join EchoVale 30` | Test a private 30-second visit from EchoVale. Try public chat for a possible reaction. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
+| `/horror join EchoVale 120 silent` | Join and leave notices only, with no chatter for the entire stay. |
+| `/horror join EchoVale 120 normal` | Skip the full-visit silence roll. Each line can still be skipped. |
+| `/horror chain void EchoVale` | Void Loop. Death notices accelerate into a short burst. The guest always leaves. |
+| `/horror chain dimension EchoVale` | Wrong Dimension. Private Nether and End notices, a void death and departure. |
+| `/horror chain reconnect EchoVale` | Connection Problems. Three joins with brief disconnects. |
+| `/horror chain other_you EchoVale` | The Other You. Two messages and a matching figure when nearby cover permits. |
+| `/horror chain last_message EchoVale` | The Last Message. The greeting repeats 30 seconds after the guest leaves. |
+| `/horror chain stop` | Cancel only your current [visitor sequence](docs/configuration.md#private-visitor-sequences). The name is optional on all five start commands. |
 | `/horror leave EchoVale` | End this fake visit early without affecting other entries. A real player joining under the same name silently replaces their fake entry. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
 | `/horror stare` | In development builds, freeze at least three nearby mobs within 32 blocks for 6–12 seconds, even in combat. All players see the same mobs. Following Gaze has a 10% chance. |
