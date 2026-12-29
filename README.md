@@ -1,6 +1,16 @@
-# Night Signals 0.4.5 for Minecraft Java 26.3
+# Night Signals 0.4.6 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.5.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.6.jar). It shares the mod ID `serversidehorror` with its predecessor.
+
+## Multiplayer events
+
+**Long night affects the whole server.** It still uses one Overworld clock and one chance roll at midnight. More players online do not make it more likely.
+
+Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can dismiss a watcher by looking at it. Two players standing together can have different scares at the same time.
+
+Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, lightning, traps and generated structures remain part of the shared world.
+
+Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
 
 ## Footsteps
 
@@ -8,7 +18,7 @@ Run `/horror steps` on solid ground. The walk starts seven blocks behind you and
 
 After the last walking sound, the game waits 100–200 ticks (5–10 seconds at 20 TPS). Six steps close from eight blocks behind you to three. Each step follows your current position and facing, at [normal sprint speed](https://minecraft.wiki/w/Sprint) on level ground. The sprint uses the Players sound channel with slight pitch variation. The walk uses Blocks.
 
-Both phases search from two blocks above foot level down to six below, skipping columns without a solid surface. They play the surface's step sound at 135% of its base volume. Nearby players can hear it. Each player's sequence runs independently, even at the same coordinates. While a sequence is active, the game ignores new triggers for that player. Leaving the world, dying or changing dimensions cancels that player's sequence. Run `/horror stop` to clear all pending walks and sprints.
+Both phases search from two blocks above foot level down to six below, skipping columns without a solid surface. They play the surface's step sound at 135% of its base volume. Only the target hears it. Each player's sequence runs independently, even at the same coordinates. While a sequence is active, the game ignores new triggers for that player. Leaving the world, dying or changing dimensions cancels that player's sequence. Run `/horror stop` to cancel your walk or pending sprint.
 
 ## Jumpscare rotation
 
@@ -25,7 +35,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 * Java jumpscares use the particle limiter override. They remain visible on vanilla 26.3 with Particles set to Minimal. Other effects and the player's settings are unchanged.
 * With Geyser-Fabric on the same server, Night Signals checks the player's UUID through the Geyser API at the start of each scare. No custom Geyser extension is required. If the API is missing or unavailable, the Java pattern is used. A separate Geyser proxy alone does not expose this API to the Fabric server.
 * The Bedrock pattern sends one particle per point, with nearby points for wide areas and a maximum of 192 per reveal frame. Geyser maps the dust to built-in Bedrock particles. Bedrock controls final visibility and size. Java's override does not carry through.
-* Test an individual Bedrock player from the server console with `execute as .Nickname run horror jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. The particles target that player. The existing cave sound can be heard nearby.
+* Test an individual Bedrock player from the server console with `execute as .Nickname run horror jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. Both the particles and the cave sound target that player.
 
 ## Singleplayer
 
@@ -43,7 +53,7 @@ Back up the world and stop the server before changing its mods. Keep a single Ni
 
 ## Server administration
 
-Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `execute as PlayerName run horror steps` with a connected player standing on solid ground. Run `horror stop` to clear active effects server-wide. A command permission check protects the entire command tree.
+Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `execute as PlayerName run horror steps` with a connected player standing on solid ground. Run `horror stop all` to clear active effects server-wide. A command permission check protects the entire command tree.
 
 Real-chat capture and replay are off by default. Set the JVM flag `-Dnightsignals.disableChatHistory=false` before `-jar` only if your players are aware of the recording and replay. The setting affects this mod's own storage. Minecraft's normal server logs are independent. The configured fictional visitor messages still work.
 
@@ -56,7 +66,7 @@ python build.py --test
 python build.py --test --fabric-api /path/to/fabric-api-0.170.0+26.3.jar
 ```
 
-The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with simulated players, checks simultaneous walks, terrain, sprint timing and cancellation, verifies the permission gate, exercises all 21 manual events and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.
+The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with simulated players, checks personal packet delivery, concurrent queues, watcher gaze, the shared clock, terrain, sprint timing and cancellation, verifies the permission gate, exercises all 21 manual events and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 

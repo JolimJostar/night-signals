@@ -1,6 +1,7 @@
 package com.mars.serversidehorror.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
+import com.mars.serversidehorror.PlayerEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,16 +23,19 @@ public class ServerPlayerMixin {
     private void tick(CallbackInfo ci) {
         ServerPlayer self = (ServerPlayer)(Object)this;
 
+        if (!self.isAlive() || self.hasDisconnected()) return;
+        var events = PlayerEvents.of(self);
         if(isGracePeriodUp(self.level())) {
-            if(herobrine_starer_enable && chanceOneIn(herobrine_starer_chance) && !FAKE_PLAYERS.containsKey(self))
+            events.rollVisitors();
+            if(herobrine_starer_enable && chanceOneIn(herobrine_starer_chance))
                 spawnFakePlayer(self, "MarsThePlanet_", 40, true);
 
-            if(starer_enable && chanceOneIn(starer_chance) && !FAKE_PLAYERS.containsKey(self) && !starer_list.isEmpty()){
+            if(starer_enable && chanceOneIn(starer_chance) && !starer_list.isEmpty()){
                 String fakeName = starer_list.get(safeRandomRange(starer_list.size()));
                 spawnFakePlayer(self, fakeName, 40, false);
             }
 
-            if(random_starer_enable && chanceOneIn(random_starer_chance) && !FAKE_PLAYERS.containsKey(self)){
+            if(random_starer_enable && chanceOneIn(random_starer_chance)){
                 List<String> seenPlayers = getSeenPlayers(self.level().getServer());
                 if (!seenPlayers.isEmpty()) {
                     String starersName = seenPlayers.get(safeRandomRange(seenPlayers.size()));
@@ -39,58 +43,58 @@ public class ServerPlayerMixin {
                 }
             }
 
-            if(jumpscare_enable && chanceOneIn(jumpscare_chance) && !FAKE_PLAYERS.containsKey(self))
-                TO_BE_JUMP_SCARED.add(self);
+            if(jumpscare_enable && chanceOneIn(jumpscare_chance))
+                events.jumpscare = true;
 
-            if(break_torches_enable && chanceOneIn(break_torches_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(break_torches_enable && chanceOneIn(break_torches_chance))
                 breakTorches(self, 10, 30);
 
-            if(replace_torches_enable && chanceOneIn(replace_torches_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(replace_torches_enable && chanceOneIn(replace_torches_chance))
                 replaceTorches(self, 30, 60);
 
-            if(random_lightning_enable && chanceOneIn(random_lightning_chance) && !FAKE_PLAYERS.containsKey(self))
-                TO_BE_HIT_BY_LIGHTNING.add(self);
+            if(random_lightning_enable && chanceOneIn(random_lightning_chance))
+                events.lightning = true;
 
-            if(fake_mining_enable && chanceOneIn(fake_mining_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(fake_mining_enable && chanceOneIn(fake_mining_chance))
                 fakeMining(self);
 
-            if(fake_steps_enable && chanceOneIn(fake_steps_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(fake_steps_enable && chanceOneIn(fake_steps_chance))
                 fakeSteps(self);
 
-            if(setting_up_new_traps_enable && chanceOneIn(setting_up_new_traps_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(setting_up_new_traps_enable && chanceOneIn(setting_up_new_traps_chance))
                 placeSmallTrap(self);
 
-            if(removing_leaves_enable && chanceOneIn(removing_leaves_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(removing_leaves_enable && chanceOneIn(removing_leaves_chance))
                 removeLeaves(self, 100, 30);
 
-            if(random_signs_enable && chanceOneIn(random_signs_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(random_signs_enable && chanceOneIn(random_signs_chance))
                 placeSign(self, 30, 10);
 
-            if(heads_from_list_enable && chanceOneIn(heads_from_list_chance) && !FAKE_PLAYERS.containsKey(self) && !heads_from_list_list.isEmpty())
+            if(heads_from_list_enable && chanceOneIn(heads_from_list_chance) && !heads_from_list_list.isEmpty())
                 placeHead(self, heads_from_list_list.get(safeRandomRange(heads_from_list_list.size())), 30, 10);
 
-            if(scary_sound_enable && chanceOneIn(scary_sound_chance) && !FAKE_PLAYERS.containsKey(self))
+            if(scary_sound_enable && chanceOneIn(scary_sound_chance))
                 playScarySound(self, 16);
 
-            if(random_heads_enable && chanceOneIn(random_heads_chance) && !FAKE_PLAYERS.containsKey(self)) {
+            if(random_heads_enable && chanceOneIn(random_heads_chance)) {
                 List<String> playerNames = getSeenPlayers(self.level().getServer());
                 if (!playerNames.isEmpty())
                     placeHead(self, playerNames.get(safeRandomRange(playerNames.size())), 30, 10);
             }
         }
 
-        if(TO_BE_HIT_BY_LIGHTNING.contains(self) && hitPlayerLightning(self))
-            TO_BE_HIT_BY_LIGHTNING.remove(self);
+        if(events.lightning && hitPlayerLightning(self))
+            events.lightning = false;
 
         // checking if the players is not moving so they could be jump scared
         double x = self.getX();
         double y = self.getY();
         double z = self.getZ();
 
-        if (x - lastX == 0.0 && y - lastY == 0.0 && z - lastZ == 0.0 && lastLastX - lastX == 0.0 && lastLastY - lastY == 0.0 && lastLastZ - lastZ == 0.0) {;
-            if (TO_BE_JUMP_SCARED.contains(self)){
+        if (x - lastX == 0.0 && y - lastY == 0.0 && z - lastZ == 0.0 && lastLastX - lastX == 0.0 && lastLastY - lastY == 0.0 && lastLastZ - lastZ == 0.0) {
+            if (events.jumpscare){
                 particleJumpScare(self);
-                TO_BE_JUMP_SCARED.remove(self);
+                events.jumpscare = false;
             }
         }
 

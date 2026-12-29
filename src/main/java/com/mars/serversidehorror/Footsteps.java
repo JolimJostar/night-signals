@@ -29,6 +29,7 @@ public final class Footsteps {
     }
 
     public static void tick() { active.values().removeIf(Footsteps::advance); }
+    public static void stop(ServerPlayer player) { active.remove(player.getUUID()); }
     public static void stop() { active.clear(); }
     public static boolean busy(ServerPlayer player) { return active.containsKey(player.getUUID()); }
 
@@ -76,7 +77,7 @@ public final class Footsteps {
     private void play(BlockPos floor, double x, double z, boolean sprint) {
         var sound = level.getBlockState(floor).getSoundType();
         float pitch = sound.getPitch() * (sprint ? 0.94f + random.nextFloat() * 0.12f : 1f);
-        level.playSound(null, x, floor.getY() + 1, z, sound.getStepSound(),
+        PlayerEvents.sound(player, x, floor.getY() + 1, z, sound.getStepSound(),
                 sprint ? SoundSource.PLAYERS : SoundSource.BLOCKS, sound.getVolume() * 1.35f, pitch);
     }
 

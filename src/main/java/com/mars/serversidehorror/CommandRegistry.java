@@ -24,6 +24,11 @@ import static net.minecraft.commands.Commands.literal;
 
 public class CommandRegistry {
 
+    private static Collection<ServerPlayer> audience(CommandSourceStack source) {
+        return source.getPlayer() == null ? source.getServer().getPlayerList().getPlayers()
+                : java.util.List.of(source.getPlayer());
+    }
+
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 
         dispatcher.register(
@@ -31,23 +36,25 @@ public class CommandRegistry {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             int i = 0;
-                            for (ServerPlayer fakeJoiner : FAKE_JOINERS.keySet()) {
-                                Component entry = Component.literal("").append(Component.literal(i + ".)").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.GREEN)).append(
-                                                Component.literal(" Name: ").withStyle(ChatFormatting.BOLD)).append(
-                                                Component.literal(fakeJoiner.getScoreboardName())).append(
-                                                Component.literal(", UUID: ").withStyle(ChatFormatting.BOLD)).append(
-                                                Component.literal(fakeJoiner.getStringUUID()+ " "))
-                                        .append(
-                                                Component.literal("[REMOVE]")
-                                                        .withStyle(ChatFormatting.RED)
-                                                        .withStyle((style -> style
-                                                                .withClickEvent(new ClickEvent.RunCommand("/removeFakeJoiner " + fakeJoiner.getStringUUID()))
-                                                                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Make this fake player leave")))
-                                                        ))
-                                        );
+                            for (ServerPlayer viewer : audience(ctx.getSource())) {
+                                for (ServerPlayer fakeJoiner : PlayerEvents.of(viewer).visitors()) {
+                                    Component entry = Component.literal("").append(Component.literal(i + ".)").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.GREEN)).append(
+                                                    Component.literal(" Viewer: " + viewer.getScoreboardName() + " Name: ").withStyle(ChatFormatting.BOLD)).append(
+                                                    Component.literal(fakeJoiner.getScoreboardName())).append(
+                                                    Component.literal(", UUID: ").withStyle(ChatFormatting.BOLD)).append(
+                                                    Component.literal(fakeJoiner.getStringUUID()+ " "))
+                                            .append(
+                                                    Component.literal("[REMOVE]")
+                                                            .withStyle(ChatFormatting.RED)
+                                                            .withStyle((style -> style
+                                                                    .withClickEvent(new ClickEvent.RunCommand("/removeFakeJoiner " + fakeJoiner.getStringUUID()))
+                                                                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("Make this fake player leave")))
+                                                            ))
+                                            );
 
-                                ctx.getSource().sendSystemMessage(entry);
-                                i++;
+                                    ctx.getSource().sendSystemMessage(entry);
+                                    i++;
+                                }
                             }
 
                             String successMsg = i + " fake players were found";
@@ -63,13 +70,13 @@ public class CommandRegistry {
                         .then(Commands.argument("fakesUUID", StringArgumentType.word())
                                 .executes(ctx -> {
                                     String fakesUUID = StringArgumentType.getString(ctx, "fakesUUID");
-                                    for (ServerPlayer fakeJoiner : FAKE_JOINERS.keySet()) {
-                                        if (fakeJoiner.getStringUUID().equals(fakesUUID)) {
-                                            fakeJoinerLeave(ctx.getSource().getServer(), fakeJoiner);
-                                            FAKE_JOINERS.remove(fakeJoiner);
-                                            FAKE_JOINERS_TALKERS.remove(fakeJoiner);
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Removed fake joiner with uuid " + fakesUUID), true);
-                                            return 1;
+                                    for (ServerPlayer viewer : audience(ctx.getSource())) {
+                                        for (ServerPlayer fakeJoiner : PlayerEvents.of(viewer).visitors()) {
+                                            if (fakeJoiner.getStringUUID().equals(fakesUUID)) {
+                                                PlayerEvents.of(viewer).dismiss(fakeJoiner);
+                                                ctx.getSource().sendSuccess(() -> Component.literal("Removed fake joiner with uuid " + fakesUUID), true);
+                                                return 1;
+                                            }
                                         }
                                     }
 
@@ -83,7 +90,7 @@ public class CommandRegistry {
                         .then(Commands.argument("fakesName", StringArgumentType.word())
                                 .executes(ctx -> {
                                     String fakesName = StringArgumentType.getString(ctx, "fakesName");
-                                    addFakeJoiner(ctx.getSource().getServer(), fakesName, false);
+                                    for (var viewer : audience(ctx.getSource())) addFakeJoiner(viewer, fakesName, false);
                                     ctx.getSource().sendSuccess(() -> Component.literal("Added fake player " + fakesName), true);
                                     return 1;
                                 })));
@@ -121,7 +128,7 @@ public class CommandRegistry {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    TO_BE_HIT_BY_LIGHTNING.addAll(targets);
+                                    targets.forEach(target -> PlayerEvents.of(target).lightning = true);
                                     ctx.getSource().sendSuccess(() -> Component.literal("Struck players with lightning"), true);
                                     return 1;
                                 })));
@@ -132,7 +139,7 @@ public class CommandRegistry {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    TO_BE_JUMP_SCARED.addAll(targets);
+                                    targets.forEach(target -> PlayerEvents.of(target).jumpscare = true);
                                     ctx.getSource().sendSuccess(() -> Component.literal("Jump-scared players"), true);
                                     return 1;
                                 })));

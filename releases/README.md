@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.6` | 26.3 | [0.4.6](night-signals-26.3-0.4.6.jar) | Give each player independent scares while keeping long night server-wide |
 | `v0.4.5` | 26.3 | [0.4.5](night-signals-26.3-0.4.5.jar) | Follow each player’s walk with a delayed sprint over uneven ground |
 | `v0.4.4` | 26.3 | [0.4.4](night-signals-26.3-0.4.4.jar) | Save each player's jumpscare cycle across restarts |
 | `v0.4.3` | 26.3 | [0.4.3](night-signals-26.3-0.4.3.jar) | Replace The Wail with Splinter |

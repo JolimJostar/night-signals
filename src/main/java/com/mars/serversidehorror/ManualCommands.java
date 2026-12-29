@@ -32,7 +32,7 @@ public final class ManualCommands {
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], lightning, fire, dungeon, bedrock
-            Controls: back, stop (clears active effects, keeps block edits)""";
+            Controls: back, stop (personal), stop all (server-wide)""";
     private static final List<String> EVENTS = List.of("watcher","starer","copy","join","visitor",
             "steps","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
@@ -53,7 +53,8 @@ public final class ManualCommands {
         var root = literal("horror").requires(ManualCommands::canUse)
                 .executes(c -> help(c.getSource()));
         root.then(literal("help").executes(c -> help(c.getSource())));
-        root.then(literal("stop").executes(c -> stop(c.getSource())));
+        root.then(literal("stop").executes(c -> stop(c.getSource(), c.getSource().getPlayer() == null))
+                .then(literal("all").executes(c -> stop(c.getSource(), true))));
         for (String event : EVENTS) {
             var child = literal(event).executes(c -> trigger(c.getSource().getPlayerOrException(), event, null));
             if (event.equals("jumpscare")) {
@@ -80,24 +81,15 @@ public final class ManualCommands {
         return 1;
     }
 
-    private static int stop(CommandSourceStack source) {
-        MinecraftServer server = source.getServer();
-        for (ServerPlayer fake : FAKE_PLAYERS.keySet()) {
-            removeFakePlayer(server,fake);
+    private static int stop(CommandSourceStack source, boolean all) {
+        if (all) {
+            PlayerEvents.stopAll();
+            NightClock.release(source.getServer().overworld());
+            source.sendSystemMessage(Component.literal("Cleared all active scares and released long night. World edits remain."));
+        } else {
+            PlayerEvents.stop(source.getPlayer());
+            source.sendSystemMessage(Component.literal("Cleared your scares. Use /horror stop all to end a shared long night."));
         }
-        FAKE_JOINERS.keySet().forEach(f -> fakeJoinerLeave(server,f));
-        FAKE_JOINERS.clear();
-        FAKE_PLAYERS.clear();
-        FAKE_JOINERS_TALKERS.clear();
-        TO_BE_HIT_BY_LIGHTNING.clear();
-        Jumpscares.stop();
-        TO_BE_JUMP_SCARED.clear();
-        TORCHES_TO_BE_BROKEN.clear();
-        TORCHES_TO_BE_REPLACED.clear();
-        BLOCKS_TO_BE_MINED_FAKE.clear();
-        Footsteps.stop();
-        NightClock.release(server.overworld());
-        source.sendSystemMessage(Component.literal("Cleared active scares and queues. World edits and automatic events remain."));
         return 1;
     }
 
@@ -126,19 +118,13 @@ public final class ManualCommands {
             }
             case "mining" -> {
                 Direction behind = p.getDirection().getOpposite();
-                var queue = BLOCKS_TO_BE_MINED_FAKE;
+                var queue = PlayerEvents.of(p).mining;
                 for (int n=7; n>=1; --n) {
                     BlockPos pos = p.getOnPos().relative(behind,n).below(2);
                     if (level.isEmptyBlock(pos)) pos = p.getOnPos();
-                    if (!level.isEmptyBlock(pos)) queue.put(pos,p);
+                    if (!level.isEmptyBlock(pos)) queue.add(pos);
                 }
-                if (queue.isEmpty()) return message(p,"Stand on solid ground and try again.",false);
-                // The queue is keyed by position. Ensure the sound is heard even on a tiny ledge.
-                if (queue.size()==1) {
-                    var sound = level.getBlockState(p.getOnPos()).getSoundType();
-                    level.playSound(null,p.getOnPos(),sound.getBreakSound(),
-                            net.minecraft.sounds.SoundSource.BLOCKS,1,1);
-                }
+                if (queue.size()==0) return message(p,"Stand on solid ground and try again.",false);
             }
             case "watcher", "starer", "copy" -> {
                 String id = switch(event) {
@@ -146,20 +132,20 @@ public final class ManualCommands {
                     case "copy" -> p.getScoreboardName();
                     default -> name != null ? name : pick(starer_list,"Visitor");
                 };
-                int before = FAKE_PLAYERS.size();
+                int before = PlayerEvents.of(p).watcherCount();
                 spawnFakePlayer(p,id,14,event.equals("watcher"),true);
-                if (FAKE_PLAYERS.size()==before) return message(p,"No visible spawn point. Try an open area.",false);
+                if (PlayerEvents.of(p).watcherCount()==before) return message(p,"No visible spawn point. Try an open area.",false);
             }
             case "join", "visitor" -> {
                 boolean ok;
                 if (event.equals("join")) {
                     List<String> seen = getSeenPlayers(server);
                     seen.removeAll(Arrays.asList(server.getPlayerList().getPlayerNamesArray()));
-                    ok = addFakeJoiner(server,name != null ? name : pick(seen,p.getScoreboardName()),true);
+                    ok = addFakeJoiner(p,name != null ? name : pick(seen,p.getScoreboardName()),true);
                 } else {
                     String[] parts = pick(random_fake_joiner_list, "Visitor;Hello?").split(";");
                     if (parts.length<2) return message(p,"Visitor needs a name and a message in the config.",false);
-                    ok = addFakeJoiner(server,parts[0],parts[safeRandomRange(1,parts.length)],60);
+                    ok = addFakeJoiner(p,parts[0],parts[safeRandomRange(1,parts.length)],60);
 
                 }
                 if (!ok) return message(p,"Could not create a visitor.",false);
@@ -167,7 +153,7 @@ public final class ManualCommands {
             case "night" -> {
                 if (level != server.overworld()) return message(p,"Run this in the Overworld.",false);
                 if (!NightClock.freeze(level)) return message(p,"Daylight cycle was already off.",false);
-                return message(p,"Midnight frozen. Use /horror stop to resume time.",true);
+                return message(p,"Midnight frozen for everyone. Use /horror stop all to resume time.",true);
             }
             case "sign", "head", "myhead" -> {
                 if (event.equals("sign") && random_signs_texts.isEmpty()) return message(p,"Sign text list is empty.",false);
@@ -178,12 +164,13 @@ public final class ManualCommands {
                         .orElseGet(() -> message(p,"No clear floor nearby.",false));
             }
             case "torches", "redstone" -> {
-                var queue = event.equals("torches") ? TORCHES_TO_BE_BROKEN : TORCHES_TO_BE_REPLACED;
+                var events = PlayerEvents.of(p);
+                var queue = event.equals("torches") ? events.breaking : events.replacing;
                 int count = 0;
                 for (BlockPos pos : BlockPos.betweenClosed(p.blockPosition().offset(-10,-6,-10), p.blockPosition().offset(10,6,10))) {
                     var b = level.getBlockState(pos);
                     if (b.is(Blocks.TORCH) || b.is(Blocks.WALL_TORCH)) {
-                        queue.put(pos.immutable(),p);
+                        queue.add(pos);
                         if (++count==12) break;
                     }
                 }

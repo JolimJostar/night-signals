@@ -1,10 +1,10 @@
-# Night Signals 0.4.5 · singleplayer and server commands for 26.3
+# Night Signals 0.4.6 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.5.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.6.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
-Manual commands bypass random odds, event toggles and the grace period. Fake joins and messages, clock changes, and stop affect the server. Other players may see watchers and nearby world effects.
+Manual commands bypass random odds, event toggles and the grace period. Scares, sounds, watchers and fake visitors are personal. Long night and real world changes affect everyone. See [multiplayer events](README.md#multiplayer-events).
 
 ## Jumpscare designs
 
@@ -38,8 +38,9 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 | `/horror copy` | A watcher with your own appearance. |
 | `/horror join` | A fake TAB visitor and join message. Defaults to a past player or your name. Accepts a name, e.g. `/horror join Echo`. Can replay stored chat only when enabled. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
-| `/horror night` | Sets the Overworld to midnight and pauses daylight until the event ends or you use stop. |
-| `/horror stop` | Clears current watchers, visitors and queued effects globally, and releases a long night. It does not reverse world edits, restore the original time, or disable future random events. |
+| `/horror night` | Pauses the shared Overworld clock at midnight for everyone. Ends naturally or with `/horror stop all`. |
+| `/horror stop` | Clears only your current scares. Long night continues. From the server console without a player, this clears all effects. |
+| `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |
 
 ## World edits and hazards
 
@@ -60,4 +61,4 @@ Try these in a disposable world. Lightning, fire, traps and falls can kill you. 
 | `/horror bedrock` | Places a bedrock block at Y=319 and moves you on top of it. Overworld only. |
 | `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. Real-chat recording and replay are off by default. See [server settings](README.md#server-administration).
+The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. The legacy visitor commands `addFakeJoiner`, `listFakeJoiner` and `removeFakeJoiner` operate on the executing player’s visitors. From the console they cover all connected players. Real-chat recording and replay are off by default. See [server settings](README.md#server-administration).

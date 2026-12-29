@@ -1,5 +1,6 @@
 package com.mars.serversidehorror.mixin;
 
+import com.mars.serversidehorror.PlayerEvents;
 import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,15 +16,18 @@ import static com.mars.serversidehorror.ServersideHorrorConfig.*;
 
 @Mixin(PlayerList.class)
 public abstract class PlayerListMixin {
+    @Inject(method = "remove", at = @At("HEAD"))
+    private void nightSignalsLeave(ServerPlayer player, CallbackInfo ci) {
+        PlayerEvents.stop(player);
+    }
+
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void placeNewPlayer(Connection connection, ServerPlayer player, net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
         PlayerList self = (PlayerList)(Object)this;
         MinecraftServer server = self.getServer();
 
-        // the fake player might not have despawned if the server crashed or stopped
-        String name = player.getScoreboardName();
-        if(FAKE_PLAYERS.keySet().stream().noneMatch(fake -> fake.getScoreboardName().equals(name)))
-            removeFromNoTags(server.getScoreboard(), name);
+        // Clean up a stale hidden team entry from older saves.
+        removeFromNoTags(server.getScoreboard(), player.getScoreboardName());
 
         if(!isGracePeriodUp(server.overworld()))
             return;
@@ -33,11 +37,11 @@ public abstract class PlayerListMixin {
 
         ServerGamePacketListenerImpl listener = (ServerGamePacketListenerImpl)connection.getPacketListener();
 
-        if(joining_on_bedrock_enable && chanceOneIn(joining_on_bedrock_chance) && !FAKE_PLAYERS.containsKey(player)) {
+        if(joining_on_bedrock_enable && chanceOneIn(joining_on_bedrock_chance)) {
             joinOnBedrock(player, listener);
         }
 
-        if(joining_in_dungeon_enable && chanceOneIn(joining_in_dungeon_chance) && !FAKE_PLAYERS.containsKey(player))
+        if(joining_in_dungeon_enable && chanceOneIn(joining_in_dungeon_chance))
             joinInDungeon(player, listener);
     }
 }

@@ -112,8 +112,7 @@ public final class Jumpscares {
         if (player.isRemoved() || player.connection == null || number < 0 || number > count()) return 0;
         var pool = rotation(player);
         number = number == 0 ? pool.next() : pool.shown(number);
-        var level = player.level();
-        level.playSound(null, player.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1, 1);
+        PlayerEvents.sound(player, player.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1, 1);
         var burst = new Burst(player, number - 1);
         active.remove(player.getUUID());
         if (!burst.advance()) active.put(player.getUUID(), burst);
@@ -122,6 +121,7 @@ public final class Jumpscares {
     }
 
     public static void tick() { active.values().removeIf(Burst::advance); }
+    public static void stop(ServerPlayer player) { active.remove(player.getUUID()); }
     public static void stop() { active.clear(); }
     public static void reset() { stop(); pools.clear(); }
 

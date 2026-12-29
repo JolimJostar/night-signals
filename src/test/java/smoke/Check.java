@@ -14,6 +14,12 @@ import net.minecraft.core.particles.DustParticleOptions;
 import org.geysermc.geyser.api.GeyserApi.Session;
 import com.mars.serversidehorror.Jumpscares;
 import com.mars.serversidehorror.Footsteps;
+import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.ServersideHorrorConfig;
+import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.protocol.PacketFlow;
@@ -95,8 +101,11 @@ public final class Check {
         var server = level.getServer();
         var profile = new GameProfile(UUID.randomUUID(), "OtherListener");
         var other = new ServerPlayer(server,level,profile,ClientInformation.createDefault());
+        var received = new java.util.ArrayList<Packet<?>>();
         new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),other,
-                CommonListenerCookie.createInitial(profile,false));
+                CommonListenerCookie.createInitial(profile,false)) {
+            @Override public void send(Packet<?> packet) { received.add(packet); }
+        };
         other.snapTo(at,0,0);
         server.getPlayerList().getPlayers().add(other);
         var raised = at.north(7);
@@ -110,16 +119,18 @@ public final class Check {
             run(op.withEntity(other),"steps");
             Footsteps.tick();
             var wood = Blocks.OAK_PLANKS.defaultBlockState().getSoundType();
-            verify(sounds.size()==2 && sounds.stream().allMatch(pkt ->
+            verify(sounds.size()==1 && received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==1
+                    && sounds.stream().allMatch(pkt ->
                     pkt.getY()==raised.getY()+1 && pkt.getVolume()==1.35f*wood.getVolume()
                     && pkt.getSound().value().equals(wood.getStepSound())),
                     "two simultaneous walks on the same raised floor");
             verify(!fakeSteps(p), "automatic trigger cannot interrupt an active sequence");
             for (int i=1;i<=8;i++) Footsteps.tick();
-            verify(sounds.size()==4 && sounds.getLast().getY()==low.getY()+1,
+            verify(sounds.size()==2 && sounds.getLast().getY()==low.getY()+1,
                     "walk searches down for a lower floor after eight ticks");
-            server.getPlayerList().getPlayers().remove(other);
             run(op,"stop");
+            verify(!Footsteps.busy(p) && Footsteps.busy(other), "personal stop leaves second walk running");
+            PlayerEvents.stop(other);
             level.setBlockAndUpdate(raised,Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(low.above(),Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(low.above(2),Blocks.STONE.defaultBlockState());
@@ -160,9 +171,91 @@ public final class Check {
             sounds.clear();
             for (int i=0;i<220;i++) Footsteps.tick();
             verify(sounds.isEmpty() && !Footsteps.busy(p),"stop cancels delayed sprint");
+            verify(received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==2,
+                    "no walking or sprint sounds leaked to a nearby player");
+            checkPersonalEvents(op,p,other,at,received,sounds);
         } finally {
             server.getPlayerList().getPlayers().remove(other);
-            Footsteps.stop();
+            PlayerEvents.stopAll();
+        }
+    }
+
+    private static void checkPersonalEvents(CommandSourceStack op, ServerPlayer p, ServerPlayer other,
+            BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
+        var level = p.level();
+        var second = op.withEntity(other);
+        received.clear();
+        sounds.clear();
+        run(op,"watcher");
+        run(op,"visitor");
+        run(op,"sound");
+        run(op,"jumpscare 1");
+        run(op,"mining");
+        PlayerEvents.tick();
+        verify(sounds.size()==3 && received.isEmpty(), "watcher, visitor, ambient sound, jumpscare and mining are private");
+        var first = PlayerEvents.of(p);
+        var next = PlayerEvents.of(other);
+        run(second,"mining");
+        run(second,"watcher");
+        run(second,"visitor");
+        verify(received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1
+                && received.stream().filter(ClientboundPlayerInfoUpdatePacket.class::isInstance).count()==2,
+                "second player sees only their own watcher and visitor");
+        var a = at.east(2);
+        var b = at.west(2);
+        level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
+        level.setBlockAndUpdate(b,Blocks.TORCH.defaultBlockState());
+        first.replacing.add(a);
+        next.replacing.add(b);
+        PlayerEvents.tick();
+        verify(first.mining.size()==6 && next.mining.size()==6,
+                "identical mining positions have independent cooldowns");
+        verify(level.getBlockState(a).is(Blocks.REDSTONE_TORCH) && level.getBlockState(b).is(Blocks.REDSTONE_TORCH),
+                "two independent torch conversions in one tick");
+        level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
+        level.setBlockAndUpdate(b,Blocks.TORCH.defaultBlockState());
+        first.breaking.add(a);
+        next.breaking.add(b);
+        PlayerEvents.tick();
+        verify(level.isEmptyBlock(a) && level.isEmptyBlock(b), "two independent torch breaks in one tick");
+        first.jumpscare = next.jumpscare = first.lightning = next.lightning = true;
+        run(op,"stop");
+        verify(next.jumpscare && next.lightning && next.watcherCount()==1 && next.visitors().size()==1
+                && next.mining.size()==6 && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
+                "stopping one player preserves the other's pending scares, watchers and visitors");
+        for (int i=0;i<60;i++) PlayerEvents.tick();
+        verify(received.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()==1,
+                "only the remaining visitor sends a delayed message");
+        run(second,"stop");
+        // Both viewers start in the same place. Only the watcher owner's gaze should count.
+        received.clear();
+        run(second,"watcher");
+        var watcher=received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
+                .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
+        float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.getX(), watcher.getZ()-p.getZ()));
+        p.setYHeadRot(yaw);
+        other.setYHeadRot(yaw+180);
+        for (int i=0;i<12;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(other).watcherCount()==1, "another player's gaze cannot dismiss your watcher");
+        other.setYHeadRot(yaw);
+        for (int i=0;i<12;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(other).watcherCount()==0, "watcher responds to its own viewer");
+        p.setYHeadRot(0);
+        boolean before = ServersideHorrorConfig.random_fake_joiner_enable;
+        int chance = ServersideHorrorConfig.random_fake_joiner_chance;
+        try {
+            ServersideHorrorConfig.random_fake_joiner_enable = true;
+            ServersideHorrorConfig.random_fake_joiner_chance = 1;
+            PlayerEvents.of(p).rollVisitors();
+            verify(PlayerEvents.of(p).visitors().size()==1 && PlayerEvents.of(other).visitors().isEmpty(),
+                    "automatic visitor roll belongs only to the triggering player");
+            PlayerEvents.of(other).rollVisitors();
+            verify(PlayerEvents.of(p).visitors().size()==1 && PlayerEvents.of(other).visitors().size()==1,
+                    "both players receive independent automatic events");
+        } finally {
+            ServersideHorrorConfig.random_fake_joiner_enable = before;
+            ServersideHorrorConfig.random_fake_joiner_chance = chance;
+            PlayerEvents.stopAll();
         }
     }
 
@@ -245,7 +338,7 @@ public final class Check {
             checkFootsteps(op,p,at,sounds);
             run(op,"steps");
             run(op,"mining");
-            verify(Footsteps.busy(p) && BLOCKS_TO_BE_MINED_FAKE.size()==7,"footsteps and mining queued");
+            verify(Footsteps.busy(p) && PlayerEvents.of(p).mining.size()==7,"footsteps and mining queued");
             run(op,"sound");
             checkCycles();
             var bag = new Jumpscares.Rotation();
@@ -286,7 +379,7 @@ public final class Check {
             run(op,"copy");
             run(op,"join Echo");
             run(op,"visitor");
-            verify(FAKE_PLAYERS.size()==3 && FAKE_JOINERS.size()==2 && !FAKE_JOINERS_TALKERS.isEmpty(),"watchers and visitors");
+            verify(PlayerEvents.of(p).watcherCount()==3 && PlayerEvents.of(p).visitors().size()==2,"watchers and visitors");
             level.getGameRules().set(GameRules.ADVANCE_TIME,true,server);
             var clock=level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD);
             level.clockManager().setPaused(clock,false);
@@ -294,9 +387,10 @@ public final class Check {
             var state=level.clockManager().getInstance(clock);
             verify(state.isPaused() && state.totalTicks()%24000L==18000, "frozen midnight");
             run(op,"stop");
-            verify(!state.isPaused() && FAKE_PLAYERS.isEmpty() && FAKE_JOINERS.isEmpty() &&
-                FAKE_JOINERS_TALKERS.isEmpty() && !Footsteps.busy(p)
-                && BLOCKS_TO_BE_MINED_FAKE.isEmpty(), "stop restores time and clears queues");
+            verify(state.isPaused() && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(p).visitors().isEmpty()
+                && !Footsteps.busy(p) && PlayerEvents.of(p).mining.size()==0, "personal stop keeps shared long night");
+            run(op,"stop all");
+            verify(!state.isPaused(),"global stop restores the Overworld clock");
             run(op,"sign");
             run(op,"myhead");
             run(op,"head Alex");
@@ -327,7 +421,7 @@ public final class Check {
             verify(!Footsteps.busy(p),"console stop");
             verify(!historyEnabled(),"chat history disabled by default");
             run(op,"visitor");
-            FAKE_JOINERS_TALKERS.values().forEach(entry -> entry[1]=1);
+            run(source,"stop");
             System.out.println("NIGHTCHECK PASS");
         } finally {
             server.getPlayerList().getPlayers().remove(p);
