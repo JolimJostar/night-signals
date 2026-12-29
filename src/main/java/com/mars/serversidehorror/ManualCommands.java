@@ -114,7 +114,7 @@ public final class ManualCommands {
             }
             case "steps" -> {
                 if (Footsteps.busy(p)) return message(p,"A footstep sequence is already in progress.",false);
-                if (!Footsteps.start(p,true)) return message(p,"Stand near solid ground and try again.",false);
+                if (!fakeSteps(p)) return message(p,"Stand near solid ground and try again.",false);
             }
             case "mining" -> {
                 Direction behind = p.getDirection().getOpposite();

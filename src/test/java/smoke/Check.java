@@ -108,11 +108,14 @@ public final class Check {
         };
         other.snapTo(at,0,0);
         server.getPlayerList().getPlayers().add(other);
-        var raised = at.north(7);
-        var low = at.north(6).below(3);
-        level.setBlockAndUpdate(raised,Blocks.OAK_PLANKS.defaultBlockState());
-        level.setBlockAndUpdate(low.above(),Blocks.AIR.defaultBlockState());
-        level.setBlockAndUpdate(low.above(2),Blocks.AIR.defaultBlockState());
+        var raised = at.north(2).east(3);
+        var low = at.north(2).east(2).below(3);
+        for (int sign : new int[]{-1,1}) {
+            level.setBlockAndUpdate(at.north(2).east(3*sign),Blocks.OAK_PLANKS.defaultBlockState());
+            var pit = at.north(2).east(2*sign).below(3);
+            level.setBlockAndUpdate(pit.above(),Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pit.above(2),Blocks.AIR.defaultBlockState());
+        }
         try {
             sounds.clear();
             run(op,"steps");
@@ -131,13 +134,16 @@ public final class Check {
             run(op,"stop");
             verify(!Footsteps.busy(p) && Footsteps.busy(other), "personal stop leaves second walk running");
             PlayerEvents.stop(other);
-            level.setBlockAndUpdate(raised,Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(low.above(),Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(low.above(2),Blocks.STONE.defaultBlockState());
+            for (int sign : new int[]{-1,1}) {
+                level.setBlockAndUpdate(at.north(2).east(3*sign),Blocks.AIR.defaultBlockState());
+                var pit = at.north(2).east(2*sign);
+                level.setBlockAndUpdate(pit.below(),Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(pit.below(2),Blocks.STONE.defaultBlockState());
+            }
             for (boolean manual : new boolean[]{true,false}) {
                 if (manual) run(op,"steps");
                 else verify(fakeSteps(p), "random walk starts");
-                int lastWalk=-1, firstRun=-1, strides=0;
+                int lastWalk=-1, firstRun=-1, strides=0, side=0;
                 for (int tick=0;tick<400 && Footsteps.busy(p);tick++) {
                     sounds.clear();
                     Footsteps.tick();
@@ -149,6 +155,10 @@ public final class Check {
                     // Distinguish phases by the gap, independently of sound channel.
                     if (firstRun<0 && (lastWalk<0 || tick-lastWalk<100)) {
                         if (tick!=lastWalk+8 && tick!=0) throw new AssertionError("walk cadence");
+                        double offset = pkt.getX()-p.getX();
+                        if (tick==0) side = offset>0 ? 1 : -1;
+                        if (offset != side*(3-tick/8) || pkt.getZ()-p.getZ()!=-2)
+                            throw new AssertionError("walk missed the close crossing");
                         lastWalk=tick;
                     } else {
                         if (firstRun<0) firstRun=tick;
@@ -162,7 +172,7 @@ public final class Check {
                         if (strides++==0) p.snapTo(at.east(2),90,0);
                     }
                 }
-                verify(lastWalk>=0 && (!manual || lastWalk==48) && firstRun-lastWalk>=100 &&
+                verify(lastWalk==48 && firstRun-lastWalk>=100 &&
                         firstRun-lastWalk<=200 && strides==6 && !Footsteps.busy(p),
                         (manual?"manual":"random")+" walk, "+(firstRun-lastWalk)+" ticks of silence, six sprint steps");
                 p.snapTo(at,0,0);
@@ -176,11 +186,40 @@ public final class Check {
             verify(sounds.isEmpty() && !Footsteps.busy(p),"stop cancels delayed sprint");
             verify(received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==2,
                     "no walking or sprint sounds leaked to a nearby player");
+            checkMovingWalk(p,at,sounds);
             checkPersonalEvents(op,p,other,at,received,sounds);
         } finally {
             server.getPlayerList().getPlayers().remove(other);
             PlayerEvents.stopAll();
         }
+    }
+
+    private static void checkMovingWalk(ServerPlayer p, BlockPos at,
+                                         java.util.List<ClientboundSoundPacket> sounds) {
+        for (int yaw : new int[]{0,45,90,137,180,270}) {
+            p.snapTo(at,yaw,0);
+            if (!fakeSteps(p)) throw new AssertionError("walk did not start");
+            sounds.clear();
+            double angle=Math.toRadians(yaw);
+            double side=0;
+            for (int tick=0;tick<=48;tick++) {
+                if (tick%8==0) p.snapTo(at.east(tick/8),tick==0 ? yaw : yaw+90,0);
+                Footsteps.tick();
+                if (tick%8!=0) continue;
+                if (sounds.size()!=tick/8+1) throw new AssertionError("missing walk sound");
+                var pkt=sounds.getLast();
+                double dx=pkt.getX()-p.getX(), dz=pkt.getZ()-p.getZ();
+                double back=dx*Math.sin(angle)-dz*Math.cos(angle);
+                double across=dx*Math.cos(angle)+dz*Math.sin(angle);
+                if (tick==0) side=Math.signum(across);
+                // Sound packets quantize coordinates to eighths of a block.
+                if (Math.abs(back-2)>.18 || Math.abs(across-side*(3-tick/8))>.18)
+                    throw new AssertionError("walk drifted away as listener moved or turned");
+            }
+            Footsteps.stop(p);
+        }
+        p.snapTo(at,0,0);
+        verify(true,"close walk follows player movement and keeps heading for six starting angles");
     }
 
     private static void checkPersonalEvents(CommandSourceStack op, ServerPlayer p, ServerPlayer other,

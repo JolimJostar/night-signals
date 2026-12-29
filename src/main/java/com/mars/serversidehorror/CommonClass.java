@@ -234,7 +234,7 @@ public class CommonClass {
     }
 
     public static boolean fakeSteps(ServerPlayer target) {
-        return Footsteps.start(target, false);
+        return Footsteps.start(target);
     }
 
     public static void joinOnBedrock(ServerPlayer target, ServerGamePacketListenerImpl listener) {
