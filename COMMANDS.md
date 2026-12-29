@@ -1,6 +1,6 @@
-# Night Signals 0.4.16 · singleplayer and server commands for 26.3
+# Night Signals 0.4.17 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.16.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.17.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -31,7 +31,7 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 |---|---|
 | `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
 | `/horror steps` | Seven walking steps approach from behind on flat ground. After 5–10 seconds, six sprinting steps follow your turns. [Footstep behavior](README.md#footsteps) |
-| `/horror mimic` | Walk or sprint to hear delayed footsteps behind you. Pause to let the echo catch up. |
+| `/horror mimic` | Walk, stop and start again during a 45–60 second event. The mimic varies how late it starts and stops. |
 | `/horror escalation` | Preview steps followed by a jumpscare after at least 12 seconds. Hold still and look into open space. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |

@@ -1,6 +1,6 @@
-# Night Signals 0.4.16 for Minecraft Java 26.3
+# Night Signals 0.4.17 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.16.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.17.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -42,7 +42,7 @@ Both phases search from two blocks above foot level down to six below, skipping 
 
 ### Mimic footsteps
 
-Use `/horror mimic` and walk or sprint for 10–16 seconds. Each 1.65 blocks of grounded movement produces an echo six ticks later, three blocks behind the recorded direction of travel. Stand still or sneak to hear the last echo die away. The mimic has no sprint ending. Configure it separately with `mimic_steps_enable` and `mimic_steps_chance`. On older configurations it initially follows the walking event's enable setting.
+Use `/horror mimic` to start a 45–60 second window. Time keeps passing while you stand still. Every 1.65 blocks of grounded movement produces a footstep three blocks behind the recorded movement direction. Each walk or sprint picks a fresh delay of 4–12 ticks (0.2–0.6 seconds at 20 TPS) after the first stride and keeps the same rhythm as you move. When you stop after at least one stride, the mimic replaces any pending steps with one last footfall 4–10 ticks after your last movement. A new stride or the end of the event cancels that pending sound. The mimic has no sprint ending. Configure it separately with `mimic_steps_enable` and `mimic_steps_chance`. On older configurations it initially follows the walking event's enable setting.
 
 ## Jumpscare rotation
 

@@ -48,23 +48,66 @@ public final class EventCheck {
     private static void mimic(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds) {
         sounds.clear();
         var echo=PlayerEvents.of(p).mimic;
-        require(echo.start() && !echo.start(),"one mimic sequence");
-        for(int t=0;t<20;t++) echo.tick();
-        require(sounds.isEmpty(),"no footsteps while idle");
-        for(int i=1;i<=7;i++) {
-            p.snapTo(at.getX()+0.5,at.getY(),at.getZ()+0.5+i*0.25,0,0);
-            p.setOnGround(true);
-            echo.tick();
+        var starts=new java.util.HashSet<Integer>();
+        var stops=new java.util.HashSet<Integer>();
+        var durations=new java.util.HashSet<Integer>();
+        for (int trial=0;trial<64;trial++) {
+            sounds.clear();
+            require(echo.start() && !echo.start(),"one mimic sequence");
+            for(int t=0;t<20;t++) echo.tick();
+            require(sounds.isEmpty(),"no footsteps while idle");
+            int elapsed=20;
+            for(int walk=0;walk<2;walk++) {
+                sounds.clear();
+                int lag=0;
+                // Walk out and back within the same encounter. Strides land on ticks 7, 14, 20, 27.
+                for(int i=1;i<=27;i++) {
+                    double z=at.getZ()+0.5+(walk==0 ? i : 27-i)*0.25;
+                    p.snapTo(at.getX()+0.5,at.getY(),z,0,0);
+                    p.setOnGround(true);
+                    echo.tick();
+                    elapsed++;
+                    if (lag==0 && !sounds.isEmpty()) {
+                        lag=i-7;
+                        require(lag>=4 && lag<=12,"start delay");
+                        starts.add(lag);
+                        require(walk==0 ? sounds.getFirst().getZ()<z : sounds.getFirst().getZ()>z,
+                                "echo behind direction of movement");
+                    }
+                    if (lag!=0) {
+                        int expected=1+(i>=14+lag ? 1 : 0)+(i>=20+lag ? 1 : 0);
+                        require(sounds.size()==expected,"steady lag while moving");
+                    }
+                }
+                require(lag!=0,"audible walk");
+                sounds.clear();
+                int finalStep=0;
+                for (int i=1;i<=20;i++) {
+                    echo.tick();
+                    elapsed++;
+                    if (finalStep==0 && !sounds.isEmpty()) finalStep=i;
+                }
+                require(sounds.size()==1 && finalStep>=4 && finalStep<=10,"one delayed final step");
+                stops.add(finalStep);
+            }
+            sounds.clear();
+            while (echo.active() && elapsed<=1200) { echo.tick(); elapsed++; }
+            require(!echo.active() && elapsed>=900 && elapsed<=1200,"45 to 60 seconds");
+            durations.add(elapsed);
+            require(sounds.isEmpty() && !Footsteps.busy(p),"no sound while idle or sprint ending");
         }
-        for(int i=0;i<5;i++) echo.tick();
-        require(sounds.isEmpty(),"early echo");
+        require(starts.size()==9 && stops.size()==7 && durations.size()>1,"randomized mimic timings");
+        require(echo.start(),"new mimic after timeout");
+        p.snapTo(at.south(2),0,0);
+        p.setOnGround(true);
         echo.tick();
-        require(sounds.size()==1 && sounds.getFirst().getZ()<p.getZ(),"echo behind player after six ticks");
-        for(int i=0;i<340;i++) echo.tick();
-        require(!echo.active() && sounds.size()==1 && !Footsteps.busy(p),"no mimic sprint");
+        p.snapTo(at.north(4),0,0);
+        echo.tick();
+        for(int i=0;i<20;i++) echo.tick();
+        require(!echo.active() && sounds.isEmpty(),"teleport clears pending steps");
         PlayerEvents.stop(p);
         p.snapTo(at,0,0);
-        System.out.println("NIGHTCHECK OK mimic delay, stopping and independence");
+        System.out.println("NIGHTCHECK OK 64 mimics, 128 walks, 45-60s, all start/stop delays, cadence and cancellation");
     }
 
     private static void chain(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
