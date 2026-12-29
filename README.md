@@ -1,6 +1,6 @@
-# Night Signals 0.4.29 for Minecraft Java 26.3
+# Night Signals 0.4.30 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.29.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.30.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -14,13 +14,13 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 ## Watchers
 
-An automatic watcher appears behind your camera, with a clear sight line when you turn around. It favors dim spots about 18 blocks away. It only appears if it has a short escape route to solid cover. The search allows five blocks of horizontal travel, with extra cost for climbing and moving toward you. Fall depth costs nothing. A tree trunk, a wall corner or the rim of a pit can work. A long flat wall with no reachable corner won't.
+An automatic watcher appears behind your camera, with a clear sight line when you turn around. It favors dim spots about 18 blocks away. It only appears if it has a short escape route to solid cover. The search allows five blocks of horizontal travel, with extra cost for climbing and moving toward you. It prefers a route on foot over a deep drop, both when choosing where to appear and when fleeing. A single column of two opaque blocks can be enough if it can get behind it. Fall depth costs nothing. A long flat wall with no reachable corner won't.
 
-The search samples up to 96 columns within six blocks above or below your feet. It looks for obstacles at head height or openings in the ground within three blocks horizontally, then tests escape routes from up to 12 promising spots. It skips unloaded areas and abandons the spawn if no suitable spot is found. These checks use the server's view of your facing direction. Third-person and independent client cameras can show different angles.
+The search checks open sides of pillars and wall ends at your level out to 40 blocks or the event radius, whichever is smaller. It also samples up to 96 columns within six blocks above or below your feet. It tests up to 12 spots beside corners and another 12 near other potential cover. It skips unloaded areas and abandons the spawn if no suitable spot is found. These checks use the server's view of your facing direction. Third-person and independent client cameras can show different angles.
 
 The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS), or approach within four blocks, to scare it away. Looking away or losing sight resets an unfinished look.
 
-After a half-second pause, the watcher turns and sprints for cover. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. It disappears once opaque terrain hides its head, torso and feet for five consecutive ticks (0.25 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
+After a half-second pause, the watcher turns and sprints for cover. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
 
 A watcher can escape through a door when there is room to run straight through and reach cover on the other side. It opens doors that players can open by hand, including wooden and copper doors. It shuts them behind itself after crossing. It leaves open doors alone and can pass an iron door only while it is open. Only the target sees and hears the door move. The server keeps the actual door, collision for players and redstone unchanged. Stopping the event restores the current door state on the viewer's screen.
 
@@ -28,7 +28,7 @@ The watcher will run off a cliff or into lava if the edge hides it. It ignores h
 
 The watcher checks the route again when it starts running. If you moved or someone removed its cover, it can run into open ground and keep searching. If cornered, it waits. When there is no route to cover, turning your back gives it a chance to disappear. An unnoticed watcher times out after 30–60 seconds or when you leave the area.
 
-For testing, `/horror watcher`, `/horror starer` and `/horror copy` favor the edge of your view about ten blocks away. Stand with a tree, wall corner, doorway or deep pit about ten blocks to one side. For a door test, leave clear floor on both sides of a doorway and room to turn behind the wall. Look slightly to either side and strafe while keeping your crosshair off the watcher. Then look directly at its face. The automatic spawn rules also apply to watchers accompanying torch and lightning events.
+For testing, `/horror watcher`, `/horror starer` and `/horror copy` favor the edge of your view about ten blocks away. Try a pillar just two blocks tall about ten blocks away. The commands can also use a corner directly in front of you. For a door test, leave clear floor on both sides of a doorway and room to turn behind the wall. Look slightly to either side and strafe while keeping your crosshair off the watcher. Then look directly at its face. The automatic spawn rules also apply to watchers accompanying torch and lightning events.
 
 ## Escalation
 

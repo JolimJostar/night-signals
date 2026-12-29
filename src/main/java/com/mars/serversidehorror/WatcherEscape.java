@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /** A private, packet-only retreat. Never add the fake player to the world. */
 final class WatcherEscape {
     private static final double SPEED = 5.612/20;
-    private static final int HIDDEN_TICKS = 5;
+    private static final int INTERPOLATION_TICKS = 3, HIDDEN_TICKS = 5;
     private final WatcherPath path;
     private final WatcherDoors doors;
     private BlockPos doorway;
@@ -131,7 +131,7 @@ final class WatcherEscape {
         if (feet.y<level.getMinY()-64) return true;
         if (doorway==null && path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
             // Let client interpolation catch up without suspending a fall.
-            if (++hiddenTicks>=HIDDEN_TICKS) return true;
+            if (++hiddenTicks>=(takeoff==null ? INTERPOLATION_TICKS : HIDDEN_TICKS)) return true;
             if (takeoff==null) return false;
         } else hiddenTicks=0;
         // No physical cover: never blink out in front of the viewer.

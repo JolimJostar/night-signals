@@ -30,10 +30,40 @@ final class Watcher {
     PlayerTeam team;
 
     private static final int COVER_RADIUS = 3, ROUTE_CHECKS = 12;
-    private record Candidate(BlockPos feet,double score) {}
+    private record Candidate(BlockPos feet,double score,boolean corner) {}
+
+    // Find the open sides of actual pillars and wall ends. Random bearings
+    // alone easily miss a single column, especially at the outer radius.
+    private static HashSet<BlockPos> corners(ServerPlayer owner,int max,boolean preview,Vec3 forward) {
+        var level=owner.level();
+        var here=owner.blockPosition();
+        var result=new HashSet<BlockPos>();
+        var wall=new BlockPos.MutableBlockPos();
+        int r=Math.min(max,40)+1;
+        for (int x=-r;x<=r;x++) for (int z=-r;z<=r;z++) {
+            if (x*x+z*z>(r+1)*(r+1) || !preview && x*forward.x+z*forward.z>1) continue;
+            wall.setWithOffset(here,x,0,z);
+            if (!level.isLoaded(wall) || !level.getBlockState(wall).isSolidRender()
+                    || !level.getBlockState(wall.above()).isSolidRender()) continue;
+            for (var side:Direction.Plane.HORIZONTAL) {
+                var feet=wall.relative(side);
+                if (!level.isLoaded(feet) || !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above())) continue;
+                var a=wall.relative(side.getClockWise());
+                var b=wall.relative(side.getCounterClockWise());
+                if (clearSide(level,a) || clearSide(level,b))
+                    result.add(feet);
+            }
+            if (result.size()>=COLUMNS) return result;
+        }
+        return result;
+    }
+
+    private static boolean clearSide(ServerLevel level,BlockPos p) {
+        return level.isLoaded(p) && WatcherPath.clear(level,p) && WatcherPath.clear(level,p.above());
+    }
 
     // Sample a fan of bearings at several distances instead of scanning a cube.
-    // A failed search skips this attempt. Never fall back to the forward view.
+    // Only explicit previews may use a wall directly in front of the player.
     static Optional<BlockPos> find(ServerPlayer owner, int radius, boolean preview) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
@@ -43,7 +73,8 @@ final class Watcher {
         Vec3 forward = Vec3.directionFromRotation(0,owner.getYRot());
         Vec3 aim = owner.getLookAngle();
         var candidates = new ArrayList<Candidate>();
-        var sampled = new HashSet<BlockPos>();
+        var edges = corners(owner,max,preview,forward);
+        var sampled = new HashSet<>(edges);
         for (int i=0;i<COLUMNS;i++) {
             // Sample both sides, including straight back for narrow tunnels.
             double angle = i%12==0 ? 180 : preview ? 40+random.nextDouble()*85 : 104+random.nextDouble()*76;
@@ -51,12 +82,14 @@ final class Watcher {
             double distance = min+(max-min)*((i/12)+random.nextDouble())/8;
             BlockPos center = BlockPos.containing(origin.x-Math.sin(bearing)*distance,origin.y,
                     origin.z+Math.cos(bearing)*distance);
-            if (!sampled.add(center)) continue;
+            sampled.add(center);
+        }
+        for (BlockPos center:sampled) {
             Vec3 delta = Vec3.atBottomCenterOf(center).subtract(origin);
             double horizontal = delta.horizontalDistance();
             if (horizontal < min || horizontal > max) continue;
             double direction = forward.dot(delta)/horizontal;
-            if (direction > (preview ? 0.82 : -0.17)) continue;
+            if (!preview && direction > -0.17) continue;
             // Include the sight ray and adjacent cover in the loaded-area check.
             BlockPos here = owner.blockPosition();
             if (!level.hasChunksAt(Math.min(here.getX(),center.getX())-COVER_RADIUS,Math.min(here.getZ(),center.getZ())-COVER_RADIUS,
@@ -70,7 +103,7 @@ final class Watcher {
                 Vec3 eyes = Vec3.atBottomCenterOf(feet).add(0,1.62,0);
                 Vec3 sight = eyes.subtract(eye);
                 double range = sight.length();
-                if (range>max || aim.dot(sight)/range > (preview ? 0.82 : 0)) continue;
+                if (range>max || !preview && aim.dot(sight)>0) continue;
                 if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
                 if (!nearCover(level,feet)) continue;
@@ -78,7 +111,7 @@ final class Watcher {
                         ? -Math.abs(10-range)-18*Math.abs(direction-0.68)
                         : atmosphere(level,feet)-0.28*Math.abs(18-range)-4*Math.abs(direction+0.5);
                 score += random.nextDouble()*(preview ? 1 : 3);
-                candidates.add(new Candidate(feet,score));
+                candidates.add(new Candidate(feet,score,dy==0 && edges.contains(center)));
                 break;
             }
         }
@@ -86,17 +119,23 @@ final class Watcher {
         // terrain may have moved since this check.
         candidates.sort(Comparator.comparingDouble(Candidate::score).reversed());
         var path = new WatcherPath(owner);
-        BlockPos best = null;
-        double bestScore = Double.NEGATIVE_INFINITY;
-        for (int i=0;i<Math.min(ROUTE_CHECKS,candidates.size());i++) {
-            Candidate spot = candidates.get(i);
-            if (spot.score<=bestScore) break;
-            double cost = path.coverCost(spot.feet);
-            if (!Double.isFinite(cost)) continue;
-            double score = spot.score-cost;
-            if (score>bestScore) { best=spot.feet; bestScore=score; }
+        Candidate best=null;
+        boolean falling=false;
+        int corners=0, other=0;
+        for (var spot:candidates) {
+            if (best!=null && !falling && spot.score<=best.score) break;
+            // Reserve a separate budget for confirmed corners so pits or a
+            // long, unbroken wall cannot crowd them out of the shortlist.
+            if ((spot.corner ? corners++ : other++)>=ROUTE_CHECKS) continue;
+            var cover=path.cover(spot.feet);
+            if (!Double.isFinite(cover.cost())) continue;
+            double score=spot.score-cover.cost();
+            if (best==null || (falling!=cover.drop() ? falling : score>best.score)) {
+                best=new Candidate(spot.feet,score,spot.corner);
+                falling=cover.drop();
+            }
         }
-        return Optional.ofNullable(best);
+        return Optional.ofNullable(best).map(Candidate::feet);
     }
 
     // Cheap rejection for empty fields. Only the route search can confirm cover.

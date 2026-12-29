@@ -51,13 +51,13 @@ public final class WatcherCheck {
         var obstacle=start.south();
         try {
             for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
-            check(!Double.isFinite(path.coverCost(start)) && Watcher.find(player,14,true).isEmpty(),"glass cannot hide a watcher");
+            check(!Double.isFinite(path.cover(start).cost()) && Watcher.find(player,14,true).isEmpty(),"glass cannot hide a watcher");
             for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
-            check(path.coverCost(start)<=5,"short route around a trunk");
-            check(!Double.isFinite(path.coverCost(start.north(4))),"distant hiding place is insufficient");
+            check(path.cover(start).cost()<=5,"short route around a trunk");
+            check(!Double.isFinite(path.cover(start.north(4)).cost()),"distant hiding place is insufficient");
             for(int x=-7;x<=7;x++) for(int y=0;y<3;y++)
                 level.setBlock(obstacle.offset(x,y,0),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
-            check(!Double.isFinite(path.coverCost(start)),"wall without a reachable corner");
+            check(!Double.isFinite(path.cover(start).cost()),"wall without a reachable corner");
         } finally {
             for(int x=-7;x<=7;x++) for(int y=0;y<3;y++)
                 level.setBlock(obstacle.offset(x,y,0),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
@@ -73,12 +73,13 @@ public final class WatcherCheck {
         try {
             random=RandomSource.create(423);
             placement(player,at,packets);
+            narrowCover(player,at,packets);
             trunks(player,at,true);
             var path=new WatcherPath(player);
             for (int trial=0;trial<64;trial++) {
                 player.snapTo(at,trial*37,trial%3*50-50);
                 var pos=Watcher.find(player,40,false).orElseThrow();
-                check(path.coverCost(pos)<=5,"reachable nearby cover for every spawn");
+                check(path.cover(pos).cost()<=5,"reachable nearby cover for every spawn");
                 var route=new java.util.ArrayDeque<BlockPos>();
                 check(path.plan(pos,route) && route.size()<=5 &&
                         path.concealed(Vec3.atBottomCenterOf(route.getLast())),"escape ends behind cover");
@@ -106,10 +107,16 @@ public final class WatcherCheck {
             Vec3 dir=end.subtract(start).normalize();
             Vec3 side=new Vec3(dir.z,0,-dir.x);
             // The owner can face the exact bearing through a wall without dismissing the watcher.
-            BlockPos wall=BlockPos.containing(start.lerp(end,0.5)).above();
+            // An exact midpoint can be a grid corner. Put the blocker
+            // inside the ray, not in a cell the ray only grazes.
+            BlockPos wall=BlockPos.containing(start.lerp(end,0.49)).above();
             var oldWall=level.getBlockState(wall);
             try {
                 level.setBlock(wall,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                var obstruction=level.clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(),
+                        end.add(0,1.62,0),net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE,player));
+                check(obstruction.getBlockPos().equals(wall),"test wall intersects gaze");
                 float yaw=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z));
                 player.setYRot(yaw);
                 packets.clear();
@@ -172,6 +179,74 @@ public final class WatcherCheck {
         }
     }
 
+    private static void narrowCover(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        var path=new WatcherPath(owner);
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        var ghost=new ServerPlayer(level.getServer(),level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        try {
+            var pillar=at.south(12);
+            var start=pillar.north();
+            var pit=start.east();
+            owner.snapTo(at,0,0);
+            for(int y=1;y<=4;y++) {
+                var pos=pit.below(y);
+                old.put(pos,level.getBlockState(pos));
+                level.setBlock(pos,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            }
+            check(path.cover(start).drop(),"one step into the pit when it is the only cover");
+            for(var pos:List.of(pillar,pillar.above())) {
+                old.put(pos,level.getBlockState(pos));
+                level.setBlock(pos,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            }
+            var cover=path.cover(start);
+            check(!cover.drop() && cover.cost()<=5,"prefer two stacked blocks over adjacent pit");
+            var origin=Vec3.atBottomCenterOf(start);
+            ghost.absSnapTo(origin.x,origin.y,origin.z);
+            var run=new WatcherEscape(owner,ghost);
+            int hidden=0;
+            boolean gone=false;
+            for(int i=0;i<32 && !gone;i++) {
+                hidden=path.concealed(ghost.position()) ? hidden+1 : 0;
+                gone=run.tick();
+                check(ghost.getY()==origin.y && level.noCollision(ghost,ghost.getBoundingBox()),"stay on foot around pillar");
+            }
+            check(gone && hidden==3,"disappear after brief pillar cover");
+            for(boolean preview:new boolean[]{true,false}) {
+                owner.snapTo(at,preview ? 0 : 180,0);
+                for(int trial=0;trial<12;trial++) {
+                    var spot=Watcher.find(owner,preview?14:40,preview).orElseThrow();
+                    var escape=path.cover(spot);
+                    check(!escape.drop() && escape.cost()<=5 && spot.getY()==at.getY(),"spawn by pillar instead of pit");
+                }
+            }
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            // The only cover is one column, viewed from different angles.
+            for(int x=0;x<=12;x++) {
+                int z=(int)Math.round(Math.sqrt(144-x*x));
+                var wall=at.offset(x,0,z);
+                for(var pos:List.of(wall,wall.above())) {
+                    old.put(pos,level.getBlockState(pos));
+                    level.setBlock(pos,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                }
+                float yaw=(float)Math.toDegrees(Math.atan2(-x,z));
+                for(boolean preview:new boolean[]{true,false}) {
+                    owner.snapTo(at,preview ? yaw : yaw+180,0);
+                    var spot=Watcher.find(owner,preview?14:40,preview);
+                    check(spot.isPresent() && spot.get().getY()==at.getY(),"single pillar at "+x+","+z+" preview="+preview);
+                }
+                old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            }
+            System.out.println("NIGHTCHECK OK two-block pillar at 13 angles, brief concealment and priority over pit");
+        } finally {
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            packets.clear();
+            owner.snapTo(at,0,0);
+        }
+    }
+
     private static void doors(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
         var level=owner.level();
         owner.snapTo(at,0,0);
@@ -200,10 +275,10 @@ public final class WatcherCheck {
                 level.setBlock(door,state,Block.UPDATE_NONE);
                 level.setBlock(door.above(),top,Block.UPDATE_NONE);
                 if (state==iron || state.getValue(DoorBlock.FACING)==Direction.EAST) {
-                    check(!Double.isFinite(path.coverCost(start)),"closed iron and sideways panel block travel");
+                    check(!Double.isFinite(path.cover(start).cost()),"closed iron and sideways panel block travel");
                     continue;
                 }
-                check(path.coverCost(start)<=5,"usable door route "+state);
+                check(path.cover(start).cost()<=5,"usable door route "+state);
                 ghost.absSnapTo(origin.x,origin.y,origin.z);
                 ghost.setSprinting(false);
                 PlayerEvents.of(owner).watch(ghost,true);
@@ -279,16 +354,16 @@ public final class WatcherCheck {
                 old.put(block,level.getBlockState(block));
                 level.setBlock(block,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
             }
-            check(path.coverCost(start)==2,"no cost for depth or need for a landing");
+            check(path.cover(start).cost()==2,"no cost for depth or need for a landing");
             for(var material:List.of(Blocks.WATER,Blocks.LAVA,Blocks.POWDER_SNOW,Blocks.AIR)) {
                 level.setBlock(lip.below(),material.defaultBlockState(),Block.UPDATE_NONE);
-                check(path.coverCost(start)==2,"ignore material at rim "+material);
+                check(path.cover(start).cost()==2,"ignore material at rim "+material);
                 if(material==Blocks.LAVA) {
                     owner.snapTo(at,180,0);
                     for(boolean preview:new boolean[]{true,false}) {
                         var spot=java.util.Optional.<BlockPos>empty();
                         for(int n=0;n<24 && spot.isEmpty();n++) spot=Watcher.find(owner,preview?14:40,preview);
-                        check(spot.isPresent() && path.coverCost(spot.get())<=5,"spawn with only lava pit for cover");
+                        check(spot.isPresent() && path.cover(spot.get()).cost()<=5,"spawn with only lava pit for cover");
                     }
                     owner.snapTo(at,0,0);
                 }
@@ -337,12 +412,12 @@ public final class WatcherCheck {
             for(int i=0;i<8;i++) check(!watched.tick(),"visible after floor added");
             check(ghost.getY()==lip.getY()-29,"solid magma still stops motion");
             owner.snapTo(at,0,0);
-            for(int i=0;i<4;i++) check(!watched.tick(),"re-exposure resets timer");
+            for(int i=0;i<2;i++) check(!watched.tick(),"re-exposure resets timer");
             check(watched.tick(),"vanish once hidden again");
 
             level.setBlock(lip.below(3),Blocks.MAGMA_BLOCK.defaultBlockState(),Block.UPDATE_NONE);
             level.setBlock(lip.below(2),Blocks.FIRE.defaultBlockState(),Block.UPDATE_NONE);
-            check(level.getBlockState(lip.below(2)).is(Blocks.FIRE) && path.coverCost(start)==2,"ignore fire on magma");
+            check(level.getBlockState(lip.below(2)).is(Blocks.FIRE) && path.cover(start).cost()==2,"ignore fire on magma");
             System.out.println("NIGHTCHECK OK watcher visible beyond 20 blocks, solid collision and re-exposure");
         } finally {
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
@@ -387,7 +462,7 @@ public final class WatcherCheck {
             level.setBlock(low,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             level.setBlock(low.above(),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             var hiding=new WatcherEscape(owner,ghost);
-            for(int i=0;i<4;i++) check(!hiding.tick() && ghost.position().equals(origin),"hold behind cover");
+            for(int i=0;i<2;i++) check(!hiding.tick() && ghost.position().equals(origin),"hold behind cover");
             level.setBlock(low.above(),old.get(low.above()),Block.UPDATE_NONE);
             check(!hiding.tick() && ghost.position().distanceTo(origin)>0.1,"resume flight if exposed again");
             level.setBlock(low,old.get(low),Block.UPDATE_NONE);
@@ -418,7 +493,7 @@ public final class WatcherCheck {
                 packets.clear();
                 if (owner.hasLineOfSight(ghost)) lastSeen=t;
                 if (PlayerEvents.of(owner).watcherCount()==0) {
-                    check(moves>=8 && lastSeen>=16 && t-lastSeen>=5,"wait for cover and interpolation");
+                    check(moves>=8 && lastSeen>=16 && t-lastSeen>=3,"wait for cover and interpolation");
                     check(ghost.getZ()>wall.getZ()+1,"behind wall");
                     System.out.println("NIGHTCHECK OK watcher ran behind cover in "+moves+" moves before removal");
                     return;

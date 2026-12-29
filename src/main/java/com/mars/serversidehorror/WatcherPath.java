@@ -60,8 +60,11 @@ final class WatcherPath {
         return true;
     }
 
-    private record Node(BlockPos feet,Node previous,double cost) implements Comparable<Node> {
-        public int compareTo(Node other) { return Double.compare(cost,other.cost); }
+    // A deep drop is a fallback. Defer it behind nearby walking routes
+    // without charging for depth or requiring any landing.
+    private record Node(BlockPos feet,Node previous,double cost,boolean drop) implements Comparable<Node> {
+        double priority() { return cost+(drop ? SPAWN_COST : 0); }
+        public int compareTo(Node other) { return Double.compare(priority(),other.priority()); }
     }
 
     private double range(BlockPos pos) {
@@ -71,10 +74,14 @@ final class WatcherPath {
     private record Route(Node end,boolean covered) {}
 
     // The fallback that gains distance in open terrain is never a valid spawn.
-    double coverCost(BlockPos start) {
-        if (!walkable(start)) return Double.POSITIVE_INFINITY;
-        Route result=search(start,SPAWN_COST,64);
-        return result.covered ? result.end.cost : Double.POSITIVE_INFINITY;
+    record Cover(double cost,boolean drop) {}
+
+    Cover cover(BlockPos start) {
+        if (walkable(start)) {
+            Route result=search(start,SPAWN_COST,96);
+            if (result.covered) return new Cover(result.end.cost,result.end.drop);
+        }
+        return new Cover(Double.POSITIVE_INFINITY,false);
     }
 
     boolean plan(BlockPos start,ArrayDeque<BlockPos> route) {
@@ -83,10 +90,10 @@ final class WatcherPath {
         return result.covered;
     }
 
-    // Prefer the shortest route to cover. On an open field use the route
+    // Prefer nearby cover on foot. On an open field use the route
     // that increases distance most, then look for cover again from there.
     private Route search(BlockPos start,double limit,int nodeLimit) {
-        Node root=new Node(start,null,0), best=root;
+        Node root=new Node(start,null,0,false), best=root;
         var open=new PriorityQueue<Node>();
         var costs=new HashMap<BlockPos,Double>();
         open.add(root);
@@ -95,7 +102,7 @@ final class WatcherPath {
         for (int n=0;n<nodeLimit && !open.isEmpty();n++) {
             var node=open.remove();
             BlockPos pos=node.feet;
-            if (node.cost>costs.get(pos)) continue;
+            if (node.priority()>costs.get(pos)) continue;
             if (node!=root && loadedTo(pos) && concealed(Vec3.atBottomCenterOf(pos))) {
                 return new Route(node,true);
             }
@@ -105,10 +112,10 @@ final class WatcherPath {
             if (!supported(pos)) {
                 var below=pos.below();
                 if (below.getY()>=level.getMinY() && clear(level,below)
-                        && node.cost<costs.getOrDefault(below,Double.MAX_VALUE)) {
-                    costs.put(below,node.cost);
+                        && node.priority()<costs.getOrDefault(below,Double.MAX_VALUE)) {
+                    costs.put(below,node.priority());
                     // Keep one waypoint for the entire fall, regardless of depth.
-                    open.add(new Node(below,node.previous,node.cost));
+                    open.add(new Node(below,node.previous,node.cost,true));
                 }
                 continue;
             }
@@ -140,9 +147,10 @@ final class WatcherPath {
                 double d=range(next);
                 if (d<Math.max(1.5,initial-0.8) || d>54) continue;
                 cost+=Math.max(0,distance-d)*2;
-                if (cost>limit || costs.getOrDefault(next,Double.MAX_VALUE)<=cost) continue;
-                costs.put(next,cost);
-                open.add(new Node(next,node,cost));
+                var step=new Node(next,node,cost,node.drop || next.getY()<pos.getY() && !supported(next));
+                if (cost>limit || costs.getOrDefault(next,Double.MAX_VALUE)<=step.priority()) continue;
+                costs.put(next,step.priority());
+                open.add(step);
             }
         }
         return new Route(best,false);
