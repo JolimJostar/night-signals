@@ -1,6 +1,6 @@
-# Night Signals 0.4.39 for Minecraft Java 26.3
+# Night Signals 0.4.40 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.39.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.40.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -18,9 +18,9 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 After world grace, opening a closed, unpowered spruce, birch, dark oak, mangrove, pale oak, crimson or warped door has a 1 in 200 chance to fail. Combat and other active scares suppress the roll. Both leaves of a double door must qualify.
 
-Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. Vanilla clients can briefly show the door opening before the server corrects it. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
+Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. The server sends invisible interaction targets to that player before the click. They cover both faces, so the Java client keeps the door closed. A click from beyond entity reach or before the targets arrive opens the door normally and skips the scare. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
 
-Use `/horror door` to try the next eligible door within 30 seconds. This skips random odds, grace and cooldown. The automatic event uses `stuck_door_enable` (default true), `stuck_door_chance` (one in 200 eligible attempts) and `stuck_door_cooldown_seconds` (1800 per player, saved with the world). Older configs missing the enable flag inherit `fake_steps_enable` to preserve manual-only setups.
+Use `/horror door`, stand a block or two away and aim briefly at an eligible door before clicking within 30 seconds. This skips random odds, grace and cooldown. The automatic event uses `stuck_door_enable` (default true), `stuck_door_chance` (one in 200 eligible attempts) and `stuck_door_cooldown_seconds` (1800 per player, saved with the world). Older configs missing the enable flag inherit `fake_steps_enable` to preserve manual-only setups.
 
 ## Doors and chests
 
