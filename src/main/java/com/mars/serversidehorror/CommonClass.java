@@ -118,7 +118,8 @@ public class CommonClass {
         if (name != null && (name.isBlank() || name.length() > 16)) return false;
         Optional<BlockPos> spawnOpt = Watcher.find(target,radius,manual);
         if (spawnOpt.isEmpty()) return false;
-        var appearance = WatcherAppearance.of(server).choose(target,name);
+        var appearance = WatcherAppearance.of(server).choose(target,name).orElse(null);
+        if (appearance == null) return false;
         GameProfile profile = appearance.profile();
         // Name-based teams must never hide a real player or another watcher.
         if (hideNameTag) profile = new GameProfile(profile.id(),

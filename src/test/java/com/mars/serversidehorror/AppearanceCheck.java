@@ -46,6 +46,25 @@ public final class AppearanceCheck {
                 past.setItemSlot(slot,stack.copy());
             });
             var pool=WatcherAppearance.of(server);
+            var legacy=new GameProfile(UUID.randomUUID(),"MarsThePlanet_");
+            var excluded=new GameProfile(UUID.randomUUID(),".hErObRiNe");
+            var blocked=List.of(legacy,excluded);
+            var saved=new WatcherAppearance(blocked);
+            check(WatcherAppearance.randomSource(blocked,legacy.id()).isEmpty(),"skip if even the viewer is excluded");
+            check(WatcherAppearance.randomSource(List.of(legacy,excluded,viewer.getGameProfile()),viewer.getUUID())
+                    .orElseThrow().id().equals(viewer.getUUID()),"eligible viewer fallback");
+            for (int i=0;i<16;i++)
+                check(saved.choose(viewer,null).orElseThrow().profile().name().equals(other.getScoreboardName()),
+                        "saved excluded appearances cannot displace another player");
+            packets.clear();
+            for(var name:List.of("Herobrine",".HEROBRINE","marstheplanet_",".MarsThePlanet_")) {
+                check(saved.choose(viewer,name).isEmpty(),"named appearance rejected "+name);
+                for(boolean hide:List.of(true,false))
+                    check(!CommonClass.spawnFakePlayer(viewer,name,14,hide,true),"no excluded watcher or starer");
+            }
+            check(packets.isEmpty() && PlayerEvents.of(viewer).watcherCount()==0,"no excluded spawn or profile packets");
+            check(!WatcherAppearance.excluded("HerobrineFan"),"similar names remain eligible");
+            System.out.println("NIGHTCHECK OK Herobrine exclusions, saved profiles, named requests and viewer fallback");
             var held=viewer.getItemBySlot(OFFHAND);
             try {
                 viewer.setItemSlot(OFFHAND,new ItemStack(Items.TORCH));
@@ -56,7 +75,7 @@ public final class AppearanceCheck {
                 viewer.setItemSlot(OFFHAND,held);
                 PlayerEvents.stop(other);
             }
-            var sample=pool.choose(viewer,null);
+            var sample=pool.choose(viewer,null).orElseThrow();
             check(sample.profile().name().equals(other.getScoreboardName()) &&
                     !sample.profile().id().equals(other.getUUID()),"prefer the other player with fresh UUID");
             check(Math.floorMod(sample.profile().id().hashCode(),18)==Math.floorMod(other.getUUID().hashCode(),18),
@@ -81,12 +100,12 @@ public final class AppearanceCheck {
             isolated.remember(profile);
             var encoded=WatcherAppearance.CODEC.encodeStart(JsonOps.INSTANCE,isolated).getOrThrow();
             var restored=WatcherAppearance.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow();
-            check(restored.choose(viewer,profile.name()).gear().isEmpty(),"missing player file");
+            check(restored.choose(viewer,profile.name()).orElseThrow().gear().isEmpty(),"missing player file");
             var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,server.registryAccess());
             past.saveWithoutId(out);
             Files.createDirectories(file.getParent());
             NbtIo.writeCompressed(out.buildResult(),file);
-            var offline=restored.choose(viewer,profile.name());
+            var offline=restored.choose(viewer,profile.name()).orElseThrow();
             check(offline.profile().properties().get("textures").contains(property) && !offline.profile().id().equals(id),
                     "saved texture and signature");
             check(offline.gear().size()==6 && offline.gear().stream().allMatch(pair ->

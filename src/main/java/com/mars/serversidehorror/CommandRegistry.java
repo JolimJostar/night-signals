@@ -31,6 +31,10 @@ public class CommandRegistry {
 
     private static int spawnWatchers(CommandSourceStack source, Collection<ServerPlayer> targets,
                                      String name, int radius, boolean hidden) {
+        if (WatcherAppearance.excluded(name)) {
+            source.sendFailure(Component.literal("That skin is disabled for watchers and starers."));
+            return 0;
+        }
         int placed = 0;
         for (var player : targets) if (spawnFakePlayer(player,name,radius,hidden,false)) placed++;
         if (placed == 0) {

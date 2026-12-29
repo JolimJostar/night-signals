@@ -57,7 +57,28 @@ final class WatcherAppearance extends SavedData {
 
     record Sample(GameProfile profile, List<Pair<EquipmentSlot,ItemStack>> gear) {}
 
-    Sample choose(ServerPlayer viewer, String requested) {
+    // The old Herobrine watcher used MarsThePlanet_. Match Floodgate's
+    // dot-prefixed names too, without changing anyone's actual profile.
+    static boolean excluded(String name) {
+        if (name==null) return false;
+        if (name.startsWith(".")) name=name.substring(1);
+        return "Herobrine".equalsIgnoreCase(name) || "MarsThePlanet_".equalsIgnoreCase(name);
+    }
+
+    static Optional<GameProfile> randomSource(Collection<GameProfile> profiles, UUID viewer) {
+        var eligible=new ArrayList<GameProfile>();
+        GameProfile self=null;
+        for (var profile:profiles) {
+            if (excluded(profile.name())) continue;
+            if (profile.id().equals(viewer)) self=profile;
+            else eligible.add(profile);
+        }
+        if (eligible.isEmpty()) return Optional.ofNullable(self);
+        return Optional.of(eligible.get(CommonClass.random.nextInt(eligible.size())));
+    }
+
+    Optional<Sample> choose(ServerPlayer viewer, String requested) {
+        if (excluded(requested)) return Optional.empty();
         MinecraftServer server = viewer.level().getServer();
         Map<UUID,GameProfile> pool = new LinkedHashMap<>(profiles);
         // Include existing worlds before everyone has had a chance to reconnect.
@@ -75,17 +96,18 @@ final class WatcherAppearance extends SavedData {
             source = online.values().stream().filter(p -> p.getScoreboardName().equalsIgnoreCase(requested))
                     .map(ServerPlayer::getGameProfile).findFirst().orElseGet(() -> pool.values().stream()
                             .filter(p -> p.name().equalsIgnoreCase(requested)).findFirst().orElse(null));
-            if (source == null) return new Sample(CommonClass.fakeProfile(server,requested),List.of());
+            if (source == null) return Optional.of(new Sample(CommonClass.fakeProfile(server,requested),List.of()));
         } else {
-            if (pool.size()>1) pool.remove(viewer.getUUID());
-            source = new ArrayList<>(pool.values()).get(CommonClass.random.nextInt(pool.size()));
+            var selected=randomSource(pool.values(),viewer.getUUID());
+            if (selected.isEmpty()) return Optional.empty();
+            source=selected.get();
         }
         var player = online.get(source.id());
         var gear = player == null ? savedGear(server,source.id()) : visible(player::getItemBySlot);
         var properties = source.properties();
         if (player==null && !profiles.containsKey(source.id()))
             properties = CommonClass.fakeProfile(server,source.name()).properties();
-        return new Sample(new GameProfile(visualId(source.id()),source.name(),properties),gear);
+        return Optional.of(new Sample(new GameProfile(visualId(source.id()),source.name(),properties),gear));
     }
 
     // Vanilla Java 26.3 picks one of 18 default skins via floorMod(uuid.hashCode(),18).

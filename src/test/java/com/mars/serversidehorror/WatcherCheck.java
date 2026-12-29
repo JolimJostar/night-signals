@@ -22,7 +22,7 @@ public final class WatcherCheck {
 
     private static ClientboundAddEntityPacket spawn(ServerPlayer player,List<Packet<?>> packets) {
         packets.clear();
-        spawnFakePlayer(player,"MarsThePlanet_",40,true);
+        spawnFakePlayer(player,null,40,true);
         check(PlayerEvents.of(player).watcherCount()==1,"automatic watcher placed");
         return packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
                 .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();

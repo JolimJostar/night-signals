@@ -256,6 +256,10 @@ public final class Check {
                 "only the remaining visitor sends a delayed message");
         run(second,"stop");
         com.mars.serversidehorror.AppearanceCheck.run(other,p,received);
+        var commands=op.getServer().getCommands().getDispatcher();
+        verify(commands.execute("horror starer HeRoBrInE",op)==0
+                && commands.execute("spawnFakePlayer @s MarsThePlanet_ 40 true",op)==0
+                && PlayerEvents.of(p).watcherCount()==0,"commands reject excluded watcher looks with cover available");
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
         run(second,"watcher");

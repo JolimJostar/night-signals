@@ -90,7 +90,7 @@ public class ServersideHorrorConfig {
 
     public static int starer_chance = 420000;
     public static boolean starer_enable = true;
-    public static List<String> starer_list = Lists.newArrayList("Projekt_M", "MarsThePlanet_", "Filios14", "Ray857", "Harlock195", "MenT97", "DanTDM");
+    public static List<String> starer_list = Lists.newArrayList("Projekt_M", "Filios14", "Ray857", "Harlock195", "MenT97", "DanTDM");
 
     public static int random_starer_chance = 420000;
     public static boolean random_starer_enable = true;

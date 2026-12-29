@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.32` | 26.3 | [0.4.32](night-signals-26.3-0.4.32.jar) | Exclude Herobrine and the legacy Herobrine profile from watcher and starer appearances |
 | `v0.4.31` | 26.3 | [0.4.31](night-signals-26.3-0.4.31.jar) | Copy a random player’s skin, armor and held items and keep fleeing watchers ahead of a sprinting viewer |
 | `v0.4.30` | 26.3 | [0.4.30](night-signals-26.3-0.4.30.jar) | Prefer wall corners and two-block pillars over deep drops |
 | `v0.4.29` | 26.3 | [0.4.29](night-signals-26.3-0.4.29.jar) | Let fleeing watchers open and close doors for the targeted player |

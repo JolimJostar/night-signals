@@ -1,6 +1,6 @@
-# Night Signals 0.4.31 for Minecraft Java 26.3
+# Night Signals 0.4.32 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.31.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.32.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -14,7 +14,7 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 ## Watchers
 
-Each watcher or starer draws a random player from this world. Other players take priority over the viewer, including offline players. If you are the only known player, you see your own appearance. A watcher hides the name tag. A starer shows it. The old `starer_list` setting no longer chooses appearances. The enabled flags and chances still control their respective rolls.
+Each watcher or starer draws a random eligible player from this world. Other players take priority over the viewer, including offline players. If you are the only eligible player, you see your own appearance. The mod excludes the Herobrine and MarsThePlanet_ profiles, including dot-prefixed Bedrock names and manual requests. If nobody qualifies, the event skips that spawn. A watcher hides the name tag. A starer shows it. The old `starer_list` setting no longer chooses appearances. The enabled flags and chances still control their respective rolls.
 
 The figure copies a skin, armor and both hands once at spawn. It uses current gear for online players and the selected hotbar slot and equipment from the last player save for offline players. A gear change after spawning has no effect. The figure follows its own gaze and escape behavior. It never copies player actions.
 
