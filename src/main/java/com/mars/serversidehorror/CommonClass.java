@@ -202,7 +202,6 @@ public class CommonClass {
         ServerLevel level = target.level();
         if (!level.canSeeSky(target.blockPosition())) return false;
         CosmeticLightning.show(target);
-        spawnFakePlayer(target, null, 20, true);
         return true;
     }
 

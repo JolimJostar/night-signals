@@ -47,6 +47,11 @@ public final class Escalation {
     void started(Event event) {
         deferred=null;
         if (!escalation_enable || !available()) return;
+        // Lightning is a complete encounter. Start the normal break immediately.
+        if (event == Event.LIGHTNING) {
+            quiet();
+            return;
+        }
         first = event;
         countdown = 240 + random.nextInt(261);
     }
@@ -190,7 +195,10 @@ public final class Escalation {
             replaceTorches(player,30,60);
             if (state.replacing.size()>before) { started(Event.TORCHES); return; }
         }
-        if (random_lightning_enable && chanceOneIn(random_lightning_chance)) state.lightning = true;
+        if (random_lightning_enable && chanceOneIn(random_lightning_chance)) {
+            state.lightning = true;
+            return;
+        }
         if (fake_mining_enable && chanceOneIn(fake_mining_chance) && fakeMining(player)) {
             started(Event.MINING); return;
         }
