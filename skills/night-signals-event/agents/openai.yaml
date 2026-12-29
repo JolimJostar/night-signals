@@ -1,0 +1,4 @@
+interface:
+  display_name: "Night Signals Event Development"
+  short_description: "Implement and test Night Signals horror events"
+  default_prompt: "Use $night-signals-event to implement and test the assigned Night Signals event."

@@ -1,0 +1,3 @@
+# build.py packages these files verbatim. Keep their committed bytes on every OS.
+/LICENSE.txt -text
+/src/main/resources/** -text

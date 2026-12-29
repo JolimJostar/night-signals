@@ -1,0 +1,4 @@
+interface:
+  display_name: "Night Signals Integration and Release"
+  short_description: "Integrate Night Signals tasks and verify a release"
+  default_prompt: "Use $night-signals-release to review the completed Night Signals branches and run the combined tests."

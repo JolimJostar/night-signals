@@ -1,0 +1,4 @@
+interface:
+  display_name: "Night Signals Parallel Work"
+  short_description: "Claim files, isolate worktrees and hand off changes"
+  default_prompt: "Use $night-signals-parallel to split a Night Signals change into safe parallel tasks."

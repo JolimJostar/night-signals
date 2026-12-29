@@ -1,0 +1,43 @@
+# Night Signals project context
+
+## Find the current truth
+
+Night Signals is the server-side Fabric mod for Minecraft Java **26.3**. The initial reference for this guide is [v0.4.26](../releases/README.md). Check `src/main/resources/fabric.mod.json` for the build's version and dependencies, `git log -5 --oneline` for later changes and `python tools/agents.py list` for concurrent tasks. A documentation commit can be newer than the last playable release. Keep this map current when behavior or ownership boundaries change.
+
+Use the [README](../README.md) for timing and mechanics, [command guide](../COMMANDS.md) for manual reproduction and [examples](../examples/) for default and manual-only settings. Source and tests settle discrepancies. Historical design studies, earlier snapshots and issue discussions may describe rejected behavior.
+
+The mod ID is `serversidehorror`. `ServersideHorror.onInitialize` calls `CommonClass.init`. Java sources are in [com/mars/serversidehorror](../src/main/java/com/mars/serversidehorror/). `src/main/resources/serversidehorror.mixins.json` registers the mixins. Fabric Loader alone must work. Fabric API and local Geyser support are optional. No client mod or texture pack is required.
+
+## Follow an event
+
+1. `mixin/ServerPlayerMixin` drives `PlayerEvents.of(player).events.tick()` and handles waking. `PlayerListMixin` handles joins and logout. `Escalation` rolls natural events, starts follow-ups and manages personal grace. `ManualCommands` and `CommandRegistry` provide separate command paths.
+2. `mixin/MinecraftServerMixin` advances player sessions, jumpscares and footsteps once per server tick. `PlayerEvents` owns per-player queues, watchers, visitors, mining and mimic. Its stop paths clear transient effects. `SavedDataHorror` persists shared world data and individual default scare cycles.
+3. `mixin/ServerLevelMixin` forwards player STEP events and calls `NightClock` for the Overworld. `mixin/MiningActionMixin` reports digging. Keep injections registered, ensure tick handlers run exactly once and avoid sharing mutable state between viewers.
+
+## Ownership and regression map
+
+Use `python tools/agents.py areas` for exact paths. The table identifies where tasks are coupled. Reserve test files separately when shared.
+
+| Work | Main code | What to protect | Tests |
+|---|---|---|---|
+| Watchers | `Watcher`, `WatcherPath`, `WatcherEscape` | Short route to full opaque cover required at spawn. Replan on flight. Owner-only movement, head tracking, approach and gaze. Never place a real player entity. | `WatcherCheck` and `smoke/Check` |
+| Mining | `PhantomMining`, `MiningActionMixin` | Concealed, plausible tunnel toward player. Stop on sustained observation, even through a wall. Tool-based timings. No excavation. The ending torch is a private block illusion. | `MiningCheck` |
+| Walking and sprint | `Footsteps` | Independent queues. Terrain search, audible approach and delayed sprint. Keep separate from mimic. | `EventCheck` and `smoke/Check` |
+| Mimic | `MimicSteps` | Learn actual STEP cadence, close in, account for camera speed and visibility, then use a trailing step and private shriek. | `EventCheck` |
+| Jumpscares | `Jumpscares`, `GeyserPlayers`, `night-signals-masks.json` | Wait for steady movement, aim and space. Preserve Java contours and forced particles. Local Geyser uses a bounded pattern and Java fallback. | `smoke/Check` and the test Geyser stub |
+| Visitors, hazards and shared time | `CommonClass`, `PlayerEvents`, `NightClock`, structure data and mixins | Private TAB entries, messages and profile cleanup. Separate physical changes from illusions. One Overworld roll for long night. | `smoke/Check` |
+| Shared wiring | `Escalation`, `PlayerEvents`, commands, config and example JSON | Start only on success. Preserve permission checks and stop semantics. Keep new natural effects off in the manual-only example. | `EventCheck` and `smoke/Check` |
+
+## Decisions to preserve
+
+- Horror should feel physically plausible. A watcher must be able to hide within a route cost of five, with extra cost for elevation or moving toward the player. It flees after a half-second reaction to a sustained 15-degree gaze or a close approach. Test beside a trunk or wall corner. A failed spawn on empty terrain is expected.
+- The default particle pool is **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm, 7 The Seam**. Each player sees every enabled design before a repeat. Java particle reduction was declined. Do not restore earlier drafts from previews. Favor readable silhouettes for a one-second reveal.
+- Personal effects include sounds, steps, mimic, mining, watchers, visitors, jumpscares and follow-ups. Players side by side can experience different events. Real torch edits, fire, strikes, signs, heads, traps and constructed teleport destinations affect the shared world. Only the intended player teleports. Long night freezes the shared Overworld clock.
+- Default world-age grace is three Minecraft days. Automatic sequences can schedule a different private effect after 12–25 seconds and then a five-minute personal break. `/horror stop` clears the caller's session. `/horror stop all` and console `horror stop` also release long night. World edits persist.
+- The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated players need the existing permission level. Real chat recording and replay default to off.
+
+## Evidence and handoff
+
+The build uses `python build.py` with Java 25. The test entry point is [smoke/Check.java](../src/test/java/smoke/Check.java). [Feature checks](../src/test/java/com/mars/serversidehorror/) run from the temporary smoke JAR. See [build and test](../README.md#build-and-test). Server packet tests cannot establish client appearance or actual Bedrock translation.
+
+A useful handoff includes the task, base and reviewed commit, changed behavior, tests and outcomes, any shared edits still needed, and a manual reproduction step. Keep live task notes in the local registry or task chat. Only enduring design decisions belong in this file.
