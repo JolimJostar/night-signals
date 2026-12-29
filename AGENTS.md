@@ -10,6 +10,10 @@ This is the Fabric mod for Minecraft 26.3. Work from the checkout assigned to th
 
 Read the corresponding file directly if the skill is absent from your catalog. Run commands from the repository root. First check `git status -sb`, `git worktree list` and `python tools/agents.py list`. For read-only questions use the appropriate checkout without reserving files. Unrelated solo work can proceed normally.
 
+### Minecraft skills
+
+Use the project editions for [Fabric modding](.agents/skills/minecraft-modding/SKILL.md), [server testing](.agents/skills/minecraft-testing/SKILL.md) and [world generation](.agents/skills/minecraft-world-generation/SKILL.md) alongside the corresponding workflow. [Origins and compatibility](.agents/skills/README.md) records the upstream revision and adaptations.
+
 ## Parallel edits
 
 1. The coordinator defines each task's outcome, base commit, file ownership, acceptance test and dependencies. Use the helper for concurrent edits in this clone. Agents with an existing assignment use its printed path. Distinct worktrees isolate builds, generated logs and Git indexes. Two branches sharing one checkout do not.
