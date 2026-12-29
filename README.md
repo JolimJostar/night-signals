@@ -1,6 +1,6 @@
-# Night Signals 0.4.50 for Minecraft Java 26.3
+# Night Signals 0.4.51 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.50.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.51.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Backrooms
 
@@ -143,9 +143,9 @@ Automatic scares wait for six steady ticks of both position and camera direction
 
 Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A numbered command always shows the requested design and counts it toward the cycle if it belongs to the pool.
 
-The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Existing worlds begin with a fresh cycle on upgrade from 0.4.3. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. All eight numbered designs are available on demand in [the command guide](COMMANDS.md#jumpscare-designs).
+The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Existing worlds begin with a fresh cycle on upgrade from 0.4.3. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. The [command guide](COMMANDS.md#jumpscare-designs) lists all five designs. Their original numbers are preserved for saved games.
 
-Try the revised **2 The Throat** and **5 Starless** with `/horror jumpscare 2` and `/horror jumpscare 5`. These two and **8 False Heaven** stay outside the default rotation. To try just the two revisions in your current session, run `/horror jumpscare pool 2 5` and then `/horror jumpscare`. Use `/horror jumpscare pool default` to restore your favorites. Run `python tools/eldritch.py` before building to regenerate the curves for designs 2, 5, 7 and 8.
+Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the five designs and resume your saved cycle.
 
 ## Java and Bedrock particles
 

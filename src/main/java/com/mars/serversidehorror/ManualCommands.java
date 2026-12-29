@@ -35,7 +35,7 @@ public final class ManualCommands {
             Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
-            Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
+            Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
@@ -87,8 +87,9 @@ public final class ManualCommands {
                 child.then(literal("splash").executes(c -> trigger(c.getSource().getPlayerOrException(),event,null)));
             }
             if (event.equals("jumpscare")) {
-                child.then(argument("design", IntegerArgumentType.integer(1, Jumpscares.count()))
-                        .executes(c -> Jumpscares.show(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "design"))));
+                for (int id : Jumpscares.ids())
+                    child.then(literal(Integer.toString(id))
+                            .executes(c -> Jumpscares.show(c.getSource().getPlayerOrException(), id)));
                 child.then(literal("pool").then(argument("designs", StringArgumentType.greedyString())
                         .executes(c -> Jumpscares.setPool(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "designs")))));
             }
