@@ -21,7 +21,6 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`mining`](settings.md#mining) | `sounds` | private | `/horror mining` | `fakeMining` | Simulate a hidden miner, including optional retreat, torch or sprint |
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a walk, a sprint or both |
 | [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | — | Echo the viewer's real step rhythm |
-| [`trap`](settings.md#trap) | `hazards` | edit | `/horror trap` | `setupNewTrap` | Place a non-explosive small trap in open air |
 | [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Removed to preserve foliage and the blocks it supports |
 | [`sign`](settings.md#sign) | `decor` | edit | `/horror sign` | `placeSign` | Place a sign with configured text |
 | [`head`](settings.md#head) | `decor` | edit | `/horror head` | `placeHead` | Place a head from a name list or an explicit name |
@@ -41,7 +40,6 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`preview`](settings.md#preview) | `scares` | private | `/horror escalation` | — | Test the existing steps and jumpscare pair |
 | [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
 | [`old_villages`](settings.md#old_villages) | `structures` | worldgen | — | — | Allow the old plains village in new terrain |
-| [`world_traps`](settings.md#world_traps) | `structures` | worldgen | — | — | Generate non-explosive traps in new terrain |
 | [`structure_markers`](settings.md#structure_markers) | `structures` | worldgen | — | — | Removed to preserve furnaces, contents and adjacent blocks |
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
@@ -68,7 +66,6 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `mining` | tick | yes | 500000 | yes | opener or follower | yes |
 | `steps` | tick | yes | 500000 | yes | opener or follower | yes |
 | `mimic` | tick | yes | 720000 | yes | opener or follower | yes |
-| `trap` | tick | yes | 1500000 | yes | opener | yes |
 | `sign` | tick | yes | 500000 | yes | opener | yes |
 | `head` | tick | yes | 800000 | yes | opener | yes |
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
@@ -86,7 +83,6 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `preview` | command | — | — | — | isolated | — |
 | `backrooms` | command | — | — | — | isolated | — |
 | `old_villages` | generation | yes | — | no | isolated | — |
-| `world_traps` | generation | yes | — | yes | isolated | — |
 
 ## Flat config keys
 
@@ -108,7 +104,6 @@ event's `enabled` to block commands too. [Migration](configuration.md) covers in
 | `mining` | `fake_mining_enable` | `fake_mining_chance` |
 | `steps` | `fake_steps_enable` | `fake_steps_chance` |
 | `mimic` | `mimic_steps_enable` | `mimic_steps_chance` |
-| `trap` | `setting_up_new_traps_enable` | `setting_up_new_traps_chance` |
 | `leaves` | `removing_leaves_enable` | `removing_leaves_chance` |
 | `sign` | `random_signs_enable` | `random_signs_chance` |
 | `head` | `heads_from_list_enable` | `heads_from_list_chance` |
@@ -122,4 +117,3 @@ event's `enabled` to block commands too. [Migration](configuration.md) covers in
 | `door_reopen` | `haunted_doors_enable` | `door_reopen_chance` |
 | `door_unload` | `haunted_doors_enable` | `door_unload_chance` |
 | `old_villages` | `old_villages_enable` | — |
-| `world_traps` | `traps_enable` | — |

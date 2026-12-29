@@ -25,13 +25,10 @@ The descriptions below use the shipped defaults. Settings cover individual phase
 | `fire` | A hidden ignition on waking could spread to a build | Removed real ignition, including the operator command |
 | `structure_markers` | A special input could replace a furnace and the block behind it, disturbing the inventory | Removed the furnace tick hook for all five marker items |
 | `dungeon` | The room used to carve through solid deepslate | Require a 5×5×5 empty site with a one-block air gap around it. Skip the trip if no site fits |
-| `trap` | Small trap 4 contained TNT minecarts | Keep only 1–3. Require a clear footprint, open sides and top, and a suitable stone, dirt, sand or gravel surface |
-| `world_traps` | Templates 2–6, 8–15 and 17 include explosives, lava or linked destructive pieces | Exclude these templates from generation and location searches. Keep 1, 7 and 16 in new terrain |
+| Small and generated traps | Earlier releases could place cages, explosives and other hazards | Removed all trap generation, placement commands and templates |
 | `bedrock` | A platform could interfere with a nearby build | Reuse existing bedrock or add one isolated block in air. Keep the landing clear |
 | `sign`, `head`, `self_head` and `random_head` | A player may build in a chosen spot during the search | Recheck air and support before placement. Skip an occupied spot |
 | `door_reopen` and `door_unload` | A delayed update could target a changed door or activate an observer | Change only the open state of a matching intact door. Preserve both halves and suppress neighbor updates |
-
-**Trap details.** Small trap 4 and generated traps 3, 10, 11, 13 and 17 use TNT minecarts. Generated traps 2, 4, 5, 6, 9, 14 and 15 connect to lower sections containing TNT. Trap 8 combines TNT with lava. Trap 12 loads TNT into dispensers. The lava in small trap 3 stays in a cauldron.
 
 Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Old villages and Backrooms rooms generate as new terrain. Travel never clears an obstructed return point.
 
@@ -47,7 +44,7 @@ For command-only travel to Levels 0 through 5, [install the original Vanilla Bac
 
 Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can scare a watcher away. Two players standing together can have different scares at the same time.
 
-Each player’s pending events clear on death, disconnect or dimension change. Signs, heads, traps, constructed destinations and generated structures remain in the shared world.
+Each player’s pending events clear on death, disconnect or dimension change. Signs, heads, constructed destinations and generated structures remain in the shared world.
 
 **The Stare** is available in development builds with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
 
@@ -135,7 +132,7 @@ Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/
 
 The server looks behind you and to either side for a clear path to an exposed surface 4-10 blocks from your ears. It needs two adjacent water source blocks and space above the splash. An isolated irrigation hole, a frozen surface, a solid wall or a submerged listener rules it out. Without a suitable spot the command explains where to stand and a natural attempt consumes no event.
 
-Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. The old `scary_sound_enable` and `scary_sound_chance` map to this roll. The old `scary_sound_list` maps to the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`.
+Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. The old `scary_sound_enable` and `scary_sound_chance` map to this roll. The old `scary_sound_list` maps to the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`. The default list contains bell resonance, bell ringing and potion breaking.
 
 ## Escalation
 
@@ -217,9 +214,9 @@ Place the JAR in the Fabric instance's mods folder, remove earlier copies of Nig
 
 Back up the world and stop the server before changing its mods. Keep a single Night Signals JAR in `mods/` and remove any earlier Server-Side Horror JAR from that folder. Restart the server after installation or configuration changes.
 
-**To test manually**, copy [the manual-only configuration](examples/manual-only/serversidehorror.json) to `config/serversidehorror.json` before starting. Save any existing configuration first. The preset disables random events, join hazards, and the mod's natural traps and villages. Manual commands can still permanently change the world. See [the command guide](COMMANDS.md).
+**To test manually**, copy [the manual-only configuration](examples/manual-only/serversidehorror.json) to `config/serversidehorror.json` before starting. Save any existing configuration first. The preset disables random events, join hazards and the mod's village generation. Manual commands can still permanently change the world. See [the command guide](COMMANDS.md).
 
-**To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include cosmetic lightning, dungeon teleports to clear sites and non-explosive trap placement. New structure generation affects newly generated chunks. Stop does not undo edits.
+**To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include cosmetic lightning and dungeon teleports to clear sites. New structure generation affects newly generated chunks. Stop does not undo edits.
 
 ## Server administration
 
@@ -250,14 +247,14 @@ python build.py --test
 python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --profiles
 ```
 
-The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, world generation, all 46 structure templates and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
+The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, world generation, all 17 remaining structure templates and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
 
 Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, and missing, mismatched or limited Backrooms data. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use. The optional room data stays outside the mod JAR.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 
-These tests cannot establish what a connected client sees or hears, Bedrock translation through Geyser, compatibility with a complete third-party modpack, or natural trap frequency. Skin resolution runs asynchronously. A watcher may initially use a default appearance. Large block scans can still affect tick time.
+These tests cannot establish what a connected client sees or hears, Bedrock translation through Geyser, compatibility with a complete third-party modpack. Skin resolution runs asynchronously. A watcher may initially use a default appearance. Large block scans can still affect tick time.
 
 ## Credits
 
-This port continues the supplied Night Signals 0.2.0 project. It includes work adapted from [Server-Side Horror 5.4 by Mars](https://github.com/Mars-The-Planet/server-side-horror/tree/6d22ba6eb4e4dca272bb03d157e5748237d7d171) under the [MIT license](LICENSE.txt). [BEHAVIOR.md](BEHAVIOR.md) covers the upstream 1.20.1 version. The 26.3 port uses the original Night Signals mask and 46 generated templates.
+This port continues the supplied Night Signals 0.2.0 project. It includes work adapted from [Server-Side Horror 5.4 by Mars](https://github.com/Mars-The-Planet/server-side-horror/tree/6d22ba6eb4e4dca272bb03d157e5748237d7d171) under the [MIT license](LICENSE.txt). [BEHAVIOR.md](BEHAVIOR.md) covers the upstream 1.20.1 version. The 26.3 port uses the original Night Signals mask and 17 generated templates.

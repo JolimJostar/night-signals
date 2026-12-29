@@ -193,8 +193,7 @@ final class EditCheck {
                 level.setBlock(pos, state, Block.UPDATE_NONE);
             });
             var retired = List.of(BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE);
-            config.only("break_torches", "replace_torches", "leaves", "fire")
-                    .set("events.trap.tuning.templates", List.of(4));
+            config.only("break_torches", "replace_torches", "leaves", "fire");
             for (var id : retired) {
                 String key = "events." + id.key;
                 config.set(key + ".enabled", true).set(key + ".manual", true).set(key + ".oneIn", 1)
@@ -213,8 +212,7 @@ final class EditCheck {
                         "hard protection " + id + " " + cause);
             }
             for (var cmd : List.of("horror torches", "horror redstone", "horror leaves", "horror fire",
-                    "breakTorches @s 0 8", "replaceTorches @s 0 8", "removeLeaves @s 8 0", "startRandomFire @s 8",
-                    "horror trap", "horror trap 4", "setupNewTrap @s"))
+                    "breakTorches @s 0 8", "replaceTorches @s 0 8", "removeLeaves @s 8 0", "startRandomFire @s 8"))
                 require(dispatcher.execute(cmd, op) == 0, "unsafe command " + cmd);
             Settings.install(ConfigFile.parse("""
                     {"grace_period":-1,"break_torches_enable":true,"replace_torches_enable":true,
@@ -227,7 +225,7 @@ final class EditCheck {
             fixture.forEach((pos, state) -> require(level.getBlockState(pos) == state, "preserve " + pos));
             for (var pos : BlockPos.betweenClosed(at.offset(-8,-1,-8), at.offset(8,4,8)))
                 require(!level.getBlockState(pos).is(Blocks.FIRE), "no fire");
-            System.out.println("NIGHTCHECK OK standing and wall torches, leaves, fire and explosive traps protected");
+            System.out.println("NIGHTCHECK OK standing and wall torches, leaves and fire protected");
         } finally {
             PlayerEvents.stop(player);
             before.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_NONE));
@@ -238,22 +236,10 @@ final class EditCheck {
         var player = op.getPlayerOrException();
         var level = player.level();
         var dispatcher = op.getServer().getCommands().getDispatcher();
-        // The first and only candidate is the southwest corner of the search ring.
-        var first = at.offset(-4, 0, 4);
-        var ground = level.getBlockState(first.below());
         var center = at.relative(player.getDirection(), 4);
         var before = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
         try (var config = new TestSettings()) {
-            config.only().set("events.trap.tuning.manualRadius", 4)
-                    .set("events.trap.tuning.maxCandidates", 1).apply();
-            level.setBlock(first.below(), Blocks.TNT.defaultBlockState(), Block.UPDATE_NONE);
-            require(dispatcher.execute("horror trap 1", op) == 0 && level.isEmptyBlock(first)
-                    && level.getBlockState(first.below()).is(Blocks.TNT), "no pressure plates over explosives");
-            level.setBlock(first.below(), ground, Block.UPDATE_NONE);
-            before.put(first, level.getBlockState(first));
-            level.setBlock(first, Blocks.TORCH.defaultBlockState(), Block.UPDATE_NONE);
-            require(dispatcher.execute("horror trap 1", op) == 0 && level.getBlockState(first).is(Blocks.TORCH),
-                    "a torch blocks the entire trap");
+            config.only().apply();
             for (var pos : BlockPos.betweenClosed(center.offset(-3,0,-3), center.offset(3,0,3))) {
                 before.putIfAbsent(pos.immutable(), level.getBlockState(pos));
                 level.setBlock(pos, Blocks.TORCH.defaultBlockState(), Block.UPDATE_NONE);
@@ -261,9 +247,8 @@ final class EditCheck {
             for (var cmd : List.of("horror sign", "horror head Alex", "horror myhead"))
                 require(dispatcher.execute(cmd, op) == 0, "no available floor for " + cmd);
             for (var pos : before.keySet()) require(level.getBlockState(pos).is(Blocks.TORCH), "torch intact " + pos);
-            System.out.println("NIGHTCHECK OK blocked trap and decoration sites preserve existing blocks");
+            System.out.println("NIGHTCHECK OK blocked decoration sites preserve existing blocks");
         } finally {
-            level.setBlock(first.below(), ground, Block.UPDATE_NONE);
             before.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_NONE));
             PlayerEvents.stop(player);
         }

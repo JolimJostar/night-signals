@@ -139,7 +139,7 @@ Dimension lists use source dimension IDs. For example, Level 2 uses `serversideh
 
 No setting can enable `break_torches`, `replace_torches`, `leaves`, `fire` or `structure_markers`. The parser accepts the old fields, including `limits.maxQueuedEdits`, for compatibility. The old commands return zero and `/horror explain break_torches` reports the removal.
 
-Only small trap IDs 1, 2 and 3 and generated trap IDs 1, 7 and 16 are available. The reader filters older lists in memory. Export writes the filtered lists. If no safe IDs remain, the event stays off. An existing configuration file stays untouched. The [effect audit](../README.md#protecting-player-builds) covers placement and what happens to existing worlds.
+Night Signals ignores both old trap sections and the flat trap keys. Export drops them without modifying the input file. Existing traps in saved chunks remain in place and can still activate.
 
 ## Odds, time and shared effects
 

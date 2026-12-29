@@ -36,7 +36,7 @@ public final class IsolationCheck {
             WatcherCheck.trunks(player, at, true);
             // The dedicated fixtures exercise these effects in isolation via their real hooks.
             var tested = EnumSet.of(CHEST, SPLASH, STARE, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS,
-                    OLD_VILLAGES, WORLD_TRAPS, STRUCTURE_MARKERS);
+                    OLD_VILLAGES, STRUCTURE_MARKERS);
             for (var event : ALL) {
                 if (tested.contains(event)) continue;
                 check(player, at, event);
@@ -74,7 +74,6 @@ public final class IsolationCheck {
                         world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
                 }
                 case LEGACY_SOUND -> config.set("events.legacy_sound.tuning.sounds", List.of("minecraft:block.stone.step"));
-                case TRAP -> config.set("events.trap.tuning.templates", List.of(1));
                 default -> {}
             }
             config.apply();

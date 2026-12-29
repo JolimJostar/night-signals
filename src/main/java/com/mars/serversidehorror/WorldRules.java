@@ -25,20 +25,12 @@ public final class WorldRules {
     static boolean permitted(String path, String dimension, long gameTime) {
         var state = Settings.current();
         if (!state.capabilities.structures()) return false;
+        // Reject removed structure IDs even if an older data pack supplies them.
+        if (path.startsWith("traps/") || path.startsWith("small_traps/")) return false;
         EventId id;
         if (path.equals("village_old_plains")) id = OLD_VILLAGES;
-        else if (path.startsWith("traps/trap_")) id = WORLD_TRAPS;
-        else if (path.startsWith("small_traps/trap_")) id = TRAP;
         else if (path.equals("rejoin_dungeon")) id = DUNGEON;
         else return state.enabled && state.natural;
-        if (EventPolicy.blocked(state, id, EventCause.NATURAL, dimension, gameTime) != null) return false;
-        if (id == WORLD_TRAPS || id == TRAP) {
-            int number;
-            try { number = Integer.parseInt(path.substring(path.lastIndexOf('_') + 1)); }
-            catch (NumberFormatException invalid) { return false; }
-            return id == WORLD_TRAPS ? ((Tuning.Structures)state.rule(id).tuning()).templates().contains(number)
-                    : ((Tuning.Trap)state.rule(id).tuning()).templates().contains(number);
-        }
-        return true;
+        return EventPolicy.blocked(state, id, EventCause.NATURAL, dimension, gameTime) == null;
     }
 }

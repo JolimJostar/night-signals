@@ -24,7 +24,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers and followers to these dimension IDs. Empty allows all |
 | `naturalDimensions.exclude` | `[]` | up to 4096 items from text | Suppress all automatic activity in these dimensions. Manual tests stay available |
 | `capabilities.worldEdits` | `true` | boolean | Allow real edits, generated structures and relocation platforms |
-| `capabilities.hazards` | `true` | boolean | Allow safe trap templates, bedrock and dungeons |
+| `capabilities.hazards` | `true` | boolean | Allow bedrock platforms and dungeons |
 | `capabilities.travel` | `true` | boolean | Allow new trips and relocations |
 | `capabilities.sharedTime` | `true` | boolean | Allow changes to the shared clock |
 | `capabilities.structures` | `true` | boolean | Allow mod structure generation and locate results |
@@ -464,22 +464,6 @@ Use `events.mimic.tuning` for these settings.
 | `snapSettleTicks` | `2` | integer 0 to 1200 | Time to finish aiming after a quick turn |
 | `shriekPitch` | `1.0` | number 0.5 to 2.0 | Pitch of the final shriek |
 
-## trap
-
-Place a non-explosive small trap in open air.
-
-Fields under `events.trap` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.trap.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `templates` | `[1,2,3]` | up to 4 distinct items from `[1,2,3,4]` | Only 1, 2 and 3 can run. Old ID 4 is ignored |
-| `radius` | `80` | integer 1 to 128 | Maximum search radius in blocks |
-| `manualRadius` | `12` | integer 1 to 128 | Search radius for the self command |
-| `entities` | `true` | boolean | Include entities stored in the template |
-| `maxCandidates` | `2048` | integer 1 to 8192 | Limit candidate location checks per placement |
-
 ## leaves
 
 Removed to preserve foliage and the blocks it supports.
@@ -747,18 +731,6 @@ Use `events.backrooms.tuning` for these settings.
 Allow the old plains village in new terrain.
 
 Fields under `events.old_villages` include `enabled`, `natural`, `worldGrace`, `dimensions`, `excludedDimensions`.
-
-## world_traps
-
-Generate non-explosive traps in new terrain.
-
-Fields under `events.world_traps` include `enabled`, `natural`, `worldGrace`, `dimensions`, `excludedDimensions`.
-
-Use `events.world_traps.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `templates` | `[1,7,16]` | up to 17 distinct items from `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]` | Only 1, 7 and 16 can generate. Other legacy IDs are ignored |
 
 ## structure_markers
 

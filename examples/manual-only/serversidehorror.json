@@ -590,31 +590,6 @@
         "shriekPitch": 1.0
       }
     },
-    "trap": {
-      "enabled": true,
-      "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
-      "natural": false,
-      "oneIn": 1500000,
-      "worldGrace": true,
-      "startsEscalation": true,
-      "personalGrace": true,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "templates": [
-          1,
-          2,
-          3
-        ],
-        "radius": 80,
-        "manualRadius": 12,
-        "entities": true,
-        "maxCandidates": 2048
-      }
-    },
     "leaves": {
       "enabled": false,
       "manual": false,
@@ -989,20 +964,6 @@
       "worldGrace": false,
       "dimensions": [],
       "excludedDimensions": []
-    },
-    "world_traps": {
-      "enabled": true,
-      "natural": false,
-      "worldGrace": true,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "templates": [
-          1,
-          7,
-          16
-        ]
-      }
     },
     "structure_markers": {
       "enabled": false,

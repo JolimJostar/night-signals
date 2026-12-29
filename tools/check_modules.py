@@ -26,7 +26,6 @@ MODULES = {
     "DOOR_REOPEN": "HauntedDoor",
     "DOOR_UNLOAD": "DoorUnload",
     "SIGN HEAD SELF_HEAD RANDOM_HEAD": "Decorations",
-    "TRAP": "SmallTrap",
     "DUNGEON": "DungeonEntry",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
@@ -34,8 +33,8 @@ MODULES = {
     "WATCHER STARER RANDOM_STARER COPY": (
         "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
-    # Both generated structure sets and operator locate checks use the same world policy.
-    "OLD_VILLAGES WORLD_TRAPS TRAP DUNGEON": "WorldRules",
+    # Generated structures and operator locate checks use the same world policy.
+    "OLD_VILLAGES DUNGEON": "WorldRules",
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 # PREVIEW belongs to the director. Retired IDs have config and diagnostics, never a handler.

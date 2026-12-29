@@ -181,16 +181,19 @@ final class ConfigCheck {
         }
         require(!legacy.settings().rule(FIRE).worldGrace(), "old fire grace exception");
         var previous = ConfigFile.parse("""
-                {"schemaVersion":2,"events":{"trap":{"tuning":{"templates":[4,3,1]}},
-                "world_traps":{"tuning":{"templates":[2,6,7,8,9,12,15,16,17]}}}}
+                {"schemaVersion":2,"events":{"trap":{"enabled":true,"oneIn":1,"tuning":{"templates":[4,3,1]}},
+                "world_traps":{"enabled":true,"tuning":{"templates":[1,7,16]}}}}
                 """);
-        require(((Tuning.Trap)previous.settings().rule(TRAP).tuning()).templates().equals(List.of(3,1))
-                && ((Tuning.Structures)previous.settings().rule(WORLD_TRAPS).tuning()).templates().equals(List.of(7,16)),
-                "older configs retain only safe template IDs, in order");
-        require(ConfigFile.parse(previous.json()).resolved().equals(previous.resolved()), "safe trap export");
+        require(previous.resolved().equals(defaults.resolved()), "old trap options must be inert");
+        require(!previous.resolved().getAsJsonObject("events").has("trap")
+                && !previous.resolved().getAsJsonObject("events").has("world_traps"), "no trap options on export");
+        invalid("""
+                {"schemaVersion":2,"events":{"traps":{"enabled":true}}}
+                """);
         var original = ConfigFile.object(Files.readString(old));
         require(original.size() == 63, "legacy fixture changed");
-        // Change every historical field independently. Only the already-retired list can be inert.
+        var ignored = List.of("starer_list", "grace_period_applies_to_traps", "setting_up_new_traps_enable",
+                "setting_up_new_traps_chance", "traps_enable");
         for (String key : original.keySet()) {
             var copy = original.deepCopy();
             var value = copy.get(key);
@@ -198,7 +201,7 @@ final class ConfigCheck {
             else if (value.getAsJsonPrimitive().isNumber()) copy.addProperty(key, value.getAsInt() + 1);
             else copy.addProperty(key, !value.getAsBoolean());
             var translated = ConfigFile.parse(copy.toString());
-            require(translated.resolved().equals(legacy.resolved()) == key.equals("starer_list"), "flat key " + key);
+            require(translated.resolved().equals(legacy.resolved()) == ignored.contains(key), "flat key " + key);
         }
         var inherited = ConfigFile.parse("{\"fake_steps_enable\":false}").settings();
         for (var id : List.of(STEPS, MIMIC, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, CHEST))

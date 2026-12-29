@@ -29,7 +29,6 @@ public final class ModuleCheck {
             case MINING -> List.of("fakeMining @s");
             case STEPS -> List.of("fakeSteps @s");
             case SPLASH -> List.of("horror sound splash");
-            case TRAP -> List.of("horror trap 4", "setupNewTrap @s");
             case FIRE -> List.of("startRandomFire @s 10");
             case LEGACY_SOUND -> List.of("playScarySound @s 4");
             case BREAK_TORCHES -> List.of("breakTorches @s 1 10");
@@ -216,7 +215,7 @@ public final class ModuleCheck {
             config.only().set("events.steps.tuning.manualLength", 2).set("events.steps.tuning.intervalTicks", 3)
                     .set("events.steps.tuning.sprint.enabled", false).set("events.steps.tuning.volume", 0.25)
                     .set("events.mimic.tuning.timeoutTicks", 2).set("events.jumpscare.tuning.designs", List.of(3))
-                    .set("events.jumpscare.tuning.sound", false).set("events.trap.tuning.templates", List.of(1))
+                    .set("events.jumpscare.tuning.sound", false)
                     .set("events.watcher.tuning.reveals", List.of(0, 0, 0)).set("events.watcher.tuning.doorOneIn", 0)
                     .set("events.copy.tuning.excludedNames", List.of(player.getScoreboardName()))
                     .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("NoChat", List.of("Hi")))).set("events.visitor.tuning.chat", false)
@@ -237,7 +236,6 @@ public final class ModuleCheck {
             require(dispatcher.execute("horror jumpscare 1", op) == 0 && dispatcher.execute("horror jumpscare pool 1", op) == 0,
                     "disabled mask stays unavailable");
             require(dispatcher.execute("horror jumpscare 3", op) == 1 && sounds.size() == 2, "silent allowed mask");
-            require(dispatcher.execute("horror trap 2", op) == 0, "disabled template");
             require(dispatcher.execute("horror watcher door", op) == 0 && dispatcher.execute("horror watcher", op) == 0
                     && dispatcher.execute("horror copy", op) == 0 && !runtime.has(WATCHER), "reveal and identity filters");
             require(dispatcher.execute("horror join Alpha", op) == 1 && dispatcher.execute("horror join Beta", op) == 0,

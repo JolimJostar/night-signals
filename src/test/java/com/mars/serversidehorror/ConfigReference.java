@@ -199,7 +199,6 @@ final class ConfigReference {
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a walk, a sprint or both";
             case MIMIC -> "Echo the viewer's real step rhythm";
-            case TRAP -> "Place a non-explosive small trap in open air";
             case LEAVES -> "Removed to preserve foliage and the blocks it supports";
             case SIGN -> "Place a sign with configured text";
             case HEAD -> "Place a head from a name list or an explicit name";
@@ -217,7 +216,6 @@ final class ConfigReference {
             case PREVIEW -> "Test the existing steps and jumpscare pair";
             case BACKROOMS -> "Visit a Backrooms level or room while preserving return access";
             case OLD_VILLAGES -> "Allow the old plains village in new terrain";
-            case WORLD_TRAPS -> "Generate non-explosive traps in new terrain";
             case STRUCTURE_MARKERS -> "Removed to preserve furnaces, contents and adjacent blocks";
         };
     }
@@ -255,7 +253,7 @@ final class ConfigReference {
             case "naturalDimensions.include" -> "Restrict automatic triggers and followers to these dimension IDs. Empty allows all";
             case "naturalDimensions.exclude" -> "Suppress all automatic activity in these dimensions. Manual tests stay available";
             case "capabilities.worldEdits" -> "Allow real edits, generated structures and relocation platforms";
-            case "capabilities.hazards" -> "Allow safe trap templates, bedrock and dungeons";
+            case "capabilities.hazards" -> "Allow bedrock platforms and dungeons";
             case "capabilities.travel" -> "Allow new trips and relocations";
             case "capabilities.sharedTime" -> "Allow changes to the shared clock";
             case "capabilities.structures" -> "Allow mod structure generation and locate results";
@@ -423,8 +421,6 @@ final class ConfigReference {
             case "minStopDelayTicks", "maxStopDelayTicks" -> "Delay for an extra step";
             case "minShriekDelayTicks", "maxShriekDelayTicks" -> "Delay before a final shriek";
             case "initialDistance", "learningDistance", "closeDistance", "matchedDistance" -> "Echo distance at the start of this phase";
-            case "templates" -> id == TRAP ? "Only 1, 2 and 3 can run. Old ID 4 is ignored"
-                    : "Only 1, 7 and 16 can generate. Other legacy IDs are ignored";
             case "entities" -> "Include entities stored in the template";
             case "maxCandidates" -> "Limit candidate location checks per placement";
             case "perTick" -> "Maximum leaf removals per tick";
