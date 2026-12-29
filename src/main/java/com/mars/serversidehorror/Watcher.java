@@ -20,7 +20,7 @@ import static com.mars.serversidehorror.CommonClass.random;
 final class Watcher {
     private static final int COLUMNS = 96, VERTICAL_RANGE = 6;
     private static final int FOCUS_TICKS = 6, VANISH_TICKS = 10;
-    private static final double FOCUS_COS = Math.cos(Math.toRadians(7));
+    private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
     private int focus, vanish;
     PlayerTeam team;
