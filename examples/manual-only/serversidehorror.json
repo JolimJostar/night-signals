@@ -59,7 +59,6 @@
     "torches": true,
     "hazards": true,
     "terrain": true,
-    "decor": true,
     "weather": true,
     "time": true,
     "travel": true,
@@ -624,74 +623,6 @@
         "maxBlocks": 8192
       }
     },
-    "sign": {
-      "enabled": true,
-      "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
-      "natural": false,
-      "oneIn": 500000,
-      "worldGrace": true,
-      "personalGrace": true,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "minRadius": 10,
-        "maxRadius": 30,
-        "manualDistance": 4,
-        "texts": [
-          " \n \n \n ",
-          "\nThe door was open\n ",
-          "\nI’m inside\n ",
-          "\nDon’t run away",
-          "\nI’m still here",
-          "\nI like it\nhere",
-          "\nYou left the\ndoor open",
-          "\nWelcome back",
-          "Last time\nyou paid more\nattention",
-          "There were {player count}\n{player names}\n{player names}\n{player names}",
-          "\nI thought you\nwere alone,\n{player}",
-          "\n{player}\nOnly you remain",
-          "Tell\n{player},\nI waited",
-          "\nYou came back.\nI waited."
-        ],
-        "bedTexts": [
-          "\nWhy did you move\nthe bed?"
-        ],
-        "homeTexts": [],
-        "logoutTexts": [
-          "\nYou vanished here"
-        ]
-      }
-    },
-    "head": {
-      "enabled": true,
-      "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
-      "natural": false,
-      "oneIn": 800000,
-      "worldGrace": true,
-      "personalGrace": true,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "minRadius": 4,
-        "maxRadius": 14,
-        "manualDistance": 4,
-        "names": [
-          "Projekt_M",
-          "MarsThePlanet_",
-          "Filios14",
-          "Ray857",
-          "Harlock195",
-          "MenT97",
-          "DanTDM"
-        ]
-      }
-    },
     "splash": {
       "enabled": true,
       "manual": true,
@@ -709,20 +640,6 @@
         "behind": true,
         "volume": 0.88,
         "pitch": 0.89
-      }
-    },
-    "random_head": {
-      "enabled": true,
-      "natural": false,
-      "oneIn": 800000,
-      "worldGrace": true,
-      "personalGrace": true,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "minRadius": 4,
-        "maxRadius": 14
       }
     },
     "stare": {
@@ -984,15 +901,6 @@
         "doorVolume": 1.0,
         "rememberSites": 4,
         "avoidRepeatTicks": 2400
-      }
-    },
-    "self_head": {
-      "enabled": true,
-      "manual": true,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "manualDistance": 4
       }
     },
     "legacy_sound": {

@@ -43,7 +43,6 @@ public final class EventCatalog {
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case MIMIC -> MimicSteps::request;
-            case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> Decorations::request;
             case SPLASH -> WaterSplash::request;
             case BEDROCK -> BedrockPlatform::request;
             case DUNGEON -> DungeonEntry::request;
@@ -100,27 +99,11 @@ public final class EventCatalog {
         });
     }
 
-    static Binding check(DecorationCheck test, String name) {
-        return new Binding(test.id, run -> {
-            var range = run.id.options(Tuning.Decoration.class).radius();
-            return Decorations.search(run, name, range.min(), range.max(), test);
-        });
-    }
-
-    static Binding ranged(EventId id, int min, int max, String name) {
-        if (id == BREAK_TORCHES || id == REPLACE_TORCHES || id == LEAVES) return action(id);
-        return new Binding(id, switch (id) {
-            case SIGN, HEAD -> run -> Decorations.search(run, name, min, max);
-            default -> throw new IllegalArgumentException(id.key);
-        });
-    }
-
     static Binding scare(int design) { return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design)); }
     static Binding join(String name, int seconds) { return join(name, seconds, VisitorChat.Mode.AUTO); }
     static Binding join(String name, int seconds, VisitorChat.Mode mode) {
         return new Binding(TAB_JOIN, run -> TabJoin.named(run, name, seconds, mode));
     }
-    static Binding head(String name) { return new Binding(HEAD, run -> Decorations.request(run, name)); }
 
     static Binding trip(BackroomsLevel level, boolean boiler) {
         return new Binding(BACKROOMS, run -> Backrooms.visit(run, level, boiler));
@@ -157,14 +140,6 @@ public final class EventCatalog {
     public static void stepped(ServerPlayer player) {
         var mimic = MimicSteps.KEY.find(player);
         if (mimic != null) mimic.stepped();
-    }
-
-    public static boolean touchDecoration(ServerPlayer player, BlockPos pos) {
-        return Decorations.touch(player, pos);
-    }
-
-    public static boolean dismissDecoration(ServerPlayer player, BlockPos pos) {
-        return Decorations.dismiss(player, pos);
     }
 
     public static void dugAt(ServerPlayer player, BlockPos pos) {

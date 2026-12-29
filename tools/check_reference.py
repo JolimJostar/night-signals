@@ -38,8 +38,8 @@ def commands():
              and (columns := line.split("|"))[5].strip().startswith("`")}
     controls = (JAVA / "CommandRegistry.java").read_text(encoding="utf-8")
     roots.update(re.findall(r'operator\("(\w+)"\)', controls))
-    require("setupNewTrap" not in roots, "Trap command must remain removed")
-    require(len(roots) >= 17, f"Missing legacy command metadata. Found {sorted(roots)}")
+    require(roots.isdisjoint({"setupNewTrap", "placeSign", "placeHead"}), "Removed commands must stay absent")
+    require(len(roots) >= 15, f"Missing legacy command metadata. Found {sorted(roots)}")
     return roots
 
 
@@ -63,8 +63,8 @@ def verify(jar, expected, roots, fixture):
     command_code = disassemble(jar, "CommandRegistry")
     literals = set(re.findall(r"// String (\w+)$", command_code, re.MULTILINE))
     aliases = roots & literals
-    require("setupNewTrap" in literals, f"Missing historical trap command in {jar.name}")
-    require(len(aliases) == 17, f"Expected 17 retained commands in {jar.name}, found {sorted(aliases)}")
+    require({"setupNewTrap", "placeSign", "placeHead"} <= literals, f"Missing historical commands in {jar.name}")
+    require(len(aliases) == 15, f"Expected 15 retained commands in {jar.name}, found {sorted(aliases)}")
     count = removed = 0
     with ZipFile(jar) as archive:
         for name in archive.namelist():

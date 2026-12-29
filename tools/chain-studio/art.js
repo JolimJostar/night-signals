@@ -89,14 +89,6 @@ function paintScene(canvas) {
     block(light, a - 3, 26, 3);
     block(light, a + 3, 26, 3);
     block(near, a - 5, 32, 1, 11);
-  } else if (type === 'sign') {
-    block(ink, x - 2, 39, 5, 15);
-    block(ink, x - 14, 26, 29, 17);
-    block('#c48454', x - 13, 27, 27, 14);
-    for (let i = 0; i < 3; i++) {
-      block('#e5a969', x - 13, 27 + i * 5, 27);
-      block('#65382d', x - 7 + random(4), 29 + i * 5, 11 + random(6));
-    }
   } else if (type === 'steps' || type === 'mimic') {
     for (let i = 0; i < 4; i++) {
       const a = x + (i % 2 ? 2 : -4), b = 40 + i * 5;

@@ -30,7 +30,7 @@ Variants can share implementation code. Give each a stable ID, a complete settin
 
 ## Add one event
 
-Use [WaterSplash](../src/main/java/com/mars/serversidehorror/WaterSplash.java) as the small instant example, [CosmeticLightning](../src/main/java/com/mars/serversidehorror/CosmeticLightning.java) for delayed multi-viewer delivery, and [Decorations](../src/main/java/com/mars/serversidehorror/Decorations.java) for deferred additions.
+Use [WaterSplash](../src/main/java/com/mars/serversidehorror/WaterSplash.java) as the small instant example, [CosmeticLightning](../src/main/java/com/mars/serversidehorror/CosmeticLightning.java) for delayed multi-viewer delivery, and [DungeonEntry](../src/main/java/com/mars/serversidehorror/DungeonEntry.java) for verified air-only additions.
 
 Follow [block protection](../AGENTS.md#block-protection) before designing any world effect. Treat every existing block as potentially player-placed. Prefer private packets. Check for indirect damage from neighbors, template contents and cleanup. Exercise legacy settings and operator commands as well as natural triggers. The [effect audit](../README.md#protecting-player-builds) lists retired effects and safe placement rules.
 

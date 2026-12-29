@@ -264,7 +264,6 @@ public final class Check {
     private static void checkPersonalEvents(CommandSourceStack op, ServerPlayer p, ServerPlayer other,
             BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
-        com.mars.serversidehorror.EditCheck.illusions(op,p,other,at,received);
         com.mars.serversidehorror.SplashCheck.run(op,p,other,at,received,sounds);
         checkTabVisitors(op,p,other,received);
         var second = op.withEntity(other);
@@ -559,11 +558,17 @@ public final class Check {
                 && server.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).keySet().stream()
                     .noneMatch(k->k.getNamespace().equals("serversidehorror") && k.getPath().contains("trap")),
                 "trap templates, structures, pools and set removed");
-        verify(root.getChildren().size()==34 && root.getChild("check").getChildren().size()==3 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
+        verify(java.util.List.of("sign","head","myhead","check").stream().allMatch(k -> root.getChild(k)==null)
+                && java.util.List.of("sign","head","self_head","random_head").stream()
+                    .allMatch(k -> root.getChild("explain").getChild(k)==null)
+                && java.util.List.of("placeSign","placeHead").stream()
+                    .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
+                "sign and head commands and event IDs removed");
+        verify(root.getChildren().size()==30 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "34 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "30 commands and permissions");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");
@@ -664,9 +669,6 @@ public final class Check {
                 && !Footsteps.busy(p) && !mining(p), "personal stop keeps shared long night");
             run(op,"stop all");
             verify(!state.isPaused(),"global stop restores the Overworld clock");
-            run(op,"sign");
-            run(op,"myhead");
-            run(op,"head Alex");
             run(op,"lightning");
             var origin=p.position();
             var dispatcher=server.getCommands().getDispatcher();

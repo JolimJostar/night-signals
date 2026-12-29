@@ -12,7 +12,6 @@
     "LevelChunkMixin",
     "ServerPlayerMixin",
     "MiningActionMixin",
-    "DecorationInteractionMixin",
     "MobStareMixin",
     "StareSoundMixin",
     "StareContactMixin",

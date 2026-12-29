@@ -17,7 +17,7 @@ test('sample has two readable paths and round-trips', () => {
   const copy = Chain.validate(JSON.parse(JSON.stringify(d)));
   assert.deepEqual(copy,d);
   const text = Chain.proposal(copy);
-  assert.match(text,/1\.1\.1\. Player approaches → Phantom sign/);
+  assert.match(text,/1\.1\.1\. Player approaches → Mimic steps/);
   assert.match(text,/1\.1\.2\. Player walks away → Quiet ending/);
   assert.match(text,/watcher, Private.*12s/);
 });
@@ -53,6 +53,18 @@ test('move and prune operate on the whole subtree and refuse loops', () => {
   Chain.remove(d,2,true);
   assert.deepEqual(d.nodes.map(k => k.id),[1,n.id]);
   Chain.validate(d);
+});
+
+test('retired steps survive imports as editable ideas', () => {
+  for (const type of ['sign','head','self_head','random_head']) {
+    const draft = Chain.sample();
+    const old = draft.nodes[1];
+    Object.assign(old, {type, title:'My idea', notes:'Preserve this.'});
+    const expected = {...old, type:'custom'};
+    assert.equal(Chain.events.has(type),false);
+    assert.deepEqual(Chain.validate(draft).nodes[1],expected);
+    assert.equal(Chain.children(draft,old.id).length,2);
+  }
 });
 
 test('invalid imports cannot replace a draft', () => {

@@ -202,7 +202,7 @@ Export creates a complete v2 copy. It refuses to overwrite the output or change 
 - A nonempty unversioned object with recognized flat keys uses the old reader. Missing mimic, stuck door, haunted doors and haunted chests switches inherit `fake_steps_enable` once during translation. The door switch populates two independent rules. Explicit values win.
 - Flat enable flags map to automatic activity and applicable follow-ups. They keep manual tests available. The flat escalation switch controls both the pair and the personal break. An all-off flat preset also closes the global automatic gate.
 - Flat and v2 files can still contain removed settings. [Block protection](../README.md#protecting-player-builds) takes precedence. Bedrock joins default to no natural rolls. Negative flat chance denominators become zero. Old timers are clamped to the supported range. [The mapping table](events.md#flat-config-keys) lists the chance and enable keys.
-- Flat signs, heads, visitor lines and sound lists migrate into the corresponding tuning sections. Visitor names also seed an independent TAB fallback list. Retired `starer_list` and `backrooms_extra_layouts` remain inert. The reader reports unrecognized legacy keys and filtered malformed names without logging message bodies.
+- Old sign and player head settings are ignored, including the `decor` family. Flat visitor lines and sound lists migrate into the corresponding tuning sections. Visitor names also seed an independent TAB fallback list. Retired `starer_list` and `backrooms_extra_layouts` remain inert. The reader reports unrecognized legacy keys and filtered malformed names without logging message bodies.
 - Public chat recording defaults to on. Tell players about recording. Existing v2 files with `privacy.recordChat` set to `false` keep recording disabled. Old `privacy.replayChat` and `events.tab_join.tuning.replayOneIn` values are accepted and ignored. Flat files inherit the same recording default. The JVM option `-Dnightsignals.disableChatHistory=true` disables recording in all formats.
 - `privacy.historyLimit` defaults to 50 public lines per UUID. Existing values above 50 are accepted and capped at 50. A lower limit narrows the shared pool on the next lookup and trims that speaker's history on the next write. Repeated messages count separately. Anonymous pre-upgrade lines remain separate. `/resetMessages` clears both collections without changing locations or login statistics. Server logs are separate.
 - [Player memory](../README.md#player-memory) records personal spawn, bed and logout locations with `privacy.rememberLocations` and aggregate session statistics with `privacy.rememberLogins`. Both default to true. The master switch disables all new observations.
@@ -215,35 +215,3 @@ Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplic
 2. A missing file creates full defaults. An empty object `{}` also selects defaults. An unreadable, malformed, unsupported or over-4-MiB file disables new activity and stays untouched. Look for the field path or parse error in the server log, validate a correction and restart. Deleting a broken file would restore automatic defaults.
 3. `/horror stop` clears your session. `/horror stop all` clears everyone and releases a clock pause owned by Night Signals. A console `horror stop` is global. These commands do not roll back edits or reset saved design history.
 4. Keep the usual permissions for recovery. `/horror back` uses the manual Overworld return point. `/horror backrooms leave` and `/horror backrooms spawn` handle a normal return and emergency exit. Disabling new entries preserves recovery for players who logged out inside.
-
-## Sign locations
-
-Under `events.sign.tuning`, `texts` is the general list and the source for `/horror sign`. Each string holds up to four lines separated by `\n`. The complete stock list follows the server language. For compatibility the 14 stock entries here still include six home messages. The other eight, including a blank four-line sign, are eligible for ordinary placements and the manual preview. The six home messages can only appear through an automatic or ranged location search. Long stock lines use the built-in uniform font to keep all the words on the intended row.
-
-The viewer is included in the current online count. The group sign is available only for two or three real players. It lists the viewer first, then the other players on separate lines. For two people the fourth line stays blank. The audience is checked when the sign appears, even if the search took several ticks. Private TAB visitors and offline players never count. The “I thought you were alone” sign addresses the viewer with company. “Only you remain” addresses a solo viewer. “Tell … I waited” names a different online player.
-
-The full old 25-message default upgrades in memory in both flat and v2 files, including the old Windows encoding variant. An edited general list stays literal and does not inherit new location messages. Empty lists stay empty. Explicit custom location messages are preserved.
-
-The bed question and logout message have independent lists. The additional custom home list starts empty. Automatic and ranged sign searches can use these lists when `privacy.rememberLocations` is enabled. They only use the target player's own memories in the current dimension.
-
-| List | Required location |
-|---|---|
-| `bedTexts` | The bed question appears within three blocks of the last verified bed, still present |
-| `homeTexts` | Under cover on the same floor within six blocks of the respawn bed, with a door in range |
-| `logoutTexts` | The disappearance message appears within three blocks of the last recorded logout |
-
-### House entrances
-
-Home signs use your **current respawn bed** in this dimension. The bed must still exist and be loaded. Respawn anchors, forced points, world spawn and previous beds do not qualify. The location privacy setting also applies.
-
-The closest intact door in loaded terrain within 20 blocks of the bed counts as the house door. Distance is measured in three dimensions from the bed to the lower door block. Ties use the lowest Y, then Z, then X. Interior, powered and iron doors count. Walls, roofs, door frames and paths have no effect on door selection. The same door is used for all six messages. A closed door or a poor sign location never redirects the search to a farther door.
-
-| Review numbers | Text | Required site |
-|---|---|---|
-| 14, 27 | Дверь была открыта · Ты оставил дверь открытой | Beside the selected door, only while open |
-| 15, 26 | Я внутри · Мне здесь нравится | Under a solid block 2–8 blocks above the sign, on the same floor within six blocks of the bed |
-| 29, 59 | С возвращением · Ты вернулся. Я ждал. | Beside the selected door, open or closed |
-
-Door signs sit one block beyond the door on the side away from the bed and one block to the left or right. When both sides are equally far from the bed, the door facing breaks the tie. These are independent sign placements. The sign event checks the site again before sending its private packets. It never opens a door, checks who opened it or schedules a sign on chunk load.
-
-With eligible context and general messages, each pool type gets half the attempts. A contextual attempt picks one eligible location type uniformly. It still respects the search radius and the viewer's field of view. If the site fails validation, that message is skipped. An empty general list allows only contextual searches. Previous `startsEscalation` values for signs and heads are ignored.

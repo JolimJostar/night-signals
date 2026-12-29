@@ -120,33 +120,6 @@ final class ConfigCheck {
         require(count >= 4, "missing config examples in " + file);
     }
 
-    private static void signLibrary(ConfigFile.Parsed defaults) {
-        var signs = (Tuning.Decoration)defaults.settings().rule(SIGN).tuning();
-        require(signs.entries().size() == 14 && signs.entries().getFirst().isBlank()
-                && signs.context().bed().size() == 1 && signs.context().home().isEmpty()
-                && signs.context().logout().size() == 1, "14 general signs and two specific locations");
-        var prior = defaults.resolved().deepCopy();
-        var options = prior.getAsJsonObject("events").getAsJsonObject("sign").getAsJsonObject("tuning");
-        for (String key : List.of("bedTexts", "logoutTexts")) options.add(key, new com.google.gson.JsonArray());
-        for (String apostrophe : List.of("’", "вЂ™")) {
-            var original = ConfigLists.OLD_DEFAULT_SIGNS.stream().map(x -> x.replace("’", apostrophe)).toList();
-            options.add("texts", ConfigReader.JSON.toJsonTree(original));
-            require(ConfigFile.parse(prior.toString()).resolved().equals(defaults.resolved()), "upgrade full 0.5.6 list");
-            var flat = ConfigFile.parse("{\"random_signs_texts\":" + ConfigReader.JSON.toJson(original) + "}");
-            require(flat.settings().rule(SIGN).tuning().equals(signs), "upgrade full flat list");
-        }
-        var custom = new java.util.ArrayList<>(ConfigLists.OLD_DEFAULT_SIGNS);
-        custom.set(0, "my custom sign");
-        for (var texts : List.of(custom, List.<String>of())) {
-            var parsed = ConfigFile.parse("{\"schemaVersion\":2,\"events\":{\"sign\":{\"tuning\":{\"texts\":"
-                    + ConfigReader.JSON.toJson(texts) + "}}}}");
-            var rule = (Tuning.Decoration)parsed.settings().rule(SIGN).tuning();
-            require(rule.entries().equals(texts) && rule.context().empty(), "preserve custom and muted lists");
-        }
-        options.add("texts", ConfigReader.JSON.toJsonTree(ConfigLists.SIGNS));
-        require(ConfigFile.parse(prior.toString()).resolved().equals(prior),"explicit location opt-out");
-    }
-
     private static void soundLibrary(ConfigFile.Parsed defaults, Path old) throws IOException {
         var kept = List.of("minecraft:block.bell.resonate", "minecraft:block.bell.use",
                 "minecraft:entity.splash_potion.break");
@@ -178,15 +151,15 @@ final class ConfigCheck {
                 coverage.switches, coverage.numbers, coverage.lists);
         var old = examples.resolve("legacy/serversidehorror.json");
         soundLibrary(defaults, old);
-        signLibrary(defaults);
-        var oldPacing = ConfigFile.parse("""
-                {"schemaVersion":2,"events":{"sign":{"startsEscalation":true},"head":{"startsEscalation":true},
-                "random_head":{"startsEscalation":true}}}
+        var noDecor = ConfigFile.parse("""
+                {"schemaVersion":2,"families":{"decor":true},"events":{
+                "sign":{"enabled":true,"oneIn":1,"tuning":{"texts":["old"]}},
+                "head":{"startsEscalation":true},"self_head":{"enabled":true},"random_head":{"enabled":true}}}
                 """);
-        require(oldPacing.resolved().equals(defaults.resolved()), "ignore retired decoration escalation");
-        for (var id : List.of(SIGN, HEAD, SELF_HEAD, RANDOM_HEAD))
-            require(!id.edits() && !oldPacing.settings().rule(id).startsEscalation() && !id.follows(),
-                    "private standalone decorations " + id);
+        require(noDecor.resolved().equals(defaults.resolved()), "old sign and head rules are inert");
+        require(!defaults.resolved().getAsJsonObject("families").has("decor"), "no decoration family on export");
+        for (String key : List.of("sign","head","random_head","self_head"))
+            require(!defaults.resolved().getAsJsonObject("events").has(key), "removed " + key);
         var legacy = ConfigFile.read(old);
         var legacyManual = ConfigFile.read(examples.resolve("legacy/manual-only.json"));
         var manual = ConfigFile.read(examples.resolve("manual-only/serversidehorror.json"));
@@ -229,7 +202,9 @@ final class ConfigCheck {
         var original = ConfigFile.object(Files.readString(old));
         require(original.size() == 63, "legacy fixture changed");
         var ignored = List.of("starer_list", "grace_period_applies_to_traps", "setting_up_new_traps_enable",
-                "setting_up_new_traps_chance", "traps_enable");
+                "setting_up_new_traps_chance", "traps_enable", "random_signs_chance", "random_signs_enable",
+                "random_signs_texts", "heads_from_list_chance", "heads_from_list_enable", "heads_from_list_list",
+                "random_heads_enable", "random_heads_chance");
         for (String key : original.keySet()) {
             var copy = original.deepCopy();
             var value = copy.get(key);
@@ -249,7 +224,6 @@ final class ConfigCheck {
         require(explicit.rule(MIMIC).natural() && explicit.rule(STEPS).oneIn() == 0, "v1 explicit flags");
         for (String invalid : List.of("", "null", "[]", "{}{}", "{", "{\"enabled\":false}",
                 "{/* v2 strict */ \"schemaVersion\":2}", "{\"schemaVersion\":3}",
-                "{\"schemaVersion\":2,\"events\":{\"head\":{\"tuning\":{\"names\":[\"invalid name\"]}}}}",
                 "{\"schemaVersion\":2,\"events\":{\"legacy_sound\":{\"tuning\":{\"sounds\":[\"a:b:c\"]}}}}",
                 "{\"schemaVersion\":2,\"events\":{\"steps\":{\"excludedDimensions\":[\"Overworld\"]}}}", "{\"schemaVersion\":2,\"manual\":0}", "{\"schemaVersion\":2,\"enabld\":false}",
                 "{\"schemaVersion\":2,\"events\":{\"door\":{}}}", "{\"schemaVersion\":2,\"events\":{\"steps\":null}}",
@@ -261,7 +235,7 @@ final class ConfigCheck {
                 "{\"schemaVersion\":2,\"escalation\":{\"maxDelayTicks\":42}}",
                 "{\"schemaVersion\":2,\"limits\":{\"maxRadius\":1e9000}}",
                 "{\"fake_steps_enable\":null}", "{\"fake_steps_enable\":false,\"events\":{}}",
-                "{\"random_signs_texts\":[null]}", "{\"grace_period\":true}")) invalid(invalid);
+                "{\"scary_sound_list\":[null]}", "{\"grace_period\":true}")) invalid(invalid);
 
         var people = ConfigFile.parse("{\"random_fake_joiner_list\":[\"Guest;first;;second;\",\"Quiet;\"]}");
         var guests = ((Tuning.Join)people.settings().rule(VISITOR).tuning()).entries();

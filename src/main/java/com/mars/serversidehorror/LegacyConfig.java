@@ -55,8 +55,6 @@ final class LegacyConfig {
                 }
             }
             switch (id) {
-                case SIGN -> list(rule, "texts", "random_signs_texts");
-                case HEAD -> list(rule, "names", "heads_from_list_list");
                 case VISITOR -> list(rule, "entries", "random_fake_joiner_list");
                 case TAB_JOIN -> {
                     // The old name fallback came from the configured visitor list. Copy the names once.
@@ -89,6 +87,9 @@ final class LegacyConfig {
         if (flat.has("backrooms_extra_layouts")) notes.add("Legacy backrooms_extra_layouts is retired and remains ignored.");
         consumed.addAll(List.of("grace_period_applies_to_traps", "setting_up_new_traps_enable",
                 "setting_up_new_traps_chance", "traps_enable"));
+        consumed.addAll(List.of("random_signs_enable", "random_signs_chance", "random_signs_texts",
+                "heads_from_list_enable", "heads_from_list_chance", "heads_from_list_list",
+                "random_heads_enable", "random_heads_chance"));
         consumed.add("starer_list");
         consumed.add("backrooms_extra_layouts");
         if (flat.keySet().stream().noneMatch(consumed::contains))

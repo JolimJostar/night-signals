@@ -22,10 +22,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a walk, a sprint or both |
 | [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | — | Echo the viewer's real step rhythm |
 | [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Removed to preserve foliage and the blocks it supports |
-| [`sign`](settings.md#sign) | `decor` | private | `/horror sign` | `placeSign` | Show a private sign with configured text |
-| [`head`](settings.md#head) | `decor` | private | `/horror head` | `placeHead` | Show a private head from a name list or an explicit name |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
-| [`random_head`](settings.md#random_head) | `decor` | private | — | — | Show a private head from known player files |
 | [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | — | Nearby mobs silently face you even during combat, then resume together |
 | [`void_loop`](settings.md#void_loop) | `visitors` | private | `/horror chain void` | — | Accelerating private void deaths followed by a departure |
 | [`wrong_dimension`](settings.md#wrong_dimension) | `visitors` | private | `/horror chain dimension` | — | Private Nether and End advancements, void death and departure |
@@ -40,7 +37,6 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | — | Remember and reopen a real closed door |
 | [`door_unload`](settings.md#door_unload) | `hauntings` | edit | — | — | Open eligible doors during chunk unload |
 | [`copy`](settings.md#copy) | `watchers` | private | `/horror copy` | — | Use the viewer's appearance while keeping watcher behavior |
-| [`self_head`](settings.md#self_head) | `decor` | private | `/horror myhead` | — | Show the viewer their own head privately |
 | [`legacy_sound`](settings.md#legacy_sound) | `sounds` | private | — | `playScarySound` | Play a sound from a list with /playScarySound |
 | [`preview`](settings.md#preview) | `scares` | private | `/horror escalation` | — | Test the existing steps and jumpscare pair |
 | [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
@@ -71,10 +67,7 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `mining` | tick | yes | 500000 | yes | opener or follower | yes |
 | `steps` | tick | yes | 500000 | yes | opener or follower | yes |
 | `mimic` | tick | yes | 720000 | yes | opener or follower | yes |
-| `sign` | tick | yes | 500000 | yes | terminal | yes |
-| `head` | tick | yes | 800000 | yes | terminal | yes |
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
-| `random_head` | tick | yes | 800000 | yes | terminal | yes |
 | `stare` | tick | yes | 720000 | yes | terminal | yes |
 | `void_loop` | tick | yes | 4320000 | yes | terminal | yes |
 | `wrong_dimension` | tick | yes | 4320000 | yes | terminal | yes |
@@ -88,7 +81,6 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `door_reopen` | close | yes | 250 | yes | terminal | yes |
 | `door_unload` | unload | yes | 500 | yes | isolated | — |
 | `copy` | command | — | — | — | isolated | — |
-| `self_head` | command | — | — | — | isolated | — |
 | `legacy_sound` | command | — | — | — | isolated | — |
 | `preview` | command | — | — | — | isolated | — |
 | `backrooms` | command | — | — | — | isolated | — |
@@ -115,10 +107,7 @@ event's `enabled` to block commands too. [Migration](configuration.md) covers in
 | `steps` | `fake_steps_enable` | `fake_steps_chance` |
 | `mimic` | `mimic_steps_enable` | `mimic_steps_chance` |
 | `leaves` | `removing_leaves_enable` | `removing_leaves_chance` |
-| `sign` | `random_signs_enable` | `random_signs_chance` |
-| `head` | `heads_from_list_enable` | `heads_from_list_chance` |
 | `splash` | `scary_sound_enable` | `scary_sound_chance` |
-| `random_head` | `random_heads_enable` | `random_heads_chance` |
 | `bedrock` | `joining_on_bedrock_enable` | `joining_on_bedrock_chance` |
 | `dungeon` | `joining_in_dungeon_enable` | `joining_in_dungeon_chance` |
 | `fire` | `burn_down_house_enable` | `burn_down_house_chance_per_wake_up` |

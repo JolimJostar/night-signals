@@ -62,10 +62,6 @@ public final class IsolationCheck {
             config.isolate(id).set("graceDays", -1).set("privacy.resolveTextures", false)
                     .set("escalation.enabled", false);
             switch (id) {
-                case RANDOM_HEAD -> {
-                    // Open rear floor for the behind-the-viewer route. Corners have a separate fixture.
-                    config.set("events.random_head.tuning.minRadius", 4).set("events.random_head.tuning.maxRadius", 8);
-                }
                 case DUNGEON -> {
                     config.set("events.dungeon.tuning.floorY", -24);
                     var floor = new BlockPos(at.getX(), -24, at.getZ());

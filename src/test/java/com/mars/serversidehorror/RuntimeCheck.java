@@ -33,14 +33,14 @@ final class RuntimeCheck {
         try (var config = new TestSettings()) {
             config.only().apply();
             var rejected = runtime.request(STEPS, NATURAL, EventRun::start);
-            var instant = runtime.request(SIGN, MANUAL, r -> true);
+            var instant = runtime.request(SPLASH, MANUAL, r -> true);
             var delayed = runtime.request(MINING, MANUAL, EventRun::queue);
             require(runtime.busy() && delayed.queued(), "queued notice");
             delayed.start();
             delayed.complete();
             delayed.cancel("late");
             delayed.expire("late");
-            var expired = runtime.request(HEAD, MANUAL, EventRun::queue);
+            var expired = runtime.request(LIGHTNING, MANUAL, EventRun::queue);
             expired.expire("timed out");
             var cancelled = runtime.request(MIMIC, MANUAL, EventRun::start);
             PlayerEvents.stop(player);
@@ -76,13 +76,13 @@ final class RuntimeCheck {
             var second = fresh.observe(listener);
             unsubscribe.run();
             unsubscribe.run();
-            fresh.request(SIGN, MANUAL, r -> true);
+            fresh.request(SPLASH, MANUAL, r -> true);
             require(receipts.size() == 2 && fresh.owns(receipts.getFirst())
                     && receipts.getFirst().sequence() == observed.getFirst().sequence()
                     && !fresh.owns(observed.getFirst()) && !runtime.owns(observed.getFirst()),
                     "reconnect and repeated unsubscribe cannot confuse sessions");
             second.run();
-            fresh.request(SIGN, MANUAL, r -> true);
+            fresh.request(SPLASH, MANUAL, r -> true);
             require(receipts.size() == 2 && !fresh.has(STEPS), "listener release and recursive dispatch prevention");
             PlayerEvents.stop(player);
         }
@@ -90,25 +90,25 @@ final class RuntimeCheck {
 
     private static void pacing(ServerPlayer player) {
         try (var config = new TestSettings()) {
-            config.only("sign").set("events.sign.cooldownSeconds", 1)
-                    .set("events.sign.personalGrace", false).apply();
+            config.only("splash").set("events.splash.cooldownSeconds", 1)
+                    .set("events.splash.personalGrace", false).apply();
             var runtime = EventRuntime.of(player);
-            var miss = runtime.request(SIGN, NATURAL, r -> r.fail("no floor"));
-            require(!miss.accepted() && "no floor".equals(runtime.lastFailure(SIGN)), "rejection reason retained");
-            var job = runtime.request(SIGN, NATURAL, EventRun::queue);
-            require(job.queued() && runtime.escalation.available() && runtime.queued(SIGN), "no grace while pending");
-            require(!runtime.request(SIGN, NATURAL, EventRun::queue).accepted(), "duplicate pending job denied");
+            var miss = runtime.request(SPLASH, NATURAL, r -> r.fail("no floor"));
+            require(!miss.accepted() && "no floor".equals(runtime.lastFailure(SPLASH)), "rejection reason retained");
+            var job = runtime.request(SPLASH, NATURAL, EventRun::queue);
+            require(job.queued() && runtime.escalation.available() && runtime.queued(SPLASH), "no grace while pending");
+            require(!runtime.request(SPLASH, NATURAL, EventRun::queue).accepted(), "duplicate pending job denied");
             job.cancel("no match");
-            require(runtime.blocked(SIGN, NATURAL) == null && runtime.escalation.available(), "cancel before start costs nothing");
-            var success = runtime.request(SIGN, NATURAL, r -> true);
-            require(success.phase() == COMPLETED && runtime.lastFailure(SIGN) == null, "start clears failure");
-            require(runtime.blocked(SIGN, NATURAL) != null && runtime.blocked(SIGN, MANUAL) == null,
+            require(runtime.blocked(SPLASH, NATURAL) == null && runtime.escalation.available(), "cancel before start costs nothing");
+            var success = runtime.request(SPLASH, NATURAL, r -> true);
+            require(success.phase() == COMPLETED && runtime.lastFailure(SPLASH) == null, "start clears failure");
+            require(runtime.blocked(SPLASH, NATURAL) != null && runtime.blocked(SPLASH, MANUAL) == null,
                     "individual cooldown allows manual testing");
-            config.set("events.sign.oneIn", Integer.MAX_VALUE).apply();
+            config.set("events.splash.oneIn", Integer.MAX_VALUE).apply();
             for (int i = 0; i < 19; i++) runtime.tick();
-            require(runtime.blocked(SIGN, NATURAL) != null, "cooldown held for 19 ticks");
+            require(runtime.blocked(SPLASH, NATURAL) != null, "cooldown held for 19 ticks");
             runtime.tick();
-            require(runtime.blocked(SIGN, NATURAL) == null, "cooldown elapsed on tick 20");
+            require(runtime.blocked(SPLASH, NATURAL) == null, "cooldown elapsed on tick 20");
             config.only("mimic").set("events.mimic.oneIn", 1).set("escalation.enabled", false)
                     .set("escalation.graceSeconds", 1).apply();
             NaturalEvents.tick(player);
@@ -125,7 +125,7 @@ final class RuntimeCheck {
 
     private static void pair(ServerPlayer player) {
         try (var config = new TestSettings()) {
-            config.only("sign").set("events.steps.followUpWeight", 3).set("events.mimic.followUpWeight", 2)
+            config.only("splash").set("events.steps.followUpWeight", 3).set("events.mimic.followUpWeight", 2)
                     .set("events.jumpscare.followUpWeight", 0).apply();
             var choices = new EventId[] {STEPS, JUMPSCARE, MIMIC};
             for (int i = 0; i < 5; i++) {

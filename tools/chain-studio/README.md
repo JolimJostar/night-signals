@@ -19,6 +19,8 @@ Drag the background to pan, scroll to zoom, or press the fit button to recenter.
 
 This tool produces design proposals. Its JSON is separate from the mod configuration. The editor never starts an effect, reads a world or sends a chat message. Proposed sequences, conditions and timing need implementation review, including the director, current policy, privacy, placement and player build protections.
 
+When opening older drafts, the editor converts retired sign and head steps into custom ideas and keeps their branches, timing and notes.
+
 The event library follows [the event directory](../../docs/events.md), excluding retired effects, the diagnostic pair, chunk unload and world generation. Custom events and quiet endings are planning steps. Each draft is a tree of up to 100 steps rooted at trigger ID 0.
 
 Run `node --test tools/chain-studio/model.test.js` from the repository root with a recent Node.js version. To check the UI, preview both example endings, then create a new chain, branch it, export it, import it and compare the proposal text.

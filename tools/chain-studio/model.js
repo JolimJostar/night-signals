@@ -20,10 +20,6 @@ const Chain = (() => {
     ['Hauntings', 'amber', [
       ['chest', 'Chest lid', 'chest', 'A nearby lid opens and closes for one viewer.'],
       ['stuck_door', 'Stuck door', 'door', 'An eligible door briefly resists the viewer’s attempts to open it.'],
-      ['sign', 'Phantom sign', 'sign', 'A private sign appears at a suitable site.'],
-      ['head', 'Player head', 'box', 'A private head appears with a chosen profile.'],
-      ['random_head', 'Random head', 'dice', 'A private head uses a known player profile.'],
-      ['self_head', 'Own head', 'box', 'The viewer sees their own head.'],
       ['stare', 'The Stare', 'eye', 'Nearby mobs turn together to face the viewer.', 'Shared mobs'],
       ['door_reopen', 'Door reopens', 'door', 'A real door opens after being closed.', 'Shared door']
     ]],
@@ -104,10 +100,13 @@ const Chain = (() => {
     if (draft?.format !== blank().format || !str(draft.name, 80) || !str(draft.trigger, 120)
         || !str(draft.idea, 3000) || !Array.isArray(draft.nodes) || draft.nodes.length > limit)
       throw Error('Expected a Chain Studio draft with up to 100 steps.');
+    // Keep old branches editable without offering removed effects in the library.
+    const retired = new Map([['sign','Phantom sign'], ['head','Player head'],
+      ['random_head','Random head'], ['self_head','Own head']]);
     const ids = new Set();
     for (const n of draft.nodes) {
       if (!n || !validId(n.id) || ids.has(n.id) || !int(n.parent, 1000000000) ||
-          !events.has(n.type) || !str(n.title, 80) || !str(n.when, 120) ||
+          (!events.has(n.type) && !retired.has(n.type)) || !str(n.title, 80) || !str(n.when, 120) ||
           !str(n.notes, 3000) || !int(n.delay, 86400) || !int(n.chance, 100))
         throw Error('Invalid step, timing or event ID in draft.');
       ids.add(n.id);
@@ -121,6 +120,11 @@ const Chain = (() => {
         if (!n || n.type === 'quiet') throw Error('A step has an invalid parent.');
       }
     }
+    for (const n of draft.nodes) {
+      if (!retired.has(n.type)) continue;
+      if (!n.title.trim()) n.title = retired.get(n.type) + ' (removed)';
+      n.type = 'custom';
+    }
     return draft;
   }
 
@@ -132,8 +136,8 @@ const Chain = (() => {
     const watcher = add(draft, steps.id, 'watcher');
     watcher.delay = 12;
     watcher.notes = 'A figure steps out from behind a tree at the edge of vision. It slips back into cover when noticed.';
-    const sign = add(draft, watcher.id, 'sign');
-    Object.assign(sign, {when: 'Player approaches', delay: 8, notes: 'Near the tree, a sign reads “You heard it too.”'});
+    const echo = add(draft, watcher.id, 'mimic');
+    Object.assign(echo, {when: 'Player approaches', delay: 8, notes: 'As the player reaches the tree, their footsteps echo from behind.'});
     const end = add(draft, watcher.id, 'quiet');
     Object.assign(end, {when: 'Player walks away', delay: 3, notes: 'The woods fall silent. Nothing else follows.'});
     return draft;
