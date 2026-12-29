@@ -8,21 +8,26 @@ final class ConfigLists {
     static final String COMPANY_SIGN = "\nI thought you\nwere alone,\n{player}";
     static final String ALONE_SIGN = "\n{player}\nOnly you remain";
     static final String TELL_SIGN = "Tell\n{player},\nI waited";
+    static final List<String> OPEN_ENTRANCE = List.of("\nThe door was open\n ", "\nYou left the\ndoor open");
+    static final List<String> INDOORS = List.of("\nI’m inside\n ", "\nI like it\nhere");
+    static final List<String> ENTRANCE = List.of("\nWelcome back", "\nYou came back.\nI waited.");
+
+    // Preserve the ordered settings signature for existing stock configs. Placement filters it by site.
     static final List<String> SIGNS = List.of(
             " \n \n \n ",
-            "\nThe door was open\n ",
-            "\nI’m inside\n ",
+            OPEN_ENTRANCE.getFirst(),
+            INDOORS.getFirst(),
             "\nDon’t run away",
             "\nI’m still here",
-            "\nI like it\nhere",
-            "\nYou left the\ndoor open",
-            "\nWelcome back",
+            INDOORS.getLast(),
+            OPEN_ENTRANCE.getLast(),
+            ENTRANCE.getFirst(),
             "Last time\nyou paid more\nattention",
             GROUP_SIGN,
             COMPANY_SIGN,
             ALONE_SIGN,
             TELL_SIGN,
-            "\nYou came back.\nI waited.");
+            ENTRANCE.getLast());
     static final List<String> BED_SIGNS = List.of("\nWhy did you move\nthe bed?");
     static final List<String> LOGOUT_SIGNS = List.of("\nYou vanished here");
 

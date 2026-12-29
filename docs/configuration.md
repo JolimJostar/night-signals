@@ -191,18 +191,32 @@ Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplic
 
 ## Sign locations
 
-Under `events.sign.tuning`, `texts` is the general list and the source for `/horror sign`. Each string holds up to four lines separated by `\n`. The complete stock list follows the server language. The 14 general entries include a blank four-line sign. Long stock lines use the built-in uniform font to keep all the words on the intended row.
+Under `events.sign.tuning`, `texts` is the general list and the source for `/horror sign`. Each string holds up to four lines separated by `\n`. The complete stock list follows the server language. For compatibility the 14 stock entries here still include six home messages. The other eight, including a blank four-line sign, are eligible for ordinary placements and the manual preview. The six home messages can only appear through an automatic or ranged location search. Long stock lines use the built-in uniform font to keep all the words on the intended row.
 
 The viewer is included in the current online count. The group sign is available only for two or three real players. It lists the viewer first, then the other players on separate lines. For two people the fourth line stays blank. The audience is checked when the sign appears, even if the search took several ticks. Private TAB visitors and offline players never count. The “I thought you were alone” sign addresses the viewer with company. “Only you remain” addresses a solo viewer. “Tell … I waited” names a different online player.
 
 The full old 25-message default upgrades in memory in both flat and v2 files, including the old Windows encoding variant. An edited general list stays literal and does not inherit new location messages. Empty lists stay empty. Explicit custom location messages are preserved.
 
-The bed question and logout message have independent lists. The home list starts empty. Automatic and ranged sign searches can use these lists when `privacy.rememberLocations` is enabled. They only use the target player's own memories in the current dimension.
+The bed question and logout message have independent lists. The additional custom home list starts empty. Automatic and ranged sign searches can use these lists when `privacy.rememberLocations` is enabled. They only use the target player's own memories in the current dimension.
 
 | List | Required location |
 |---|---|
 | `bedTexts` | The bed question appears within three blocks of the last verified bed, still present |
-| `homeTexts` | Up to six blocks from that bed, with solid overhead cover at the bed and sign and a door within six blocks along an unobstructed cardinal direction from the bed |
+| `homeTexts` | On a sheltered floor connected to the active personal spawn, within six blocks of it and with a qualifying exterior entrance |
 | `logoutTexts` | The disappearance message appears within three blocks of the last recorded logout |
+
+### House entrances
+
+A home requires the viewer’s **current personal respawn point** in the same dimension, backed by a bed or a charged, usable respawn anchor. Forced points, the shared world spawn and a remembered bed from an earlier spawn do not qualify. The location privacy setting also applies.
+
+An entrance must be within 20 blocks of that point. The search follows connected, sheltered walkable space on the same floor and can pass through internal doors. An intact, framed, hand-operated and unpowered exterior door must lead to an uncovered landing. The search checks loaded terrain only. A missing or ambiguous route skips the house messages. This estimates residence and cannot prove ownership.
+
+| Review numbers | Text | Required site |
+|---|---|---|
+| 14, 27 | Дверь была открыта · Ты оставил дверь открытой | One step to the side of the outside landing of an open entrance |
+| 15, 26 | Я внутри · Мне здесь нравится | Inside, within six blocks of the personal spawn and reachable under cover |
+| 29, 59 | С возвращением · Ты вернулся. Я ждал. | Beside the outside landing of an open or closed entrance |
+
+These are independent sign placements. The sign event checks the site again before sending its private packets. It never opens a door, checks who opened it or schedules a sign on chunk load.
 
 With eligible context and general messages, each pool type gets half the attempts. A contextual attempt picks one eligible location type uniformly. It still respects the search radius and the viewer's field of view. If the site fails validation, that message is skipped. An empty general list allows only contextual searches. Previous `startsEscalation` values for signs and heads are ignored.

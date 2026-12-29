@@ -17,7 +17,7 @@ final class SignMessages {
         if (entries.isEmpty()) return null;
         if (!entries.equals(SIGNS)) {
             String line = entries.get(run.random.nextInt(entries.size()));
-            return entries.equals(BED_SIGNS) || entries.equals(LOGOUT_SIGNS) ? Text.tr(line) : line;
+            return stock(entries) ? Text.tr(line) : line;
         }
         var viewer = run.player;
         var names = new ArrayList<String>();
@@ -30,6 +30,8 @@ final class SignMessages {
     }
 
     static boolean eligible(String template, int online) {
+        if (OPEN_ENTRANCE.contains(template) || INDOORS.contains(template) || ENTRANCE.contains(template))
+            return false;
         return switch (template) {
             case GROUP_SIGN -> online == 2 || online == 3;
             case COMPANY_SIGN, TELL_SIGN -> online > 1;
@@ -60,6 +62,7 @@ final class SignMessages {
     }
 
     static boolean stock(List<String> entries) {
-        return entries.equals(SIGNS) || entries.equals(BED_SIGNS) || entries.equals(LOGOUT_SIGNS);
+        return entries.equals(SIGNS) || entries.equals(BED_SIGNS) || entries.equals(LOGOUT_SIGNS)
+                || entries == OPEN_ENTRANCE || entries == INDOORS || entries == ENTRANCE;
     }
 }
