@@ -105,18 +105,13 @@ public class CommonClass {
         return true;
     }
 
-    public static void spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag) {
-        spawnFakePlayer(target, name, radius, hideNameTag, false);
-    }
-
-    static boolean spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag, boolean manual) {
-
+    public static boolean spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag) {
         MinecraftServer server = target.level().getServer();
         if (server == null) return false;
 
         ServerLevel level = target.level();
         if (name != null && (name.isBlank() || name.length() > 16)) return false;
-        Optional<BlockPos> spawnOpt = Watcher.find(target,radius,manual);
+        var spawnOpt = Watcher.find(target,radius);
         if (spawnOpt.isEmpty()) return false;
         var appearance = WatcherAppearance.of(server).choose(target,name).orElse(null);
         if (appearance == null) return false;
@@ -127,7 +122,7 @@ public class CommonClass {
         ServerPlayer fake = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
 
-        BlockPos p = spawnOpt.get();
+        BlockPos p = spawnOpt.get().start();
         double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;
 
         // face target
@@ -144,6 +139,11 @@ public class CommonClass {
         fake.setYRot(yRot);
         fake.setYHeadRot(yRot);
 
+        PlayerEvents.of(target).watch(fake,hideNameTag,spawnOpt.get(),() -> showWatcher(target,fake,appearance));
+        return true;
+    }
+
+    private static void showWatcher(ServerPlayer target,ServerPlayer fake,WatcherAppearance.Sample appearance) {
         // 26.3 reads connection latency while creating the player-info packet.
         fake.connection = target.connection;
         ClientboundPlayerInfoUpdatePacket info;
@@ -152,10 +152,9 @@ public class CommonClass {
         } finally {
             fake.connection = null;
         }
-        PlayerEvents.of(target).watch(fake, hideNameTag);
         target.connection.send(info);
-        target.connection.send(new ClientboundAddEntityPacket(fake.getId(), fake.getUUID(), x, y, z,
-                xRot, yRot, EntityTypes.PLAYER, 0, Vec3.ZERO, yRot));
+        target.connection.send(new ClientboundAddEntityPacket(fake.getId(), fake.getUUID(), fake.getX(),fake.getY(),fake.getZ(),
+                fake.getXRot(),fake.getYRot(),EntityTypes.PLAYER,0,Vec3.ZERO,fake.getYRot()));
 
         List<SynchedEntityData.DataValue<?>> values = fake.getEntityData().getNonDefaultValues();
         if (values != null && !values.isEmpty()) {
@@ -166,7 +165,6 @@ public class CommonClass {
             target.connection.send(new ClientboundSetEquipmentPacket(fake.getId(),appearance.gear()));
         byte headYawPacked = (byte) Mth.floor(fake.getYHeadRot() * 256.0F / 360.0F);
         target.connection.send(new ClientboundRotateHeadPacket(fake, headYawPacked));
-        return true;
     }
 
     public static void breakTorches(ServerPlayer target, int minRange, int maxRange){

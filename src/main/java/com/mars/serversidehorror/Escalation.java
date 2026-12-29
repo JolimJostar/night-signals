@@ -18,6 +18,20 @@ public final class Escalation {
     private final PlayerEvents state;
     private Event first;
     private int countdown, grace;
+    private int watcherDelay, watcherRetries;
+    private WatchRoll deferred;
+
+    enum WatchRoll {
+        WATCHER, STARER, RANDOM_STARER;
+
+        boolean enabled() {
+            return switch (this) {
+                case WATCHER -> herobrine_starer_enable;
+                case STARER -> starer_enable;
+                case RANDOM_STARER -> random_starer_enable;
+            };
+        }
+    }
     private boolean preview;
     private Jumpscares.Pending pending;
     private boolean finalScare, commandScare;
@@ -31,6 +45,7 @@ public final class Escalation {
     void redraw() { if (pending!=null) pending.redraw(); }
 
     void started(Event event) {
+        deferred=null;
         if (!escalation_enable || !available()) return;
         first = event;
         countdown = 240 + random.nextInt(261);
@@ -107,7 +122,7 @@ public final class Escalation {
     }
 
     private boolean watch(boolean hidden) {
-        return spawnFakePlayer(player,null,40,hidden,false);
+        return spawnFakePlayer(player,null,40,hidden);
     }
 
     private boolean follow(Event event) {
@@ -125,17 +140,32 @@ public final class Escalation {
         };
     }
 
+    // A natural roll with no hidden approach gets three more attempts.
+    // Do not delay other events or start escalation for a failed placement.
+    boolean tryWatcher(WatchRoll roll) {
+        if (roll==null || !roll.enabled()) { deferred=null; return false; }
+        if (watch(roll==WatchRoll.WATCHER)) {
+            started(Event.WATCHER);
+            return true;
+        }
+        if (deferred==null) watcherRetries=3;
+        else watcherRetries--;
+        deferred=watcherRetries>0 ? roll : null;
+        watcherDelay=80;
+        return false;
+    }
+
+    boolean rollWatcher() {
+        if (deferred!=null) return --watcherDelay==0 && tryWatcher(deferred);
+        if (herobrine_starer_enable && chanceOneIn(herobrine_starer_chance)) return tryWatcher(WatchRoll.WATCHER);
+        if (starer_enable && chanceOneIn(starer_chance)) return tryWatcher(WatchRoll.STARER);
+        if (random_starer_enable && chanceOneIn(random_starer_chance)) return tryWatcher(WatchRoll.RANDOM_STARER);
+        return false;
+    }
+
     private void roll() {
         if (state.rollVisitors()) { started(Event.VISITOR); return; }
-        if (herobrine_starer_enable && chanceOneIn(herobrine_starer_chance) && watch(true)) {
-            started(Event.WATCHER); return;
-        }
-        if (starer_enable && chanceOneIn(starer_chance) && watch(false)) {
-            started(Event.WATCHER); return;
-        }
-        if (random_starer_enable && chanceOneIn(random_starer_chance) && watch(false)) {
-            started(Event.WATCHER); return;
-        }
+        if (rollWatcher()) return;
         if (jumpscare_enable && chanceOneIn(jumpscare_chance)) { queueScare(false); return; }
         if (break_torches_enable && chanceOneIn(break_torches_chance)) {
             int before=state.breaking.size();

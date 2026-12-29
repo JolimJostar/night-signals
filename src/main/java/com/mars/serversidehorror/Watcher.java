@@ -28,6 +28,7 @@ final class Watcher {
     private int focus, reaction;
     private double lastDistance=Double.NaN;
     private WatcherEscape escape;
+    WatcherReveal reveal;
     PlayerTeam team;
 
     private static final int COVER_RADIUS = 3, ROUTE_CHECKS = 12;
@@ -35,14 +36,14 @@ final class Watcher {
 
     // Find the open sides of actual pillars and wall ends. Random bearings
     // alone easily miss a single column, especially at the outer radius.
-    private static HashSet<BlockPos> corners(ServerPlayer owner,int max,boolean preview,Vec3 forward) {
+    private static HashSet<BlockPos> corners(ServerPlayer owner,int max) {
         var level=owner.level();
         var here=owner.blockPosition();
         var result=new HashSet<BlockPos>();
         var wall=new BlockPos.MutableBlockPos();
         int r=Math.min(max,40)+1;
         for (int x=-r;x<=r;x++) for (int z=-r;z<=r;z++) {
-            if (x*x+z*z>(r+1)*(r+1) || !preview && x*forward.x+z*forward.z>1) continue;
+            if (x*x+z*z>(r+1)*(r+1)) continue;
             wall.setWithOffset(here,x,0,z);
             if (!level.isLoaded(wall) || !level.getBlockState(wall).isSolidRender()
                     || !level.getBlockState(wall.above()).isSolidRender()) continue;
@@ -51,8 +52,11 @@ final class Watcher {
                 if (!level.isLoaded(feet) || !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above())) continue;
                 var a=wall.relative(side.getClockWise());
                 var b=wall.relative(side.getCounterClockWise());
-                if (clearSide(level,a) || clearSide(level,b))
+                if (clearSide(level,a) || clearSide(level,b)) {
                     result.add(feet);
+                    result.add(feet.relative(side.getClockWise()));
+                    result.add(feet.relative(side.getCounterClockWise()));
+                }
             }
             if (result.size()>=COLUMNS) return result;
         }
@@ -63,22 +67,22 @@ final class Watcher {
         return level.isLoaded(p) && WatcherPath.clear(level,p) && WatcherPath.clear(level,p.above());
     }
 
-    // Sample a fan of bearings at several distances instead of scanning a cube.
-    // Only explicit previews may use a wall directly in front of the player.
-    static Optional<BlockPos> find(ServerPlayer owner, int radius, boolean preview) {
+    // Every trigger uses the same rules. These are possible *visible*
+    // waypoints. Only a fully concealed start can become a spawn packet.
+    static Optional<WatcherReveal.Plan> find(ServerPlayer owner, int radius) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
         if (max < 5) return Optional.empty();
-        double min = Math.min(preview ? 6 : 10,max-1);
+        double min = Math.min(6,max-1);
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
         Vec3 forward = Vec3.directionFromRotation(0,owner.getYRot());
-        Vec3 aim = owner.getLookAngle();
+        var kind=WatcherReveal.roll(random.nextInt(10));
         var candidates = new ArrayList<Candidate>();
-        var edges = corners(owner,max,preview,forward);
+        var edges = corners(owner,max);
         var sampled = new HashSet<>(edges);
         for (int i=0;i<COLUMNS;i++) {
             // Sample both sides, including straight back for narrow tunnels.
-            double angle = i%12==0 ? 180 : preview ? 40+random.nextDouble()*85 : 104+random.nextDouble()*76;
+            double angle = i%12==0 ? 180 : 40+random.nextDouble()*140;
             double bearing = Math.toRadians(owner.getYRot()+(i%2==0 ? angle : -angle));
             double distance = min+(max-min)*((i/12)+random.nextDouble())/8;
             BlockPos center = BlockPos.containing(origin.x-Math.sin(bearing)*distance,origin.y,
@@ -90,7 +94,7 @@ final class Watcher {
             double horizontal = delta.horizontalDistance();
             if (horizontal < min || horizontal > max) continue;
             double direction = forward.dot(delta)/horizontal;
-            if (!preview && direction > -0.17) continue;
+            if (direction>0.85) continue;
             // Include the sight ray and adjacent cover in the loaded-area check.
             BlockPos here = owner.blockPosition();
             if (!level.hasChunksAt(Math.min(here.getX(),center.getX())-COVER_RADIUS,Math.min(here.getZ(),center.getZ())-COVER_RADIUS,
@@ -104,14 +108,13 @@ final class Watcher {
                 Vec3 eyes = Vec3.atBottomCenterOf(feet).add(0,1.62,0);
                 Vec3 sight = eyes.subtract(eye);
                 double range = sight.length();
-                if (range>max || !preview && aim.dot(sight)>0) continue;
+                if (range>max || !WatcherReveal.offAim(owner,Vec3.atBottomCenterOf(feet))) continue;
                 if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
                 if (!nearCover(level,feet)) continue;
-                double score = preview
-                        ? -Math.abs(10-range)-18*Math.abs(direction-0.68)
-                        : atmosphere(level,feet)-0.28*Math.abs(18-range)-4*Math.abs(direction+0.5);
-                score += random.nextDouble()*(preview ? 1 : 3);
+                // Favor the periphery, then dim spots and short walking routes.
+                double score=atmosphere(level,feet)-0.5*Math.abs(Math.min(18,max*0.75)-range)
+                        -16*Math.abs(direction-0.57)+random.nextDouble()*3;
                 candidates.add(new Candidate(feet,score,dy==0 && edges.contains(center)));
                 break;
             }
@@ -120,35 +123,23 @@ final class Watcher {
         // terrain may have moved since this check.
         candidates.sort(Comparator.comparingDouble(Candidate::score).reversed());
         var path = new WatcherPath(owner);
-        Candidate best=null;
-        boolean falling=false;
-        int corners=0, other=0;
+        WatcherReveal.Plan fallback=null;
+        int corners=0,other=0;
         for (var spot:candidates) {
-            if (best!=null && !falling && spot.score<=best.score) break;
-            // Reserve a separate budget for confirmed corners so pits or a
-            // long, unbroken wall cannot crowd them out of the shortlist.
             if ((spot.corner ? corners++ : other++)>=ROUTE_CHECKS) continue;
-            var cover=path.cover(spot.feet);
-            if (!Double.isFinite(cover.cost())) continue;
-            double score=spot.score-cover.cost();
-            if (best==null || (falling!=cover.drop() ? falling : score>best.score)) {
-                best=new Candidate(spot.feet,score,spot.corner);
-                falling=cover.drop();
-            }
+            var plan=WatcherReveal.plan(owner,path,spot.feet,max,kind);
+            if (plan==null) continue;
+            if (plan.kind()==kind) return Optional.of(plan);
+            if (fallback==null) fallback=plan;
         }
-        return Optional.ofNullable(best).map(Candidate::feet);
+        return Optional.ofNullable(fallback);
     }
 
-    // Cheap rejection for empty fields. Only the route search can confirm cover.
     private static boolean nearCover(ServerLevel level,BlockPos feet) {
-        var probe = new BlockPos.MutableBlockPos();
+        var probe=new BlockPos.MutableBlockPos();
         for (int x=-COVER_RADIUS;x<=COVER_RADIUS;x++) for (int z=-COVER_RADIUS;z<=COVER_RADIUS;z++) {
             probe.setWithOffset(feet,x,1,z);
             if (level.getBlockState(probe).isSolidRender()) return true;
-            // A pit can be the only cover in an otherwise flat field. The
-            // path search still has to confirm the rim blocks the view.
-            probe.setWithOffset(feet,x,-1,z);
-            if (WatcherPath.clear(level,probe) && WatcherPath.clear(level,probe.below())) return true;
         }
         return false;
     }
@@ -170,6 +161,19 @@ final class Watcher {
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
         if (distance>64) return true;
+        if (reveal!=null) {
+            var result=reveal.tick(owner,fake);
+            if (result==WatcherReveal.Result.CANCEL) return true;
+            if (result==WatcherReveal.Result.WAIT) return false;
+            reveal=null;
+            if (result==WatcherReveal.Result.FLEE) {
+                escape=new WatcherEscape(owner,fake);
+                return escape.tick();
+            }
+            lastDistance=distance;
+            track(owner,fake,offset);
+            return false;
+        }
         // A full reaction pause lets a sprinter close almost three blocks.
         // Break the stare early only when the viewer is actually rushing us.
         if (distance<=6 && owner.isSprinting() && lastDistance-distance>0.15

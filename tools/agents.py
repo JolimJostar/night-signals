@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN = "src/main/java/com/mars/serversidehorror/"
 TEST = "src/test/java/com/mars/serversidehorror/"
 AREAS = {
-    "watcher": [MAIN + f"Watcher{s}.java" for s in ("", "Path", "Escape", "Doors")] + [TEST + "WatcherCheck.java"],
+    "watcher": [MAIN + f"Watcher{s}.java" for s in ("", "Path", "Escape", "Doors", "Reveal")] + [TEST + "WatcherCheck.java"],
     "mining": [MAIN + "PhantomMining.java", MAIN + "mixin/MiningActionMixin.java", TEST + "MiningCheck.java"],
     "steps": [MAIN + "Footsteps.java"],
     "mimic": [MAIN + "MimicSteps.java"],

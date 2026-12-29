@@ -135,8 +135,8 @@ public final class ManualCommands {
                 };
                 if (WatcherAppearance.excluded(id))
                     return message(p,"That skin is disabled for watchers and starers.",false);
-                if (!spawnFakePlayer(p,id,14,event.equals("watcher"),true))
-                    return message(p,"No visible spot with a short escape route. Try near a tree or a wall corner.",false);
+                if (!spawnFakePlayer(p,id,14,event.equals("watcher")))
+                    return message(p,"No hidden route away from your crosshair. Try a pillar or wall corner to one side.",false);
             }
             case "join", "visitor" -> {
                 boolean ok;

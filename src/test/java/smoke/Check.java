@@ -217,9 +217,9 @@ public final class Check {
         run(second,"mining");
         run(second,"watcher");
         run(second,"visitor");
-        verify(received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1
-                && received.stream().filter(ClientboundPlayerInfoUpdatePacket.class::isInstance).count()==2,
-                "second player sees only their own watcher and visitor");
+        verify(received.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance)
+                && received.stream().filter(ClientboundPlayerInfoUpdatePacket.class::isInstance).count()==1
+                && next.watcherCount()==1,"second player sees only visitor while watcher waits");
         var a = at.east(2);
         var b = at.west(2);
         level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
@@ -248,6 +248,8 @@ public final class Check {
         sounds.clear();
         received.clear();
         for (int i=0;i<80;i++) PlayerEvents.tick();
+        verify(received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1,
+                "only second player's watcher emerges after first stops");
         verify(sounds.isEmpty() && !next.mining.active() &&
                 received.stream().filter(ClientboundSoundPacket.class::isInstance)
                         .map(ClientboundSoundPacket.class::cast).filter(pkt->pkt.getSound().value()==SoundEvents.STONE_BREAK).count()==12,
@@ -262,13 +264,10 @@ public final class Check {
                 && PlayerEvents.of(p).watcherCount()==0,"commands reject excluded watcher looks with cover available");
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
-        run(second,"watcher");
-        // The original hiding spot can be destroyed before the player looks back.
+        var watcher=WatcherCheck.standing(other,received,14);
         WatcherCheck.trunks(p,at,false);
-        var watcher=received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
-                .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
-        verify(watcher.getY()==other.getY(),"level watcher for horizontal gaze boundary");
-        float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.getX(), watcher.getZ()-p.getZ()));
+        verify(watcher.y==other.getY(),"level watcher for horizontal gaze boundary");
+        float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.x,watcher.z-p.getZ()));
         p.setYRot(yaw);
         other.setYRot(yaw+180);
         for (int i=0;i<18;i++) PlayerEvents.tick();

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 final class WatcherPath {
     private static final double SPAWN_COST = 5;
     private static final double[] HEIGHTS = {1.76,0.9,0.08};
-    private static final double[] SIDES = {-0.30,0.30};
+    private static final double[] SIDES = {-0.30,0.30,0};
     private final ServerPlayer owner;
     private final ServerLevel level;
 
@@ -49,14 +49,16 @@ final class WatcherPath {
                 Math.max(start.getX(),end.getX()),Math.max(start.getZ(),end.getZ()));
     }
 
+    boolean blocked(Vec3 point) {
+        var ray=new ClipBlockStateContext(owner.getEyePosition(),point,BlockState::isSolidRender);
+        return level.isBlockInLine(ray).getType()==HitResult.Type.BLOCK;
+    }
+
     // A corner can hide the eyes before the shoulders and legs. Check the whole
     // silhouette, using opaque blocks only. Glass and water do not count.
     boolean concealed(Vec3 feet) {
-        var eye=owner.getEyePosition();
-        for (double y:HEIGHTS) for (double x:SIDES) for (double z:SIDES) {
-            var ray=new ClipBlockStateContext(eye,feet.add(x,y,z),BlockState::isSolidRender);
-            if (level.isBlockInLine(ray).getType()!=HitResult.Type.BLOCK) return false;
-        }
+        for (double y:HEIGHTS) for (double x:SIDES) for (double z:SIDES)
+            if (!blocked(feet.add(x,y,z))) return false;
         return true;
     }
 

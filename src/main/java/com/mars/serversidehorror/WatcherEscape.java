@@ -158,7 +158,14 @@ final class WatcherEscape {
         } else awayTicks=0;
         if (cooldown>0) cooldown--;
         if (route.isEmpty() && cooldown==0) {
-            hasCover=path.plan(fake.blockPosition(),route);
+            var here=fake.blockPosition();
+            var center=Vec3.atBottomCenterOf(here);
+            // A peek can stop partway across the last hidden cell. One
+            // short step back to its center may already be enough.
+            if (!feet.equals(center) && path.walkable(here) && path.loadedTo(here) && path.concealed(center)) {
+                route.add(here);
+                hasCover=true;
+            } else hasCover=path.plan(here,route);
             cooldown=route.isEmpty() ? 20 : 4;
         }
         if (!route.isEmpty()) advance();
