@@ -1,6 +1,6 @@
-# Night Signals 0.4.42 for Minecraft Java 26.3
+# Night Signals 0.4.43 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.42.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.43.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Level 0
 
@@ -35,10 +35,6 @@ A hand-operated door can open on its own and **stay open for everyone**. Closed 
 - An ordinary single or double chest behind you can briefly open. A 1 in 72,000 roll per eligible tick starts a five-second wait. Stay within six blocks and keep the lid clear. Both halves must be behind you at the start and when the lid opens. Turn quickly to catch it before it shuts 1.5 seconds later. Only you see and hear it. Nobody accesses the inventory, changes its real open count or activates redstone.
 
 Natural hauntings respect world age. Nearby openings use your personal break without scheduling a follow-up. The unload roll is shared. Use `haunted_doors_enable`, `door_reopen_chance`, `door_unload_chance`, `haunted_chests_enable` and `haunted_chest_chance` to adjust them. Each chance is a denominator. Zero disables that roll. Older configs missing the new switches inherit `fake_steps_enable`.
-
-## Window preview
-
-Aim at a glass block or pane within 12 blocks and run `/horror window`. For about three seconds you hear intermittent hits as cracks spread across the glass. At the sound of shattering, the cracks disappear and the glass stays intact. Only you see and hear it. The preview uses vanilla mining progress without particles. It runs only on command. Use `/horror stop` to interrupt it.
 
 ## Fake joins in TAB
 
