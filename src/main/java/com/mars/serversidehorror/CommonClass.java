@@ -88,7 +88,11 @@ public class CommonClass {
     }
 
     static boolean addFakeJoiner(ServerPlayer target, String name, String message, int delay) {
-        if (name == null || name.isBlank() || name.length() > 16) return false;
+        return addFakeJoiner(target,name,message,delay,0);
+    }
+
+    static boolean addFakeJoiner(ServerPlayer target, String name, String message, int delay, int lifetime) {
+        if (!PlayerEvents.of(target).canVisit(name)) return false;
         var level = target.level();
         var server = level.getServer();
         var fake = new ServerPlayer(server, level, fakeProfile(server, name), ClientInformation.createDefault());
@@ -101,7 +105,7 @@ public class CommonClass {
         }
         target.sendSystemMessage(Component.translatable("multiplayer.player.joined", name).withStyle(ChatFormatting.YELLOW));
         target.connection.send(info);
-        PlayerEvents.of(target).visit(fake, message, delay);
+        PlayerEvents.of(target).visit(fake, message, delay, lifetime);
         return true;
     }
 

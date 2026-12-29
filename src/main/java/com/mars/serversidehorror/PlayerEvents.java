@@ -157,13 +157,42 @@ public final class PlayerEvents {
     }
 
     private static final class Visitor {
-        int ticks = safeRandomRange(600, 60000);
+        int ticks;
         int delay;
         String message;
     }
 
-    void visit(ServerPlayer fake, String message, int delay) {
+    boolean canVisit(String name) {
+        if (name==null || name.length()>16 || !name.matches("[.]?[A-Za-z0-9_]+")) return false;
+        return level.getServer().getPlayerList().getPlayerByName(name)==null && visitor(name).isEmpty();
+    }
+
+    Optional<ServerPlayer> visitor(String name) {
+        return visitors.keySet().stream().filter(fake -> fake.getScoreboardName().equalsIgnoreCase(name)).findFirst();
+    }
+
+    List<String> offlineNames() {
+        var server = level.getServer();
+        var names = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        names.addAll(WatcherAppearance.of(server).knownNames());
+        names.addAll(getSeenPlayers(server));
+        names.removeIf(name -> !canVisit(name));
+        return new ArrayList<>(names);
+    }
+
+    // A genuine join replaces the private profile without a misleading leave message.
+    public static void realJoin(String name) {
+        for (var state : sessions.values()) {
+            state.visitor(name).ifPresent(fake -> {
+                state.visitors.remove(fake);
+                state.owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
+            });
+        }
+    }
+
+    void visit(ServerPlayer fake, String message, int delay, int lifetime) {
         var visitor = new Visitor();
+        visitor.ticks = lifetime>0 ? lifetime : safeRandomRange(600,60000);
         visitor.message = message;
         visitor.delay = delay > 0 ? delay : safeRandomRange(1,visitor.ticks);
         visitors.put(fake, visitor);
@@ -186,8 +215,7 @@ public final class PlayerEvents {
     public boolean rollVisitors() {
         int before = visitors.size();
         if (fake_joiner_enable && chanceOneIn(fake_joiner_chance)) {
-            var names = getSeenPlayers(level.getServer());
-            names.removeAll(List.of(level.getServer().getPlayerList().getPlayerNamesArray()));
+            var names = offlineNames();
             if (!names.isEmpty()) addFakeJoiner(owner, names.get(safeRandomRange(names.size())), true);
         }
         if (visitors.size()==before && random_fake_joiner_enable && !random_fake_joiner_list.isEmpty() && chanceOneIn(random_fake_joiner_chance)) {

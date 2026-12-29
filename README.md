@@ -1,6 +1,6 @@
-# Night Signals 0.4.33 for Minecraft Java 26.3
+# Night Signals 0.4.34 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.33.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.34.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -11,6 +11,12 @@ Each player gets separate rolls for personal events, including fake visitors. On
 Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, lightning, traps and generated structures remain part of the shared world.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
+
+## Fake joins in TAB
+
+Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. The manual join creates no world entity and sends no visitor chat. Automatic visitor chances and the separate speaking visitor remain available.
+
+A name already online or already visiting you cannot join a second time. A real login silently clears that name's fake entries before the real join. Names may start with a Bedrock dot and must fit the 16-character Java profile limit.
 
 ## Watchers
 
@@ -118,7 +124,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 26 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
+Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 27 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
 
 ## Dedicated server
 

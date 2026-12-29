@@ -196,9 +196,57 @@ public final class Check {
         }
     }
 
+    private static void checkTabVisitors(CommandSourceStack op, ServerPlayer first, ServerPlayer viewer,
+                                         java.util.List<Packet<?>> packets) throws Exception {
+        var second=op.withEntity(viewer);
+        var dispatcher=op.getServer().getCommands().getDispatcher();
+        packets.clear();
+        run(op,"join .EchoVale 10");
+        verify(packets.isEmpty(),"fake join is private");
+        run(second,"join .EchoVale 2");
+        var info=packets.stream().filter(ClientboundPlayerInfoUpdatePacket.class::isInstance)
+                .map(ClientboundPlayerInfoUpdatePacket.class::cast).findFirst().orElseThrow();
+        var entry=info.entries().getFirst();
+        verify(info.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED)
+                && info.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER)
+                && entry.listed() && entry.profile().name().equals(".EchoVale")
+                && !entry.profileId().equals(PlayerEvents.of(first).visitors().iterator().next().getUUID())
+                && packets.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance),
+                "listed TAB profile with independent UUID, no world entity");
+        verify(dispatcher.execute("horror join .echovale 2",second)==0 &&
+                dispatcher.execute("horror join "+first.getScoreboardName(),second)==0 &&
+                PlayerEvents.of(viewer).visitors().size()==1,"duplicate and real names rejected");
+        packets.clear();
+        for(int i=0;i<39;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(viewer).visitors().size()==1,"TAB visitor lasts through tick 39");
+        PlayerEvents.tick();
+        verify(PlayerEvents.of(viewer).visitors().isEmpty() && PlayerEvents.of(first).visitors().size()==1 &&
+                packets.stream().filter(ClientboundPlayerInfoRemovePacket.class::isInstance)
+                        .map(ClientboundPlayerInfoRemovePacket.class::cast)
+                        .anyMatch(pkt->pkt.profileIds().equals(java.util.List.of(entry.profileId()))) &&
+                packets.stream().noneMatch(ClientboundDisguisedChatPacket.class::isInstance),
+                "timed TAB leave at tick 40, no replay or cross-viewer removal");
+        run(second,"join Birch");
+        run(second,"join .EchoVale");
+        run(second,"leave birch");
+        verify(PlayerEvents.of(viewer).visitors().size()==1 &&
+                dispatcher.execute("horror leave Birch",second)==0,"named leave only removes one visitor");
+        packets.clear();
+        PlayerEvents.realJoin(".echovale");
+        verify(PlayerEvents.of(viewer).visitors().isEmpty() && PlayerEvents.of(first).visitors().isEmpty()
+                && packets.size()==1 && packets.getFirst() instanceof ClientboundPlayerInfoRemovePacket,
+                "real join silently clears matching fake entries for every viewer");
+        run(second,"join");
+        verify(PlayerEvents.of(viewer).visitors().size()==1,"automatic name for manual TAB visitor");
+        run(second,"stop");
+        run(op,"stop");
+        packets.clear();
+    }
+
     private static void checkPersonalEvents(CommandSourceStack op, ServerPlayer p, ServerPlayer other,
             BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
+        checkTabVisitors(op,p,other,received);
         var second = op.withEntity(other);
         WatcherCheck.trunks(p,at,true);
         received.clear();
@@ -363,9 +411,9 @@ public final class Check {
         for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
-        verify(root.getChildren().size()==26 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
+        verify(root.getChildren().size()==27 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "26 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "27 commands and permissions");
         var data=new SavedDataHorror();
         data.addMessage("hello");
         data.addMessage("hello");
