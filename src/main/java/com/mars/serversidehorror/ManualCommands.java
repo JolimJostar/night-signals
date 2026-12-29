@@ -28,10 +28,10 @@ public final class ManualCommands {
             Night Signals · /horror <event>
             Watchers: watcher, starer [name], copy
             TAB: join [name] [seconds], leave <name>, visitor
-            Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, night
+            Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
-            Hazards: trap [1-4], lightning, fire, dungeon, bedrock
+            Hazards: trap [1-4], fire, dungeon, bedrock
             Controls: back, stop (personal), stop all (server-wide)""";
     private static final List<String> EVENTS = List.of("watcher","starer","copy","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",

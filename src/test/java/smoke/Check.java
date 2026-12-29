@@ -448,6 +448,7 @@ public final class Check {
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             run(op,"help");
+            com.mars.serversidehorror.LightningCheck.run(op,at);
             com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);
             com.mars.serversidehorror.EventCheck.run(p,at,sounds,dust);
             checkFootsteps(op,p,at,sounds);

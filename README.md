@@ -1,6 +1,6 @@
-# Night Signals 0.4.36 for Minecraft Java 26.3
+# Night Signals 0.4.37 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.36.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.37.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -8,7 +8,9 @@ Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated 
 
 Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can scare a watcher away. Two players standing together can have different scares at the same time.
 
-Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, lightning, traps and generated structures remain part of the shared world.
+Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, traps and generated structures remain part of the shared world.
+
+**Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. Only you can see the watcher that may appear with it. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
 

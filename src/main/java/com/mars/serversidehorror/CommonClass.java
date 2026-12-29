@@ -23,7 +23,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.*;
@@ -201,10 +200,8 @@ public class CommonClass {
 
     public static boolean hitPlayerLightning(ServerPlayer target) {
         ServerLevel level = target.level();
-        if(!level.canSeeSky(target.blockPosition())) return false;
-        LightningBolt lightningbolt = EntityTypes.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
-        lightningbolt.snapTo(Vec3.atBottomCenterOf(target.blockPosition()));
-        level.addFreshEntity(lightningbolt);
+        if (!level.canSeeSky(target.blockPosition())) return false;
+        CosmeticLightning.show(target);
         spawnFakePlayer(target, null, 20, true);
         return true;
     }

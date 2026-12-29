@@ -33,6 +33,7 @@ public final class PlayerEvents {
     public final BlockQueue breaking = new BlockQueue(), replacing = new BlockQueue();
     public final PhantomMining mining;
     public boolean lightning;
+    final CosmeticLightning bolts = new CosmeticLightning();
     final MimicSteps mimic;
     final WatcherDoors doors;
     final StuckDoor stuck;
@@ -70,6 +71,7 @@ public final class PlayerEvents {
         if (events != null && player.connection != null && !player.hasDisconnected()) {
             events.mining.clearTorch();
             events.doors.clear();
+            events.bolts.clear(player);
             events.watchers.forEach(events::removeWatcher);
             events.visitors.keySet().forEach(events::leave);
         }
@@ -257,6 +259,7 @@ public final class PlayerEvents {
         mimic.tick();
         stuck.tick();
         doors.tick();
+        bolts.tick(owner);
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();
             if (!watcher.expired(owner,entry.getKey())) return false;

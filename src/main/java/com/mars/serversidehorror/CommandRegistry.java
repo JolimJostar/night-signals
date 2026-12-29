@@ -148,7 +148,7 @@ public class CommandRegistry {
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
                                     targets.forEach(target -> PlayerEvents.of(target).lightning = true);
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Struck players with lightning"), true);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Queued cosmetic lightning for open sky"), true);
                                     return 1;
                                 })));
 
