@@ -16,7 +16,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.UUID;
 
@@ -25,122 +24,84 @@ public final class BackroomsCheck {
         if (!ok) throw new AssertionError("Backrooms: " + message);
     }
 
-    private static void layouts() {
-        var base = new BackroomsLayout(87654, false);
-        var mixed = new BackroomsLayout(87654, true);
-        var repeated = new BackroomsLayout(87654, true);
-        var rooms = new HashSet<java.util.List<BackroomsLayout.Piece>>();
-        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
-            var plan = java.util.List.of(mixed.room(x, z).pieces());
-            check(rooms.add(plan), "duplicate room at " + x + "," + z);
-            check(plan.equals(java.util.List.of(repeated.room(x, z).pieces())), "unstable room");
-        }
-        System.out.println("NIGHTCHECK OK Level 0 all 81 plans distinct and reproducible around entry");
-        var plain = new HashSet<String>();
-        var pieces = new HashSet<BackroomsLayout.Piece>();
-        for (int i = 0; i < 64; ++i)
-            for (var p : base.room(i, 0).pieces()) plain.add(p.map());
-        int extra = 0;
-        for (int i = -512; i < 512; ++i) {
-            var a = base.room(i, -i);
-            var b = mixed.room(i, -i);
-            for (int j = 0; j < 4; ++j) {
-                var p = a.pieces()[j];
-                var q = b.pieces()[j];
-                check(plain.contains(p.map()), "unexpected layout in base mode");
-                pieces.add(q);
-                if (plain.contains(q.map())) check(p.equals(q), "base layout changed after toggle");
-                else ++extra;
-                check(p.rotation() == q.rotation(), "unstable orientation");
+    private static void generation(MinecraftServer server) {
+        var lobby = BackroomsLevel.LOBBY;
+        check(VanillaBackrooms.pool(lobby, 0, 0, 0).equals("level_0/start"), "start");
+        check(VanillaBackrooms.pool(lobby, 0, -2, 0).equals("level_0/ring0"), "inner ring");
+        check(VanillaBackrooms.pool(lobby, 0, -2, 1).equals("level_0/ring1"), "radial threshold");
+        check(VanillaBackrooms.pool(lobby, 0, 19, 0).equals("level_0/ring9"), "outer ring");
+        check(VanillaBackrooms.pool(BackroomsLevel.HOTEL, 0, 17, 0).equals("level_5/ring4"), "hotel edge");
+        for (var area : BackroomsLevel.values()) {
+            var world = server.getLevel(area.key);
+            check(world != null && BackroomsLevel.current(world) == area, "missing " + area);
+            var source = ((BackroomsGenerator)world.getChunkSource().getGenerator()).source;
+            check(source != null, "missing data");
+            var seen = new HashSet<String>();
+            boolean parking = false, nested = false;
+            for (int x = -25; x <= 25; x++) for (int z = -25; z <= 25; z++) {
+                var plan = source.plan(area, 2468, x, z);
+                var parent = plan.getFirst();
+                check(plan.equals(source.plan(area, 2468, x, z)), "generation depends on order");
+                check(parent.y() + parent.template().anchor == 1, "wrong jigsaw height");
+                seen.add(parent.template().key);
+                if (parent.template().key.contains("/parking/")) {
+                    parking = true;
+                    check(parent.rotation() == 0, "rotated garage");
+                }
+                if (area == BackroomsLevel.UTILITY) check(parent.rotation() == 0, "rotated pipes");
+                if (plan.size() > 1) {
+                    nested = true;
+                    check(plan.size() == 5, "missing child");
+                    for (var p : plan.subList(1,5)) check(p.template().width == 23 &&
+                            (p.x()==1 || p.x()==24) && (p.z()==1 || p.z()==24), "child outside frame");
+                }
             }
-        }
-        check(plain.size() == 8 && pieces.size() == 96, "base-only and mixed catalogs");
-        check(extra > 1850 && extra < 2250, "family selection " + extra);
-        for (var p : pieces) {
-            boolean[] seen = new boolean[529];
-            var todo = new ArrayDeque<Integer>();
-            todo.add(7);
-            while (!todo.isEmpty()) {
-                int n = todo.removeFirst();
-                if (seen[n] || p.wall(n % 23, n / 23)) continue;
-                seen[n] = true;
-                if (n % 23 > 0) todo.add(n - 1);
-                if (n % 23 < 22) todo.add(n + 1);
-                if (n >= 23) todo.add(n - 23);
-                if (n < 506) todo.add(n + 23);
+            check(seen.size() > 4, "insufficient variety " + area);
+            if (area == BackroomsLevel.GARAGE) check(parking, "missing parking");
+            if (area == lobby || area == BackroomsLevel.GARAGE) check(nested, "missing multirooms");
+            var home = source.plan(area, world.getSeed(), 0, 0);
+            check(home.getFirst().template().key.equals("level_" + area.number + "/start"), "wrong start");
+            inspect(world, home, 0, 0);
+            inspect(world, source.plan(area, world.getSeed(), -3, 2), -3, 2);
+            if (nested) {
+                boolean placed = false;
+                for (int x = 0; x <= 48 && !placed; x++) for (int z = 0; z <= 48; z++) {
+                    var plan = source.plan(area, world.getSeed(), x, z);
+                    if (plan.size() != 5) continue;
+                    inspect(world, plan, x, z);
+                    placed = true;
+                    break;
+                }
+                check(placed, "missing nested room in test world");
             }
-            for (int n = 0; n < 529; n++)
-                check(seen[n] == !p.wall(n % 23, n / 23), "isolated floor");
-            for (int n : new int[]{6,7,8,9,13,14,15,16})
-                check(seen[n] && seen[n + 506] && seen[n * 23] && seen[n * 23 + 22], "blocked seam");
+            System.out.println("NIGHTCHECK OK original pools " + area + " distinct roots " + seen.size());
         }
-        System.out.println("NIGHTCHECK OK Level 0 all 96 orientations connected, extra " + extra + "/4096, base-only 8");
     }
 
-    private static void terrain(ServerLevel level) {
-        var layout = new BackroomsLayout(level.getSeed(), true);
-        int y = level.getMinY() + 2;
-        for (int r : new int[]{-1, 0}) {
-            var room = layout.room(r, 0);
-            int lights = 0;
-            for (int z = 0; z < 48; ++z) for (int x = 0; x < 48; ++x) {
-                var pos = new BlockPos(48 * r + x, y, z);
-                level.getChunkAt(pos);
-                check(level.getBlockState(pos.below()).is(Blocks.WOOL.yellow()), "missing carpet");
-                for (int dy = 0; dy < 4; dy++)
-                    check(level.getBlockState(pos.above(dy)).is(room.wall(x, z)
-                            ? Blocks.STRIPPED_BAMBOO_BLOCK : Blocks.AIR), "unexpected wall " + pos);
-                if (level.getBlockState(pos.above(4)).is(Blocks.OCHRE_FROGLIGHT)) lights++;
-                check(level.getBlockState(pos.above(5)).is(Blocks.BEDROCK), "roof");
-            }
-            check(lights > 0, "no lights");
-        }
-        System.out.println("NIGHTCHECK OK Level 0 actual blocks across 18 chunks including negative X");
-    }
-
-    // Check the placed blocks, not a second invocation of the generator.
-    private static String inspect(ServerLevel level, BackroomsLevel area, int x0, int z0) {
-        int feet = level.getMinY() + 2;
-        int lights = 0, landmarks = 0;
-        StringBuilder plan = new StringBuilder();
-        var marker = switch (area) {
-            case GARAGE -> Blocks.CONCRETE.yellow();
-            case UTILITY -> Blocks.CUT_COPPER.waxed().oxidized();
-            case STATION -> Blocks.POLISHED_BASALT;
-            case OFFICE -> Blocks.STAINED_GLASS.lightBlue();
-            case HOTEL -> Blocks.QUARTZ_PILLAR;
-            case BOILER -> Blocks.SHROOMLIGHT;
-            default -> throw new AssertionError(area);
-        };
-        for (int z = 0; z < 32; ++z) for (int x = 0; x < 32; ++x) {
-            var pos = new BlockPos(x0+x, feet, z0+z);
-            level.getChunkAt(pos);
-            check(level.getBlockState(pos.above(area.height + 1)).is(Blocks.BEDROCK), "roof " + area);
-            check(!level.getBlockState(pos.below()).isAir(), "floor " + area);
-            plan.append(level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir() ? '.' : '#');
-            for (int y = -1; y <= area.height; y++) {
-                var state = level.getBlockState(pos.above(y));
-                if (state.getLightEmission() > 0) lights++;
-                if (state.is(marker)) landmarks++;
+    private static void inspect(ServerLevel world, java.util.List<VanillaBackrooms.Piece> plan, int rx, int rz) {
+        var chunks = new HashSet<net.minecraft.world.level.ChunkPos>();
+        int lights = 0;
+        for (int x = 0; x < 48; x++) for (int z = 0; z < 48; z++) {
+            var pos = new BlockPos(rx*48+x, 1, rz*48+z);
+            var chunk = world.getChunkAt(pos);
+            chunks.add(chunk.getPos());
+            var parent = plan.getFirst();
+            for (int y = parent.y(); y < parent.y() + parent.template().height; y++) {
+                var expected = parent.state(x,y-parent.y(),z);
+                for (var p : plan.subList(1,plan.size())) {
+                    int u=x-p.x(), v=y-p.y(), w=z-p.z();
+                    if (u>=0 && u<23 && w>=0 && w<23 && v>=0 && v<4) expected = p.state(u,v,w);
+                }
+                var actual = chunk.getBlockState(pos.atY(y));
+                check(!actual.is(Blocks.JIGSAW) && !actual.is(Blocks.COMMAND_BLOCK), "active marker");
+                if (actual.getLightEmission() > 0) lights++;
+                if (expected != actual && !(expected.isAir() && actual.isAir()))
+                    throw new AssertionError(parent.template().key + " " + pos.atY(y) + " expected " + expected + " got " + actual);
             }
         }
-        check(lights > 0 && landmarks > 0, "missing lights or features " + area);
-        var queue = new ArrayDeque<Integer>();
-        var open = new HashSet<Integer>();
-        queue.add(2*32+15);
-        while (!queue.isEmpty()) {
-            int n = queue.removeFirst();
-            if (plan.charAt(n) != '.' || !open.add(n)) continue;
-            if (n % 32 > 0) queue.add(n - 1);
-            if (n % 32 < 31) queue.add(n + 1);
-            if (n >= 32) queue.add(n - 32);
-            if (n < 992) queue.add(n + 32);
-        }
-        for (int n : new int[]{15, 15+31*32, 15*32, 15*32+31})
-            check(open.contains(n), "blocked exit " + area + " " + n);
-        check(open.size() > 280, "room inaccessible " + area);
-        System.out.println("NIGHTCHECK OK " + area + " at " + x0 + " routes " + open.size() + " lights " + lights);
-        return plan.toString();
+        check(chunks.size()==9, "incomplete segment");
+        if (rx == 0 && rz == 0) check(lights > 0, "dark entrance");
+        System.out.println("NIGHTCHECK OK placed " + plan.getFirst().template().key + " lights " + lights);
     }
 
     private static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
@@ -166,18 +127,8 @@ public final class BackroomsCheck {
     public static void run(MinecraftServer server) throws Exception {
         check(server.getCommands().getDispatcher().getRoot().getChild("horror").getChild("backrooms") != null,
                 "command missing");
-        layouts();
+        generation(server);
         var level = server.getLevel(BackroomsLevel.LOBBY.key);
-        check(level != null, "dimension absent");
-        terrain(level);
-        var footprints = new HashSet<String>();
-        for (var area : BackroomsLevel.values()) {
-            if (area == BackroomsLevel.LOBBY) continue;
-            var destination = server.getLevel(area.key);
-            check(destination != null && BackroomsLevel.current(destination) == area, "missing " + area);
-            check(footprints.add(inspect(destination, area, 0, 0)), "repeated floor plan " + area);
-            inspect(destination, area, -32, -32);
-        }
         var world = server.overworld();
         var first = new BlockPos(180, 80, 180);
         var second = first.east(3);
@@ -191,37 +142,38 @@ public final class BackroomsCheck {
         var data = world.getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         try {
             var origin = new BackroomsReturns.Origin(a);
+            var legacy = server.getLevel(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION,
+                    net.minecraft.resources.Identifier.parse("serversidehorror:backrooms_1")));
+            check(legacy != null && BackroomsLevel.current(legacy) == null, "old dimension unavailable");
+            data.set(a, origin);
+            check(a.teleportTo(legacy, 0.5, -62, 0.5, java.util.Set.of(), 0, 0, true), "legacy login");
+            a.hasChangedDimension();
+            check(command(a, " 1") == 1 && a.level() == server.getLevel(BackroomsLevel.GARAGE.key)
+                    && origin.equals(data.get(a)), "old save lost origin");
+            check(command(a, " leave") == 1 && origin.equals(new BackroomsReturns.Origin(a)), "legacy exit");
+            System.out.println("NIGHTCHECK OK legacy Level 1 to new Level 1 and back to saved origin");
             check(command(a, " leave") == 0 && command(a, " spawn") == 0 && command(a, " room") == 0
                     && command(a, " next") == 0, "Backrooms subcommands from outside");
             check(command(a, "") == 1 && a.level() == level && b.level() == world, "private entry");
             check(command(a, "") == 0 && data.get(a).equals(origin), "repeat entry overwrote origin");
             check(command(b, "") == 1 && b.level() == level, "second entry");
             var entry = b.blockPosition();
-            var next = entry.east(16 * BackroomsLayout.SIDE);
-            level.getChunkAt(next);
-            var doorway = level.getBlockState(next);
-            try {
-                level.setBlock(next, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
-                check(command(a, " room") == 0 && a.blockPosition().equals(entry), "blocked next doorway");
-            } finally {
-                level.setBlock(next, doorway, Block.UPDATE_NONE);
-            }
-            check(command(a, " room") == 1 && a.blockPosition().equals(next), "skip starting area");
-            check(command(a, " room") == 1 && a.blockPosition().equals(next.east(BackroomsLayout.SIDE)),
-                    "advance to adjacent room");
-            check(b.blockPosition().equals(entry) && data.get(a).equals(origin), "next changed visitor or origin");
-            System.out.println("NIGHTCHECK OK Level 0 room skips entrance, respects blocks and keeps the return point");
+            check(command(a, " room") == 1 && Math.floorDiv(a.getBlockX(),48) == 16, "explore outer ring");
+            check(command(a, " room") == 1 && Math.floorDiv(a.getBlockX(),48) == 17, "adjacent segment");
+            check(b.blockPosition().equals(entry) && data.get(a).equals(origin), "changed visitor or origin");
             for (var step : new BackroomsLevel[]{BackroomsLevel.GARAGE, BackroomsLevel.UTILITY,
-                    BackroomsLevel.STATION, BackroomsLevel.OFFICE, BackroomsLevel.HOTEL, BackroomsLevel.BOILER,
-                    BackroomsLevel.LOBBY}) {
+                    BackroomsLevel.STATION, BackroomsLevel.OFFICE, BackroomsLevel.HOTEL}) {
                 check(command(a, " next") == 1 && a.level().dimension().equals(step.key), "advance " + step);
                 check(data.get(a).equals(origin) && b.level() == level, "tour changed origin or bystander");
                 check(a.level().noCollision(a.getBoundingBox()), "unsafe entry " + step);
+                System.out.println("NIGHTCHECK OK arrived " + step + " " + a.blockPosition());
             }
-            check(command(a, " boiler") == 1 && BackroomsLevel.current(a.level()) == BackroomsLevel.BOILER,
-                    "direct boiler shortcut");
-            check(command(a, " room") == 1 && BackroomsLevel.current(a.level()) == BackroomsLevel.BOILER,
-                    "room travel changed level");
+            check(command(a, " next") == 1 && a.getY()<1, "boiler floor");
+            check(command(a, " next") == 1 && a.level()==level, "full tour");
+            check(command(a, " boiler") == 1 && BackroomsLevel.current(a.level()) == BackroomsLevel.HOTEL
+                    && a.getY()<1, "direct boiler shortcut");
+            check(command(a, " room") == 1 && a.getY()<1, "room travel changed floor");
             check(command(a, " level 4") == 1 && command(a, " 0") == 1 && a.level() == level, "level selectors");
             var json = BackroomsReturns.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
             var saved = BackroomsReturns.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();

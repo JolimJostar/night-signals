@@ -1,6 +1,6 @@
-# Night Signals 0.4.52 · singleplayer and server commands for 26.3
+# Night Signals 0.4.53 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.52.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.53.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -8,7 +8,7 @@ Manual commands bypass random odds, event toggles and the grace period. Scares, 
 
 ## Backrooms
 
-Use `/horror backrooms` to enter Level 0. Select a level from 0 through 5 directly, for example `/horror backrooms 3` for the electrical station. Use `/horror backrooms boiler` for the boiler room.
+After [installing the Vanilla Backrooms data](docs/backrooms.md), use `/horror backrooms` to enter Level 0. Select a level from 0 through 5 directly, for example `/horror backrooms 3` for the electrical station. Use `/horror backrooms boiler` for the boiler floor beneath the Level 5 hotel.
 
 `/horror backrooms next` advances to the next level. `/horror backrooms room` moves within the current level. `/horror backrooms leave` returns to your original location and `/horror backrooms spawn` exits to world spawn. See [all destinations](docs/backrooms.md).
 

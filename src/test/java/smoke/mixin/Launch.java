@@ -20,6 +20,12 @@ class Launch {
 
 @Mixin(GameTestServer.class)
 class Verify {
+    @Inject(method="initServer", at=@At("HEAD"))
+    private void legacyLevel(CallbackInfoReturnable<Boolean> ci) throws Exception {
+        var root = ((GameTestServer)(Object)this).getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        java.nio.file.Files.createDirectories(root.resolve("dimensions/serversidehorror/backrooms_1"));
+    }
+
     @Inject(method="initServer", at=@At("RETURN"))
     private void verify(CallbackInfoReturnable<Boolean> ci) throws Exception {
         smoke.Check.run((GameTestServer)(Object)this);

@@ -1,41 +1,35 @@
-# Backrooms playtest
+# Vanilla Backrooms on Night Signals 26.3
 
-Use the Night Signals JAR on Minecraft Java 26.3. No other Backrooms mod or data pack is required. Access is command-only. Night Signals adds no automatic entry, level transitions, keys or portals. Each destination is a separate shared dimension built from vanilla blocks. Only the command user travels. A singleplayer owner can run these commands in Survival with cheats off. LAN guests and dedicated players need gamemaster permission.
+## Install the room data
 
-## Destinations
+Use [Vanilla Backrooms 0.1.2 for Minecraft 1.21.11](https://modrinth.com/mod/vanilla_backrooms/version/3VkwneNB) by Fawnoculus and OrdenEnderman (GPL-3.0). Put the unmodified file `Vanilla-Backrooms-0.1.2+1.21.11.jar` in the Minecraft **config** directory beside `mods`. Keep the 1.21.11 JAR out of `mods`. Only Night Signals runs on 26.3. On a dedicated server, only the server needs this file.
 
-| Command | Destination | What to look for |
-| --- | --- | --- |
-| `/horror backrooms 0` | The Lobby | Yellow spaces, bamboo partitions and fluorescent lighting |
-| `/horror backrooms 1` | Habitable Zone | Painted parking bays, concrete columns, glass booths and loading areas |
-| `/horror backrooms 2` | Abandoned Utility Halls | Low brick arches, oxidized pipes, valves and service rooms |
-| `/horror backrooms 3` | Electrical Station | Transformer banks, illuminated switchboards, cable runs and hazard stripes |
-| `/horror backrooms 4` | Abandoned Office | Fabric dividers, desks, false windows and glass conference rooms |
-| `/horror backrooms 5` | Terror Hotel | Red runners, chandeliers, reception, library and guest suites |
-| `/horror backrooms boiler` | Hotel boiler annex | Twelve-block ceiling, copper pressure vessels, glowing fireboxes, pipes and overhead grating |
-
-These are original Night Signals interpretations of the six level themes. The boiler room is a separate stop on the tour. The numbered commands also accept `/horror backrooms level 3` style syntax. You can go directly to any destination, including from outside the Backrooms.
+From this checkout, `python tools/vanilla_backrooms.py "<path to Minecraft>/config"` downloads and verifies that release. Restart Minecraft or the server after installation. The startup log should report `Vanilla Backrooms loaded 132 templates from 44 pools`. A missing or changed file disables entry and leaves the exit commands available. Night Signals makes no network requests to install room data at runtime.
 
 ## Travel
 
-- `/horror backrooms` takes you to the original Level 0 entrance.
-- `/horror backrooms next` goes from 0 through 5, then to the boiler room and back to 0.
-- `/horror backrooms room` explores the current level. This is the previous behavior of `next`. Near the entrance it skips to room X = 16 in the same row. Farther out it advances one room east.
-- `/horror backrooms leave` returns you to your original position, dimension and facing even after several stops. A blocked return preserves that location for another attempt.
-- `/horror backrooms spawn` exits to world spawn from any of the destinations and clears your saved return point.
+Singleplayer owners can use these commands in Survival with cheats off. Guests and dedicated players need gamemaster permission. Rooms are shared. Each command moves just the caller.
 
-Travel ends your personal scares. Block edits are shared. Use the same save to keep existing Level 0 terrain. Have everyone leave before reverting to a version that lacks their current destination.
+| Command | Destination |
+| --- | --- |
+| `/horror backrooms` or `/horror backrooms 0` | Tutorial Level |
+| `/horror backrooms 1` | Habitable Zone, including parking areas |
+| `/horror backrooms 2` | Abandoned Utility Halls |
+| `/horror backrooms 3` | Electrical Station |
+| `/horror backrooms 4` | Abandoned Office |
+| `/horror backrooms 5` | Terror Hotel |
+| `/horror backrooms boiler` | Boiler floor beneath the Level 5 hotel |
 
-## Level 0 generation
+Use `/horror backrooms next` to tour 0 through 5, the boiler floor, then 0. The longer selector works too, for example `/horror backrooms level 3`. Use `/horror backrooms room` near the entrance to jump out to segment 16, then continue east one segment per command. Repeated rooms are possible. Each level has a fixed entrance pool.
 
-Starting with 0.4.45, the generator keeps both signed room coordinates when choosing layouts. This fixes duplicate plans at opposite coordinates. The same layouts can still recur by chance. The materials and shell are shared throughout Level 0. Existing chunks keep the old geometry, including any repeats. Use `/horror backrooms room` to reach a different part of the level without resetting the world.
+`/horror backrooms leave` returns to the first saved outside location. If it is blocked, clear the obstruction or use `/horror backrooms spawn` for an emergency exit to world spawn.
 
-Each 48 × 48 room occupies nine chunks. Its four 23 × 23 interiors draw independently from one pool. Eight base layouts have weight two each. Sixteen layouts from the generation experiment have weight one each. The choice between families is 50/50 per interior. Both sets are original Night Signals layouts. The base set uses broad partitions and alcoves, while the extra set uses short runs of walls and clusters of pillars.
+## Upgrading an existing save
 
-To disable the extra set, change or add `"backrooms_extra_layouts": false` in `config/serversidehorror.json` and restart Minecraft or the dedicated server. The default is true, including for an existing config with no key. When disabled, only the eight base layouts load. All locations that originally drew a base layout keep the same selection and rotation.
+Each level starts fresh in `serversidehorror:vanilla_backrooms/level_0` through `level_5`. Old dimensions stay on disk. If you log in inside an older layout, run a numbered command to travel directly to the corresponding new level or use `leave`. The previous mixing option is ignored. No save reset is needed.
 
-The switch affects newly generated chunks. Existing rooms keep their blocks. A partly generated room can straddle a setting change. For an exact comparison, use two fresh worlds with the same seed, one per setting. For a clean rollback, discard the test copy or restore a pre-test backup. Have everyone leave Level 0 before reverting to a version without this dimension.
+## How close is the generation?
 
-## Test coverage
+Night Signals reads the original weighted pools and structure templates directly from the verified archive. The 26.3 generator places 48 by 48 segments with the original distance bands, parking regions, rotation rules and nested rooms. It places the part of each structure inside each chunk as terrain generates. The old custom layouts and extra pool are gone.
 
-`BackroomsCheck` checks the Level 0 pool, distinct room plans, rotated layouts and seams. For each other destination it scans blocks in two generated rooms, checks overhead clearance and routes to all four edges and compares the entrance floor plans. Two simulated players exercise the tour, direct selection, blocked travel, saved returns and emergency exit. Server tests do not verify the client view.
+This is a generation adapter. The 1.21.11 Java code never runs. Exact random choices, particularly nested rooms, can differ for a given seed. Lights use lit vanilla lamps without flickering, sky panels use light blue concrete, and transition and command markers are inert. The adapter skips entity and block entity data such as sign text and inventories. Travel remains command-only. There are no automatic level changes or survival entry triggers.

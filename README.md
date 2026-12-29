@@ -1,10 +1,10 @@
-# Night Signals 0.4.52 for Minecraft Java 26.3
+# Night Signals 0.4.53 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.52.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.4.53.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Backrooms
 
-All six [Backrooms levels and the hotel boiler room](docs/backrooms.md) use separate shared dimensions with command-only travel. Enter with `/horror backrooms`, change levels with `/horror backrooms next` or go directly to `/horror backrooms boiler`. Use `/horror backrooms leave` to return to your original location.
+For command-only travel to Levels 0 through 5, [install the original Vanilla Backrooms room data](docs/backrooms.md) in `config`. Enter with `/horror backrooms`, tour with `/horror backrooms next` or go straight to the lower floor of the Level 5 hotel with `/horror backrooms boiler`. Use `/horror backrooms leave` to return. The new dimensions keep older rooms separate.
 
 ## Multiplayer events
 
