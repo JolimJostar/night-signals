@@ -19,6 +19,14 @@ Read the corresponding file directly if the skill is absent from your catalog. R
 
 To test the assignment helper itself, run `python tools/test_agents.py -v`. It uses disposable Git repositories.
 
+## Horror design rules
+
+- Expect players to investigate. Give them a credible response when they approach, pursue or keep watching. Never require them to look away to make an encounter work.
+- No explicit chase warnings, boss bars, visible progression stages or guaranteed nightly encounters.
+- Avoid unavoidable attacks, walking through solid walls, repeatable loot rewards and forced sleep prevention.
+- Allow quiet endings. Do not end every encounter with a jumpscare.
+- Watchers and starers may copy a player's appearance, armor and held items. Do not imitate their actions. Preserve the watcher's own gaze response and route to cover.
+
 ## Project constraints
 
 - Keep the mod server-side, compatible with vanilla clients, with no required texture pack. Preserve singleplayer owner commands with cheats off and dedicated server permission checks.

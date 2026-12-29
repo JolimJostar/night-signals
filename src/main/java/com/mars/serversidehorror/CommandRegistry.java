@@ -128,7 +128,7 @@ public class CommandRegistry {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             Collection<ServerPlayer> targets = ctx.getSource().getServer().getPlayerList().getPlayers();
-                            return spawnWatchers(ctx.getSource(), targets, "MarsThePlanet_", 40, true);
+                            return spawnWatchers(ctx.getSource(), targets, null, 40, true);
                         }));
 
         dispatcher.register(

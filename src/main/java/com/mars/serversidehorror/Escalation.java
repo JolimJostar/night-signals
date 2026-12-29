@@ -106,8 +106,8 @@ public final class Escalation {
         if (isGracePeriodUp(player.level())) roll();
     }
 
-    private boolean watch(String name, boolean hidden) {
-        return spawnFakePlayer(player,name,40,hidden,false);
+    private boolean watch(boolean hidden) {
+        return spawnFakePlayer(player,null,40,hidden,false);
     }
 
     private boolean follow(Event event) {
@@ -116,7 +116,7 @@ public final class Escalation {
             case MIMIC -> mimic_steps_enable && state.mimic.start();
             case MINING -> fake_mining_enable && fakeMining(player);
             case SOUND -> scary_sound_enable && playScarySound(player,16);
-            case WATCHER -> herobrine_starer_enable && watch("MarsThePlanet_",true);
+            case WATCHER -> herobrine_starer_enable && watch(true);
             case JUMP -> {
                 if (jumpscare_enable) queueScare(true);
                 yield jumpscare_enable;
@@ -127,18 +127,14 @@ public final class Escalation {
 
     private void roll() {
         if (state.rollVisitors()) { started(Event.VISITOR); return; }
-        if (herobrine_starer_enable && chanceOneIn(herobrine_starer_chance) && watch("MarsThePlanet_",true)) {
+        if (herobrine_starer_enable && chanceOneIn(herobrine_starer_chance) && watch(true)) {
             started(Event.WATCHER); return;
         }
-        if (starer_enable && chanceOneIn(starer_chance) && !starer_list.isEmpty()
-                && watch(starer_list.get(safeRandomRange(starer_list.size())),false)) {
+        if (starer_enable && chanceOneIn(starer_chance) && watch(false)) {
             started(Event.WATCHER); return;
         }
-        if (random_starer_enable && chanceOneIn(random_starer_chance)) {
-            var names=getSeenPlayers(player.level().getServer());
-            if (!names.isEmpty() && watch(names.get(safeRandomRange(names.size())),false)) {
-                started(Event.WATCHER); return;
-            }
+        if (random_starer_enable && chanceOneIn(random_starer_chance) && watch(false)) {
+            started(Event.WATCHER); return;
         }
         if (jumpscare_enable && chanceOneIn(jumpscare_chance)) { queueScare(false); return; }
         if (break_torches_enable && chanceOneIn(break_torches_chance)) {

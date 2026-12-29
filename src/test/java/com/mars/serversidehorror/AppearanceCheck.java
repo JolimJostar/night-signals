@@ -1,0 +1,103 @@
+package com.mars.serversidehorror;
+
+import com.google.common.collect.ImmutableMultimap;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.serialization.JsonOps;
+import java.nio.file.Files;
+import java.util.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.server.level.*;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.storage.*;
+
+import static net.minecraft.world.entity.EquipmentSlot.*;
+
+public final class AppearanceCheck {
+    private static void check(boolean ok,String label) {
+        if (!ok) throw new AssertionError(label);
+    }
+
+    public static void run(ServerPlayer viewer,ServerPlayer other,List<Packet<?>> packets) throws Exception {
+        var server=viewer.level().getServer();
+        var slots=Map.of(HEAD,Items.GOLDEN_HELMET,CHEST,Items.DIAMOND_CHESTPLATE,LEGS,Items.IRON_LEGGINGS,
+                FEET,Items.GOLDEN_BOOTS,MAINHAND,Items.DIAMOND_PICKAXE,OFFHAND,Items.TORCH);
+        var id=UUID.randomUUID();
+        var file=server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(id+".dat");
+        var old=new EnumMap<EquipmentSlot,ItemStack>(EquipmentSlot.class);
+        var property=new Property("textures","example","signature");
+        var profile=new GameProfile(id,".PastVisitor",new PropertyMap(ImmutableMultimap.of("textures",property)));
+        var past=new ServerPlayer(server,viewer.level(),profile,ClientInformation.createDefault());
+        past.getInventory().setSelectedSlot(6);
+        try {
+            slots.forEach((slot,item)->{
+                old.put(slot,other.getItemBySlot(slot));
+                var stack=new ItemStack(item);
+                stack.set(DataComponents.CUSTOM_NAME,Component.literal("Private label"));
+                stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,true);
+                other.setItemSlot(slot,stack);
+                past.setItemSlot(slot,stack.copy());
+            });
+            var pool=WatcherAppearance.of(server);
+            var held=viewer.getItemBySlot(OFFHAND);
+            try {
+                viewer.setItemSlot(OFFHAND,new ItemStack(Items.TORCH));
+                packets.clear();
+                check(CommonClass.spawnFakePlayer(other,null,14,true,true),"spawn for adjacent player");
+                check(packets.isEmpty(),"co-located viewer receives no packets for another watcher");
+            } finally {
+                viewer.setItemSlot(OFFHAND,held);
+                PlayerEvents.stop(other);
+            }
+            var sample=pool.choose(viewer,null);
+            check(sample.profile().name().equals(other.getScoreboardName()) &&
+                    !sample.profile().id().equals(other.getUUID()),"prefer the other player with fresh UUID");
+            check(Math.floorMod(sample.profile().id().hashCode(),18)==Math.floorMod(other.getUUID().hashCode(),18),
+                    "default Java skin");
+            packets.clear();
+            check(CommonClass.spawnFakePlayer(viewer,null,14,true,true),"random watcher");
+            var spawn=packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
+                    .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
+            var equipped=packets.stream().filter(ClientboundSetEquipmentPacket.class::isInstance)
+                    .map(ClientboundSetEquipmentPacket.class::cast).findFirst().orElseThrow();
+            check(equipped.getEntity()==spawn.getId() && equipped.getSlots().size()==6,"equipment on private entity");
+            other.setItemSlot(MAINHAND,ItemStack.EMPTY);
+            for (var pair:equipped.getSlots()) {
+                var item=pair.getSecond();
+                check(item.is(slots.get(pair.getFirst())) && item.hasFoil() && !item.has(DataComponents.CUSTOM_NAME),
+                        "static visual-only gear "+pair.getFirst());
+            }
+            PlayerEvents.stop(viewer);
+            check(PlayerEvents.of(viewer).watcherCount()==0 && packets.stream()
+                    .anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),"cleanup");
+            var isolated=new WatcherAppearance(List.of());
+            isolated.remember(profile);
+            var encoded=WatcherAppearance.CODEC.encodeStart(JsonOps.INSTANCE,isolated).getOrThrow();
+            var restored=WatcherAppearance.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow();
+            check(restored.choose(viewer,profile.name()).gear().isEmpty(),"missing player file");
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,server.registryAccess());
+            past.saveWithoutId(out);
+            Files.createDirectories(file.getParent());
+            NbtIo.writeCompressed(out.buildResult(),file);
+            var offline=restored.choose(viewer,profile.name());
+            check(offline.profile().properties().get("textures").contains(property) && !offline.profile().id().equals(id),
+                    "saved texture and signature");
+            check(offline.gear().size()==6 && offline.gear().stream().allMatch(pair ->
+                    pair.getSecond().is(slots.get(pair.getFirst()))),"offline equipment including selected slot");
+            check(WatcherAppearance.savedGear(server,UUID.randomUUID()).isEmpty(),"missing data");
+            System.out.println("NIGHTCHECK watcher appearance PASS");
+        } finally {
+            old.forEach(other::setItemSlot);
+            Files.deleteIfExists(file);
+            PlayerEvents.stop(viewer);
+            packets.clear();
+        }
+    }
+}

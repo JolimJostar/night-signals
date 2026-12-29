@@ -26,6 +26,8 @@ public abstract class PlayerListMixin {
         PlayerList self = (PlayerList)(Object)this;
         MinecraftServer server = self.getServer();
 
+        rememberSkin(player);
+
         // Clean up a stale hidden team entry from older saves.
         removeFromNoTags(server.getScoreboard(), player.getScoreboardName());
 

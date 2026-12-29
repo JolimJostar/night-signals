@@ -115,10 +115,11 @@ public class CommonClass {
         if (server == null) return false;
 
         ServerLevel level = target.level();
-        if (name == null || name.isBlank() || name.length() > 16) return false;
+        if (name != null && (name.isBlank() || name.length() > 16)) return false;
         Optional<BlockPos> spawnOpt = Watcher.find(target,radius,manual);
         if (spawnOpt.isEmpty()) return false;
-        GameProfile profile = fakeProfile(server, name);
+        var appearance = WatcherAppearance.of(server).choose(target,name);
+        GameProfile profile = appearance.profile();
         // Name-based teams must never hide a real player or another watcher.
         if (hideNameTag) profile = new GameProfile(profile.id(),
                 "ns" + profile.id().toString().replace("-", "").substring(0,14), profile.properties());
@@ -160,6 +161,8 @@ public class CommonClass {
             target.connection.send(new ClientboundSetEntityDataPacket(fake.getId(), values));
         }
 
+        if (!appearance.gear().isEmpty())
+            target.connection.send(new ClientboundSetEquipmentPacket(fake.getId(),appearance.gear()));
         byte headYawPacked = (byte) Mth.floor(fake.getYHeadRot() * 256.0F / 360.0F);
         target.connection.send(new ClientboundRotateHeadPacket(fake, headYawPacked));
         return true;
@@ -175,7 +178,7 @@ public class CommonClass {
         queue.add(targetedTorch);
         List<BlockPos> targetedTorches = getTorchesInRadius(target, targetedTorch, level, 0, 15);
         targetedTorches.forEach(queue::add);
-        spawnFakePlayer(target, "MarsThePlanet_", 20, true);
+        spawnFakePlayer(target, null, 20, true);
     }
 
     public static void replaceTorches(ServerPlayer target, int minRange, int maxRange){
@@ -188,7 +191,7 @@ public class CommonClass {
         queue.add(targetedTorch);
         List<BlockPos> targetedTorches = getTorchesInRadius(target, targetedTorch, level, 0, 15);
         targetedTorches.forEach(queue::add);
-        spawnFakePlayer(target, "MarsThePlanet_", 20, true);
+        spawnFakePlayer(target, null, 20, true);
     }
 
     public static boolean hitPlayerLightning(ServerPlayer target) {
@@ -197,7 +200,7 @@ public class CommonClass {
         LightningBolt lightningbolt = EntityTypes.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
         lightningbolt.snapTo(Vec3.atBottomCenterOf(target.blockPosition()));
         level.addFreshEntity(lightningbolt);
-        spawnFakePlayer(target, "MarsThePlanet_", 20, true);
+        spawnFakePlayer(target, null, 20, true);
         return true;
     }
 
@@ -428,8 +431,16 @@ public class CommonClass {
 
     public static List<String> getSeenPlayers(MinecraftServer server) {
 
-        List<String> names = new ArrayList<>();
+        return seenProfiles(server).stream().map(net.minecraft.server.players.NameAndId::name)
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
 
+    public static void rememberSkin(ServerPlayer player) {
+        WatcherAppearance.of(player.level().getServer()).remember(player.getGameProfile());
+    }
+
+    static List<net.minecraft.server.players.NameAndId> seenProfiles(MinecraftServer server) {
+        var names = new ArrayList<net.minecraft.server.players.NameAndId>();
         Path playerData = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
         if (!Files.isDirectory(playerData)) return names;
 
@@ -453,7 +464,7 @@ public class CommonClass {
 
         for(UUID uuid : uuids){
             var opt = cache.get(uuid);
-            opt.ifPresent(entry -> names.add(entry.name()));
+            opt.ifPresent(names::add);
         }
 
         return names;
@@ -467,10 +478,12 @@ public class CommonClass {
                 }
             };
 
-    private static GameProfile fakeProfile(MinecraftServer server, String name) {
+    static GameProfile fakeProfile(MinecraftServer server, String name) {
         UUID id = UUID.randomUUID();
         ServerPlayer online = server.getPlayerList().getPlayerByName(name);
-        if (online != null) return new GameProfile(id, name, online.getGameProfile().properties());
+        if (online != null) return new GameProfile(WatcherAppearance.visualId(online.getUUID()), name, online.getGameProfile().properties());
+        var past = WatcherAppearance.of(server).known(name);
+        if (past.isPresent()) return new GameProfile(WatcherAppearance.visualId(past.get().id()), name, past.get().properties());
         if (!name.matches("[A-Za-z0-9_]{1,16}")) return new GameProfile(id, name);
         var cached = skins.computeIfAbsent(name, key -> java.util.concurrent.CompletableFuture
                 .supplyAsync(() -> server.services().profileResolver().fetchByName(key))

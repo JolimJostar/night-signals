@@ -26,7 +26,7 @@ import static net.minecraft.commands.Commands.literal;
 public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
-            Watchers: watcher, starer, copy, join [name], visitor
+            Watchers: watcher, starer [name], copy, join [name], visitor
             Sound & vision: steps, mimic, escalation, mining, sound, jumpscare, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
@@ -129,9 +129,9 @@ public final class ManualCommands {
             }
             case "watcher", "starer", "copy" -> {
                 String id = switch(event) {
-                    case "watcher" -> "MarsThePlanet_";
+                    case "watcher" -> null;
                     case "copy" -> p.getScoreboardName();
-                    default -> name != null ? name : pick(starer_list,"Visitor");
+                    default -> name;
                 };
                 if (!spawnFakePlayer(p,id,14,event.equals("watcher"),true))
                     return message(p,"No visible spot with a short escape route. Try near a tree or a wall corner.",false);

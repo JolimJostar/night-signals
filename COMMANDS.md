@@ -1,6 +1,6 @@
-# Night Signals 0.4.30 · singleplayer and server commands for 26.3
+# Night Signals 0.4.31 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.30.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.31.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -35,9 +35,9 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 | `/horror escalation` | Preview steps followed by a jumpscare after at least 12 seconds. Hold still and look into open space. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |
-| `/horror watcher` | A silent [watcher](README.md#watchers) without a name tag. Try near a wall corner, a pillar just two blocks tall or a pit. Only you see and hear the watcher use a door. |
-| `/horror starer` | A watcher from the configured list. You can specify a name, e.g. `/horror starer Alex`. |
-| `/horror copy` | A watcher with your own appearance. |
+| `/horror watcher` | A silent [watcher](README.md#watchers) with a random player’s skin, armor and held items. Its name tag is hidden. Try near a wall corner, a pillar just two blocks tall or a pit. Only you see and hear the watcher use a door. |
+| `/horror starer` | The same random selection with a visible name. Override it with `/horror starer Alex`. An unknown name has no saved gear. |
+| `/horror copy` | A watcher with your current skin, armor and both held items. |
 | `/horror join` | A fake TAB visitor and join message. Defaults to a past player or your name. Accepts a name, e.g. `/horror join Echo`. Can replay stored chat only when enabled. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
 | `/horror night` | Pauses the shared Overworld clock at midnight for everyone. Ends naturally or with `/horror stop all`. |

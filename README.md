@@ -1,6 +1,6 @@
-# Night Signals 0.4.30 for Minecraft Java 26.3
+# Night Signals 0.4.31 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.30.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.31.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -14,13 +14,19 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 ## Watchers
 
+Each watcher or starer draws a random player from this world. Other players take priority over the viewer, including offline players. If you are the only known player, you see your own appearance. A watcher hides the name tag. A starer shows it. The old `starer_list` setting no longer chooses appearances. The enabled flags and chances still control their respective rolls.
+
+The figure copies a skin, armor and both hands once at spawn. It uses current gear for online players and the selected hotbar slot and equipment from the last player save for offline players. A gear change after spawning has no effect. The figure follows its own gaze and escape behavior. It never copies player actions.
+
+The world remembers names and skin texture properties from joins. Older saves use the server name cache to identify returning players. A missing skin can show a default appearance. Missing or unreadable gear leaves the figure unequipped. The server sends only visual item details to the viewer. It does not send container contents or book pages.
+
 An automatic watcher appears behind your camera, with a clear sight line when you turn around. It favors dim spots about 18 blocks away. It only appears if it has a short escape route to solid cover. The search allows five blocks of horizontal travel, with extra cost for climbing and moving toward you. It prefers a route on foot over a deep drop, both when choosing where to appear and when fleeing. A single column of two opaque blocks can be enough if it can get behind it. Fall depth costs nothing. A long flat wall with no reachable corner won't.
 
 The search checks open sides of pillars and wall ends at your level out to 40 blocks or the event radius, whichever is smaller. It also samples up to 96 columns within six blocks above or below your feet. It tests up to 12 spots beside corners and another 12 near other potential cover. It skips unloaded areas and abandons the spawn if no suitable spot is found. These checks use the server's view of your facing direction. Third-person and independent client cameras can show different angles.
 
 The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS), or approach within four blocks, to scare it away. Looking away or losing sight resets an unfinished look.
 
-After a half-second pause, the watcher turns and sprints for cover. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
+The watcher normally pauses for half a second, then turns and sprints for cover at eight blocks per second on level ground. A sprinting player closing quickly within six blocks can trigger immediate flight. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
 
 A watcher can escape through a door when there is room to run straight through and reach cover on the other side. It opens doors that players can open by hand, including wooden and copper doors. It shuts them behind itself after crossing. It leaves open doors alone and can pass an iron door only while it is open. Only the target sees and hears the door move. The server keeps the actual door, collision for players and redstone unchanged. Stopping the event restores the current door state on the viewer's screen.
 

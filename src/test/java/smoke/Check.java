@@ -255,6 +255,7 @@ public final class Check {
         verify(received.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()==1,
                 "only the remaining visitor sends a delayed message");
         run(second,"stop");
+        com.mars.serversidehorror.AppearanceCheck.run(other,p,received);
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
         run(second,"watcher");
