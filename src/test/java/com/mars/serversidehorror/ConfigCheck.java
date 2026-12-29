@@ -120,6 +120,28 @@ final class ConfigCheck {
         require(count >= 4, "missing config examples in " + file);
     }
 
+    private static void soundLibrary(ConfigFile.Parsed defaults, Path old) throws IOException {
+        var kept = List.of("minecraft:block.bell.resonate", "minecraft:block.bell.use",
+                "minecraft:entity.splash_potion.break");
+        require(((Tuning.Sounds)defaults.settings().rule(LEGACY_SOUND).tuning()).sounds().equals(kept),
+                "operator sound defaults");
+        var original = ConfigFile.object(Files.readString(old)).getAsJsonArray("scary_sound_list");
+        var prior = defaults.resolved().deepCopy();
+        var options = prior.getAsJsonObject("events").getAsJsonObject("legacy_sound").getAsJsonObject("tuning");
+        options.add("sounds", original);
+        var upgraded = ConfigFile.parse(prior.toString());
+        require(upgraded.resolved().equals(defaults.resolved())
+                && upgraded.settings().rule(LEGACY_SOUND).equals(defaults.settings().rule(LEGACY_SOUND)),
+                "original full v2 list upgrades in memory and on export");
+        var custom = List.of("minecraft:entity.arrow.hit", "minecraft:block.bell.use");
+        options.add("sounds", ConfigReader.JSON.toJsonTree(custom));
+        for (var text : List.of(prior.toString(), "{\"scary_sound_list\":" + ConfigReader.JSON.toJson(custom) + "}")) {
+            var parsed = ConfigFile.parse(text);
+            require(((Tuning.Sounds)parsed.settings().rule(LEGACY_SOUND).tuning()).sounds().equals(custom),
+                    "preserve explicit operator sound choices");
+        }
+    }
+
     static void run(Path examples, Path temp) throws IOException {
         guide(examples.resolveSibling("docs/configuration.md"));
         var defaults = ConfigFile.parse("{}");
@@ -128,6 +150,7 @@ final class ConfigCheck {
         System.out.printf("CONFIG CHECK %d independent switches, %d numeric ranges, %d lists%n",
                 coverage.switches, coverage.numbers, coverage.lists);
         var old = examples.resolve("legacy/serversidehorror.json");
+        soundLibrary(defaults, old);
         var legacy = ConfigFile.read(old);
         var legacyManual = ConfigFile.read(examples.resolve("legacy/manual-only.json"));
         var manual = ConfigFile.read(examples.resolve("manual-only/serversidehorror.json"));
