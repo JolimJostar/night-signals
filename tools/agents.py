@@ -32,12 +32,12 @@ AREAS = {
     "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
     "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
                        "mixin/InteractionAccessor", "StuckDoorCheck"),
-    "edits": java("Decorations LeafRemoval TorchEdits", "EditCheck"),
+    "edits": java("Decorations", "EditCheck"),
     "scans": java("ScanBudget BlockSearch TerrainJob"),
-    "hazards": java("BedrockPlatform DungeonEntry SmallTrap WakeFire ManualTravel TravelSafety Placement"),
+    "hazards": java("BedrockPlatform DungeonEntry SmallTrap ManualTravel TravelSafety Placement"),
     "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns VanillaBackrooms",
                       "BackroomsCheck") + ["docs/backrooms.md", "tools/vanilla_backrooms.py"],
-    "worldgen": java("WorldRules mixin/StructureMixin mixin/LocateCommandMixin mixin/FurnaceBlockEntityMixin "
+    "worldgen": java("WorldRules mixin/StructureMixin mixin/LocateCommandMixin "
                      "mixin/ServerPacksSourceMixin"),
     "events": java("Escalation PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
                    "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck"),

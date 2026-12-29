@@ -1,6 +1,6 @@
-# Night Signals 0.5.0 · singleplayer and server commands for 26.3
+# Night Signals 0.5.1 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.0.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.1.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -69,7 +69,7 @@ The operator command `/spawnFakePlayer` requests a watcher for every online play
 
 ## World edits and hazards
 
-Try these in a disposable world. Fire, traps and falls can kill you. Edits persist when you save.
+Try these in a disposable world. Traps and falls can kill you. Edits persist when you save.
 
 | Command | What happens |
 |---|---|
@@ -77,17 +77,13 @@ Try these in a disposable world. Fire, traps and falls can kill you. Edits persi
 | `/horror head` | Places a configured player head. Optionally specify a name. |
 | `/horror myhead` | Places your player head. |
 | `/horror reopen` | Aim at a closed, unpowered hand-operated door within 24 blocks. Stay nearby for two seconds. It opens for everyone and stays open. |
-| `/horror torches` | Breaks up to 12 normal torches within 10 blocks horizontally and 6 vertically. |
-| `/horror redstone` | Converts nearby torches to redstone torches, which may power circuits. |
-| `/horror leaves` | Removes natural leaves in a cube extending 12 blocks each way. |
-| `/horror trap` | Places a random small trap on flat open ground and reports coordinates. Choose with `/horror trap 1` (door cage), `2` (cake cage), `3` (cauldrons) or `4` (explosive barrels). |
-| `/horror fire` | Starts a fire if there is a concealed air space next to a flammable block within eight blocks. |
-| `/horror dungeon` | Searches for solid deepslate at the configured floor height (default Y=-59), places a room and moves you inside. Overworld only. |
-| `/horror bedrock` | Places a bedrock block at the configured height (default Y=319) and moves you on top of it. Overworld only. |
+| `/horror trap` | Places a random small trap on a clear, flat surface and reports coordinates. Choose `/horror trap 1` (door cage), `2` (cake cage) or `3` (cauldrons). |
+| `/horror dungeon` | Looks for a 5×5×5 empty volume with an extra block of air on all sides at the configured floor height (default Y=-59). Builds a room and moves you inside only if it fits. Overworld only. |
+| `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
 | `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-Large edits may be queued and checked over several ticks. Acceptance means the search can proceed. A stale target is skipped. Neither torch command spawns a watcher.
+**Removed to protect player builds.** `/horror torches`, `/horror redstone`, `/horror leaves`, `/horror fire` and `/horror trap 4` return zero without changing the world. The same applies to `/breakTorches`, `/replaceTorches`, `/removeLeaves` and `/startRandomFire`. Old settings cannot restore these effects. See the [full list of changes](README.md#protecting-player-builds).
 
-The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. For compatibility, `/breakTorches` and `/replaceTorches` take minimum then maximum radius. `/removeLeaves`, `/placeSign` and `/placeHead` take maximum then minimum. See the [event directory](docs/events.md) for each operator command's rule.
+The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. The `/placeSign` and `/placeHead` commands take maximum then minimum radius. Searches can take several ticks and skip newly occupied sites. See the [event directory](docs/events.md) for each operator command's rule.
 
 The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. The legacy visitor commands `addFakeJoiner`, `listFakeJoiner` and `removeFakeJoiner` operate on the executing player’s visitors. From the console they cover all connected players. Real-chat recording and replay are off by default. See [server settings](README.md#server-administration).

@@ -332,6 +332,20 @@ public final class MiningCheck {
             PlayerEvents.stop(p);
             check(updates.size()==4 && updates.getLast().getBlockState().isAir(),"torch stop");
             mining=PhantomMining.KEY.of(p);
+            mining.ending(MINING.options(Tuning.Mining.class).endings().select(55));
+            for(int i=0;i<16;i++) mining.tick();
+            var site=updates.getLast().getPos();
+            check(updates.size()==5 && level.isEmptyBlock(site),"private torch in real air");
+            try {
+                level.setBlock(site,Blocks.TORCH.defaultBlockState(),Block.UPDATE_NONE);
+                mining.tick();
+                PlayerEvents.stop(p);
+                check(updates.size()==6 && updates.getLast().getBlockState().is(Blocks.TORCH)
+                        && level.getBlockState(site).is(Blocks.TORCH),"cleanup reveals a newly placed real torch");
+            } finally {
+                level.setBlock(site,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            }
+            mining=PhantomMining.KEY.of(p);
             mining.ending(MINING.options(Tuning.Mining.class).endings().select(95));
             check(mining.sprinting() && !Footsteps.busy(p),"isolated sprint job");
             sounds.clear();

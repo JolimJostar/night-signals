@@ -26,8 +26,8 @@ public final class ManualCommands {
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
-            World edits: sign, head, myhead, torches, redstone, leaves
-            Hazards: trap [1-4], fire, dungeon, bedrock
+            World edits: sign, head, myhead
+            Hazards: trap [1-3], dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: explain [event ID], back, stop (personal), stop all (server-wide)""";
 

@@ -33,6 +33,13 @@ Follow [the implementation guide](docs/event-development.md) and check the [curr
 - Keep the flat importer read-only and v2 defaults in the typed reader. Update `ConfigReference` and regenerate with `python tools/test_config.py --generate`. Treat generated examples, schema and docs as one change. Preserve the archived flat fixtures.
 - Add new classes to `tools/check_modules.py` and `tools/agents.py`. Run `python tools/test_modules.py -v` and `python tools/test_agents.py -v`. Exercise real entry points in the smoke harness, including denied requests, two viewers and teardown. Keep the fixed pair behavior until the user requests event chains.
 
+## Block protection
+
+- **Never remove or replace a block placed by a player.** Protect existing builds in every dimension, including old saves, commands, operator aliases, automatic rolls, delayed work, world hooks and cleanup. Treat uncertain ownership as protected. Material, leaf persistence and special furnace contents cannot establish ownership.
+- Only add blocks in verified air. Check the entire loaded footprint and supports immediately before writing. Skip blocked sites without partial placement or teleportation. Never excavate a room or clear space on arrival or return. Generate new terrain only in the chunk being generated.
+- Prevent indirect damage from fire, explosions, support loss, fluids and redstone updates. Check linked template pools, entities and dispenser inventories. Keep destructive effects retired even under legacy or explicitly enabled settings. Never break torches or convert them to redstone.
+- A door may open while preserving its block type and both halves. Prefer private sights and sounds for scares. Restore the current server state when an illusion ends. Test real blocks, adjacent builds and inventories with two players and forced settings. See the [effect audit](README.md#protecting-player-builds).
+
 ## Horror design rules
 
 - Expect players to investigate. Give them a credible response when they approach, pursue or keep watching. Never require them to look away to make an encounter work.

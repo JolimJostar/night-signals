@@ -1,6 +1,6 @@
-# Night Signals 0.5.0 for Minecraft Java 26.3
+# Night Signals 0.5.1 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.0.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.1.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -8,11 +8,34 @@ Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated 
 
 **Existing flat configurations work without conversion.** Night Signals reads `config/serversidehorror.json` on startup. New files use schema version 2. You can start with a [manual-only preset](examples/manual-only/serversidehorror.json) or keep a short file containing only your overrides. A malformed file stays untouched and disables new activity until fixed.
 
-Version 0.5.0 also repairs a disk-loading error affecting saved mask cycles, door cooldowns, clock ownership, remembered skins, chat history and Backrooms return points. Existing records keep their names and load automatically. The fix cannot restore data an older server already overwrote.
+Version 0.5.0 fixed a disk-loading error affecting saved mask cycles, door cooldowns, clock ownership, remembered skins, chat history and Backrooms return points. Existing records keep their names and load automatically. The fix cannot restore data an older server already overwrote.
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self, operator and follow-up routes for mining. Setting `events.mining.enabled` to `false` blocks all four. Setting just `events.mining.natural` to `false` leaves the other three available. Family switches and shared capability limits apply to every entry point.
 
 The descriptions below use the shipped defaults. Settings cover individual phases, chances, timeouts, sound layers, equipment, visuals, terrain limits, visitor text and destinations. Real edits persist. Test hazards on a disposable world.
+
+## Protecting player builds
+
+**Night Signals never removes or replaces a player-placed block.** Old saves cannot reliably tell who placed a block. Version 0.5.1 treats existing blocks as protected regardless of material or age. The same rule applies to automatic encounters, commands and old configurations.
+
+| Effect | Risk | Decision |
+| --- | --- | --- |
+| `break_torches` and `replace_torches` | A standing or wall torch could disappear or power a circuit | Removed both effects. Light sources stay in place |
+| `leaves` | A persistence flag cannot prove ownership. Removing leaves can also break attachments | Removed all leaf deletion |
+| `fire` | A hidden ignition on waking could spread to a build | Removed real ignition, including the operator command |
+| `structure_markers` | A special input could replace a furnace and the block behind it, disturbing the inventory | Removed the furnace tick hook for all five marker items |
+| `dungeon` | The room used to carve through solid deepslate | Require a 5×5×5 empty site with a one-block air gap around it. Skip the trip if no site fits |
+| `trap` | Small trap 4 contained TNT minecarts | Keep only 1–3. Require a clear footprint, open sides and top, and a suitable stone, dirt, sand or gravel surface |
+| `world_traps` | Templates 2–6, 8–15 and 17 include explosives, lava or linked destructive pieces | Exclude these templates from generation and location searches. Keep 1, 7 and 16 in new terrain |
+| `bedrock` | A platform could interfere with a nearby build | Reuse existing bedrock or add one isolated block in air. Keep the landing clear |
+| `sign`, `head`, `self_head` and `random_head` | A player may build in a chosen spot during the search | Recheck air and support before placement. Skip an occupied spot |
+| `door_reopen` and `door_unload` | A delayed update could target a changed door or activate an observer | Change only the open state of a matching intact door. Preserve both halves and suppress neighbor updates |
+
+**Trap details.** Small trap 4 and generated traps 3, 10, 11, 13 and 17 use TNT minecarts. Generated traps 2, 4, 5, 6, 9, 14 and 15 connect to lower sections containing TNT. Trap 8 combines TNT with lava. Trap 12 loads TNT into dispensers. The lava in small trap 3 stays in a cauldron.
+
+Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Old villages and Backrooms rooms generate as new terrain. Travel never clears an obstructed return point.
+
+Previously generated traps remain in place and can still activate. The update does not restore blocks lost before installation. For a world without shared placements or door openings, set `capabilities.worldEdits` to `false`. See [configuration](docs/configuration.md#block-protection) and [retired commands](COMMANDS.md#world-edits-and-hazards).
 
 ## Backrooms
 
@@ -24,7 +47,7 @@ For command-only travel to Levels 0 through 5, [install the original Vanilla Bac
 
 Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can scare a watcher away. Two players standing together can have different scares at the same time.
 
-Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, traps and generated structures remain part of the shared world.
+Each player’s pending events clear on death, disconnect or dimension change. Signs, heads, traps, constructed destinations and generated structures remain in the shared world.
 
 **Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The flash and thunder are the whole event. Lightning never summons a watcher or schedules a follow-up. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
@@ -176,15 +199,15 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 32 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission checks.
+Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can run the available subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission checks.
 
 ## Dedicated server
 
 Back up the world and stop the server before changing its mods. Keep a single Night Signals JAR in `mods/` and remove any earlier Server-Side Horror JAR from that folder. Restart the server after installation or configuration changes.
 
-**To test manually**, copy [the manual-only configuration](examples/manual-only/serversidehorror.json) to `config/serversidehorror.json` before starting. Save any existing configuration first. The preset disables random events, join and wake-up hazards, and the mod's natural traps and villages. Manual commands can still permanently change the world. See [the command guide](COMMANDS.md).
+**To test manually**, copy [the manual-only configuration](examples/manual-only/serversidehorror.json) to `config/serversidehorror.json` before starting. Save any existing configuration first. The preset disables random events, join hazards, and the mod's natural traps and villages. Manual commands can still permanently change the world. See [the command guide](COMMANDS.md).
 
-**To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include torch removal, lightning, dungeon teleports, and trap placement. New structure generation affects newly generated chunks. Stop does not undo edits.
+**To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include cosmetic lightning, dungeon teleports to clear sites and non-explosive trap placement. New structure generation affects newly generated chunks. Stop does not undo edits.
 
 ## Server administration
 

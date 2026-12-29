@@ -115,7 +115,7 @@ final class Decorations extends TerrainJob {
                 : Blocks.PLAYER_HEAD.defaultBlockState().setValue(SkullBlock.ROTATION, rotation);
         // Choose and validate content before the first write, including the old operator paths.
         var previous = level.getBlockState(pos);
-        if (!previous.isAir() || !level.setBlockAndUpdate(pos, state)) return false;
+        if (!previous.isAir() || !level.setBlock(pos, state, Placement.FLAGS)) return false;
         if (sign && level.getBlockEntity(pos) instanceof SignBlockEntity entity) {
             var lines = text.split("\\R", 5);
             var front = entity.getText(SignTextSlot.FRONT).asMutable();
@@ -132,7 +132,7 @@ final class Decorations extends TerrainJob {
             entity.setChanged();
             return true;
         }
-        if (level.getBlockState(pos) == state) level.setBlockAndUpdate(pos, previous);
+        if (level.getBlockState(pos) == state) level.setBlock(pos, previous, Placement.FLAGS);
         return false;
     }
 }

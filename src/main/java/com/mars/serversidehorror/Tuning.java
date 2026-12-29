@@ -282,7 +282,7 @@ interface Tuning {
             return templates.isEmpty() ? "No small traps enabled." : null;
         }
         Trap(ConfigReader r) {
-            this(r.selection("templates", List.of(1, 2, 3, 4)), r.integer("radius", 80, 1, 128),
+            this(r.selection("templates", List.of(1, 2, 3, 4), List.of(1, 2, 3)), r.integer("radius", 80, 1, 128),
                     r.integer("manualRadius", 12, 1, 128), r.flag("entities", true),
                     r.integer("maxCandidates", 2048, 1, 8192));
         }
@@ -335,7 +335,7 @@ interface Tuning {
             return templates.isEmpty() ? "No generated trap templates enabled." : null;
         }
         Structures(ConfigReader r) {
-            this(r.selection("templates", IntStream.rangeClosed(1, 17).boxed().toList()));
+            this(r.selection("templates", IntStream.rangeClosed(1, 17).boxed().toList(), List.of(1, 7, 16)));
         }
     }
 

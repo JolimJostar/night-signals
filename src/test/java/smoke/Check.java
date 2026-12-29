@@ -287,26 +287,25 @@ public final class Check {
         var b = at.west(2);
         level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
         level.setBlockAndUpdate(b,Blocks.TORCH.defaultBlockState());
-        torch(p,a,true);
-        torch(other,b,true);
+        var edits = level.getServer().getCommands().getDispatcher();
+        for (var source : java.util.List.of(op, second)) {
+            verify(edits.execute("horror redstone", source) == 0 && edits.execute("horror torches", source) == 0,
+                    "both players denied torch edits");
+        }
         PlayerEvents.tick();
-        verify(mining(p) && mining(other),
-                "identical mining positions have independent cooldowns");
-        verify(level.getBlockState(a).is(Blocks.REDSTONE_TORCH) && level.getBlockState(b).is(Blocks.REDSTONE_TORCH),
-                "two independent torch conversions in one tick");
-        level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
-        level.setBlockAndUpdate(b,Blocks.TORCH.defaultBlockState());
-        torch(p,a,false);
-        torch(other,b,false);
+        verify(mining(p) && mining(other), "identical mining positions have independent cooldowns");
         PlayerEvents.tick();
-        verify(level.isEmptyBlock(a) && level.isEmptyBlock(b), "two independent torch breaks in one tick");
+        verify(level.getBlockState(a).is(Blocks.TORCH) && level.getBlockState(b).is(Blocks.TORCH),
+                "both players keep their torches");
+        level.setBlockAndUpdate(a,Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(b,Blocks.AIR.defaultBlockState());
         queue(p);
         queue(other);
         run(op,"stop");
         verify(pending(other) && watchers(other)==1 && visitors(other).size()==1
                 && mining(other) && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
                 "stopping one player preserves the other's pending scares, watchers and visitors");
-        // Discard the torch sound and the first swing already heard by each player.
+        // Discard the first swing already heard by each player.
         sounds.clear();
         received.clear();
         for (int i=0;i<80;i++) PlayerEvents.tick();
@@ -653,14 +652,8 @@ public final class Check {
             run(op,"sign");
             run(op,"myhead");
             run(op,"head Alex");
-            level.setBlockAndUpdate(at.east(2),Blocks.TORCH.defaultBlockState());
-            run(op,"redstone");
-            run(op,"torches");
-            level.setBlockAndUpdate(at.east(4),Blocks.OAK_LEAVES.defaultBlockState());
-            run(op,"leaves");
-            for(int n=1;n<=4;n++) run(op,"trap "+n);
-            level.setBlockAndUpdate(at.west(3),Blocks.OAK_PLANKS.defaultBlockState());
-            run(op,"fire");
+            for(int n=1;n<=3;n++) run(op,"trap "+n);
+            verify(server.getCommands().getDispatcher().execute("horror trap 4",op)==0, "explosive trap removed");
             run(op,"lightning");
             var origin=p.position();
             var dispatcher=server.getCommands().getDispatcher();
@@ -675,6 +668,10 @@ public final class Check {
             } finally {
                 server.getPlayerList().getPlayers().remove(bystander);
             }
+            level.setBlock(platform, Blocks.DIAMOND_BLOCK.defaultBlockState(), Block.UPDATE_NONE);
+            verify(dispatcher.execute("horror bedrock",op)==0 && level.getBlockState(platform).is(Blocks.DIAMOND_BLOCK),
+                    "platform preserves existing block");
+            level.setBlock(platform, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
             p.setDeltaMovement(0,-2,0);
             run(op,"bedrock");
             verify(p.getY()==320 && level.getBlockState(p.blockPosition().below()).is(Blocks.BEDROCK)
@@ -695,19 +692,33 @@ public final class Check {
             verify(p.position().distanceToSqr(origin)<0.001,"return from platform");
             var size=manager.get(Identifier.parse("serversidehorror:rejoin_dungeon")).orElseThrow().getSize();
             var start=new BlockPos(at.getX(),-59,at.getZ());
-            for(var b:BlockPos.betweenClosed(start,start.offset(size))) level.setBlock(b,Blocks.DEEPSLATE.defaultBlockState(),Block.UPDATE_NONE);
+            for (var b : BlockPos.betweenClosed(start.offset(-1,-1,-1), start.offset(size)))
+                level.setBlock(b,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
             run(op,"dungeon");
-            verify(p.getY()==-58,"dungeon teleport");
+            verify(p.getY()==-58,"empty dungeon teleport");
             run(op,"back");
             verify(p.position().distanceToSqr(origin)<0.001,"return from dungeon");
             try (var config=new TestSettings()) {
                 config.set("events.dungeon.tuning.floorY",-43).set("events.dungeon.tuning.maxCandidates",1).apply();
                 var custom=new BlockPos(feet.getX(),-43,feet.getZ());
-                level.setBlock(custom,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
-                verify(dispatcher.execute("horror dungeon",op)==0 && p.position().distanceToSqr(origin)<0.001,
-                        "skip invalid dungeon site without teleporting");
-                for(var b:BlockPos.betweenClosed(custom,custom.offset(size)))
+                for (var b : BlockPos.betweenClosed(custom.offset(-1,-1,-1),custom.offset(size)))
+                    level.setBlock(b,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+                var end = custom.offset(size).offset(-1,-1,-1);
+                for (var b : BlockPos.betweenClosed(custom,end))
                     level.setBlock(b,Blocks.DEEPSLATE.defaultBlockState(),Block.UPDATE_NONE);
+                verify(dispatcher.execute("horror dungeon",op)==0 && p.position().distanceToSqr(origin)<0.001,
+                        "never excavate a deepslate build");
+                for (var b : BlockPos.betweenClosed(custom,end)) {
+                    verify(level.getBlockState(b).is(Blocks.DEEPSLATE),"deepslate intact");
+                    level.setBlock(b,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+                }
+                for (var obstruction : java.util.List.of(Blocks.DEEPSLATE, Blocks.TORCH, Blocks.WATER, Blocks.CHEST)) {
+                    level.setBlock(end,obstruction.defaultBlockState(),Block.UPDATE_NONE);
+                    verify(dispatcher.execute("horror dungeon",op)==0 && p.position().distanceToSqr(origin)<0.001
+                            && level.getBlockState(end).is(obstruction) && level.isEmptyBlock(custom),
+                            "last corner blocks entire dungeon " + obstruction);
+                }
+                level.setBlock(end,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
                 run(op,"dungeon");
                 verify(p.getY()==-42,"custom dungeon height");
                 run(op,"back");

@@ -36,25 +36,23 @@ public final class EventCatalog {
             case VISITOR -> ScriptedVisitor::request;
             case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
             case JUMPSCARE -> Jumpscares::request;
-            case BREAK_TORCHES, REPLACE_TORCHES -> TorchEdits::request;
+            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE, STRUCTURE_MARKERS -> run -> run.fail(EventPolicy.RETIRED);
             case LIGHTNING -> CosmeticLightning::request;
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case MIMIC -> MimicSteps::request;
             case TRAP -> SmallTrap::request;
-            case LEAVES -> LeafRemoval::request;
             case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> Decorations::request;
             case SPLASH -> WaterSplash::request;
             case BEDROCK -> BedrockPlatform::request;
             case DUNGEON -> DungeonEntry::request;
-            case FIRE -> WakeFire::request;
             case LONG_NIGHT -> NightClock::request;
             case STUCK_DOOR -> StuckDoor::request;
             case DOOR_REOPEN -> HauntedDoor::request;
             case PREVIEW -> run -> EventRuntime.of(run.player).escalation.preview(run);
             case BACKROOMS -> Backrooms::request;
             case LEGACY_SOUND -> SoundList::request;
-            case DOOR_UNLOAD, OLD_VILLAGES, WORLD_TRAPS, STRUCTURE_MARKERS ->
+            case DOOR_UNLOAD, OLD_VILLAGES, WORLD_TRAPS ->
                     run -> run.fail("Only available from a world hook.");
         };
     }
@@ -65,17 +63,16 @@ public final class EventCatalog {
     }
 
     static Binding radial(EventId id, int radius) {
+        if (id == FIRE) return action(id);
         return new Binding(id, switch (id) {
-            case FIRE -> run -> WakeFire.request(run, radius);
             case LEGACY_SOUND -> run -> SoundList.request(run, radius);
             default -> throw new IllegalArgumentException(id.key);
         });
     }
 
     static Binding ranged(EventId id, int min, int max, String name) {
+        if (id == BREAK_TORCHES || id == REPLACE_TORCHES || id == LEAVES) return action(id);
         return new Binding(id, switch (id) {
-            case BREAK_TORCHES, REPLACE_TORCHES -> run -> TorchEdits.request(run, min, max);
-            case LEAVES -> run -> LeafRemoval.request(run, min, max);
             case SIGN, HEAD -> run -> Decorations.search(run, name, min, max);
             default -> throw new IllegalArgumentException(id.key);
         });

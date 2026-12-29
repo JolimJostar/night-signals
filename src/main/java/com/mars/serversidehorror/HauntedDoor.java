@@ -93,16 +93,19 @@ final class HauntedDoor extends SessionPart {
         if (--delay > 0) return;
         var pos = door;
         var request = run;
-        // Detach before vanilla broadcasts its synchronous BLOCK_OPEN event.
+        // Both halves still match the recorded door. Avoid observer pulses and sculk vibrations.
         door = null;
         run = null;
         var block = (DoorBlock)closed.getBlock();
-        block.setOpen(null, level, closed, pos, true);
-        if (!DoorAccess.intact(level, pos, closed.setValue(DoorBlock.OPEN, true))) {
+        var open = closed.setValue(DoorBlock.OPEN, true);
+        level.setBlock(pos, open, Placement.FLAGS);
+        level.setBlock(pos.above(), open.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Placement.FLAGS);
+        if (!DoorAccess.intact(level, pos, open)) {
             request.cancel("Door did not open.");
             return;
         }
         var sound = block.type().doorOpen();
+        level.playSound(null, pos, sound, SoundSource.BLOCKS, 1f, 0.9f + request.random.nextFloat() * 0.1f);
         float range = sound.getRange(1f);
         if (owner.position().distanceToSqr(Vec3.atCenterOf(pos)) >= range * range)
             PrivateSound.sound(owner, pos, sound, SoundSource.BLOCKS,

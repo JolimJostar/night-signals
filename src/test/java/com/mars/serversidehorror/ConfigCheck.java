@@ -146,15 +146,25 @@ final class ConfigCheck {
             var v1 = legacy.settings().rule(id);
             var m = legacyManual.settings().rule(id);
             var v2 = manual.settings().rule(id);
-            require(d.oneIn() == v1.oneIn() && d.natural() == v1.natural(), "old defaults " + id);
-            require(!v2.natural() && !v2.followUp() && v2.manual() == id.supportsManual(), "v2 manual " + id);
-            require((!m.natural() || id == STRUCTURE_MARKERS) && !m.followUp() && m.manual() == id.supportsManual(),
+            require(d.oneIn() == v1.oneIn() && (id.retired() || d.natural() == v1.natural()), "old defaults " + id);
+            if (id.retired()) require(!d.enabled() && !d.natural() && !v1.enabled(), "retired defaults " + id);
+            boolean manualRoute = !id.retired() && id.supportsManual();
+            require(!v2.natural() && !v2.followUp() && v2.manual() == manualRoute, "v2 manual " + id);
+            require(!m.natural() && !m.followUp() && m.manual() == manualRoute,
                     "legacy manual " + id);
             require(id == FIRE || d.worldGrace() == v1.worldGrace(), "grace " + id);
             require(d.tuning().equals(v1.tuning()), "old content " + id);
             require(v2.tuning().equals(d.tuning()), "manual content " + id);
         }
         require(!legacy.settings().rule(FIRE).worldGrace(), "old fire grace exception");
+        var previous = ConfigFile.parse("""
+                {"schemaVersion":2,"events":{"trap":{"tuning":{"templates":[4,3,1]}},
+                "world_traps":{"tuning":{"templates":[2,6,7,8,9,12,15,16,17]}}}}
+                """);
+        require(((Tuning.Trap)previous.settings().rule(TRAP).tuning()).templates().equals(List.of(3,1))
+                && ((Tuning.Structures)previous.settings().rule(WORLD_TRAPS).tuning()).templates().equals(List.of(7,16)),
+                "older configs retain only safe template IDs, in order");
+        require(ConfigFile.parse(previous.json()).resolved().equals(previous.resolved()), "safe trap export");
         var original = ConfigFile.object(Files.readString(old));
         require(original.size() == 63, "legacy fixture changed");
         // Change every historical field independently. Only the already-retired list can be inert.

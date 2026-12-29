@@ -22,14 +22,15 @@ final class EditCheck {
             config.only().set("limits.scanBlocksPerTick", 256).set("limits.scanBlocksPerServerTick", 512).apply();
             cursor(player.level());
             visibility(player, at.above(6));
-            torches(player, at, config);
-            foliage(player, at, config);
+            protectedBlocks(op, at);
+            occupiedSites(op, at);
+            pendingDecoration(player);
             controls(op, at, config);
         } finally {
             PlayerEvents.stop(player);
             ScanBudget.beginTick();
         }
-        System.out.println("NIGHTCHECK OK budgets negative chunks, shared and per-viewer caps, stale targets, independent edits and no-op failures");
+        System.out.println("NIGHTCHECK OK budgets negative chunks, shared and per-viewer caps, stale targets, protected blocks and no-op failures");
     }
 
     /** Force both viewers and two distinct modules to contend for exactly one slice per tick. */
@@ -174,90 +175,115 @@ final class EditCheck {
         System.out.println("NIGHTCHECK OK visibility budget, pause before match, stale recheck and exact resume");
     }
 
-    private static void torches(ServerPlayer player, BlockPos at, TestSettings config) {
+    private static void protectedBlocks(CommandSourceStack op, BlockPos at) throws Exception {
+        var player = op.getPlayerOrException();
         var level = player.level();
-        var target = at.east(6);
-        var other = at.west(5);
-        var wall = at.east(3);
-        try {
-            config.only("break_torches").set("families.watchers", false)
-                    .set("events.break_torches.tuning.minRadius", 3).set("events.break_torches.tuning.maxRadius", 7)
-                    .set("events.break_torches.tuning.clusterRadius", 0).set("events.break_torches.tuning.drops", false)
-                    .set("events.break_torches.startsEscalation", false).apply();
-            for (int h = 0; h < 3; h++) level.setBlockAndUpdate(wall.above(h), Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(target, Blocks.TORCH.defaultBlockState());
-            var runtime = EventRuntime.of(player);
-            ScanBudget.beginTick();
-            var stale = runtime.request(BREAK_TORCHES, NATURAL);
-            require(stale.queued() && runtime.escalation.available(), "torch search is not a start");
-            level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState());
-            drain(stale, 50);
-            require(stale.phase() == CANCELLED && level.getBlockState(target).is(Blocks.STONE)
-                    && runtime.escalation.available(), "invalidated torch never spends grace or replaces stone");
-            level.setBlockAndUpdate(target, Blocks.TORCH.defaultBlockState());
-            var valid = runtime.request(BREAK_TORCHES, NATURAL);
-            drain(valid, 50);
-            require(valid.phase() == COMPLETED && level.isEmptyBlock(target) && runtime.escalation.graceTicks() > 0
-                    && !runtime.has(WATCHER) && WatcherSession.KEY.find(player) == null, "torch starts alone on first edit");
-            level.setBlockAndUpdate(target, Blocks.TORCH.defaultBlockState());
-            level.setBlockAndUpdate(other, Blocks.TORCH.defaultBlockState());
-            ScanBudget.beginTick();
-            var first = runtime.request(BREAK_TORCHES, MANUAL, r -> TorchEdits.search(r, target, 0, 0, 0, false));
-            var second = runtime.request(REPLACE_TORCHES, MANUAL, r -> TorchEdits.search(r, other, 0, 0, 0, false));
-            require(first.queued() && second.queued(), "concurrent torch jobs");
-            PlayerEvents.tick();
-            require(first.phase() == COMPLETED && second.phase() == COMPLETED && level.isEmptyBlock(target)
-                    && level.getBlockState(other).is(Blocks.REDSTONE_TORCH), "distinct torch operations");
-            level.setBlockAndUpdate(target, Blocks.TORCH.defaultBlockState());
-            var interrupted = runtime.request(BREAK_TORCHES, MANUAL, r -> TorchEdits.search(r, target, 0, 0, 0, false));
-            PlayerEvents.stop(player);
-            PlayerEvents.tick();
-            require(interrupted.phase() == CANCELLED && level.getBlockState(target).is(Blocks.TORCH), "logout discards pending edits");
-        } finally {
-            for (int h = 0; h < 3; h++) level.setBlockAndUpdate(wall.above(h), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
-            PlayerEvents.stop(player);
-        }
-    }
-
-    private static void drain(EventRun run, int limit) {
-        for (int i = 0; run.live() && i < limit; i++) {
-            PlayerEvents.tick();
-            require(run.scans.used() <= 256 && ScanBudget.total() <= 512, "scan over budget");
-        }
-        require(!run.live(), "job failed to finish " + run.id);
-    }
-
-    private static void foliage(ServerPlayer player, BlockPos at, TestSettings config) {
-        var level = player.level();
-        config.only().set("events.leaves.tuning.manualRadius", 5).set("events.leaves.tuning.perTick", 1)
-                .set("events.leaves.tuning.maxBlocks", 2).apply();
-        var leaves = List.of(at.south(1), at.south(2), at.south(3), at.south(4));
-        var state = Blocks.OAK_LEAVES.defaultBlockState();
-        try {
-            for (var pos : leaves) level.setBlock(pos, state, Block.UPDATE_NONE);
-            level.setBlock(leaves.getFirst(), state.setValue(LeavesBlock.PERSISTENT, true), Block.UPDATE_NONE);
-            var job = EventRuntime.of(player).request(LEAVES, MANUAL);
-            long previous = 0;
-            for (int i = 0; job.live() && i < 24; i++) {
-                PlayerEvents.tick();
-                long total = leaves.stream().filter(level::isEmptyBlock).count();
-                require(total - previous <= 1 && job.scans.used() <= 256, "leaf edit budget");
-                previous = total;
+        var dispatcher = op.getServer().getCommands().getDispatcher();
+        var fixture = java.util.Map.of(
+                at.east(3), Blocks.TORCH.defaultBlockState(),
+                at.west(3), Blocks.OAK_PLANKS.defaultBlockState(),
+                at.west(3).south(), Blocks.WALL_TORCH.defaultBlockState().setValue(
+                        net.minecraft.world.level.block.WallTorchBlock.FACING, net.minecraft.core.Direction.SOUTH),
+                at.south(3), Blocks.OAK_LEAVES.defaultBlockState(),
+                at.south(4), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        var before = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        try (var config = new TestSettings()) {
+            fixture.forEach((pos, state) -> {
+                before.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, state, Block.UPDATE_NONE);
+            });
+            var retired = List.of(BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE);
+            config.only("break_torches", "replace_torches", "leaves", "fire")
+                    .set("events.trap.tuning.templates", List.of(4));
+            for (var id : retired) {
+                String key = "events." + id.key;
+                config.set(key + ".enabled", true).set(key + ".manual", true).set(key + ".oneIn", 1)
+                        .set(key + ".selfCommand", true).set(key + ".operatorCommand", true);
             }
-            require(job.phase() == COMPLETED && previous == 2 && level.getBlockState(leaves.getFirst()).is(Blocks.OAK_LEAVES),
-                    "natural leaves only with a hard lifetime limit");
-            for (var pos : leaves) level.setBlock(pos, state, Block.UPDATE_NONE);
-            config.set("limits.scanTimeoutTicks", 1).apply();
-            var timeout = EventRuntime.of(player).request(LEAVES, MANUAL);
-            PlayerEvents.tick();
-            PlayerEvents.tick();
-            require(timeout.phase() == EXPIRED && leaves.stream().filter(level::isEmptyBlock).count() <= 1,
-                    "search time limit drops outstanding writes");
-            config.set("limits.scanTimeoutTicks", 7200).apply();
+            config.apply();
+            var runtime = EventRuntime.of(player);
+            var notices = new java.util.ArrayList<EventOutcome>();
+            runtime.observe(notices::add);
+            NaturalEvents.tick(player);
+            NaturalEvents.wake(player);
+            require(notices.isEmpty(), "retired effects excluded before automatic rolls");
+            for (var id : retired) for (var cause : EventCause.values()) {
+                var run = runtime.request(id, cause);
+                require(run.phase() == REJECTED && EventPolicy.RETIRED.equals(run.message()) && !runtime.has(id),
+                        "hard protection " + id + " " + cause);
+            }
+            for (var cmd : List.of("horror torches", "horror redstone", "horror leaves", "horror fire",
+                    "breakTorches @s 0 8", "replaceTorches @s 0 8", "removeLeaves @s 8 0", "startRandomFire @s 8",
+                    "horror trap", "horror trap 4", "setupNewTrap @s"))
+                require(dispatcher.execute(cmd, op) == 0, "unsafe command " + cmd);
+            Settings.install(ConfigFile.parse("""
+                    {"grace_period":-1,"break_torches_enable":true,"replace_torches_enable":true,
+                     "removing_leaves_enable":true,"burn_down_house_enable":true}
+                    """).settings());
+            for (var id : retired) require(!runtime.request(id, NATURAL).accepted(), "legacy veto " + id);
+            for (int tick = 0; tick < 25; tick++) PlayerEvents.tick();
+            require(notices.stream().allMatch(n -> n.phase() == REJECTED) && runtime.escalation.available(),
+                    "no queued edits or grace");
+            fixture.forEach((pos, state) -> require(level.getBlockState(pos) == state, "preserve " + pos));
+            for (var pos : BlockPos.betweenClosed(at.offset(-8,-1,-8), at.offset(8,4,8)))
+                require(!level.getBlockState(pos).is(Blocks.FIRE), "no fire");
+            System.out.println("NIGHTCHECK OK standing and wall torches, leaves, fire and explosive traps protected");
         } finally {
-            for (var pos : leaves) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            PlayerEvents.stop(player);
+            before.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_NONE));
+        }
+    }
+
+    private static void occupiedSites(CommandSourceStack op, BlockPos at) throws Exception {
+        var player = op.getPlayerOrException();
+        var level = player.level();
+        var dispatcher = op.getServer().getCommands().getDispatcher();
+        // The first and only candidate is the southwest corner of the search ring.
+        var first = at.offset(-4, 0, 4);
+        var ground = level.getBlockState(first.below());
+        var center = at.relative(player.getDirection(), 4);
+        var before = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        try (var config = new TestSettings()) {
+            config.only().set("events.trap.tuning.manualRadius", 4)
+                    .set("events.trap.tuning.maxCandidates", 1).apply();
+            level.setBlock(first.below(), Blocks.TNT.defaultBlockState(), Block.UPDATE_NONE);
+            require(dispatcher.execute("horror trap 1", op) == 0 && level.isEmptyBlock(first)
+                    && level.getBlockState(first.below()).is(Blocks.TNT), "no pressure plates over explosives");
+            level.setBlock(first.below(), ground, Block.UPDATE_NONE);
+            before.put(first, level.getBlockState(first));
+            level.setBlock(first, Blocks.TORCH.defaultBlockState(), Block.UPDATE_NONE);
+            require(dispatcher.execute("horror trap 1", op) == 0 && level.getBlockState(first).is(Blocks.TORCH),
+                    "a torch blocks the entire trap");
+            for (var pos : BlockPos.betweenClosed(center.offset(-3,0,-3), center.offset(3,0,3))) {
+                before.putIfAbsent(pos.immutable(), level.getBlockState(pos));
+                level.setBlock(pos, Blocks.TORCH.defaultBlockState(), Block.UPDATE_NONE);
+            }
+            for (var cmd : List.of("horror sign", "horror head Alex", "horror myhead"))
+                require(dispatcher.execute(cmd, op) == 0, "no available floor for " + cmd);
+            for (var pos : before.keySet()) require(level.getBlockState(pos).is(Blocks.TORCH), "torch intact " + pos);
+            System.out.println("NIGHTCHECK OK blocked trap and decoration sites preserve existing blocks");
+        } finally {
+            level.setBlock(first.below(), ground, Block.UPDATE_NONE);
+            before.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_NONE));
+            PlayerEvents.stop(player);
+        }
+    }
+
+    private static void pendingDecoration(ServerPlayer player) {
+        try (var config = new TestSettings()) {
+            config.only().set("limits.scanBlocksPerTick", 256).set("limits.scanTimeoutTicks", 1).apply();
+            var runtime = EventRuntime.of(player);
+            var search = runtime.request(EventCatalog.ranged(SIGN, 0, 16, null), OPERATOR);
+            require(search.queued(), "delayed sign scan");
+            PlayerEvents.tick();
+            PlayerEvents.tick();
+            require(search.phase() == EXPIRED && !search.started(), "scan deadline before placement");
+            var cancelled = runtime.request(EventCatalog.ranged(HEAD, 0, 16, "Alex"), OPERATOR);
+            require(cancelled.queued(), "delayed head scan");
+            PlayerEvents.stop(player);
+            PlayerEvents.tick();
+            require(cancelled.phase() == CANCELLED && !cancelled.started(), "logout discards pending decoration");
+        } finally {
             PlayerEvents.stop(player);
         }
     }

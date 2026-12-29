@@ -15,7 +15,10 @@ final class BedrockPlatform {
                 || !level.isEmptyBlock(pos.above()) || !level.isEmptyBlock(pos.above(2)))
             return run.fail("Platform landing blocked.");
         if (!level.getBlockState(pos).is(Blocks.BEDROCK) && (!level.isEmptyBlock(pos)
-                || !level.setBlockAndUpdate(pos, Blocks.BEDROCK.defaultBlockState())))
+                || !CommonClass.loadedArea(level, pos.getX() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getZ() + 1)
+                || !level.isEmptyBlock(pos.below()) || !level.isEmptyBlock(pos.north()) || !level.isEmptyBlock(pos.south())
+                || !level.isEmptyBlock(pos.west()) || !level.isEmptyBlock(pos.east())
+                || !level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), Placement.FLAGS)))
             return run.fail("Platform space occupied.");
         return ManualTravel.land(run, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
     }

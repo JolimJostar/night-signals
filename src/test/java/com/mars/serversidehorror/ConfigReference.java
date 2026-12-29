@@ -40,7 +40,8 @@ final class ConfigReference {
 
                 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
                 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect
-                the Overworld. Worldgen covers new terrain and structure markers.
+                the Overworld. Worldgen covers new terrain. Rows marked **Removed** keep their old names
+                for compatibility. Commands refuse those effects even if an older file enables them.
 
                 ## Automatic defaults
 
@@ -52,6 +53,7 @@ final class ConfigReference {
                 | --- | --- | --- | --- | --- | --- | --- |
                 """);
         for (var id : ALL) {
+            if (id.retired()) continue;
             var entry = fields(event(id));
             out.append("| ").append(code(id.key)).append(" | ").append(lower(id.trigger)).append(" | ")
                     .append(flag(entry, "natural")).append(" | ").append(id.oneIn == 0 ? "—" : id.oneIn)
@@ -108,7 +110,7 @@ final class ConfigReference {
 
                 Under `events.<id>`, use only the fields listed for that ID below.
                 Dimension arrays accept namespaced identifiers such as `minecraft:overworld`.
-                All switches default to true unless the [event directory](events.md) says otherwise.
+                Retired events stay unavailable with any combination of switches. See the [event directory](events.md).
 
                 | Key | Accepted | Meaning |
                 | --- | --- | --- |
@@ -126,6 +128,11 @@ final class ConfigReference {
             var section = event(id);
             section.addProperty("description", purpose(id));
             out.append("\n## ").append(id.key).append("\n\n").append(purpose(id)).append(".\n\n");
+            if (id.retired()) {
+                section.addProperty("deprecated", true);
+                out.append("Older settings are accepted for compatibility. No setting can restore this effect.\n");
+                continue;
+            }
             var fieldList = fields(section).keySet().stream().filter(k -> !k.equals("tuning"))
                     .map(ConfigReference::code).toList();
             out.append("Fields under ").append(code("events." + id.key)).append(" include ")
@@ -185,14 +192,14 @@ final class ConfigReference {
             case RANDOM_STARER -> "Roll an independent appearance from eligible profiles";
             case COPY -> "Use the viewer's appearance while keeping watcher behavior";
             case JUMPSCARE -> "Display a particle design, play a cue or use both";
-            case BREAK_TORCHES -> "Break ordinary torches in loaded terrain";
-            case REPLACE_TORCHES -> "Replace ordinary torches with redstone equivalents";
+            case BREAK_TORCHES -> "Removed to preserve standing and wall torches";
+            case REPLACE_TORCHES -> "Removed to prevent torch conversion and redstone activation";
             case LIGHTNING -> "Show a cosmetic strike without a world entity";
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a walk, a sprint or both";
             case MIMIC -> "Echo the viewer's real step rhythm";
-            case TRAP -> "Place one small trap template";
-            case LEAVES -> "Remove non-persistent leaves";
+            case TRAP -> "Place a non-explosive small trap in open air";
+            case LEAVES -> "Removed to preserve foliage and the blocks it supports";
             case SIGN -> "Place a sign with configured text";
             case HEAD -> "Place a head from a name list or an explicit name";
             case SELF_HEAD -> "Place the viewer's own head";
@@ -200,8 +207,8 @@ final class ConfigReference {
             case SPLASH -> "Play a private splash at an open water surface";
             case LEGACY_SOUND -> "Play a sound from a list with /playScarySound";
             case BEDROCK -> "Move to an Overworld bedrock platform";
-            case DUNGEON -> "Place a dungeon and move the viewer inside";
-            case FIRE -> "Try to start a real fire on waking";
+            case DUNGEON -> "Build a dungeon in empty space and move the viewer inside";
+            case FIRE -> "Removed to prevent fire spread";
             case LONG_NIGHT -> "Pause and release the shared Overworld clock";
             case STUCK_DOOR -> "Briefly block one viewer's use of an eligible door";
             case DOOR_REOPEN -> "Remember and reopen a real closed door";
@@ -209,8 +216,8 @@ final class ConfigReference {
             case PREVIEW -> "Test the existing steps and jumpscare pair";
             case BACKROOMS -> "Visit a Backrooms level or room while preserving return access";
             case OLD_VILLAGES -> "Allow the old plains village in new terrain";
-            case WORLD_TRAPS -> "Allow selected large traps in new terrain";
-            case STRUCTURE_MARKERS -> "Process furnace markers in structures";
+            case WORLD_TRAPS -> "Generate non-explosive traps in new terrain";
+            case STRUCTURE_MARKERS -> "Removed to preserve furnaces, contents and adjacent blocks";
         };
     }
 
@@ -235,6 +242,7 @@ final class ConfigReference {
     }
 
     private static String global(String key) {
+        if (key.equals("families.torches") || key.equals("families.terrain")) return "Retired family, ignored";
         if (key.startsWith("families.")) return "Enable all members of the " + key.substring(9) + " family";
         return switch (key) {
             case "schemaVersion" -> "Required version for nested settings";
@@ -246,10 +254,10 @@ final class ConfigReference {
             case "naturalDimensions.include" -> "Restrict automatic triggers and followers to these dimension IDs. Empty allows all";
             case "naturalDimensions.exclude" -> "Suppress all automatic activity in these dimensions. Manual tests stay available";
             case "capabilities.worldEdits" -> "Allow real edits, generated structures and relocation platforms";
-            case "capabilities.hazards" -> "Allow traps, fires, bedrock and dungeons";
+            case "capabilities.hazards" -> "Allow safe trap templates, bedrock and dungeons";
             case "capabilities.travel" -> "Allow new trips and relocations";
             case "capabilities.sharedTime" -> "Allow changes to the shared clock";
-            case "capabilities.structures" -> "Allow mod structure generation, locate results and marker processing";
+            case "capabilities.structures" -> "Allow mod structure generation and locate results";
             case "capabilities.privateSounds" -> "Allow private sound packets. Vanilla world and bolt sounds are separate";
             case "capabilities.sprints" -> "Allow sprint audio in walking and mining";
             case "capabilities.visitorMessages" -> "Allow join lines, departures and visitor speech";
@@ -268,10 +276,10 @@ final class ConfigReference {
             case "privacy.resolveTextures" -> "Allow asynchronous remote profile lookup for unknown skins";
             case "limits.scanBlocksPerTick" -> "Shared budget for resumable terrain scans per viewer per tick";
             case "limits.scanBlocksPerServerTick" -> "Server budget shared across those viewers";
-            case "limits.scanRaysPerTick" -> "Visibility tests during resumable scans per viewer per tick. One fuel block can need six";
+            case "limits.scanRaysPerTick" -> "Visibility tests during resumable scans per viewer per tick. The budget applies across all active searches";
             case "limits.scanRaysPerServerTick" -> "Shared server limit on visibility tests during resumable scans";
             case "limits.maxRadius" -> "Reject overlarge terrain searches, including operator arguments";
-            case "limits.maxQueuedEdits" -> "Maximum torches selected per job";
+            case "limits.maxQueuedEdits" -> "Retired torch queue limit, ignored";
             case "limits.watcherSearchesPerTick" -> "Server budget for scheduled watcher searches and retries";
             case "limits.scanTimeoutTicks" -> "Deadline for a resumable terrain search";
             default -> throw new AssertionError("Unexplained setting " + key);
@@ -409,7 +417,8 @@ final class ConfigReference {
             case "minStopDelayTicks", "maxStopDelayTicks" -> "Delay for an extra step";
             case "minShriekDelayTicks", "maxShriekDelayTicks" -> "Delay before a final shriek";
             case "initialDistance", "learningDistance", "closeDistance", "matchedDistance" -> "Echo distance at the start of this phase";
-            case "templates" -> "Allowed numeric template IDs. Empty disables placement";
+            case "templates" -> id == TRAP ? "Only 1, 2 and 3 can run. Old ID 4 is ignored"
+                    : "Only 1, 7 and 16 can generate. Other legacy IDs are ignored";
             case "entities" -> "Include entities stored in the template";
             case "maxCandidates" -> "Limit candidate location checks per placement";
             case "perTick" -> "Maximum leaf removals per tick";
@@ -418,7 +427,7 @@ final class ConfigReference {
             case "names" -> "Player names for the head pool";
             case "depth" -> "Water surface search depth below the viewer";
             case "behind" -> "Restrict the splash to the rear half of the shoreline";
-            case "floorY" -> "Bottom Y of the five-block dungeon in solid deepslate";
+            case "floorY" -> "Bottom Y of the five-block dungeon. Requires air on all sides";
             case "platformY" -> "Height of the bedrock block in the Overworld";
             case "freezeAt" -> "Overworld time of day at which to pause";
             case "releaseOneIn" -> "Random release chance per paused tick. Zero disables random release";

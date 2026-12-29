@@ -74,7 +74,7 @@
         "hazards": {
           "type": "boolean",
           "default": true,
-          "description": "Allow traps, fires, bedrock and dungeons"
+          "description": "Allow safe trap templates, bedrock and dungeons"
         },
         "travel": {
           "type": "boolean",
@@ -89,7 +89,7 @@
         "structures": {
           "type": "boolean",
           "default": true,
-          "description": "Allow mod structure generation, locate results and marker processing"
+          "description": "Allow mod structure generation and locate results"
         },
         "privateSounds": {
           "type": "boolean",
@@ -225,7 +225,7 @@
           "minimum": 6,
           "maximum": 65536,
           "default": 256,
-          "description": "Visibility tests during resumable scans per viewer per tick. One fuel block can need six"
+          "description": "Visibility tests during resumable scans per viewer per tick. The budget applies across all active searches"
         },
         "scanRaysPerServerTick": {
           "type": "integer",
@@ -246,7 +246,7 @@
           "minimum": 1,
           "maximum": 4096,
           "default": 256,
-          "description": "Maximum torches selected per job"
+          "description": "Retired torch queue limit, ignored"
         },
         "watcherSearchesPerTick": {
           "type": "integer",
@@ -301,7 +301,7 @@
         "torches": {
           "type": "boolean",
           "default": true,
-          "description": "Enable all members of the torches family"
+          "description": "Retired family, ignored"
         },
         "hazards": {
           "type": "boolean",
@@ -311,7 +311,7 @@
         "terrain": {
           "type": "boolean",
           "default": true,
-          "description": "Enable all members of the terrain family"
+          "description": "Retired family, ignored"
         },
         "decor": {
           "type": "boolean",
@@ -1962,27 +1962,27 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the event through any supported route"
             },
             "manual": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow self tests, operator commands and applicable preview steps"
             },
             "selfCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the self command, its variants and applicable preview steps"
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the legacy operator command for this event"
             },
             "natural": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow this event on its automatic trigger"
             },
             "oneIn": {
@@ -1999,12 +1999,12 @@
             },
             "startsEscalation": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow a natural success to request a different follower"
             },
             "personalGrace": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Apply the personal break when this event ends a sequence"
             },
             "cooldownSeconds": {
@@ -2043,89 +2043,82 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 10,
-                  "description": "Automatic search radius in blocks"
+                  "default": 10
                 },
                 "maxRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 30,
-                  "description": "Automatic search radius in blocks"
+                  "default": 30
                 },
                 "clusterRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 32,
-                  "default": 15,
-                  "description": "Search around the first hidden torch. Zero limits the job to one"
+                  "default": 15
                 },
                 "intervalTicks": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1200,
-                  "default": 11,
-                  "description": "Time between successful edits"
+                  "default": 11
                 },
                 "manualRadius": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 16,
-                  "default": 10,
-                  "description": "Search radius for the self command"
+                  "default": 10
                 },
                 "manualHeight": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 12,
-                  "default": 6,
-                  "description": "Vertical extent above and below the self test"
+                  "default": 6
                 },
                 "manualLimit": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 256,
-                  "default": 12,
-                  "description": "Maximum selected torches for a self test"
+                  "default": 12
                 },
                 "drops": {
                   "type": "boolean",
-                  "default": true,
-                  "description": "Drop items when breaking torches"
+                  "default": true
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Break ordinary torches in loaded terrain"
+          "description": "Removed to preserve standing and wall torches",
+          "deprecated": true
         },
         "replace_torches": {
           "type": "object",
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the event through any supported route"
             },
             "manual": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow self tests, operator commands and applicable preview steps"
             },
             "selfCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the self command, its variants and applicable preview steps"
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the legacy operator command for this event"
             },
             "natural": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow this event on its automatic trigger"
             },
             "oneIn": {
@@ -2142,12 +2135,12 @@
             },
             "startsEscalation": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow a natural success to request a different follower"
             },
             "personalGrace": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Apply the personal break when this event ends a sequence"
             },
             "cooldownSeconds": {
@@ -2186,71 +2179,63 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 30,
-                  "description": "Automatic search radius in blocks"
+                  "default": 30
                 },
                 "maxRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 60,
-                  "description": "Automatic search radius in blocks"
+                  "default": 60
                 },
                 "clusterRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 32,
-                  "default": 15,
-                  "description": "Search around the first hidden torch. Zero limits the job to one"
+                  "default": 15
                 },
                 "intervalTicks": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1200,
-                  "default": 11,
-                  "description": "Time between successful edits"
+                  "default": 11
                 },
                 "manualRadius": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 16,
-                  "default": 10,
-                  "description": "Search radius for the self command"
+                  "default": 10
                 },
                 "manualHeight": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 12,
-                  "default": 6,
-                  "description": "Vertical extent above and below the self test"
+                  "default": 6
                 },
                 "manualLimit": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 256,
-                  "default": 12,
-                  "description": "Maximum selected torches for a self test"
+                  "default": 12
                 },
                 "volume": {
                   "type": "number",
                   "minimum": 0.0,
                   "maximum": 4.0,
-                  "default": 1.0,
-                  "description": "Sound volume multiplier. Zero mutes this layer"
+                  "default": 1.0
                 },
                 "pitch": {
                   "type": "number",
                   "minimum": 0.5,
                   "maximum": 2.0,
-                  "default": 0.8,
-                  "description": "Sound pitch multiplier"
+                  "default": 0.8
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Replace ordinary torches with redstone equivalents"
+          "description": "Removed to prevent torch conversion and redstone activation",
+          "deprecated": true
         },
         "lightning": {
           "type": "object",
@@ -3455,11 +3440,10 @@
                   "default": [
                     1,
                     2,
-                    3,
-                    4
+                    3
                   ],
                   "uniqueItems": true,
-                  "description": "Allowed numeric template IDs. Empty disables placement"
+                  "description": "Only 1, 2 and 3 can run. Old ID 4 is ignored"
                 },
                 "radius": {
                   "type": "integer",
@@ -3492,29 +3476,29 @@
             }
           },
           "additionalProperties": false,
-          "description": "Place one small trap template"
+          "description": "Place a non-explosive small trap in open air"
         },
         "leaves": {
           "type": "object",
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the event through any supported route"
             },
             "manual": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow self tests, operator commands and applicable preview steps"
             },
             "selfCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the self command, its variants and applicable preview steps"
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the legacy operator command for this event"
             },
             "natural": {
@@ -3536,12 +3520,12 @@
             },
             "startsEscalation": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow a natural success to request a different follower"
             },
             "personalGrace": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Apply the personal break when this event ends a sequence"
             },
             "cooldownSeconds": {
@@ -3580,43 +3564,39 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 30,
-                  "description": "Automatic search radius in blocks"
+                  "default": 30
                 },
                 "maxRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 100,
-                  "description": "Automatic search radius in blocks"
+                  "default": 100
                 },
                 "manualRadius": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 128,
-                  "default": 12,
-                  "description": "Search radius for the self command"
+                  "default": 12
                 },
                 "perTick": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 256,
-                  "default": 32,
-                  "description": "Maximum leaf removals per tick"
+                  "default": 32
                 },
                 "maxBlocks": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 1000000,
-                  "default": 8192,
-                  "description": "Maximum leaves removed by one job"
+                  "default": 8192
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Remove non-persistent leaves"
+          "description": "Removed to preserve foliage and the blocks it supports",
+          "deprecated": true
         },
         "sign": {
           "type": "object",
@@ -4265,7 +4245,7 @@
                   "minimum": -64,
                   "maximum": 315,
                   "default": -59,
-                  "description": "Bottom Y of the five-block dungeon in solid deepslate"
+                  "description": "Bottom Y of the five-block dungeon. Requires air on all sides"
                 },
                 "entities": {
                   "type": "boolean",
@@ -4284,29 +4264,29 @@
             }
           },
           "additionalProperties": false,
-          "description": "Place a dungeon and move the viewer inside"
+          "description": "Build a dungeon in empty space and move the viewer inside"
         },
         "fire": {
           "type": "object",
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the event through any supported route"
             },
             "manual": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow self tests, operator commands and applicable preview steps"
             },
             "selfCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the self command, its variants and applicable preview steps"
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the legacy operator command for this event"
             },
             "natural": {
@@ -4328,12 +4308,12 @@
             },
             "startsEscalation": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow a natural success to request a different follower"
             },
             "personalGrace": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Apply the personal break when this event ends a sequence"
             },
             "cooldownSeconds": {
@@ -4372,29 +4352,27 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 32,
-                  "default": 8,
-                  "description": "Maximum search radius in blocks"
+                  "default": 8
                 },
                 "volume": {
                   "type": "number",
                   "minimum": 0.0,
                   "maximum": 4.0,
-                  "default": 1.0,
-                  "description": "Sound volume multiplier. Zero mutes this layer"
+                  "default": 1.0
                 },
                 "pitch": {
                   "type": "number",
                   "minimum": 0.5,
                   "maximum": 2.0,
-                  "default": 1.0,
-                  "description": "Sound pitch multiplier"
+                  "default": 1.0
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Try to start a real fire on waking"
+          "description": "Removed to prevent fire spread",
+          "deprecated": true
         },
         "long_night": {
           "type": "object",
@@ -5461,44 +5439,30 @@
                   "maxItems": 17,
                   "default": [
                     1,
-                    2,
-                    3,
-                    4,
-                    5,
-                    6,
                     7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                    15,
-                    16,
-                    17
+                    16
                   ],
                   "uniqueItems": true,
-                  "description": "Allowed numeric template IDs. Empty disables placement"
+                  "description": "Only 1, 7 and 16 can generate. Other legacy IDs are ignored"
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Allow selected large traps in new terrain"
+          "description": "Generate non-explosive traps in new terrain"
         },
         "structure_markers": {
           "type": "object",
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow the event through any supported route"
             },
             "natural": {
               "type": "boolean",
-              "default": true,
+              "default": false,
               "description": "Allow this event on its automatic trigger"
             },
             "worldGrace": {
@@ -5541,40 +5505,35 @@
                   "default": [
                     "Renovating Villager Houses",
                     "Traps"
-                  ],
-                  "description": "Save names where marker processing is disabled"
+                  ]
                 },
                 "stoneStairs": {
                   "type": "boolean",
-                  "default": true,
-                  "description": "Replace a bedrock marker with cobblestone and stairs"
+                  "default": true
                 },
                 "oakStairs": {
                   "type": "boolean",
-                  "default": true,
-                  "description": "Replace a structure void marker with cobblestone and oak stairs"
+                  "default": true
                 },
                 "plankStairs": {
                   "type": "boolean",
-                  "default": true,
-                  "description": "Replace a structure block marker with oak planks and stairs"
+                  "default": true
                 },
                 "observer": {
                   "type": "boolean",
-                  "default": true,
-                  "description": "Replace a jigsaw marker with an observer"
+                  "default": true
                 },
                 "torch": {
                   "type": "boolean",
-                  "default": true,
-                  "description": "Replace a barrier marker with a torch"
+                  "default": true
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Process furnace markers in structures"
+          "description": "Removed to preserve furnaces, contents and adjacent blocks",
+          "deprecated": true
         }
       },
       "additionalProperties": false

@@ -7,6 +7,8 @@ import static com.mars.serversidehorror.EventId.*;
 
 /** A single policy for hooks, commands, delayed work and the fixed follow-up director. */
 final class EventPolicy {
+    static final String RETIRED = "Removed to protect player builds.";
+
     static String blocked(ServerPlayer player, EventId id, EventCause cause) {
         var session = PlayerEvents.find(player);
         if (session != null) return session.runtime.blocked(id, cause);
@@ -26,6 +28,7 @@ final class EventPolicy {
     }
 
     static String blocked(Settings settings, EventId id, EventCause cause, String dimension, long gameTime) {
+        if (id.retired()) return RETIRED;
         if (!settings.enabled) return "Night Signals is disabled.";
         if (!settings.family(id.family)) return "Event family disabled.";
         var rule = settings.rule(id);

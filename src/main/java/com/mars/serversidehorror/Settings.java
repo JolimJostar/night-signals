@@ -89,17 +89,18 @@ final class Settings {
                 int cooldownSeconds, Set<String> dimensions, Set<String> excludedDimensions, Tuning tuning) {
         static Rule read(EventId id, ConfigReader r) {
             boolean player = id.personal() || id == LONG_NIGHT;
-            return new Rule(r.flag("enabled", true),
-                    id.supportsManual() && r.flag("manual", true),
-                    id.command != null && (id.operator == null || r.flag("selfCommand", true)),
-                    id.operator != null && (id.command == null || r.flag("operatorCommand", true)),
+            boolean active = !id.retired();
+            return new Rule(r.flag("enabled", active),
+                    id.supportsManual() && r.flag("manual", active),
+                    id.command != null && (id.operator == null || r.flag("selfCommand", active)),
+                    id.operator != null && (id.command == null || r.flag("operatorCommand", active)),
                     id.automatic() && r.flag("natural", id.defaultNatural()),
                     id.oneIn > 0 ? r.odds("oneIn", id.oneIn) : 0,
                     id.automatic() && r.flag("worldGrace", id != OLD_VILLAGES && id != STRUCTURE_MARKERS),
                     id.follows() && r.flag("followUp", true),
                     id.follows() ? r.integer("followUpWeight", 1, 0, 1_000_000) : 0,
-                    id.opens() && r.flag("startsEscalation", true),
-                    player && id.automatic() && r.flag("personalGrace", true),
+                    id.opens() && r.flag("startsEscalation", active),
+                    player && id.automatic() && r.flag("personalGrace", active),
                     id.personal() && id.automatic() ? r.integer("cooldownSeconds", id == STUCK_DOOR ? 1800 : 0, 0, 86400) : 0,
                     Settings.dimensions(r, "dimensions"), Settings.dimensions(r, "excludedDimensions"),
                     Tuning.read(id, r));

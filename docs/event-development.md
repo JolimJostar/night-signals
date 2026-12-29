@@ -26,11 +26,13 @@ player hook or command -> EventCatalog.Binding -> EventRuntime.request
 
 A module may read its own `run.id`, immutable tuning and capability limits. It may use a shared service. **Never start another event, call the director, borrow a sibling's configuration, inspect its queue or create its session state.** If two events need one behavior, extract a small service and pass it the caller's data. For example, `StepAudio.Sprint` has a separate instance for a walk and for a miner. Switching off footsteps leaves a mining sprint intact.
 
-Variants can share implementation code. Give each a stable ID, a complete settings object and independent mutable state. Examples include the two torch jobs, separate watcher retry slots and the two sources of TAB visitors. Explicit shared resources such as real blocks, the maximum scan quota and a viewer's occupied TAB names still need coordination.
+Variants can share implementation code. Give each a stable ID, a complete settings object and independent mutable state. Examples include the different head sources, separate watcher retry slots and the two sources of TAB visitors. Explicit shared resources such as real blocks, the maximum scan quota and a viewer's occupied TAB names still need coordination.
 
 ## Add one event
 
-Use [WaterSplash](../src/main/java/com/mars/serversidehorror/WaterSplash.java) as the small instant example, [CosmeticLightning](../src/main/java/com/mars/serversidehorror/CosmeticLightning.java) for delayed multi-viewer delivery, and [TorchEdits](../src/main/java/com/mars/serversidehorror/TorchEdits.java) for deferred edits.
+Use [WaterSplash](../src/main/java/com/mars/serversidehorror/WaterSplash.java) as the small instant example, [CosmeticLightning](../src/main/java/com/mars/serversidehorror/CosmeticLightning.java) for delayed multi-viewer delivery, and [Decorations](../src/main/java/com/mars/serversidehorror/Decorations.java) for deferred additions.
+
+Follow [block protection](../AGENTS.md#block-protection) before designing any world effect. Treat every existing block as potentially player-placed. Prefer private packets. Check for indirect damage from neighbors, template contents and cleanup. Exercise legacy settings and operator commands as well as natural triggers. The [effect audit](../README.md#protecting-player-builds) lists retired effects and safe placement rules.
 
 1. **Declare the ID.** Add one `EventId` row. Its lower-case enum spelling is a public JSON and diagnostic key. Keep prior spellings stable. Choose `Trigger`, `Family`, `Scope`, `Flow`, a self command or null, a flat alias only if one actually existed, odds and an optional operator alias. Preserve tick roll order. For a new hazardous effect, default its natural roll off. Consider existing worlds when adding any automatic trigger. Check `edits()`, `travels()`, `needsIdle()`, `delaysFollowUp()`, `pausesPacing()`, `reservesRoll()` and the family conflict rules.
 2. **Declare settings.** Put typed options in [Tuning](../src/main/java/com/mars/serversidehorror/Tuning.java) and wire the exhaustive `read` switch. Use `ConfigReader` for defaults, finite bounds, unique IDs and relationships. Make content lists immutable. Define an empty or muted outcome with `unavailable`. A zero chance skips only a natural roll. A zero weight removes a branch. Keep collision checks, valid packet sizes, identity exclusions, permissions and escape routes enforced in code.
@@ -107,7 +109,7 @@ A future coordinator should consume outcomes and make decisions on a later serve
 | Command or hook | Exercise the real Brigadier tree or mixin. Verify both allowed and denied paths, permission, result, queued feedback and issuer privacy |
 | Private or tracked output | Capture packets for two players, including a viewer who must receive nothing. Test simultaneous requests and independent cleanup |
 | Delayed work | Test stale targets, timeout, a hard veto while queued, death, transfer, stop, repeat stop and disconnect |
-| World changes | Use a disposable world. Check the failed case leaves blocks and inventories untouched, no neighboring chunk loads, and committed edits survive stop |
+| World changes | Use a disposable world. Test an occupied last corner, adjacent blocks, inventories, late player placements and stop. Expect no partial edit or forced chunk load |
 | Timed behavior | Seed the session random source. Assert tick boundaries, success and failure outcomes, grace and cooldown. Keep timing benchmarks descriptive |
 | Save or worldgen | Test an actual disk round trip, an archived save and existing exits, missing optional data, generation and locate gates, negative coordinates and a fresh boot |
 

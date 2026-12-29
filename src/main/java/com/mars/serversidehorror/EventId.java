@@ -98,14 +98,21 @@ enum EventId {
     boolean opens() { return flow == BOTH || flow == OPENER; }
     boolean follows() { return flow == BOTH; }
     boolean automatic() { return trigger != COMMAND; }
-    boolean defaultNatural() { return automatic() && this != BEDROCK && this != FIRE && this != LEAVES; }
+    // Stable IDs and old command spellings remain readable, with no executable effect.
+    boolean retired() {
+        return switch (this) {
+            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE, STRUCTURE_MARKERS -> true;
+            default -> false;
+        };
+    }
+    boolean defaultNatural() { return automatic() && this != BEDROCK && !retired(); }
     boolean personal() { return trigger != GENERATION && trigger != UNLOAD && trigger != MIDNIGHT; }
     boolean edits() { return scope == EDIT || scope == WORLDGEN || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }
 
     boolean needsIdle() { return this == CHEST || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
     boolean pausesPacing() { return this == STUCK_DOOR || this == CHEST; }
-    boolean delaysFollowUp() { return family == Family.MOVEMENT || family == Family.TORCHES || this == MINING; }
+    boolean delaysFollowUp() { return family == Family.MOVEMENT || this == MINING; }
     boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 
     boolean sameEncounter(EventId other) {

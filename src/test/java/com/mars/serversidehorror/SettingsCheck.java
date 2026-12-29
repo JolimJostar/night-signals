@@ -35,6 +35,10 @@ final class SettingsCheck {
                 var commands = level.getServer().getCommands().getDispatcher().getRoot();
                 if (id.command != null) require(commands.getChild("horror").getChild(id.command) != null, "self command " + id);
                 if (id.operator != null) require(commands.getChild(id.operator) != null, "operator command " + id);
+                if (id.retired()) {
+                    for (var cause : EventCause.values()) require(!allowed(id, cause), "removed " + id + cause);
+                    continue;
+                }
                 require(allowed(id, NATURAL) == id.automatic(), "natural " + id);
                 require(allowed(id, MANUAL) == (id.command != null), "manual " + id);
                 require(allowed(id, OPERATOR) == (id.operator != null), "operator " + id);
@@ -110,7 +114,7 @@ final class SettingsCheck {
                         case "capabilities.privateSounds" -> id.family == Family.MOVEMENT || id.family == Family.SOUNDS;
                         default -> throw new AssertionError(key);
                     };
-                    require(allowed(id, cause) == (supported && !veto), key + " " + id + " " + cause);
+                    require(allowed(id, cause) == (supported && !veto && !id.retired()), key + " " + id + " " + cause);
                 }
             }
         }
@@ -127,7 +131,7 @@ final class SettingsCheck {
             config.set("naturalDimensions.include", List.of("minecraft:overworld"))
                     .set("naturalDimensions.exclude", List.of("minecraft:overworld")).apply();
             for (var id : ALL) require(!allowed(id, NATURAL) && !allowed(id,FOLLOW_UP)
-                    && allowed(id,MANUAL) == (id.command != null), "dimension-wide automatic veto " + id);
+                    && allowed(id,MANUAL) == (id.command != null && !id.retired()), "dimension-wide automatic veto " + id);
             config.set("naturalDimensions.exclude", List.of()).apply();
             require(allowed(STEPS, NATURAL) && EventPolicy.blocked(Settings.current(), STEPS, NATURAL,
                     "minecraft:the_end", Long.MAX_VALUE) != null, "dimension allowlist");
@@ -153,17 +157,31 @@ final class SettingsCheck {
     }
 
     private static void structures(ServerLevel level, BlockPos at) {
-        var trap = Identifier.parse("serversidehorror:traps/trap_2");
+        var trap = Identifier.parse("serversidehorror:traps/trap_7");
         var village = Identifier.parse("serversidehorror:village_old_plains");
         var dimension = level.dimension().identifier();
         var pos = at.east(5);
+        var neighbor = pos.south();
         var before = level.getBlockState(pos);
+        var adjacent = level.getBlockState(neighbor);
         WorldRules.age(level.getGameTime());
         try (var config = new TestSettings()) {
-            config.isolate(WORLD_TRAPS).set("graceDays", -1).apply();
-            require(WorldRules.generate(trap, dimension) && WorldRules.locate(level, trap.toString()), "trap available");
+            config.isolate(WORLD_TRAPS).set("graceDays", -1).set("events.world_traps.tuning.templates",
+                    java.util.stream.IntStream.rangeClosed(1, 17).boxed().toList()).apply();
+            for (int n = 1; n <= 17; n++) {
+                var id = Identifier.parse("serversidehorror:traps/trap_" + n);
+                boolean safe = n == 1 || n == 7 || n == 16;
+                require(WorldRules.generate(id, dimension) == safe && WorldRules.locate(level, id.toString()) == safe,
+                        "generated trap protection " + n);
+            }
             config.set("events.world_traps.tuning.templates", List.of(1)).apply();
             require(!WorldRules.generate(trap, dimension) && !WorldRules.locate(level, trap.toString()), "trap filter");
+            config.isolate(TRAP).set("events.trap.tuning.templates", List.of(1,2,3,4)).apply();
+            for (int n = 1; n <= 4; n++) {
+                var id = Identifier.parse("serversidehorror:small_traps/trap_" + n);
+                require(WorldRules.generate(id, dimension) == (n < 4) && WorldRules.locate(level, id.toString()) == (n < 4),
+                        "small trap protection " + n);
+            }
             config.isolate(OLD_VILLAGES).apply();
             require(WorldRules.generate(village, dimension), "village independent of trap list");
             config.set("events.old_villages.enabled", false).apply();
@@ -174,16 +192,18 @@ final class SettingsCheck {
             var furnace = Blocks.FURNACE.defaultBlockState();
             level.setBlockAndUpdate(pos, furnace);
             var entity = (AbstractFurnaceBlockEntity)level.getBlockEntity(pos);
-            entity.setItem(0, Items.JIGSAW.getDefaultInstance());
-            WorldRules.marker(level, pos, furnace, entity);
-            require(level.getBlockState(pos).is(Blocks.FURNACE) && entity.getItem(0).is(Items.JIGSAW), "marker master veto");
-            config.set("enabled", true).set("events.structure_markers.tuning.observer", false).apply();
-            WorldRules.marker(level, pos, furnace, entity);
-            require(entity.getItem(0).is(Items.JIGSAW), "marker filter");
-            config.set("events.structure_markers.tuning.observer", true).apply();
-            WorldRules.marker(level, pos, furnace, entity);
-            require(level.getBlockState(pos).is(Blocks.OBSERVER), "observer conversion");
+            config.set("enabled", true).set("events.structure_markers.natural", true).apply();
+            level.setBlockAndUpdate(neighbor, Blocks.DIAMOND_BLOCK.defaultBlockState());
+            for (var item : List.of(Items.BEDROCK, Items.STRUCTURE_VOID, Items.STRUCTURE_BLOCK, Items.JIGSAW, Items.BARRIER)) {
+                entity.setItem(0, item.getDefaultInstance());
+                AbstractFurnaceBlockEntity.serverTick(level, pos, furnace, entity);
+                require(level.getBlockState(pos) == furnace && level.getBlockEntity(pos) == entity
+                        && entity.getItem(0).is(item) && level.getBlockState(neighbor).is(Blocks.DIAMOND_BLOCK),
+                        "real furnace tick preserves contents and neighbor " + item);
+            }
+            entity.clearContent();
         } finally {
+            level.setBlockAndUpdate(neighbor, adjacent);
             level.setBlockAndUpdate(pos, before);
         }
     }

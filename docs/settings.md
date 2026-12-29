@@ -24,10 +24,10 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers and followers to these dimension IDs. Empty allows all |
 | `naturalDimensions.exclude` | `[]` | up to 4096 items from text | Suppress all automatic activity in these dimensions. Manual tests stay available |
 | `capabilities.worldEdits` | `true` | boolean | Allow real edits, generated structures and relocation platforms |
-| `capabilities.hazards` | `true` | boolean | Allow traps, fires, bedrock and dungeons |
+| `capabilities.hazards` | `true` | boolean | Allow safe trap templates, bedrock and dungeons |
 | `capabilities.travel` | `true` | boolean | Allow new trips and relocations |
 | `capabilities.sharedTime` | `true` | boolean | Allow changes to the shared clock |
-| `capabilities.structures` | `true` | boolean | Allow mod structure generation, locate results and marker processing |
+| `capabilities.structures` | `true` | boolean | Allow mod structure generation and locate results |
 | `capabilities.privateSounds` | `true` | boolean | Allow private sound packets. Vanilla world and bolt sounds are separate |
 | `capabilities.sprints` | `true` | boolean | Allow sprint audio in walking and mining |
 | `capabilities.visitorMessages` | `true` | boolean | Allow join lines, departures and visitor speech |
@@ -47,10 +47,10 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `privacy.useRememberedSkins` | `true` | boolean | Read stored profiles for appearances and names |
 | `limits.scanBlocksPerTick` | `8192` | integer 256 to 131072 | Shared budget for resumable terrain scans per viewer per tick |
 | `limits.scanBlocksPerServerTick` | `65536` | integer 256 to 1048576 | Server budget shared across those viewers |
-| `limits.scanRaysPerTick` | `256` | integer 6 to 65536 | Visibility tests during resumable scans per viewer per tick. One fuel block can need six |
+| `limits.scanRaysPerTick` | `256` | integer 6 to 65536 | Visibility tests during resumable scans per viewer per tick. The budget applies across all active searches |
 | `limits.scanRaysPerServerTick` | `2048` | integer 6 to 262144 | Shared server limit on visibility tests during resumable scans |
 | `limits.maxRadius` | `128` | integer 1 to 256 | Reject overlarge terrain searches, including operator arguments |
-| `limits.maxQueuedEdits` | `256` | integer 1 to 4096 | Maximum torches selected per job |
+| `limits.maxQueuedEdits` | `256` | integer 1 to 4096 | Retired torch queue limit, ignored |
 | `limits.watcherSearchesPerTick` | `4` | integer 1 to 64 | Server budget for scheduled watcher searches and retries |
 | `limits.scanTimeoutTicks` | `7200` | integer 1 to 72000 | Deadline for a resumable terrain search |
 | `families.watchers` | `true` | boolean | Enable all members of the watchers family |
@@ -59,9 +59,9 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `families.movement` | `true` | boolean | Enable all members of the movement family |
 | `families.scares` | `true` | boolean | Enable all members of the scares family |
 | `families.sounds` | `true` | boolean | Enable all members of the sounds family |
-| `families.torches` | `true` | boolean | Enable all members of the torches family |
+| `families.torches` | `true` | boolean | Retired family, ignored |
 | `families.hazards` | `true` | boolean | Enable all members of the hazards family |
-| `families.terrain` | `true` | boolean | Enable all members of the terrain family |
+| `families.terrain` | `true` | boolean | Retired family, ignored |
 | `families.decor` | `true` | boolean | Enable all members of the decor family |
 | `families.weather` | `true` | boolean | Enable all members of the weather family |
 | `families.time` | `true` | boolean | Enable all members of the time family |
@@ -72,7 +72,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 
 Under `events.<id>`, use only the fields listed for that ID below.
 Dimension arrays accept namespaced identifiers such as `minecraft:overworld`.
-All switches default to true unless the [event directory](events.md) says otherwise.
+Retired events stay unavailable with any combination of switches. See the [event directory](events.md).
 
 | Key | Accepted | Meaning |
 | --- | --- | --- |
@@ -309,42 +309,15 @@ Use `events.jumpscare.tuning` for these settings.
 
 ## break_torches
 
-Break ordinary torches in loaded terrain.
+Removed to preserve standing and wall torches.
 
-Fields under `events.break_torches` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.break_torches.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `minRadius` | `10` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
-| `clusterRadius` | `15` | integer 0 to 32 | Search around the first hidden torch. Zero limits the job to one |
-| `intervalTicks` | `11` | integer 1 to 1200 | Time between successful edits |
-| `manualRadius` | `10` | integer 1 to 16 | Search radius for the self command |
-| `manualHeight` | `6` | integer 0 to 12 | Vertical extent above and below the self test |
-| `manualLimit` | `12` | integer 1 to 256 | Maximum selected torches for a self test |
-| `drops` | `true` | boolean | Drop items when breaking torches |
+Older settings are accepted for compatibility. No setting can restore this effect.
 
 ## replace_torches
 
-Replace ordinary torches with redstone equivalents.
+Removed to prevent torch conversion and redstone activation.
 
-Fields under `events.replace_torches` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.replace_torches.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `minRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `60` | integer 0 to 128 | Automatic search radius in blocks |
-| `clusterRadius` | `15` | integer 0 to 32 | Search around the first hidden torch. Zero limits the job to one |
-| `intervalTicks` | `11` | integer 1 to 1200 | Time between successful edits |
-| `manualRadius` | `10` | integer 1 to 16 | Search radius for the self command |
-| `manualHeight` | `6` | integer 0 to 12 | Vertical extent above and below the self test |
-| `manualLimit` | `12` | integer 1 to 256 | Maximum selected torches for a self test |
-| `volume` | `1.0` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
-| `pitch` | `0.8` | number 0.5 to 2.0 | Sound pitch multiplier |
+Older settings are accepted for compatibility. No setting can restore this effect.
 
 ## lightning
 
@@ -491,7 +464,7 @@ Use `events.mimic.tuning` for these settings.
 
 ## trap
 
-Place one small trap template.
+Place a non-explosive small trap in open air.
 
 Fields under `events.trap` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -499,7 +472,7 @@ Use `events.trap.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `templates` | `[1,2,3,4]` | up to 4 distinct items from `[1,2,3,4]` | Allowed numeric template IDs. Empty disables placement |
+| `templates` | `[1,2,3]` | up to 4 distinct items from `[1,2,3,4]` | Only 1, 2 and 3 can run. Old ID 4 is ignored |
 | `radius` | `80` | integer 1 to 128 | Maximum search radius in blocks |
 | `manualRadius` | `12` | integer 1 to 128 | Search radius for the self command |
 | `entities` | `true` | boolean | Include entities stored in the template |
@@ -507,19 +480,9 @@ Use `events.trap.tuning` for these settings.
 
 ## leaves
 
-Remove non-persistent leaves.
+Removed to preserve foliage and the blocks it supports.
 
-Fields under `events.leaves` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.leaves.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `minRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `100` | integer 0 to 128 | Automatic search radius in blocks |
-| `manualRadius` | `12` | integer 1 to 128 | Search radius for the self command |
-| `perTick` | `32` | integer 1 to 256 | Maximum leaf removals per tick |
-| `maxBlocks` | `8192` | integer 1 to 1000000 | Maximum leaves removed by one job |
+Older settings are accepted for compatibility. No setting can restore this effect.
 
 ## sign
 
@@ -595,7 +558,7 @@ Use `events.bedrock.tuning` for these settings.
 
 ## dungeon
 
-Place a dungeon and move the viewer inside.
+Build a dungeon in empty space and move the viewer inside.
 
 Fields under `events.dungeon` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -604,23 +567,15 @@ Use `events.dungeon.tuning` for these settings.
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
 | `radius` | `80` | integer 1 to 128 | Maximum search radius in blocks |
-| `floorY` | `-59` | integer -64 to 315 | Bottom Y of the five-block dungeon in solid deepslate |
+| `floorY` | `-59` | integer -64 to 315 | Bottom Y of the five-block dungeon. Requires air on all sides |
 | `entities` | `true` | boolean | Include entities stored in the template |
 | `maxCandidates` | `2048` | integer 1 to 8192 | Limit candidate location checks per placement |
 
 ## fire
 
-Try to start a real fire on waking.
+Removed to prevent fire spread.
 
-Fields under `events.fire` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.fire.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `radius` | `8` | integer 1 to 32 | Maximum search radius in blocks |
-| `volume` | `1.0` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
-| `pitch` | `1.0` | number 0.5 to 2.0 | Sound pitch multiplier |
+Older settings are accepted for compatibility. No setting can restore this effect.
 
 ## long_night
 
@@ -777,7 +732,7 @@ Fields under `events.old_villages` include `enabled`, `natural`, `worldGrace`, `
 
 ## world_traps
 
-Allow selected large traps in new terrain.
+Generate non-explosive traps in new terrain.
 
 Fields under `events.world_traps` include `enabled`, `natural`, `worldGrace`, `dimensions`, `excludedDimensions`.
 
@@ -785,21 +740,10 @@ Use `events.world_traps.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `templates` | `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]` | up to 17 distinct items from `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]` | Allowed numeric template IDs. Empty disables placement |
+| `templates` | `[1,7,16]` | up to 17 distinct items from `[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]` | Only 1, 7 and 16 can generate. Other legacy IDs are ignored |
 
 ## structure_markers
 
-Process furnace markers in structures.
+Removed to preserve furnaces, contents and adjacent blocks.
 
-Fields under `events.structure_markers` include `enabled`, `natural`, `worldGrace`, `dimensions`, `excludedDimensions`.
-
-Use `events.structure_markers.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `excludedWorlds` | `["Renovating Villager Houses","Traps"]` | up to 4096 items from text | Save names where marker processing is disabled |
-| `stoneStairs` | `true` | boolean | Replace a bedrock marker with cobblestone and stairs |
-| `oakStairs` | `true` | boolean | Replace a structure void marker with cobblestone and oak stairs |
-| `plankStairs` | `true` | boolean | Replace a structure block marker with oak planks and stairs |
-| `observer` | `true` | boolean | Replace a jigsaw marker with an observer |
-| `torch` | `true` | boolean | Replace a barrier marker with a torch |
+Older settings are accepted for compatibility. No setting can restore this effect.

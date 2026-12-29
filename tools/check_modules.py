@@ -24,11 +24,8 @@ MODULES = {
     "STUCK_DOOR": "StuckDoor DoorTarget",
     "DOOR_REOPEN": "HauntedDoor",
     "DOOR_UNLOAD": "DoorUnload",
-    "BREAK_TORCHES REPLACE_TORCHES": "TorchEdits",
     "SIGN HEAD SELF_HEAD RANDOM_HEAD": "Decorations",
-    "LEAVES": "LeafRemoval",
     "TRAP": "SmallTrap",
-    "FIRE": "WakeFire",
     "DUNGEON": "DungeonEntry",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
@@ -37,11 +34,12 @@ MODULES = {
         "WatcherSession Apparitions Watcher WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
     # Both generated structure sets and operator locate checks use the same world policy.
-    "OLD_VILLAGES WORLD_TRAPS STRUCTURE_MARKERS TRAP DUNGEON": "WorldRules",
+    "OLD_VILLAGES WORLD_TRAPS TRAP DUNGEON": "WorldRules",
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
-# PREVIEW belongs to the director. All other catalog IDs have a concrete implementation or world hook.
-REGISTERED = {key for ids in MODULES for key in ids.split()} | {"PREVIEW"}
+# PREVIEW belongs to the director. Retired IDs have config and diagnostics, never a handler.
+RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE", "STRUCTURE_MARKERS"}
+REGISTERED = {key for ids in MODULES for key in ids.split()} | {"PREVIEW"} | RETIRED
 SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateSound Profiles ProfileStore "
               "ModSavedData SavedDataHorror ScanBudget StepAudio TerrainJob Visitors SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConfig Settings Tuning WatcherOptions").split())

@@ -62,19 +62,16 @@ public final class IsolationCheck {
             config.isolate(id).set("graceDays", -1).set("privacy.resolveTextures", false)
                     .set("escalation.enabled", false);
             switch (id) {
-                case BREAK_TORCHES, REPLACE_TORCHES -> world.setBlock(at.east(3), Blocks.TORCH.defaultBlockState(), Block.UPDATE_NONE);
-                case LEAVES -> world.setBlock(at.east(5), Blocks.OAK_LEAVES.defaultBlockState(), Block.UPDATE_NONE);
-                case RANDOM_HEAD, FIRE -> {
+                case RANDOM_HEAD -> {
                     for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -2), at.offset(3, 3, -2)))
                         world.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
-                    if (id == FIRE) world.setBlock(at.north(5), Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_NONE);
-                    else config.set("events.random_head.tuning.minRadius", 4).set("events.random_head.tuning.maxRadius", 8);
+                    config.set("events.random_head.tuning.minRadius", 4).set("events.random_head.tuning.maxRadius", 8);
                 }
                 case DUNGEON -> {
                     config.set("events.dungeon.tuning.floorY", -24);
                     var floor = new BlockPos(at.getX(), -24, at.getZ());
-                    for (var pos : BlockPos.betweenClosed(floor, floor.offset(4, 4, 4)))
-                        world.setBlock(pos, Blocks.DEEPSLATE.defaultBlockState(), Block.UPDATE_NONE);
+                    for (var pos : BlockPos.betweenClosed(floor.offset(-1,-1,-1), floor.offset(5,5,5)))
+                        world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
                 }
                 case LEGACY_SOUND -> config.set("events.legacy_sound.tuning.sounds", List.of("minecraft:block.stone.step"));
                 case TRAP -> config.set("events.trap.tuning.templates", List.of(1));
@@ -89,7 +86,9 @@ public final class IsolationCheck {
             var cause = id.command != null ? EventCause.MANUAL : id.operator != null ? EventCause.OPERATOR : EventCause.NATURAL;
             var run = runtime.request(id, cause);
             for (int i = 0; i < 180 && run.queued(); i++) PlayerEvents.tick();
-            if (id == PREVIEW) {
+            if (id.retired()) {
+                require(!run.accepted() && EventPolicy.RETIRED.equals(run.message()), "retired in isolation " + id);
+            } else if (id == PREVIEW) {
                 require(!run.accepted(), "preview cannot force a disabled child");
             } else {
                 require(run.started(), "isolated " + id + " failed, " + run.phase() + " " + run.message());

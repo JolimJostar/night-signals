@@ -4,7 +4,6 @@
   "package": "com.mars.serversidehorror.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "FurnaceBlockEntityMixin",
     "LocateCommandMixin",
     "MinecraftServerMixin",
     "PlayerAccessor",

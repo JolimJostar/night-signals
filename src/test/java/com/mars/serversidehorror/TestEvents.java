@@ -1,7 +1,6 @@
 package com.mars.serversidehorror;
 
 import java.util.Set;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import static com.mars.serversidehorror.EventId.*;
 import static com.mars.serversidehorror.EventCause.*;
@@ -18,12 +17,6 @@ public final class TestEvents {
 
     public static boolean show(ServerPlayer player, int number) {
         return EventRuntime.of(player).request(JUMPSCARE, MANUAL, r -> Jumpscares.numbered(r, number)).accepted();
-    }
-
-    public static void torch(ServerPlayer p, BlockPos pos, boolean replace) {
-        var run = EventRuntime.of(p).request(replace ? REPLACE_TORCHES : BREAK_TORCHES, MANUAL,
-                r -> TorchEdits.search(r, pos, 0, 0, 0, false));
-        if (!run.queued()) throw new AssertionError("Exact torch request refused " + run.message());
     }
 
     public static void queue(ServerPlayer p) {

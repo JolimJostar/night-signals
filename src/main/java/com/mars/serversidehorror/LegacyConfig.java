@@ -48,7 +48,7 @@ final class LegacyConfig {
                     default -> id.defaultNatural();
                 };
                 boolean natural = flag(enableKey(id), fallback);
-                anyAutomatic |= natural;
+                anyAutomatic |= natural && !id.retired();
                 rule.addProperty("natural", natural);
                 if (id.follows()) rule.addProperty("followUp", natural);
                 if (id.oneIn > 0) {

@@ -119,8 +119,19 @@ public final class HauntingCheck {
             check(!session.runtime.request(DOOR_REOPEN,EventCause.MANUAL,run -> HauntedDoor.remember(run,d)).accepted(),"reject manual outside 24");
             viewer.snapTo(d.north(24),0,0);
             check(dispatcher.execute("horror reopen",command)==1,"aim at upper half from 24 blocks");
-            for(int t=0;t<40;t++) HauntedDoor.KEY.of(viewer).tick();
-            check(level.getBlockState(d)==open,"door command actually opens");
+            var sensor = d.east().above();
+            var saved = level.getBlockState(sensor);
+            try {
+                level.setBlock(sensor, Blocks.OBSERVER.defaultBlockState().setValue(
+                        net.minecraft.world.level.block.ObserverBlock.FACING, net.minecraft.core.Direction.WEST),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+                for(int t=0;t<40;t++) HauntedDoor.KEY.of(viewer).tick();
+                check(level.getBlockState(d)==open && level.getBlockState(d.above())==top(open)
+                        && !level.getBlockTicks().hasScheduledTick(sensor, Blocks.OBSERVER),
+                        "open the same door without pulsing an adjacent observer");
+            } finally {
+                level.setBlock(sensor, saved, Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            }
             block.setOpen(null,level,open,d,false);
             viewer.snapTo(at,0,0);
             packets.clear();

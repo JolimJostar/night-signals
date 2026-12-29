@@ -15,21 +15,21 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`starer`](settings.md#starer) | `watchers` | private | `/horror starer` | `spawnFakePlayer` | Stage a visible-name apparition |
 | [`random_starer`](settings.md#random_starer) | `watchers` | private | — | — | Roll an independent appearance from eligible profiles |
 | [`jumpscare`](settings.md#jumpscare) | `scares` | private | `/horror jumpscare` | `particleJumpScare` | Display a particle design, play a cue or use both |
-| [`break_torches`](settings.md#break_torches) | `torches` | edit | `/horror torches` | `breakTorches` | Break ordinary torches in loaded terrain |
-| [`replace_torches`](settings.md#replace_torches) | `torches` | edit | `/horror redstone` | `replaceTorches` | Replace ordinary torches with redstone equivalents |
+| [`break_torches`](settings.md#break_torches) | `torches` | edit | `/horror torches` | `breakTorches` | Removed to preserve standing and wall torches |
+| [`replace_torches`](settings.md#replace_torches) | `torches` | edit | `/horror redstone` | `replaceTorches` | Removed to prevent torch conversion and redstone activation |
 | [`lightning`](settings.md#lightning) | `weather` | tracked | `/horror lightning` | `hitPlayerLightning` | Show a cosmetic strike without a world entity |
 | [`mining`](settings.md#mining) | `sounds` | private | `/horror mining` | `fakeMining` | Simulate a hidden miner, including optional retreat, torch or sprint |
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a walk, a sprint or both |
 | [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | — | Echo the viewer's real step rhythm |
-| [`trap`](settings.md#trap) | `hazards` | edit | `/horror trap` | `setupNewTrap` | Place one small trap template |
-| [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Remove non-persistent leaves |
+| [`trap`](settings.md#trap) | `hazards` | edit | `/horror trap` | `setupNewTrap` | Place a non-explosive small trap in open air |
+| [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Removed to preserve foliage and the blocks it supports |
 | [`sign`](settings.md#sign) | `decor` | edit | `/horror sign` | `placeSign` | Place a sign with configured text |
 | [`head`](settings.md#head) | `decor` | edit | `/horror head` | `placeHead` | Place a head from a name list or an explicit name |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
 | [`random_head`](settings.md#random_head) | `decor` | edit | — | — | Place a head from known player files |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | — | Move to an Overworld bedrock platform |
-| [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | — | Place a dungeon and move the viewer inside |
-| [`fire`](settings.md#fire) | `hazards` | edit | `/horror fire` | `startRandomFire` | Try to start a real fire on waking |
+| [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | — | Build a dungeon in empty space and move the viewer inside |
+| [`fire`](settings.md#fire) | `hazards` | edit | `/horror fire` | `startRandomFire` | Removed to prevent fire spread |
 | [`long_night`](settings.md#long_night) | `time` | clock | `/horror night` | `setLongNight` | Pause and release the shared Overworld clock |
 | [`stuck_door`](settings.md#stuck_door) | `hauntings` | private | `/horror door` | — | Briefly block one viewer's use of an eligible door |
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | — | Remember and reopen a real closed door |
@@ -40,12 +40,13 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`preview`](settings.md#preview) | `scares` | private | `/horror escalation` | — | Test the existing steps and jumpscare pair |
 | [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
 | [`old_villages`](settings.md#old_villages) | `structures` | worldgen | — | — | Allow the old plains village in new terrain |
-| [`world_traps`](settings.md#world_traps) | `structures` | worldgen | — | — | Allow selected large traps in new terrain |
-| [`structure_markers`](settings.md#structure_markers) | `structures` | worldgen | — | — | Process furnace markers in structures |
+| [`world_traps`](settings.md#world_traps) | `structures` | worldgen | — | — | Generate non-explosive traps in new terrain |
+| [`structure_markers`](settings.md#structure_markers) | `structures` | worldgen | — | — | Removed to preserve furnaces, contents and adjacent blocks |
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect
-the Overworld. Worldgen covers new terrain and structure markers.
+the Overworld. Worldgen covers new terrain. Rows marked **Removed** keep their old names
+for compatibility. Commands refuse those effects even if an older file enables them.
 
 ## Automatic defaults
 
@@ -62,21 +63,17 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `starer` | tick | yes | 420000 | yes | opener | yes |
 | `random_starer` | tick | yes | 420000 | yes | opener | yes |
 | `jumpscare` | tick | yes | 1080000 | yes | opener or follower | yes |
-| `break_torches` | tick | yes | 720000 | yes | opener | yes |
-| `replace_torches` | tick | yes | 720000 | yes | opener | yes |
 | `lightning` | tick | yes | 1800000 | yes | terminal | yes |
 | `mining` | tick | yes | 500000 | yes | opener or follower | yes |
 | `steps` | tick | yes | 500000 | yes | opener or follower | yes |
 | `mimic` | tick | yes | 720000 | yes | opener or follower | yes |
 | `trap` | tick | yes | 1500000 | yes | opener | yes |
-| `leaves` | tick | no | 2000000 | yes | opener | yes |
 | `sign` | tick | yes | 500000 | yes | opener | yes |
 | `head` | tick | yes | 800000 | yes | opener | yes |
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
 | `random_head` | tick | yes | 800000 | yes | opener | yes |
 | `bedrock` | join | no | 70 | yes | opener | yes |
 | `dungeon` | join | yes | 140 | yes | opener | yes |
-| `fire` | wake | no | 100 | yes | opener | yes |
 | `long_night` | midnight | yes | 75 | yes | opener | yes |
 | `stuck_door` | use | yes | 200 | yes | terminal | yes |
 | `door_reopen` | close | yes | 250 | yes | terminal | yes |
@@ -88,7 +85,6 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `backrooms` | command | — | — | — | isolated | — |
 | `old_villages` | generation | yes | — | no | isolated | — |
 | `world_traps` | generation | yes | — | yes | isolated | — |
-| `structure_markers` | generation | yes | — | no | isolated | — |
 
 ## Flat config keys
 
