@@ -1,10 +1,14 @@
-# Night Signals 0.4.41 · singleplayer and server commands for 26.3
+# Night Signals 0.4.42 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.41.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.42.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
 Manual commands bypass random odds, event toggles and the grace period. Scares, sounds, watchers and fake visitors are personal. Long night and real world changes affect everyone. See [multiplayer events](README.md#multiplayer-events).
+
+## Level 0
+
+Use `/horror backrooms` to enter and `/horror backrooms leave` to return to your saved position and facing. Use `/horror backrooms spawn` in Level 0 for an emergency exit to world spawn. See the [playtest guide](docs/backrooms.md).
 
 ## Jumpscare designs
 
