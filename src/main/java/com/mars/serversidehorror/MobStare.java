@@ -23,7 +23,9 @@ public final class MobStare extends SessionPart {
 
     private MobStare(ServerPlayer player) { this.player = player; }
 
-    static boolean request(EventRun run) {
+    static boolean request(EventRun run) { return request(run, false); }
+
+    static boolean request(EventRun run, boolean forceGaze) {
         var player = run.player;
         var stare = KEY.of(player);
         if (stare.run != null) return run.fail("The Stare is already active.");
@@ -38,7 +40,7 @@ public final class MobStare extends SessionPart {
 
         stare.run = run;
         stare.remaining = options.duration().roll(run.random::nextInt);
-        stare.gazeTicks = run.random.nextInt(100) < options.followingGazePercent()
+        stare.gazeTicks = (forceGaze || run.random.nextInt(100) < options.followingGazePercent())
                 ? Math.min(100, stare.remaining / 2) : 0;
         stare.group = nearby;
         for (var mob : nearby) owners.put(mob, stare);

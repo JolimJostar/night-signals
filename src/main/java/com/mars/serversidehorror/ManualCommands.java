@@ -22,7 +22,7 @@ public final class ManualCommands {
             Night Signals · /horror <event>
             Watchers: watcher [step|pass|peek|door|random|cancel]
             One attempt: starer [name [mode]], copy [mode]
-            Hauntings: chest (private lid), reopen (real door), stare (nearby mobs)
+            Hauntings: chest (private lid), reopen (real door), stare [watcher] (nearby mobs)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
@@ -35,7 +35,7 @@ public final class ManualCommands {
             Night Signals · /horror <событие>
             Наблюдатель · watcher [step|pass|peek|door|random|cancel]
             Одна попытка · starer [имя [режим]], copy [режим]
-            Странности · chest (крышка сундука), reopen (открыть дверь), stare (взгляд мобов)
+            Странности · chest (крышка сундука), reopen (открыть дверь), stare [watcher] (взгляд мобов)
             Список TAB · join [имя] [секунды], leave <имя>, visitor
             Звуки и эффекты · door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [1|3|4|6|7]. Выбор набора · jumpscare pool
@@ -92,6 +92,8 @@ public final class ManualCommands {
             // The first argument is a name, including "step" or "peek".
             case STARER -> node.then(withReveals(argument("name", StringArgumentType.word()), (c, mode) ->
                     watch(c.getSource(), id, StringArgumentType.getString(c, "name"), mode)));
+            case STARE -> node.then(literal("watcher").executes(c -> self(c.getSource().getPlayerOrException(),
+                    EventCatalog.testStare(c.getSource()))));
             case SPLASH -> node.then(literal("splash").executes(c -> self(c.getSource().getPlayerOrException(), id)));
             case JUMPSCARE -> {
                 for (int number : Jumpscares.ids()) node.then(literal(Integer.toString(number)).executes(c ->

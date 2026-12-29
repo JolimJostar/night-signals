@@ -20,6 +20,7 @@ public final class ModuleCheck {
     private static List<String> aliases(EventId id) {
         return switch (id) {
             case WATCHER -> List.of("horror watcher pass", "spawnFakePlayer", "spawnFakePlayer @s Alex 32 true door");
+            case STARE -> List.of("horror stare watcher");
             case STARER -> List.of("horror starer Alex peek", "spawnFakePlayer @s Alex 32 false");
             case COPY -> List.of("horror copy step");
             case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "addFakeJoiner Guest");
