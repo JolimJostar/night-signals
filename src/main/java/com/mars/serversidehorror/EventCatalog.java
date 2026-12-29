@@ -63,6 +63,21 @@ public final class EventCatalog {
         return new Binding(id, run -> WatcherSession.request(run, source, name, radius, mode));
     }
 
+    static int gazeWindow(ServerPlayer player) {
+        var group = MobStare.KEY.find(player);
+        return group == null ? 0 : group.gazeWindow();
+    }
+
+    static Binding gazeWatcher(int ticks) {
+        return new Binding(WATCHER, run -> WatcherSession.directed(run, WatcherPlacement.behind(ticks)));
+    }
+
+    static void updateGaze(EventRun watcher) {
+        var group = MobStare.KEY.find(watcher.player);
+        var session = WatcherSession.KEY.find(watcher.player);
+        if (group != null && session != null) group.aimAt(session.gazePoint(watcher));
+    }
+
     static Binding radial(EventId id, int radius) {
         if (id == FIRE) return action(id);
         return new Binding(id, switch (id) {

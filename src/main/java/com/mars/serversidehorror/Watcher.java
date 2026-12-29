@@ -33,6 +33,7 @@ final class Watcher {
     }
 
     private WatcherEscape escape;
+    boolean silentRoute;
     WatcherReveal reveal;
     PlayerTeam team;
 
@@ -43,7 +44,19 @@ final class Watcher {
     // change of viewpoint or command starts at the best candidates again.
     static final class Search {
         private record Recent(BlockPos start,BlockPos stand,long until) {}
-        private final ArrayDeque<Recent> recent=new ArrayDeque<>();
+        final WatcherPlacement placement;
+        private final ArrayDeque<Recent> recent;
+
+        Search() { this(WatcherPlacement.FOCUS, new ArrayDeque<>()); }
+
+        private Search(WatcherPlacement placement, ArrayDeque<Recent> recent) {
+            this.placement = placement;
+            this.recent = recent;
+        }
+
+        // One-shot entrances share site history, never the ordinary request's paging cursor.
+        Search directed(WatcherPlacement placement) { return new Search(placement, recent); }
+
         private Vec3 origin,look;
         private WatcherReveal.Kind mode;
         private int radius,columns,offset,doorOffset;
@@ -95,10 +108,11 @@ final class Watcher {
         if (result.size()>options.columns()) {
             var ranked=new ArrayList<Candidate>();
             for (var pos:result) {
-                var delta=Vec3.atBottomCenterOf(pos).subtract(owner.position());
-                double distance=delta.horizontalDistance();
+                var column = Vec3.atBottomCenterOf(pos);
+                double distance = column.subtract(owner.position()).horizontalDistance();
                 double score=distance<options.minDistance() || distance>max ? -1000 :
-                        -angleError(forward.dot(delta)/distance, options);
+                        -search.placement.columnPenalty(forward, owner.position(), column, options);
+                if (!Double.isFinite(score)) continue;
                 ranked.add(new Candidate(pos,score));
             }
             ranked.sort(ORDER);
@@ -132,9 +146,12 @@ final class Watcher {
         int max = Math.min(radius,64);
         if (max < options.minDistance()) return Site.rejected(Text.pick("The search radius must be at least "+options.minDistance()+" blocks.", "Минимальный радиус поиска в блоках: " + options.minDistance() + "."));
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
-        Vec3 look=owner.getLookAngle();
+        var placement = search.placement;
+        Vec3 look = placement.directed() ? Vec3.directionFromRotation(0, owner.getYRot()) : owner.getLookAngle();
         var random = PlayerEvents.random(owner);
         var kind=requested!=null ? requested : WatcherReveal.roll(options.reveals(), random);
+        if (placement.directed() && kind != WatcherReveal.Kind.STEP && kind != WatcherReveal.Kind.PEEK)
+            return Site.rejected("A directed entrance needs a step or peek.");
         if (kind == null) kind = WatcherReveal.Kind.DOOR;
         var candidates = new ArrayList<Candidate>();
         search.begin(owner,max,requested);
@@ -142,9 +159,9 @@ final class Watcher {
         // Include the fan's rounding margin and its neighboring cover in the snapshot.
         var terrain = new WatcherTerrain(level, owner.blockPosition(), max + COVER_RADIUS + 2);
         var edges = corners(owner, max, search, doors, options, terrain);
-        var path=new WatcherPath(owner,options);
+        var path=new WatcherPath(owner,options,!placement.directed());
         WatcherReveal.Plan doorway=null;
-        if (options.doorEntrance() && !doors.isEmpty() && (requested==null || requested==WatcherReveal.Kind.DOOR)) {
+        if (!placement.directed() && options.doorEntrance() && !doors.isEmpty() && (requested==null || requested==WatcherReveal.Kind.DOOR)) {
             var ranked=new ArrayList<Candidate>();
             for (var door:doors) {
                 var delta=Vec3.atCenterOf(door).subtract(eye);
@@ -165,18 +182,13 @@ final class Watcher {
             return Site.rejected("Need a closed hand-openable door with a clear floor on both sides and cover beside it.");
         var sampled = new HashSet<>(edges);
         // A repeatable fan supplements actual wall edges on uneven terrain.
-        // Eight staggered rings, with more bearings near the crosshair.
+        double heading = owner.getYRot();
+        if (placement.target() != null) {
+            Vec3 offset = placement.target().subtract(origin);
+            heading = Math.toDegrees(Math.atan2(-offset.x, offset.z));
+        }
         for (int ring=0;ring<8;ring++) for (int slot=0;slot<12;slot++) {
-            double side=slot%2==0 ? 1 : -1;
-            double angle=switch (slot/2) {
-                case 0 -> 0;
-                case 1 -> options.preferredDegrees();
-                case 2 -> 36;
-                case 3 -> 68;
-                case 4 -> 118;
-                default -> 180;
-            };
-            double bearing=Math.toRadians(owner.getYRot()+side*(angle+(ring%3-1)*5));
+            double bearing = Math.toRadians(heading + placement.bearing(slot,ring,options));
             double distance=options.minDistance()+(max-options.minDistance())*(ring+0.5)/8;
             BlockPos center = BlockPos.containing(origin.x-Math.sin(bearing)*distance,origin.y,
                     origin.z+Math.cos(bearing)*distance);
@@ -190,6 +202,8 @@ final class Watcher {
                 if (horizontal<options.minDistance() && edges.contains(center)) close=true;
                 continue;
             }
+            if (placement.directed() && !Double.isFinite(
+                    placement.columnPenalty(look, origin, Vec3.atBottomCenterOf(center), options))) continue;
             // Include the sight ray and adjacent cover in the loaded-area check.
             BlockPos here = owner.blockPosition();
             if (!terrain.loadedTo(here, center, COVER_RADIUS)) continue;
@@ -211,13 +225,15 @@ final class Watcher {
                 }
                 standingRoom=true;
                 if (!terrain.nearCover(feet, COVER_RADIUS)) continue;
+                double penalty = placement.penalty(look, sight, Vec3.atBottomCenterOf(feet), options);
+                if (!Double.isFinite(penalty)) continue;
                 if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) {
                     if (edges.contains(center)) obscured=true;
                     continue;
                 }
                 double score=0.4*atmosphere(level,feet)-0.15*Math.abs(26-range)
-                        -angleError(look.dot(sight)/range, options)-search.penalty(feet);
+                        -penalty-search.penalty(feet);
                 candidates.add(new Candidate(feet,score));
             }
         }
@@ -235,14 +251,15 @@ final class Watcher {
             // a near-aim entrance for one entirely behind the viewer.
             if (requested==null && fallback!=null && spot.score<bestScore-16) break;
             var plan=WatcherReveal.plan(owner,path,spot.feet,max,kind);
-            if (plan==null) continue;
+            if (plan==null || !placement.fits(plan, options)) continue;
             if (plan.kind()==kind) return Site.found(plan);
             if (fallback==null) {
                 bestScore=spot.score;
                 fallback=plan;
             }
         }
-        if (requested == null && fallback != null && WatcherReveal.enabled(fallback.kind(), options)) return Site.found(fallback);
+        if ((requested == null || placement.directed()) && fallback != null
+                && WatcherReveal.enabled(fallback.kind(), options)) return Site.found(fallback);
         if (doorway!=null) return Site.found(doorway);
         search.failed(end<candidates.size(),budget,options.columns());
         if (fallback!=null && requested==WatcherReveal.Kind.PASS)
@@ -304,7 +321,7 @@ final class Watcher {
 
     private boolean flee(ServerPlayer owner,ServerPlayer fake) {
         reveal=null;
-        escape=new WatcherEscape(owner,fake,options);
+        escape=new WatcherEscape(owner,fake,options,!silentRoute);
         return escape.tick();
     }
 

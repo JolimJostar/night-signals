@@ -158,6 +158,12 @@ final class WatcherReveal {
     private int waypoint=1,age;
     private boolean crossingDoor,urgent;
 
+    Vec3 gazePoint(ServerPlayer fake) {
+        // Point to the visible corner until the eyes actually emerge from cover.
+        return path.eyesVisible(fake.position()) ? fake.getEyePosition()
+                : Vec3.atBottomCenterOf(plan.stand()).add(0, 1.62, 0);
+    }
+
     boolean finishDoorway() {
         if (!crossingDoor) return false;
         urgent=true;

@@ -9,7 +9,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.VecDeltaCodec;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +27,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 import static com.mars.serversidehorror.EventId.STARE;
+import static com.mars.serversidehorror.EventId.WATCHER;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
 public final class StareCheck {
@@ -56,10 +61,12 @@ public final class StareCheck {
         var profile = new GameProfile(UUID.randomUUID(), "StareTarget");
         var player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         var sounds = new ArrayList<ClientboundSoundPacket>();
+        var packets = new ArrayList<Packet<?>>();
         new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player,
                 CommonListenerCookie.createInitial(profile, false)) {
             @Override public boolean hasClientLoaded() { return true; }
             @Override public void send(Packet<?> packet) {
+                packets.add(packet);
                 if (packet instanceof ClientboundSoundPacket sound) sounds.add(sound);
             }
         };
@@ -170,6 +177,7 @@ public final class StareCheck {
             PlayerEvents.stop(witness);
             require(mobs.stream().noneMatch(MobStare::participating), "session teardown");
             System.out.println("NIGHTCHECK OK stare probability boundary, natural route, isolation and cleanup");
+            chain(command, witness, at, List.of(attacker, cow, sheep), packets);
         } finally {
             PlayerEvents.stop(player);
             PlayerEvents.stop(witness);
@@ -177,6 +185,99 @@ public final class StareCheck {
             for (var mob : mobs) mob.discard();
             server.setDifficulty(difficulty, true);
             witness.snapTo(at, 0, 0);
+        }
+    }
+
+    private static void chain(CommandSourceStack command, ServerPlayer witness, BlockPos at, List<Mob> group,
+                              List<Packet<?>> packets) throws Exception {
+        var owner = command.getPlayerOrException();
+        var server = owner.level().getServer();
+        var dispatcher = server.getCommands().getDispatcher();
+        var bystander = new ArrayList<Packet<?>>();
+        var original = witness.connection;
+        new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), witness,
+                CommonListenerCookie.createInitial(witness.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) { bystander.add(packet); }
+        };
+        try (var config = new TestSettings()) {
+            config.only("stare").set("events.stare.oneIn", 1).set("events.stare.tuning.followingGazePercent", 100)
+                    .set("events.stare.tuning.minStareTicks", 160).set("events.stare.tuning.maxStareTicks", 160)
+                    .set("events.watcher.tuning.doorOneIn", 1)
+                    .set("privacy.resolveTextures", false).apply();
+            var path = new WatcherPath(owner, WATCHER.options(WatcherOptions.class));
+            for (String test : List.of("empty", "off", "manual", "natural", "veto", "normal", "disabled", "doorsOnly", "stop")) {
+                PlayerEvents.stop(owner);
+                owner.snapTo(at, 0, 0);
+                WatcherCheck.trunks(owner, at, !test.equals("empty"));
+                config.set("events.watcher.followUp", !test.equals("veto"))
+                        .set("events.watcher.enabled", !test.equals("off"))
+                        .set("escalation.enabled", !test.equals("disabled"))
+                        .set("events.watcher.tuning.reveals", test.equals("doorsOnly") ? List.of(0, 1, 0) : List.of(1, 99, 0))
+                        .set("events.stare.tuning.followingGazePercent", test.equals("normal") ? 0 : 100).apply();
+                var state = PlayerEvents.of(owner);
+                state.random = RandomSource.create(838);
+                var outcomes = new ArrayList<EventOutcome>();
+                state.runtime.observe(outcomes::add);
+                packets.clear();
+                bystander.clear();
+                boolean natural = test.equals("natural") || test.equals("veto");
+                if (natural) NaturalEvents.tick(owner);
+                else require(dispatcher.execute("horror stare", command) == 1, "manual chain start");
+                advance(group, 79);
+                require(state.runtime.has(STARE) && !state.runtime.has(WATCHER)
+                        && group.getFirst().getLookAngle().z < -0.98, "no early reveal " + test);
+                if (test.equals("stop")) {
+                    PlayerEvents.stop(owner);
+                    advance(List.of(), 120);
+                    require(packets.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance), "no late spawn");
+                    continue;
+                }
+                advance(group, 1);
+                if (!test.equals("manual") && !test.equals("natural")) {
+                    WatcherCheck.trunks(owner, at, true);
+                    advance(group, 79);
+                    require(!state.runtime.has(WATCHER) && packets.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance)
+                            && state.runtime.has(STARE), "no late retries " + test);
+                    var look = group.getFirst().getLookAngle();
+                    require(test.equals("normal") ? look.z < -0.98 : Math.abs(look.x) > 0.6, "fallback " + test);
+                    continue;
+                }
+                var spawn = packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
+                        .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
+                var start = new Vec3(spawn.getX(), spawn.getY(), spawn.getZ());
+                require(path.concealed(start) && state.runtime.has(WATCHER) && outcomes.stream().filter(o ->
+                        o.id() == WATCHER && o.phase() == EventOutcome.Phase.STARTED &&
+                        o.cause() == (natural ? EventCause.FOLLOW_UP : EventCause.MANUAL)).count() == 1, "one hidden start");
+                var codec = new VecDeltaCodec();
+                codec.setBase(start);
+                advance(group, 79);
+                for (var packet : packets) if (packet instanceof ClientboundMoveEntityPacket.PosRot move)
+                    codec.setBase(move.getPositionDelta().decode(codec).endPosition());
+                var stand = codec.getBase();
+                var eyes = stand.add(0, 1.62, 0);
+                var offset = stand.subtract(owner.position());
+                double degrees = Math.toDegrees(Math.acos(offset.z / offset.horizontalDistance()));
+                require(degrees >= 100 && degrees <= 160 && offset.length() >= 20 && offset.length() <= 50
+                        && path.eyesVisible(stand) && !stand.equals(start), "walk into view behind shoulder");
+                for (var mob : group) require(mob.getLookAngle().dot(eyes.subtract(mob.getEyePosition()).normalize()) > 0.999,
+                        "mobs converge on the actual watcher");
+                PlayerEvents.tick();
+                require(!state.runtime.has(STARE) && state.runtime.has(WATCHER)
+                        && group.stream().noneMatch(MobStare::participating), "independent lifetime after release");
+                owner.setYRot((float)Math.toDegrees(Math.atan2(-offset.x, offset.z)));
+                advance(List.of(), 90);
+                require(!state.runtime.has(WATCHER) && packets.stream().anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),
+                        "spotting the watcher triggers normal escape");
+                require(packets.stream().noneMatch(ClientboundSoundPacket.class::isInstance)
+                        && bystander.stream().noneMatch(p -> p instanceof ClientboundAddEntityPacket ||
+                        p instanceof ClientboundMoveEntityPacket || p instanceof ClientboundSoundPacket),
+                        "silent owner-only watcher");
+            }
+            System.out.println("NIGHTCHECK OK following gaze chain, fallback, privacy, synchronized release and escape");
+        } finally {
+            witness.connection = original;
+            PlayerEvents.stop(owner);
+            WatcherCheck.trunks(owner, at, false);
         }
     }
 }

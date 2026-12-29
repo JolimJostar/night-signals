@@ -81,6 +81,31 @@ public final class WatcherCheck {
         }
     }
 
+    private static void directedPlacement(ServerPlayer owner, BlockPos at) {
+        var target = Vec3.atBottomCenterOf(at.north(24));
+        var path = new WatcherPath(owner, options(), false);
+        var search = new Watcher.Search();
+        owner.snapTo(at, 0, 65);
+        for (var mode : WatcherPlacement.Mode.values()) {
+            if (mode == WatcherPlacement.Mode.FOCUS) continue;
+            var placement = new WatcherPlacement(mode, mode == WatcherPlacement.Mode.TARGETED ? target : null, 80);
+            var plan = Watcher.find(owner, 40, WatcherReveal.Kind.STEP, search.directed(placement), options()).plan();
+            check(plan != null, "directed placement " + mode);
+            var feet = Vec3.atBottomCenterOf(plan.stand());
+            var delta = feet.subtract(owner.position());
+            double angle = Math.toDegrees(Math.acos(delta.z / delta.horizontalDistance()));
+            check(path.concealed(Vec3.atBottomCenterOf(plan.start())) && path.eyesVisible(feet)
+                    && Double.isFinite(path.cover(plan.stand()).cost()), "safe directed entrance " + mode);
+            if (mode == WatcherPlacement.Mode.BEHIND) check(angle >= 100 && angle <= 160, "rear arc");
+            if (mode == WatcherPlacement.Mode.PERIPHERAL) check(angle >= 60 && angle <= 100, "peripheral arc");
+            if (mode == WatcherPlacement.Mode.TARGETED) check(feet.distanceTo(target) <= 8, "target radius");
+        }
+        check(Watcher.find(owner, 40, WatcherReveal.Kind.STEP, search.directed(WatcherPlacement.behind(5)),
+                options()).plan() == null, "skip a walk that cannot finish before release");
+        owner.snapTo(at, 0, 0);
+        System.out.println("NIGHTCHECK OK directional watcher placement, cover and reveal deadline");
+    }
+
     private static void placement(ServerPlayer player,BlockPos at,List<Packet<?>> packets) {
         var level=player.level();
         player.snapTo(at,0,0);
@@ -137,6 +162,7 @@ public final class WatcherCheck {
                 check(delta.length()>=20 && delta.length()<=40 && level.isLoaded(pos),"loaded, in range");
             }
             player.snapTo(at,0,0);
+            directedPlacement(player, at);
             var styles=new HashSet<WatcherReveal.Kind>();
             for (int trial=0;trial<32;trial++) {
                 var plan=java.util.Objects.requireNonNull(find(player,40).plan());
