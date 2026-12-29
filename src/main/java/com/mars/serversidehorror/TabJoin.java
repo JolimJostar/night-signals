@@ -6,7 +6,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import static com.mars.serversidehorror.CommonClass.*;
 
-/** Known offline profile or an explicitly supplied name. Recorded chat is always opt-in. */
+/** Known offline profile or an explicitly supplied name. Replaying recorded chat is opt-in. */
 final class TabJoin {
     private record Candidate(String name, UUID speaker) {
         // Two different historical accounts may resolve to the same display name. Stay silent then.

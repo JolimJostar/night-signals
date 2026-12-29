@@ -727,7 +727,7 @@ public final class Check {
             run(op,"steps");
             run(source,"stop");
             verify(!Footsteps.busy(p),"console stop");
-            verify(!historyEnabled(),"chat history disabled by default");
+            verify(historyEnabled(),"public chat recording enabled by default");
             run(op,"visitor");
             run(source,"stop");
             com.mars.serversidehorror.IsolationCheck.run(p,at.offset(16,36,16));

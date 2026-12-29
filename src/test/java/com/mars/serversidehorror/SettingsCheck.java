@@ -121,10 +121,10 @@ final class SettingsCheck {
         try (var config = new TestSettings()) {
             config.set("graceDays", 3).apply();
             require(!Settings.current().graceOver(72000) && Settings.current().graceOver(72001), "legacy grace boundary");
-            require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "private defaults");
-            config.set("privacy.recordChat", true).apply();
-            require(CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "independent chat opt-in");
-            config.set("enabled", false).apply();
+            require(CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "record public chat by default without replay");
+            config.set("privacy.recordChat", false).apply();
+            require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "explicit recording opt-out");
+            config.set("privacy.recordChat", true).set("enabled", false).apply();
             require(!CommonClass.historyEnabled(), "master switch prevents chat recording");
         }
         try (var config = new TestSettings()) {
@@ -139,8 +139,12 @@ final class SettingsCheck {
         String key = "nightsignals.disableChatHistory";
         String previous = System.getProperty(key);
         try (var config = new TestSettings()) {
-            System.setProperty(key, "false");
+            System.clearProperty(key);
             Settings.install(ConfigFile.parse("{\"grace_period\":3}").settings());
+            require(CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "legacy defaults record without replay");
+            System.setProperty(key, "true");
+            require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "legacy JVM veto");
+            System.setProperty(key, "false");
             require(CommonClass.historyEnabled() && CommonClass.replayEnabled(), "legacy JVM opt-in");
             config.set("privacy.recordChat", false).set("privacy.replayChat", true).apply();
             require(!CommonClass.historyEnabled() && CommonClass.replayEnabled(), "v2 privacy settings stay independent");

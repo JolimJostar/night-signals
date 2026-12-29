@@ -29,8 +29,8 @@ public final class CommonClass {
         var settings = Settings.current();
         if (!settings.enabled) return false;
         String override = System.getProperty("nightsignals.disableChatHistory");
-        // Preserve flat-config opt-in. In v2 only the two explicit switches can grant consent.
-        if (settings.legacy) return "false".equalsIgnoreCase(override);
+        // Flat configs inherit the separate defaults unless the old JVM switch explicitly sets both.
+        if (settings.legacy && override != null) return "false".equalsIgnoreCase(override);
         return configured && (override == null || "false".equalsIgnoreCase(override));
     }
 
