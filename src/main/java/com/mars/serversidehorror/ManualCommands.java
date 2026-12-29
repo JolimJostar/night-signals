@@ -26,7 +26,8 @@ import static net.minecraft.commands.Commands.literal;
 public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
-            Watchers: watcher, starer [name], copy, join [name], visitor
+            Watchers: watcher, starer [name], copy
+            TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: steps, mimic, escalation, mining, sound, jumpscare, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
@@ -54,6 +55,8 @@ public final class ManualCommands {
         root.then(literal("help").executes(c -> help(c.getSource())));
         root.then(literal("stop").executes(c -> stop(c.getSource(), c.getSource().getPlayer() == null))
                 .then(literal("all").executes(c -> stop(c.getSource(), true))));
+        root.then(literal("leave").then(argument("name",StringArgumentType.word())
+                .executes(c -> leave(c.getSource().getPlayerOrException(),StringArgumentType.getString(c,"name")))));
         for (String event : EVENTS) {
             var child = literal(event).executes(c -> trigger(c.getSource().getPlayerOrException(), event, null));
             if (event.equals("jumpscare")) {
@@ -66,7 +69,14 @@ public final class ManualCommands {
                 child.then(argument("number", IntegerArgumentType.integer(1,4))
                         .executes(c -> trap(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c,"number"))));
             }
-            if (event.equals("join") || event.equals("starer") || event.equals("head")) {
+            if (event.equals("join")) {
+                child.then(argument("name",StringArgumentType.word())
+                        .executes(c -> join(c.getSource().getPlayerOrException(),StringArgumentType.getString(c,"name"),0))
+                        .then(argument("seconds",IntegerArgumentType.integer(1,3600))
+                                .executes(c -> join(c.getSource().getPlayerOrException(),
+                                        StringArgumentType.getString(c,"name"),IntegerArgumentType.getInteger(c,"seconds")))));
+            }
+            if (event.equals("starer") || event.equals("head")) {
                 child.then(argument("name", StringArgumentType.word())
                         .executes(c -> trigger(c.getSource().getPlayerOrException(), event, StringArgumentType.getString(c,"name"))));
             }
@@ -99,6 +109,29 @@ public final class ManualCommands {
 
     private static String pick(List<String> names, String fallback) {
         return names.isEmpty() ? fallback : names.get(safeRandomRange(names.size()));
+    }
+
+    private static int join(ServerPlayer p,String name,int seconds) {
+        var state = PlayerEvents.of(p);
+        if (name==null) {
+            var names=state.offlineNames();
+            if (names.isEmpty()) {
+                for (String entry : random_fake_joiner_list) {
+                    String candidate=entry.split(";",2)[0];
+                    if (state.canVisit(candidate)) names.add(candidate);
+                }
+            }
+            name=pick(names,"EchoVale");
+        }
+        // Operator-created visitors only join TAB. No saved or configured chat.
+        if (addFakeJoiner(p,name,null,0,seconds*20)) return 1;
+        return message(p,"Use an offline name of up to 16 characters that is not already in TAB.",false);
+    }
+
+    private static int leave(ServerPlayer p,String name) {
+        var state=PlayerEvents.of(p);
+        if (state.visitor(name).map(state::dismiss).orElse(false)) return 1;
+        return message(p,"No such fake visitor in your TAB list.",false);
     }
 
     private static int trigger(ServerPlayer p, String event, String name) {
@@ -138,19 +171,12 @@ public final class ManualCommands {
                 if (!spawnFakePlayer(p,id,14,event.equals("watcher"),true))
                     return message(p,"No visible spot with a short escape route. Try near a tree or a wall corner.",false);
             }
-            case "join", "visitor" -> {
-                boolean ok;
-                if (event.equals("join")) {
-                    List<String> seen = getSeenPlayers(server);
-                    seen.removeAll(Arrays.asList(server.getPlayerList().getPlayerNamesArray()));
-                    ok = addFakeJoiner(p,name != null ? name : pick(seen,p.getScoreboardName()),true);
-                } else {
-                    String[] parts = pick(random_fake_joiner_list, "Visitor;Hello?").split(";");
-                    if (parts.length<2) return message(p,"Visitor needs a name and a message in the config.",false);
-                    ok = addFakeJoiner(p,parts[0],parts[safeRandomRange(1,parts.length)],60);
-
-                }
-                if (!ok) return message(p,"Could not create a visitor.",false);
+            case "join" -> { return join(p,null,0); }
+            case "visitor" -> {
+                String[] parts = pick(random_fake_joiner_list, "Visitor;Hello?").split(";");
+                if (parts.length<2) return message(p,"Visitor needs a name and a message in the config.",false);
+                if (!addFakeJoiner(p,parts[0],parts[safeRandomRange(1,parts.length)],60))
+                    return message(p,"Could not create a visitor.",false);
             }
             case "night" -> {
                 if (level != server.overworld()) return message(p,"Run this in the Overworld.",false);

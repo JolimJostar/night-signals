@@ -12,6 +12,12 @@ Torch changes and mining sequences have separate queues and timers for each play
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
 
+## Fake joins in TAB
+
+Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. The manual join creates no world entity and sends no visitor chat. Automatic visitor chances and the separate speaking visitor remain available.
+
+A name already online or already visiting you cannot join a second time. A real login silently clears that name's fake entries before the real join. Names may start with a Bedrock dot and must fit the 16-character Java profile limit.
+
 ## Watchers
 
 Each watcher or starer draws a random eligible player from this world. Other players take priority over the viewer, including offline players. If you are the only eligible player, you see your own appearance. The mod excludes the Herobrine and MarsThePlanet_ profiles, including dot-prefixed Bedrock names and manual requests. If nobody qualifies, the event skips that spawn. A watcher hides the name tag. A starer shows it. The old `starer_list` setting no longer chooses appearances. The enabled flags and chances still control their respective rolls.
@@ -110,7 +116,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 26 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
+Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 27 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
 
 ## Dedicated server
 

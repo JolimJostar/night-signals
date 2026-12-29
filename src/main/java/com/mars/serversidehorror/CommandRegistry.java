@@ -107,8 +107,14 @@ public class CommandRegistry {
                         .then(Commands.argument("fakesName", StringArgumentType.word())
                                 .executes(ctx -> {
                                     String fakesName = StringArgumentType.getString(ctx, "fakesName");
-                                    for (var viewer : audience(ctx.getSource())) addFakeJoiner(viewer, fakesName, false);
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Added fake player " + fakesName), true);
+                                    long count = audience(ctx.getSource()).stream()
+                                            .filter(viewer -> addFakeJoiner(viewer,fakesName,false)).count();
+                                    if (count==0) {
+                                        ctx.getSource().sendFailure(Component.literal("No eligible viewers for this name."));
+                                        return 0;
+                                    }
+                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                            "Added " + fakesName + " to TAB for " + count + " viewer(s)."),true);
                                     return 1;
                                 })));
 

@@ -51,6 +51,10 @@ final class WatcherAppearance extends SavedData {
         if (!saved.equals(profiles.put(saved.id(),saved))) setDirty();
     }
 
+    List<String> knownNames() {
+        return profiles.values().stream().map(GameProfile::name).toList();
+    }
+
     Optional<GameProfile> known(String name) {
         return profiles.values().stream().filter(p -> p.name().equalsIgnoreCase(name)).findFirst();
     }

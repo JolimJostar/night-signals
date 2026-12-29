@@ -21,6 +21,12 @@ public abstract class PlayerListMixin {
         PlayerEvents.stop(player);
     }
 
+    @Inject(method = "placeNewPlayer", at = @At("HEAD"))
+    private void clearVisitor(Connection connection, ServerPlayer player,
+                              net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
+        PlayerEvents.realJoin(player.getScoreboardName());
+    }
+
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void placeNewPlayer(Connection connection, ServerPlayer player, net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
         PlayerList self = (PlayerList)(Object)this;
