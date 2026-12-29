@@ -229,21 +229,21 @@ The bed question and logout message have independent lists. The additional custo
 | List | Required location |
 |---|---|
 | `bedTexts` | The bed question appears within three blocks of the last verified bed, still present |
-| `homeTexts` | On a sheltered floor connected to the active personal spawn, within six blocks of it and with a qualifying exterior entrance |
+| `homeTexts` | Under cover on the same floor within six blocks of the respawn bed, with a door in range |
 | `logoutTexts` | The disappearance message appears within three blocks of the last recorded logout |
 
 ### House entrances
 
-A home requires the viewer’s **current personal respawn point** in the same dimension, backed by a bed or a charged, usable respawn anchor. Forced points, the shared world spawn and a remembered bed from an earlier spawn do not qualify. The location privacy setting also applies.
+Home signs use your **current respawn bed** in this dimension. The bed must still exist and be loaded. Respawn anchors, forced points, world spawn and previous beds do not qualify. The location privacy setting also applies.
 
-An entrance must be within 20 blocks of that point. The search follows connected, sheltered walkable space on the same floor and can pass through internal doors. An intact, framed, hand-operated and unpowered exterior door must lead to an uncovered landing. The search checks loaded terrain only. A missing or ambiguous route skips the house messages. This estimates residence and cannot prove ownership.
+The closest intact door in loaded terrain within 20 blocks of the bed counts as the house door. Distance is measured in three dimensions from the bed to the lower door block. Ties use the lowest Y, then Z, then X. Interior, powered and iron doors count. Walls, roofs, door frames and paths have no effect on door selection. The same door is used for all six messages. A closed door or a poor sign location never redirects the search to a farther door.
 
 | Review numbers | Text | Required site |
 |---|---|---|
-| 14, 27 | Дверь была открыта · Ты оставил дверь открытой | One step to the side of the outside landing of an open entrance |
-| 15, 26 | Я внутри · Мне здесь нравится | Inside, within six blocks of the personal spawn and reachable under cover |
-| 29, 59 | С возвращением · Ты вернулся. Я ждал. | Beside the outside landing of an open or closed entrance |
+| 14, 27 | Дверь была открыта · Ты оставил дверь открытой | Beside the selected door, only while open |
+| 15, 26 | Я внутри · Мне здесь нравится | Under a solid block 2–8 blocks above the sign, on the same floor within six blocks of the bed |
+| 29, 59 | С возвращением · Ты вернулся. Я ждал. | Beside the selected door, open or closed |
 
-These are independent sign placements. The sign event checks the site again before sending its private packets. It never opens a door, checks who opened it or schedules a sign on chunk load.
+Door signs sit one block beyond the door on the side away from the bed and one block to the left or right. When both sides are equally far from the bed, the door facing breaks the tie. These are independent sign placements. The sign event checks the site again before sending its private packets. It never opens a door, checks who opened it or schedules a sign on chunk load.
 
 With eligible context and general messages, each pool type gets half the attempts. A contextual attempt picks one eligible location type uniformly. It still respects the search radius and the viewer's field of view. If the site fails validation, that message is skipped. An empty general list allows only contextual searches. Previous `startsEscalation` values for signs and heads are ignored.

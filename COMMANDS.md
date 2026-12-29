@@ -93,18 +93,18 @@ Run these as the single-player owner or an operator in game. Only you see the re
 
 | Command | What to check |
 |---|---|
-| `/horror check` | Read the ranges, manual and automatic availability, active checks, personal spawn and nearby home entrances. Nothing appears. |
+| `/horror check` | Read the ranges, manual and automatic availability, active checks, respawn bed and its closest door, including open or closed status. Nothing appears. |
 | `/horror check sign` | Run the normal hidden placement search. By default, stand 10–30 blocks from the target and look away. |
 | `/horror check sign general` | Try the general text pool anywhere with a valid hidden floor. |
 | `/horror check sign bed` or `/horror check sign logout` | Look within three blocks of your remembered bed (№32) or last logout (№48). |
-| `/horror check sign home` | Look indoors near your personal spawn (№15 and №26). |
-| `/horror check sign entrance` | Check beside a verified entrance, open or closed (№29 and №59). |
-| `/horror check sign open` | Check beside an already open entrance (№14 and №27). The command leaves doors untouched. |
+| `/horror check sign home` | Look under cover within six blocks of your respawn bed (№15 and №26). |
+| `/horror check sign entrance` | Check beside the door closest to your bed, open or closed (№29 and №59). |
+| `/horror check sign open` | Check beside the same door if it is already open (№14 and №27). The command leaves doors untouched. |
 | `/horror check head` | Search behind you or around a walkable corner, by default 4–14 blocks away. |
 | `/horror check head behind [name]` or `/horror check head corner [name]` | Test just one route. For example, try `/horror check head behind Alex` on clear ground. For a corner, face down the first leg of a path with a solid wall hiding the bend. |
 | `/horror check stop` | Cancel your pending checks and dismiss their visions. Ordinary events and previews stay active. |
 
-A home needs a sheltered path from your current personal bed or respawn anchor to an exterior door within 20 blocks. A requested route never falls back to a different one. Wait for the placement coordinates or a failure hint before moving. Look directly at the vision for six ticks (about 0.3 seconds) within 16 blocks. Chat confirms discovery. For a head, turn away, look back, then move behind solid cover to check rotation and disappearance.
+The house door is the nearest intact door within 20 blocks of your current respawn bed. Height counts. An interior door can win even with a wall between it and the bed. A requested route never falls back to a different one. Wait for the placement coordinates or a failure hint before moving. Look directly at the vision for six ticks (about 0.3 seconds) within 16 blocks. Chat confirms discovery. For a head, turn away, look back, then move behind solid cover to check rotation and disappearance.
 
 ## World edits and hazards
 

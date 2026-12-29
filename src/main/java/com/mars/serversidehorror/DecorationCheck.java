@@ -1,6 +1,5 @@
 package com.mars.serversidehorror;
 
-import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -56,17 +55,56 @@ enum DecorationCheck {
     private static String house(ServerPlayer player, ScanBudget scans) {
         if (!Settings.current().privacy.rememberLocations())
             return pick("Location memory disabled.", "Запоминание мест отключено.");
-        var spawn = DoorAccess.personalSpawn(player);
-        if (spawn == null) return pick("No loaded personal bed or anchor here.", "Нет загруженной личной кровати или якоря возрождения в этом мире.");
-        String result = pick("Spawn ", "Возрождение ") + spawn.toShortString();
-        var home = DoorAccess.house(player, scans);
-        if (home == null) return result + (scans.used() >= Settings.current().limits.scanBlocksPerTick() || !ScanBudget.available()
-                ? pick(" · scan limit reached, try again.", " · лимит проверки, повторите позже.")
-                : pick(" · no sheltered route to an exterior door within 20 blocks.", " · нет пути под крышей к выходу в радиусе 20 блоков."));
-        var nearest = home.entrances().stream().min(Comparator.comparingDouble(d -> d.door().distSqr(player.blockPosition()))).orElseThrow();
-        long open = home.entrances().stream().filter(DoorAccess.Entrance::open).count();
-        return result + pick(" · entrances ", " · входов ") + home.entrances().size()
-                + pick(", open ", ", открыто ") + open + pick(" · nearest ", " · ближайший ") + nearest.door().toShortString();
+        var bed = DoorAccess.respawnBed(player);
+        if (bed == null) return pick("No loaded respawn bed here.", "В этом мире нет загруженной кровати возрождения.");
+        return DoorReport.KEY.of(player).start(bed, scans);
+    }
+
+    /** A read-only check can also span several ticks. Keep only the latest request per player. */
+    private static final class DoorReport extends SessionPart {
+        static final SessionKey<DoorReport> KEY = new SessionKey<>(DoorReport::new);
+        private final ServerPlayer player;
+        private DoorAccess.Nearest lookup;
+        private ScanBudget scans;
+        private int age;
+
+        DoorReport(ServerPlayer player) { this.player = player; }
+
+        String start(BlockPos bed, ScanBudget scans) {
+            lookup = new DoorAccess.Nearest(player.level(), bed);
+            this.scans = scans;
+            age = 0;
+            return pick("Bed ", "Кровать ") + bed.toShortString() + " · " + (lookup.advance(scans)
+                    ? finish() : pick("Finding the nearest door…", "Поиск ближайшей двери…"));
+        }
+
+        @Override void tick() {
+            if (lookup == null) return;
+            if (!lookup.bed.equals(DoorAccess.respawnBed(player))
+                    || EventPolicy.blocked(player, EventId.SIGN, EventCause.MANUAL) != null) {
+                lookup = null;
+                return;
+            }
+            if (++age > Settings.current().limits.scanTimeoutTicks()) {
+                lookup = null;
+                SIGN.tell(player, Text.tr("Terrain search timed out."));
+            } else if (lookup.advance(scans)) SIGN.tell(player, finish());
+        }
+
+        private String finish() {
+            var door = lookup.result(player);
+            lookup = null;
+            if (door == null) return pick("No door within 20 blocks of the bed.", "В радиусе 20 блоков от кровати нет двери.");
+            return pick("Nearest door to bed ", "Ближайшая к кровати дверь ") + door.door().toShortString()
+                    + (door.open() ? pick(" · open", " · открыта") : pick(" · closed", " · закрыта"));
+        }
+    }
+
+    static int stopReport(ServerPlayer player) {
+        var report = DoorReport.KEY.find(player);
+        if (report == null || report.lookup == null) return 0;
+        report.lookup = null;
+        return 1;
     }
 
     String unavailable() {
@@ -75,8 +113,8 @@ enum DecorationCheck {
         String hint = switch (this) {
             case BED -> pick("Remembered bed required.", "Нужна запомненная кровать.");
             case LOGOUT -> pick("A previous logout here is required.", "Нужно место прошлого выхода в этом мире.");
-            case OPEN -> pick("An open house entrance is required.", "Нужен открытый вход в дом.");
-            default -> pick("A verified home is required.", "Нужен подтверждённый дом.");
+            case OPEN -> pick("The nearest door to your respawn bed must be open.", "Ближайшая к кровати возрождения дверь должна быть открыта.");
+            default -> pick("A door within 20 blocks of your respawn bed is required.", "Нужна дверь в радиусе 20 блоков от кровати возрождения.");
         };
         return hint + pick(" Check messages and distance ", " Проверьте тексты и расстояние ") + range(id) + " · /horror check";
     }
