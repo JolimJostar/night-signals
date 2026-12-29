@@ -1,15 +1,39 @@
 {
   "language": "ru",
   "ru": {
-    "greetings": ["привет", "ку", "всем привет", "я тут"],
-    "questions": ["вы где?", "чем занимаетесь?", "кто в шахте?"],
-    "sleep": ["го спать", "поспи пж", "ложитесь пж", "давайте скипнем ночь"],
-    "reactions": ["ахах", "пон", "лол"]
+    "greetings": {
+      "single": ["привет", "ку", "я тут"],
+      "group": ["всем привет", "ку всем", "я тут"]
+    },
+    "questions": {
+      "single": ["ты где?", "чем занимаешься?", "ты в шахте?"],
+      "group": ["вы где?", "чем занимаетесь?", "кто в шахте?"]
+    },
+    "sleep": {
+      "single": ["го спать", "поспи пж", "давай скипнем ночь"],
+      "group": ["го спать", "ложитесь пж", "давайте скипнем ночь"]
+    },
+    "reactions": {
+      "single": ["ахах", "пон", "лол", "ты серьёзно?"],
+      "group": ["ахах", "пон", "лол", "вы серьёзно?"]
+    }
   },
   "en": {
-    "greetings": ["hey", "yo", "hi everyone", "im here"],
-    "questions": ["where are you guys?", "anyone at base?", "what are you up to?", "who's mining?"],
-    "sleep": ["lets sleep", "sleep?", "beds pls", "can we skip the night"],
-    "reactions": ["lol", "oh ok", "wow", "gotcha", "hmm"]
+    "greetings": {
+      "single": ["hey", "yo", "im here"],
+      "group": ["hi everyone", "hey guys", "im here"]
+    },
+    "questions": {
+      "single": ["where are you?", "are you at base?", "what are you up to?", "are you mining?"],
+      "group": ["where are you guys?", "anyone at base?", "what are you all up to?", "who's mining?"]
+    },
+    "sleep": {
+      "single": ["lets sleep", "sleep?", "can you sleep?", "can we skip the night"],
+      "group": ["lets sleep", "everyone sleep pls", "beds pls", "can we skip the night"]
+    },
+    "reactions": {
+      "single": ["lol", "oh ok", "wow", "gotcha", "hmm"],
+      "group": ["lol", "oh ok", "wow", "you guys serious?", "hmm"]
+    }
   }
 }

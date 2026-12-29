@@ -1,5 +1,6 @@
 package com.mars.serversidehorror;
 
+import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -8,6 +9,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -18,15 +20,43 @@ public final class Text {
     private static final Map<String, String> RUSSIAN = translations();
     private static volatile Language language = parse(DEFAULTS);
 
-    record Lines(List<String> greetings, List<String> questions, List<String> sleep, List<String> reactions) {
-        Lines(ConfigReader reader) {
-            this(read(reader, "greetings"), read(reader, "questions"), read(reader, "sleep"), read(reader, "reactions"));
+    record Pool(List<String> single, List<String> group) {
+        static final Pool EMPTY = new Pool(List.of(), List.of());
+        private static final Pattern SINGLE = Pattern.compile(
+                "(?iU)\\b(ты|тебя|тебе|тобой|твой|твоя|твоё|твои|занимаешься|поспи|ложись|давай|yourself)\\b");
+        private static final Pattern GROUP = Pattern.compile(
+                "(?iU)\\b(вы|вас|вам|вами|ваш|ваша|ваше|ваши|всем|ребята|занимаетесь|поспите|ложитесь|давайте"
+                + "|guys|everyone|everybody|anyone|you all|y'all|yourselves)\\b");
+
+        List<String> forAudience(boolean multiple) { return multiple ? group : single; }
+
+        // Only unlabelled lines (old files and recorded speech) need a best-effort language check.
+        static boolean fits(String line, boolean multiple) {
+            return !(multiple ? SINGLE : GROUP).matcher(line).find();
         }
 
-        private static List<String> read(ConfigReader reader, String key) {
+        static Pool shared(List<String> lines) {
+            return new Pool(lines.stream().filter(s -> fits(s, false)).toList(),
+                    lines.stream().filter(s -> fits(s, true)).toList());
+        }
+
+        static Pool read(ConfigReader reader, JsonObject section, String key) {
+            if (!section.get(key).isJsonObject()) return shared(strings(reader, key));
+            var category = reader.group(key);
+            return new Pool(strings(category, "single"), strings(category, "group"));
+        }
+
+        private static List<String> strings(ConfigReader reader, String key) {
             return reader.strings(key, List.of(), s -> !s.isBlank() && s.length() <= 256
                     && s.chars().noneMatch(c -> Character.isISOControl(c) || c == '§'),
                     "expected one plain text line of 1–256 characters");
+        }
+    }
+
+    record Lines(Pool greetings, Pool questions, Pool sleep, Pool reactions) {
+        Lines(ConfigReader reader, JsonObject section) {
+            this(Pool.read(reader, section, "greetings"), Pool.read(reader, section, "questions"),
+                    Pool.read(reader, section, "sleep"), Pool.read(reader, section, "reactions"));
         }
     }
 
@@ -66,8 +96,8 @@ public final class Text {
             }
         }
         var reader = new ConfigReader(input);
-        var ru = new Lines(reader.group("ru"));
-        var en = new Lines(reader.group("en"));
+        var ru = new Lines(reader.group("ru"), input.getAsJsonObject("ru"));
+        var en = new Lines(reader.group("en"), input.getAsJsonObject("en"));
         reader.checkKeys();
         return new Language(russian, russian ? ru : en);
     }
@@ -80,7 +110,7 @@ public final class Text {
             language = parse(Files.readString(config));
         } catch (IOException | IllegalArgumentException bad) {
             Constants.LOG.error("Check {} and restart. TAB conversation disabled. {}", config, bad.getMessage());
-            language = new Language(true, new Lines(List.of(), List.of(), List.of(), List.of()));
+            language = new Language(true, new Lines(Pool.EMPTY, Pool.EMPTY, Pool.EMPTY, Pool.EMPTY));
         }
     }
 

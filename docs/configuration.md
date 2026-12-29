@@ -91,16 +91,22 @@ Automatic events run only in the Overworld. Manual tests remain possible elsewhe
 
 ### Visitor dialogue
 
-The first startup creates [config/night-signals-chat.json](../src/main/resources/night-signals-chat.json). Edit that separate UTF-8 file and restart. One language applies to everyone, including players whose clients use a different language. To try your own Russian lines, edit these lists in the `ru` section.
+The first startup creates [config/night-signals-chat.json](../src/main/resources/night-signals-chat.json). Edit that separate UTF-8 file and restart. Russian applies to everyone by default. Use `"language": "en"` for English.
+
+Each time a visitor speaks, it addresses the real players online and the other guests in **your** TAB list. If you and the speaker are alone, the visitor uses `single`. One more real player or another visible TAB guest, even a silent one, switches the visitor to `group`. Guests private to another viewer never count. A join or departure during a reply delay changes the wording. Only you receive the message.
+
+Each category under `ru` or `en` accepts its own pair of lists. You can use the same neutral phrase in both.
 
 | List | Example |
 | --- | --- |
-| `greetings` | `["ку", "привет всем"]` |
-| `questions` | `["кто на базе?", "вы где?"]` |
-| `sleep` | `["го спать", "кто ещё не лёг?"]` |
-| `reactions` | `["ахах", "понял", "ого"]` |
+| `greetings` | `{"single":["ку"], "group":["привет всем"]}` |
+| `questions` | `{"single":["ты где?"], "group":["вы где?"]}` |
+| `sleep` | `{"single":["ложись пж"], "group":["ложитесь пж"]}` |
+| `reactions` | `{"single":["ого", "ты серьёзно?"], "group":["ого", "вы серьёзно?"]}` |
 
-Use `"language": "en"` to select the English lists under `en`. Each list replaces the corresponding defaults. Missing lists inherit the bundled lines. An empty list `[]` mutes the category, including replay. Use up to 4096 plain single-line strings per list, each 1–256 characters. Commands are never executed. A malformed file disables TAB dialogue and logs a diagnostic without rewriting the file.
+Omitting a category keeps its bundled defaults. Within a pair, an empty or omitted list mutes that audience for the category, including replay. A single array such as `"reactions": ["ахах", "пон"]` still works. For old arrays, custom scripted messages and optional chat replay, the mod checks common words such as `ты`, `вы` and `everyone` and treats unrecognized wording as neutral. Use explicit pairs for precise control. Existing files stay untouched.
+
+Use up to 4096 plain single-line strings per list, each 1–256 characters. Commands are never executed. A malformed file disables TAB dialogue and logs a diagnostic without rewriting the file.
 
 - The TAB greeting delay defaults to 60 ticks, constrained by `events.tab_join.tuning.minMessageTicks` and `maxMessageTicks`. Visitors who leave before it expires stay silent.
 - After another 140 ticks, the guest asks one question by day or requests sleep at night. Night is Overworld clock ticks 13000 through 22999. A guest who already asked a question can request sleep once if night falls during the visit.
