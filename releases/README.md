@@ -1,9 +1,10 @@
 # Night Signals releases
 
-Each version tag points to its source snapshot and includes the matching JAR in this directory. The commits record the import of the preserved snapshots. Their timestamps are import times. The 1.20.1 release came from the original project handoff. The 26.3 versions came from local source archives, including the preview.
+Each version tag points to its source snapshot and includes the matching JAR in this directory. The commits record the import of the preserved snapshots. Their timestamps are import times. The 1.20.1 release came from the original project handoff. The 26.3 versions through 0.4.4 came from local source archives, including the preview.
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.5` | 26.3 | [0.4.5](night-signals-26.3-0.4.5.jar) | Follow each player’s walk with a delayed sprint over uneven ground |
 | `v0.4.4` | 26.3 | [0.4.4](night-signals-26.3-0.4.4.jar) | Save each player's jumpscare cycle across restarts |
 | `v0.4.3` | 26.3 | [0.4.3](night-signals-26.3-0.4.3.jar) | Replace The Wail with Splinter |
 | `v0.4.2` | 26.3 | [0.4.2](night-signals-26.3-0.4.2.jar) | Force Java particles and optimize Geyser effects |

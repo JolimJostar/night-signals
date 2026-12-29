@@ -2,6 +2,7 @@ package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.SavedDataHorror;
 import com.mars.serversidehorror.Jumpscares;
+import com.mars.serversidehorror.Footsteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,6 @@ public abstract class MinecraftServerMixin{
     @Unique private static int last_torch_breaking = 0;
     @Unique private static int last_torch_replaced = 0;
     @Unique private static int last_fake_block_broken = 0;
-    @Unique private static int last_fake_block_stepped_on = 0;
 
     @Inject(at = @At("HEAD"), method = "stopServer")
     private void nightSignalsReset(CallbackInfo ci) {
@@ -50,10 +50,10 @@ public abstract class MinecraftServerMixin{
         TORCHES_TO_BE_BROKEN.clear();
         TORCHES_TO_BE_REPLACED.clear();
         BLOCKS_TO_BE_MINED_FAKE.clear();
-        BLOCKS_TO_BE_STEPPED_ON_FAKE.clear();
+        Footsteps.stop();
         Jumpscares.reset();
         currentLevel = null;
-        last_torch_breaking = last_torch_replaced = last_fake_block_broken = last_fake_block_stepped_on = 0;
+        last_torch_breaking = last_torch_replaced = last_fake_block_broken = 0;
         com.mars.serversidehorror.ManualCommands.reset();
     }
 
@@ -155,18 +155,7 @@ public abstract class MinecraftServerMixin{
                 last_fake_block_broken--;
         }
 
-        if(!BLOCKS_TO_BE_STEPPED_ON_FAKE.isEmpty()) {
-            if(last_fake_block_stepped_on == 0) {
-                Map.Entry<BlockPos, ServerPlayer> nextBlock = BLOCKS_TO_BE_STEPPED_ON_FAKE.entrySet().iterator().next();
-                BlockPos target = nextBlock.getKey();
-                ServerLevel level = nextBlock.getValue().level();
-                level.playSound(null, target, level.getBlockState(target).getSoundType().getStepSound(), SoundSource.BLOCKS, 1, 1);
-                BLOCKS_TO_BE_STEPPED_ON_FAKE.remove(target);
-                last_fake_block_stepped_on = 7;
-            }
-            else
-                last_fake_block_stepped_on--;
-        }
+        Footsteps.tick();
 
         // player looked at a fake player, start removal timer
         for (ServerPlayer real : this.getPlayerList().getPlayers()) {

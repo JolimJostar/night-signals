@@ -95,7 +95,7 @@ public final class ManualCommands {
         TORCHES_TO_BE_BROKEN.clear();
         TORCHES_TO_BE_REPLACED.clear();
         BLOCKS_TO_BE_MINED_FAKE.clear();
-        BLOCKS_TO_BE_STEPPED_ON_FAKE.clear();
+        Footsteps.stop();
         NightClock.release(server.overworld());
         source.sendSystemMessage(Component.literal("Cleared active scares and queues. World edits and automatic events remain."));
         return 1;
@@ -120,13 +120,15 @@ public final class ManualCommands {
             case "sound" -> {
                 if (!playScarySound(p, 5)) return message(p,"Add a sound to scary_sound_list first.",false);
             }
-            case "mining", "steps" -> {
-                boolean mine = event.equals("mining");
+            case "steps" -> {
+                if (Footsteps.busy(p)) return message(p,"A footstep sequence is already in progress.",false);
+                if (!Footsteps.start(p,true)) return message(p,"Stand near solid ground and try again.",false);
+            }
+            case "mining" -> {
                 Direction behind = p.getDirection().getOpposite();
-                var queue = mine ? BLOCKS_TO_BE_MINED_FAKE : BLOCKS_TO_BE_STEPPED_ON_FAKE;
+                var queue = BLOCKS_TO_BE_MINED_FAKE;
                 for (int n=7; n>=1; --n) {
-                    BlockPos pos = p.getOnPos().relative(behind,n);
-                    if (mine) pos = pos.below(2);
+                    BlockPos pos = p.getOnPos().relative(behind,n).below(2);
                     if (level.isEmptyBlock(pos)) pos = p.getOnPos();
                     if (!level.isEmptyBlock(pos)) queue.put(pos,p);
                 }
@@ -134,7 +136,7 @@ public final class ManualCommands {
                 // The queue is keyed by position. Ensure the sound is heard even on a tiny ledge.
                 if (queue.size()==1) {
                     var sound = level.getBlockState(p.getOnPos()).getSoundType();
-                    level.playSound(null,p.getOnPos(),mine ? sound.getBreakSound() : sound.getStepSound(),
+                    level.playSound(null,p.getOnPos(),sound.getBreakSound(),
                             net.minecraft.sounds.SoundSource.BLOCKS,1,1);
                 }
             }

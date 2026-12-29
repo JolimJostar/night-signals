@@ -13,6 +13,9 @@ import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.core.particles.DustParticleOptions;
 import org.geysermc.geyser.api.GeyserApi.Session;
 import com.mars.serversidehorror.Jumpscares;
+import com.mars.serversidehorror.Footsteps;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
@@ -86,6 +89,83 @@ public final class Check {
         verify(dust.isEmpty(),"stop cancels Bedrock burst");
     }
 
+    private static void checkFootsteps(CommandSourceStack op, ServerPlayer p, BlockPos at,
+                                       java.util.List<ClientboundSoundPacket> sounds) throws Exception {
+        var level = p.level();
+        var server = level.getServer();
+        var profile = new GameProfile(UUID.randomUUID(), "OtherListener");
+        var other = new ServerPlayer(server,level,profile,ClientInformation.createDefault());
+        new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),other,
+                CommonListenerCookie.createInitial(profile,false));
+        other.snapTo(at,0,0);
+        server.getPlayerList().getPlayers().add(other);
+        var raised = at.north(7);
+        var low = at.north(6).below(3);
+        level.setBlockAndUpdate(raised,Blocks.OAK_PLANKS.defaultBlockState());
+        level.setBlockAndUpdate(low.above(),Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(low.above(2),Blocks.AIR.defaultBlockState());
+        try {
+            sounds.clear();
+            run(op,"steps");
+            run(op.withEntity(other),"steps");
+            Footsteps.tick();
+            var wood = Blocks.OAK_PLANKS.defaultBlockState().getSoundType();
+            verify(sounds.size()==2 && sounds.stream().allMatch(pkt ->
+                    pkt.getY()==raised.getY()+1 && pkt.getVolume()==1.35f*wood.getVolume()
+                    && pkt.getSound().value().equals(wood.getStepSound())),
+                    "two simultaneous walks on the same raised floor");
+            verify(!fakeSteps(p), "automatic trigger cannot interrupt an active sequence");
+            for (int i=1;i<=8;i++) Footsteps.tick();
+            verify(sounds.size()==4 && sounds.getLast().getY()==low.getY()+1,
+                    "walk searches down for a lower floor after eight ticks");
+            server.getPlayerList().getPlayers().remove(other);
+            run(op,"stop");
+            level.setBlockAndUpdate(raised,Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(low.above(),Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(low.above(2),Blocks.STONE.defaultBlockState());
+            for (boolean manual : new boolean[]{true,false}) {
+                if (manual) run(op,"steps");
+                else verify(fakeSteps(p), "random walk starts");
+                int lastWalk=-1, firstRun=-1, strides=0;
+                for (int tick=0;tick<400 && Footsteps.busy(p);tick++) {
+                    sounds.clear();
+                    Footsteps.tick();
+                    if (sounds.isEmpty()) continue;
+                    if (sounds.size()!=1) throw new AssertionError("multiple steps in one tick");
+                    var pkt=sounds.getFirst();
+                    if (pkt.getSource()==SoundSource.BLOCKS) {
+                        if (firstRun>=0 || tick!=lastWalk+8 && tick!=0) throw new AssertionError("walk cadence");
+                        lastWalk=tick;
+                    } else {
+                        if (firstRun<0) firstRun=tick;
+                        if (pkt.getSource()!=SoundSource.PLAYERS || pkt.getVolume()!=1.35f ||
+                                pkt.getPitch()<.94f || pkt.getPitch()>1.06f ||
+                                tick-firstRun!=new int[]{0,4,7,11,14,18}[strides])
+                            throw new AssertionError("sprint sound or timing");
+                        double dx=pkt.getX()-p.getX(), dz=pkt.getZ()-p.getZ();
+                        if (strides==0 ? dx!=0 || dz!=-8 : dx!=8-strides || dz!=0)
+                            throw new AssertionError("sprint did not follow turn and movement "+dx+" "+dz);
+                        if (strides++==0) p.snapTo(at.east(2),90,0);
+                    }
+                }
+                verify(lastWalk>=0 && (!manual || lastWalk==48) && firstRun-lastWalk>=100 &&
+                        firstRun-lastWalk<=200 && strides==6 && !Footsteps.busy(p),
+                        (manual?"manual":"random")+" walk, "+(firstRun-lastWalk)+" ticks of silence, six sprint steps");
+                p.snapTo(at,0,0);
+            }
+            run(op,"steps");
+            for (int i=0;i<70;i++) Footsteps.tick();
+            verify(Footsteps.busy(p),"waiting for sprint");
+            run(op,"stop");
+            sounds.clear();
+            for (int i=0;i<220;i++) Footsteps.tick();
+            verify(sounds.isEmpty() && !Footsteps.busy(p),"stop cancels delayed sprint");
+        } finally {
+            server.getPlayerList().getPlayers().remove(other);
+            Footsteps.stop();
+        }
+    }
+
     private static void checkCycles() {
         var data = SavedDataHorror.CODEC.parse(JsonOps.INSTANCE,
                 com.google.gson.JsonParser.parseString("{\"long_night\":true}")).getOrThrow();
@@ -144,11 +224,13 @@ public final class Check {
         var profile=new GameProfile(UUID.randomUUID(),"NightTester");
         var p=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
         var connection=new Connection(PacketFlow.SERVERBOUND);
+        var sounds = new java.util.ArrayList<ClientboundSoundPacket>();
         var dust = new java.util.ArrayList<ClientboundLevelParticlesPacket>();
         var listener=new ServerGamePacketListenerImpl(server,connection,p,CommonListenerCookie.createInitial(profile,false)) {
             @Override public void send(Packet<?> packet) {
                 if (packet instanceof ClientboundLevelParticlesPacket pkt && pkt.particle() instanceof DustParticleOptions)
                     dust.add(pkt);
+                else if (packet instanceof ClientboundSoundPacket pkt) sounds.add(pkt);
                 else super.send(packet);
             }
         };
@@ -160,9 +242,10 @@ public final class Check {
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             run(op,"help");
+            checkFootsteps(op,p,at,sounds);
             run(op,"steps");
             run(op,"mining");
-            verify(BLOCKS_TO_BE_STEPPED_ON_FAKE.size()==7 && BLOCKS_TO_BE_MINED_FAKE.size()==7,"queued sounds "+BLOCKS_TO_BE_STEPPED_ON_FAKE.size()+"/"+BLOCKS_TO_BE_MINED_FAKE.size());
+            verify(Footsteps.busy(p) && BLOCKS_TO_BE_MINED_FAKE.size()==7,"footsteps and mining queued");
             run(op,"sound");
             checkCycles();
             var bag = new Jumpscares.Rotation();
@@ -212,7 +295,7 @@ public final class Check {
             verify(state.isPaused() && state.totalTicks()%24000L==18000, "frozen midnight");
             run(op,"stop");
             verify(!state.isPaused() && FAKE_PLAYERS.isEmpty() && FAKE_JOINERS.isEmpty() &&
-                FAKE_JOINERS_TALKERS.isEmpty() && BLOCKS_TO_BE_STEPPED_ON_FAKE.isEmpty()
+                FAKE_JOINERS_TALKERS.isEmpty() && !Footsteps.busy(p)
                 && BLOCKS_TO_BE_MINED_FAKE.isEmpty(), "stop restores time and clears queues");
             run(op,"sign");
             run(op,"myhead");
@@ -241,7 +324,7 @@ public final class Check {
             run(op,"stop");
             run(op,"steps");
             run(source,"stop");
-            verify(BLOCKS_TO_BE_STEPPED_ON_FAKE.isEmpty(),"console stop");
+            verify(!Footsteps.busy(p),"console stop");
             verify(!historyEnabled(),"chat history disabled by default");
             run(op,"visitor");
             FAKE_JOINERS_TALKERS.values().forEach(entry -> entry[1]=1);

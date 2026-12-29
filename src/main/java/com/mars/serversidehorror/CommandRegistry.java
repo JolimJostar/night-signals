@@ -195,9 +195,9 @@ public class CommandRegistry {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    targets.forEach(target -> fakeSteps(target));
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Players will hear fake footsteps"), true);
-                                    return 1;
+                                    int started = (int)targets.stream().filter(CommonClass::fakeSteps).count();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Started footsteps for " + started + " player(s)"), true);
+                                    return started;
                                 })));
 
         dispatcher.register(

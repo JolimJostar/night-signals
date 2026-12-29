@@ -66,7 +66,6 @@ public class CommonClass {
     public static Map<BlockPos, ServerPlayer> TORCHES_TO_BE_REPLACED = new HashMap<>();
     public static List<ServerPlayer> TO_BE_HIT_BY_LIGHTNING = new ArrayList<>();
     public static Map<BlockPos, ServerPlayer> BLOCKS_TO_BE_MINED_FAKE = new LinkedHashMap<>();
-    public static Map<BlockPos, ServerPlayer> BLOCKS_TO_BE_STEPPED_ON_FAKE = new LinkedHashMap<>();
     public static volatile ServerLevel currentLevel;
 
     public static RandomSource random = RandomSource.create();
@@ -288,32 +287,8 @@ public class CommonClass {
         }
     }
 
-    public static void fakeSteps(ServerPlayer target) {
-        ServerLevel level = target.level();
-
-        List<BlockPos> validPos = new ArrayList<>();
-        int radius = 10;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    BlockPos candidate = target.getOnPos().offset(dx, dy, dz);
-                    if(!level.isEmptyBlock(candidate)) continue;
-                    if(!level.isEmptyBlock(candidate.above())) continue;
-                    if(level.isEmptyBlock(candidate.below())) continue;
-                    if(candidate.distToCenterSqr(target.getX(), target.getY(), target.getZ()) < 4) continue;
-                    validPos.add(candidate);
-                }
-            }
-        }
-        if(validPos.isEmpty())  return;
-        Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-        BlockPos.MutableBlockPos pos = validPos.get(safeRandomRange(validPos.size())).mutable();
-        for (int i = 0; i < safeRandomRange(20); i++) {
-            pos.move(dir);
-            BlockPos floor = pos.below();
-            if (!level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above()) || level.isEmptyBlock(floor)) break;
-            BLOCKS_TO_BE_STEPPED_ON_FAKE.put(floor, target);
-        }
+    public static boolean fakeSteps(ServerPlayer target) {
+        return Footsteps.start(target, false);
     }
 
     public static void joinOnBedrock(ServerPlayer target, ServerGamePacketListenerImpl listener) {
