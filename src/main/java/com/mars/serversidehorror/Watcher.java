@@ -16,13 +16,14 @@ import net.minecraft.world.scores.PlayerTeam;
 
 import static com.mars.serversidehorror.CommonClass.random;
 
-/** A stationary fake player seen by just one viewer. */
+/** A fake player seen by just one viewer. */
 final class Watcher {
     private static final int COLUMNS = 96, VERTICAL_RANGE = 6;
-    private static final int FOCUS_TICKS = 6, VANISH_TICKS = 10;
+    private static final int FOCUS_TICKS = 6, REACTION_TICKS = 10;
     private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
-    private int focus, vanish;
+    private int focus, reaction;
+    private WatcherEscape escape;
     PlayerTeam team;
 
     // Sample a fan of bearings at several distances instead of scanning a cube.
@@ -88,15 +89,27 @@ final class Watcher {
     }
 
     boolean expired(ServerPlayer owner, ServerPlayer fake) {
-        if (--remaining<=0) return true;
-        if (vanish>0) return --vanish==0;
+        if (!owner.level().isLoaded(fake.blockPosition())) return true;
+        if (escape!=null) return escape.tick();
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
-        if (distance<=4) { vanish=VANISH_TICKS; return false; }
-        if (distance>64 || !owner.level().isLoaded(fake.blockPosition())) return true;
+        if (distance>64) return true;
+        if (reaction>0) {
+            if (--reaction!=0) return false;
+            escape=new WatcherEscape(owner,fake);
+            return escape.tick();
+        }
+        if (--remaining<=0) {
+            // A collision ray can hit glass or hide only the eyes. Let the
+            // escape check the full silhouette for a watcher still in front.
+            if (owner.getLookAngle().dot(offset)<0) return true;
+            reaction=REACTION_TICKS;
+            return false;
+        }
+        if (distance<=4) { reaction=REACTION_TICKS; return false; }
         boolean visible = owner.hasLineOfSight(fake);
         if (visible && owner.getLookAngle().dot(offset) >= FOCUS_COS*distance) {
-            if (++focus>=FOCUS_TICKS) vanish=VANISH_TICKS;
+            if (++focus>=FOCUS_TICKS) reaction=REACTION_TICKS;
         } else focus=0;
         if (visible && remaining%2==0) track(owner,fake,offset);
         return false;

@@ -270,11 +270,19 @@ public final class Check {
         verify(PlayerEvents.of(other).watcherCount()==1, "brief gaze and 15.1 degrees keep the watcher");
         other.setYRot(yaw-14.9f);
         for (int i=0;i<6;i++) PlayerEvents.tick();
-        other.setYRot(yaw+90);
         for (int i=0;i<9;i++) PlayerEvents.tick();
-        verify(PlayerEvents.of(other).watcherCount()==1, "watcher keeps ten-tick exit after six-tick focus");
+        verify(PlayerEvents.of(other).watcherCount()==1 &&
+                received.stream().noneMatch(net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.PosRot.class::isInstance),
+                "watcher waits ten ticks after six-tick focus");
         PlayerEvents.tick();
-        verify(PlayerEvents.of(other).watcherCount()==0, "watcher responds at 14.9 degrees to its own viewer");
+        verify(PlayerEvents.of(other).watcherCount()==1 &&
+                received.stream().anyMatch(net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.PosRot.class::isInstance),
+                "watcher runs at 14.9 degrees instead of vanishing");
+        for(int i=0;i<30;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(other).watcherCount()==1, "open field keeps a visible watcher");
+        other.setYRot(yaw+180);
+        for(int i=0;i<12;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(other).watcherCount()==0, "open field retreat ends when the viewer turns away");
         p.snapTo(at,0,0);
         other.snapTo(at,0,0);
         com.mars.serversidehorror.WatcherCheck.run(other,at,received);

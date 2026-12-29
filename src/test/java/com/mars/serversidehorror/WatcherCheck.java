@@ -87,6 +87,9 @@ public final class WatcherCheck {
             for(int i=0;i<10;i++) PlayerEvents.tick();
             check(PlayerEvents.of(player).watcherCount()==1,"approach keeps exit delay");
             PlayerEvents.tick();
+            check(PlayerEvents.of(player).watcherCount()==1,"proximity triggers flight");
+            player.setYRot((float)Math.toDegrees(Math.atan2(dir.x,-dir.z)));
+            for(int i=0;i<40;i++) PlayerEvents.tick();
             check(PlayerEvents.of(player).watcherCount()==0
                     && packets.stream().anyMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
                     "proximity dismissal cleans private profile");
@@ -106,12 +109,93 @@ public final class WatcherCheck {
             }
             check(durations.size()>1,"random lifetime");
             System.out.println("NIGHTCHECK OK unseen watcher timeout 30-60 seconds");
+            escape(player,at,packets);
         } finally {
             random=saved;
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             PlayerEvents.stop(player);
             player.snapTo(at,0,0);
             packets.clear();
+        }
+    }
+
+    private static void escape(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        var start=at.south(8);
+        var wall=at.south(9).east(2);
+        var ghost=new ServerPlayer(level.getServer(),level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        owner.snapTo(at,0,0);
+        var origin=Vec3.atBottomCenterOf(start);
+        ghost.absSnapTo(origin.x,origin.y,origin.z);
+        var codec=new VecDeltaCodec();
+        codec.setBase(origin);
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        try {
+            var low=at.south(4);
+            old.put(low,level.getBlockState(low));
+            old.put(low.above(),level.getBlockState(low.above()));
+            for(var block:List.of(Blocks.STONE,Blocks.GLASS)) {
+                level.setBlock(low,block.defaultBlockState(),Block.UPDATE_NONE);
+                var top=block==Blocks.GLASS ? Blocks.GLASS : Blocks.AIR;
+                level.setBlock(low.above(),top.defaultBlockState(),Block.UPDATE_NONE);
+                if (block==Blocks.GLASS) {
+                    var waiting=new Watcher();
+                    int ticks=0;
+                    while (ghost.position().equals(origin) && ticks++<1210)
+                        check(!waiting.expired(owner,ghost),"timeout cannot remove a watcher behind glass");
+                    check(ticks>=610 && ticks<=1210,"watcher flees on timeout through glass");
+                    ghost.absSnapTo(origin.x,origin.y,origin.z);
+                }
+                var run=new WatcherEscape(owner,ghost);
+                check(!run.tick() && ghost.position().distanceTo(origin)>0.1,"still visible past "+block);
+                ghost.absSnapTo(origin.x,origin.y,origin.z);
+            }
+            level.setBlock(low,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            level.setBlock(low.above(),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            var hiding=new WatcherEscape(owner,ghost);
+            for(int i=0;i<4;i++) check(!hiding.tick() && ghost.position().equals(origin),"hold behind cover");
+            level.setBlock(low.above(),old.get(low.above()),Block.UPDATE_NONE);
+            check(!hiding.tick() && ghost.position().distanceTo(origin)>0.1,"resume flight if exposed again");
+            level.setBlock(low,old.get(low),Block.UPDATE_NONE);
+            ghost.absSnapTo(origin.x,origin.y,origin.z);
+            ghost.setSprinting(false);
+            System.out.println("NIGHTCHECK OK low walls, glass and interrupted watcher cover");
+
+            for (int dx=0;dx<3;dx++) for(int dy=0;dy<3;dy++) {
+                var block=wall.offset(dx,dy,0);
+                old.put(block,level.getBlockState(block));
+                level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            }
+            PlayerEvents.of(owner).watch(ghost,true);
+            packets.clear();
+            int moves=0, lastSeen=0;
+            for (int t=1;t<=100;t++) {
+                PlayerEvents.tick();
+                for (var packet:packets) {
+                    if (packet instanceof ClientboundMoveEntityPacket.PosRot pos) {
+                        var actual=pos.getPositionDelta().decode(codec).endPosition();
+                        check(actual.distanceTo(codec.getBase())<=0.282,"bounded sprint speed");
+                        check(actual.distanceTo(ghost.position())<0.001,"client follows server coordinates");
+                        check(level.noCollision(ghost,ghost.getBoundingBox()),"no wall clipping");
+                        codec.setBase(actual);
+                        moves++;
+                    }
+                }
+                packets.clear();
+                if (owner.hasLineOfSight(ghost)) lastSeen=t;
+                if (PlayerEvents.of(owner).watcherCount()==0) {
+                    check(moves>=8 && lastSeen>=16 && t-lastSeen>=5,"wait for cover and interpolation");
+                    check(ghost.getZ()>wall.getZ()+1,"behind wall");
+                    System.out.println("NIGHTCHECK OK watcher ran behind cover in "+moves+" moves before removal");
+                    return;
+                }
+            }
+            throw new AssertionError("did not find wall cover: "+ghost.position());
+        } finally {
+            PlayerEvents.stop(owner);
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
         }
     }
 }

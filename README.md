@@ -1,12 +1,12 @@
-# Night Signals 0.4.24 for Minecraft Java 26.3
+# Night Signals 0.4.25 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.24.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.25.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
 **Long night affects the whole server.** It still uses one Overworld clock and one chance roll at midnight. More players online do not make it more likely.
 
-Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can dismiss a watcher by looking at it. Two players standing together can have different scares at the same time.
+Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can scare a watcher away. Two players standing together can have different scares at the same time.
 
 Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, lightning, traps and generated structures remain part of the shared world.
 
@@ -16,7 +16,11 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 An automatic watcher appears behind your camera, with a clear sight line when you turn around. The search favors dim spots by trees, foliage or walls and a distance of about 18 blocks. It checks up to 96 columns, each within six blocks above or below your feet. It skips unloaded areas and abandons the spawn if no suitable spot is found. These checks use the server's view of your facing direction. Third-person and independent client cameras can show different angles.
 
-The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Only the intended viewer receives rotation packets. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS) to trigger its disappearance. Looking away or losing sight resets an unfinished look. Moving within four blocks triggers the same disappearance even if you avoid eye contact. Both keep the existing half-second delay. An unnoticed watcher expires after 30–60 seconds, or earlier if you leave the area.
+The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS), or approach within four blocks, to scare it away. Looking away or losing sight resets an unfinished look.
+
+After a half-second pause, the watcher turns and sprints for cover. It searches up to 192 positions at a time, avoids cutting through corners and can climb or drop one block. Only the intended viewer sees it move. It disappears once opaque terrain hides its head, torso and feet for five consecutive ticks (0.25 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
+
+On open ground it runs away and keeps searching. If cornered, it waits. When there is no route to cover, turning your back gives it a chance to disappear. An unnoticed watcher times out after 30–60 seconds or when you leave the area.
 
 For testing, `/horror watcher`, `/horror starer` and `/horror copy` favor the edge of your view about ten blocks away. In an open area, look slightly to either side and strafe while keeping your crosshair off the watcher. Then look directly at its face. The automatic spawn rules also apply to watchers accompanying torch and lightning events.
 
@@ -119,7 +123,7 @@ python build.py --test
 python build.py --test --fabric-api /path/to/fabric-api-0.170.0+26.3.jar
 ```
 
-The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with simulated players, checks personal packet delivery, concurrent queues, watcher gaze, the shared clock, terrain, sprint timing and cancellation, verifies the permission gate, exercises the manual events, mimic timing, escalation, mining detours, discovery and delayed torches and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.
+The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with simulated players, checks personal packet delivery, concurrent queues, watcher gaze and escape routes, the shared clock, terrain, sprint timing and cancellation, verifies the permission gate, exercises the manual events, mimic timing, escalation, mining detours, discovery and delayed torches and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 
