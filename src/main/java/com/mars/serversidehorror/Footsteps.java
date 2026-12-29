@@ -1,34 +1,31 @@
 package com.mars.serversidehorror;
 
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 
 import static com.mars.serversidehorror.CommonClass.random;
 
-/** One server-thread sequence per player. Only the walk keeps its initial heading. */
+/** One server-thread sequence per player. Only the walk uses a fixed path. */
 public final class Footsteps {
     private static final Map<UUID, Footsteps> active = new HashMap<>();
     private static final int WALK_INTERVAL = 8;
     private static final double SPRINT_SPEED = 5.612; // blocks per second, level ground
     private final ServerPlayer player;
     private final ServerLevel level;
-    private final double behindX, behindZ;
-    private final int crossing = random.nextBoolean() ? 1 : -1;
-    private int walkStep;
+    private final ArrayDeque<BlockPos> walk = new ArrayDeque<>();
     private final int pause = 100 + random.nextInt(101);
     private int tick, next, sprintStart, stride;
 
     private Footsteps(ServerPlayer player) {
         this.player = player;
         level = player.level();
-        double yaw = Math.toRadians(player.getYRot());
-        behindX = Math.sin(yaw);
-        behindZ = -Math.cos(yaw);
     }
 
     public static void tick() { active.values().removeIf(Footsteps::advance); }
@@ -36,35 +33,35 @@ public final class Footsteps {
     public static void stop() { active.clear(); }
     public static boolean busy(ServerPlayer player) { return active.containsKey(player.getUUID()); }
 
-    public static boolean start(ServerPlayer player) {
+    public static boolean start(ServerPlayer player, boolean behind) {
         if (busy(player) || !player.isAlive() || player.hasDisconnected()) return false;
         var event = new Footsteps(player);
-        if (event.nextWalkSound() == null) return false;
+        var origin = player.blockPosition();
+        if (behind) {
+            var direction = player.getDirection().getOpposite();
+            for (int i = 7; i > 0; i--) event.addFloor(origin.relative(direction, i));
+        } else {
+            // Bound the search even in empty air. Keep the original rerolled walk length.
+            for (int attempt = 0; attempt < 32 && event.walk.isEmpty(); attempt++) {
+                var pos = origin.offset(random.nextInt(21)-10, 0, random.nextInt(21)-10);
+                if (pos.distSqr(origin) < 4 || !event.addFloor(pos)) continue;
+                var direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+                for (int i = 1; i < random.nextInt(20); i++) {
+                    pos = pos.relative(direction);
+                    if (!event.addFloor(pos)) break;
+                }
+            }
+        }
+        if (event.walk.isEmpty()) event.addFloor(origin);
+        if (event.walk.isEmpty()) return false;
         active.put(player.getUUID(), event);
         return true;
     }
 
-    private record Step(BlockPos floor, double x, double z) {}
-
-    // Follow translation, but let the listener turn to face the passing sound.
-    // Prefer a two-block offset. Try a closer line if the path crosses a ledge.
-    private Step nextWalkSound() {
-        while (walkStep < 7) {
-            int across = crossing * (walkStep - 3);
-            for (int back = 2; back >= 1; back--) {
-                double x = player.getX() + back * behindX - across * behindZ;
-                double z = player.getZ() + back * behindZ + across * behindX;
-                var floor = ground(BlockPos.containing(x, player.getY(), z));
-                if (floor != null) return new Step(floor, x, z);
-            }
-            walkStep++;
-        }
-        // A player on a one-block platform can still hear a single opening step.
-        if (sprintStart == 0) {
-            var floor = ground(player.blockPosition());
-            if (floor != null) return new Step(floor, player.getX(), player.getZ());
-        }
-        return null;
+    private boolean addFloor(BlockPos column) {
+        if (ground(column) == null) return false;
+        walk.add(column);
+        return true;
     }
 
     private BlockPos ground(BlockPos column) {
@@ -90,12 +87,13 @@ public final class Footsteps {
         if (!player.isAlive() || player.hasDisconnected() || player.level() != level) return true;
         int now = tick++;
         if (now < next) return false;
-        var step = nextWalkSound();
-        if (step != null) {
-            play(step.floor(), step.x(), step.z(), false);
-            walkStep++;
+        // Check the surface again in case a block changed during the walk.
+        while (!walk.isEmpty()) {
+            var floor = ground(walk.removeFirst());
+            if (floor == null) continue;
+            play(floor, floor.getX() + 0.5, floor.getZ() + 0.5, false);
             sprintStart = now + pause;
-            next = walkStep >= 7 ? sprintStart : now + WALK_INTERVAL;
+            next = walk.isEmpty() ? sprintStart : now + WALK_INTERVAL;
             return false;
         }
         if (sprintStart == 0) return true; // all of the ground disappeared

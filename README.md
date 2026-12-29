@@ -1,6 +1,6 @@
-# Night Signals 0.4.9 for Minecraft Java 26.3
+# Night Signals 0.4.10 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.9.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.10.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -14,7 +14,7 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 ## Footsteps
 
-Run `/horror steps` on solid ground. Seven slow footsteps pass two blocks behind you, randomly from left to right or right to left. Each step is eight ticks apart. The path moves with you but keeps its starting direction when you turn. Near a ledge, steps can pass one block behind you. Automatic events and `/fakeSteps <targets>` use the same crossing.
+Run `/horror steps` on solid ground. The walk starts seven blocks behind you and follows a fixed line, one step every eight ticks. Automatic events and `/fakeSteps <targets>` start with a random nearby walk instead. Both openings lead to the same sprint.
 
 After the last walking sound, the game waits 100–200 ticks (5–10 seconds at 20 TPS). Six steps close from eight blocks behind you to three. Each step follows your current position and facing, at [normal sprint speed](https://minecraft.wiki/w/Sprint) on level ground. Both phases use the Blocks sound channel so Presence Footsteps can stay enabled. The sprint adds slight pitch variation.
 
