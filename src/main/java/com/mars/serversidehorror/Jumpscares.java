@@ -3,6 +3,8 @@ package com.mars.serversidehorror;
 import com.google.gson.Gson;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -108,11 +110,22 @@ public final class Jumpscares {
         return 1;
     }
 
+    private static void playCue(ServerPlayer player) {
+        // 26.3 caps each sound at 1. Bundle two layers with one seed so the
+        // client picks the same cave sample and starts both on the same tick.
+        var pos = Vec3.atCenterOf(player.getOnPos());
+        long seed = CommonClass.random.nextLong();
+        var cue = SoundEvents.AMBIENT_CAVE;
+        player.connection.send(new ClientboundBundlePacket(List.of(
+                new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z, 1f, 1f, seed),
+                new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z, 0.5f, 1f, seed))));
+    }
+
     public static int show(ServerPlayer player, int number) {
         if (player.isRemoved() || player.connection == null || number < 0 || number > count()) return 0;
         var pool = rotation(player);
         number = number == 0 ? pool.next() : pool.shown(number);
-        PlayerEvents.sound(player, player.getOnPos(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1, 1);
+        playCue(player);
         var burst = new Burst(player, number - 1);
         active.remove(player.getUUID());
         if (!burst.advance()) active.put(player.getUUID(), burst);

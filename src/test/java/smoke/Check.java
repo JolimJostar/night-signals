@@ -21,6 +21,8 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
@@ -46,13 +48,15 @@ public final class Check {
     }
 
     private static void checkBursts(CommandSourceStack op, ServerPlayer player,
-                                    java.util.List<ClientboundLevelParticlesPacket> dust) throws Exception {
+                                    java.util.List<ClientboundLevelParticlesPacket> dust,
+                                    java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         int[] javaCounts = {38,1243,464,1396,2505,261,1604,2377};
         for (int id=1; id<=8; id++) {
             int original=0, optimized=0, peak=0;
             boolean[] timing=new boolean[8];
             for (boolean bedrock : new boolean[]{false,true}) {
                 Session.bedrock=bedrock ? player.getUUID() : UUID.randomUUID();
+                sounds.clear();
                 int packets=0;
                 for (int tick=0;tick<8;tick++) {
                     dust.clear();
@@ -74,6 +78,13 @@ public final class Check {
                         } else original+=pkt.count();
                     }
                 }
+                if (sounds.size()!=2 || sounds.getFirst().getVolume()!=1f || sounds.getLast().getVolume()!=0.5f
+                        || sounds.stream().anyMatch(pkt -> pkt.getSeed()!=sounds.getFirst().getSeed()
+                            || pkt.getSource()!=SoundSource.AMBIENT || pkt.getPitch()!=1f
+                            || !pkt.getSound().equals(SoundEvents.AMBIENT_CAVE)
+                            || pkt.getX()!=sounds.getFirst().getX() || pkt.getY()!=sounds.getFirst().getY()
+                            || pkt.getZ()!=sounds.getFirst().getZ()))
+                    throw new AssertionError("jumpscare sound layers for design "+id);
                 if (!bedrock && packets!=javaCounts[id-1]) throw new AssertionError("Java packet count "+packets);
             }
             verify(peak<=192 && optimized>0 && optimized<original && (id!=1 || optimized>38),
@@ -234,7 +245,8 @@ public final class Check {
         run(op,"jumpscare 1");
         run(op,"mining");
         PlayerEvents.tick();
-        verify(sounds.size()==3 && received.isEmpty(), "watcher, visitor, ambient sound, jumpscare and mining are private");
+        verify(sounds.size()==4 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==1f
+                && received.isEmpty(), "watcher, visitor, ambient sound, jumpscare and mining are private");
         var first = PlayerEvents.of(p);
         var next = PlayerEvents.of(other);
         run(second,"mining");
@@ -365,6 +377,7 @@ public final class Check {
             @Override public void send(Packet<?> packet) {
                 if (packet instanceof ClientboundLevelParticlesPacket pkt && pkt.particle() instanceof DustParticleOptions)
                     dust.add(pkt);
+                else if (packet instanceof ClientboundBundlePacket bundle) bundle.subPackets().forEach(this::send);
                 else if (packet instanceof ClientboundSoundPacket pkt) sounds.add(pkt);
                 else super.send(packet);
             }
@@ -412,7 +425,7 @@ public final class Check {
             for (int i=0;i<5;i++) preferred.add(bag.next());
             verify(preferred.equals(java.util.Set.of(1,3,4,6,7)), "restored default pool");
             run(op,"jumpscare");
-            checkBursts(op, p, dust);
+            checkBursts(op, p, dust, sounds);
             run(op,"jumpscare pool 2 4 7");
             run(op,"jumpscare pool all");
             run(op,"jumpscare pool default");

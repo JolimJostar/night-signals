@@ -1,6 +1,6 @@
-# Night Signals 0.4.8 for Minecraft Java 26.3
+# Night Signals 0.4.9 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.8.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.9.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -35,7 +35,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 * Java jumpscares use the particle limiter override. They remain visible on vanilla 26.3 with Particles set to Minimal. Other effects and the player's settings are unchanged.
 * With Geyser-Fabric on the same server, Night Signals checks the player's UUID through the Geyser API at the start of each scare. No custom Geyser extension is required. If the API is missing or unavailable, the Java pattern is used. A separate Geyser proxy alone does not expose this API to the Fabric server.
 * The Bedrock pattern sends one particle per point, with nearby points for wide areas and a maximum of 192 per reveal frame. Geyser maps the dust to built-in Bedrock particles. Bedrock controls final visibility and size. Java's override does not carry through.
-* Test an individual Bedrock player from the server console with `execute as .Nickname run horror jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. Both the particles and the cave sound target that player.
+* Test an individual Bedrock player from the server console with `execute as .Nickname run horror jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. Both the particles and the cave sound target that player. The jumpscare uses two synchronized layers of the same cave sound on the Ambient channel. Footsteps and other ambient effects keep their usual levels.
 
 ## Singleplayer
 

@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.9` | 26.3 | [0.4.9](night-signals-26.3-0.4.9.jar) | Raise the jumpscare sound level for all designs |
 | `v0.4.8` | 26.3 | [0.4.8](night-signals-26.3-0.4.8.jar) | Make the opening footsteps pass close behind each listener |
 | `v0.4.7` | 26.3 | [0.4.7](night-signals-26.3-0.4.7.jar) | Fix missing sprint sounds with Presence Footsteps enabled |
 | `v0.4.6` | 26.3 | [0.4.6](night-signals-26.3-0.4.6.jar) | Give each player independent scares while keeping long night server-wide |
