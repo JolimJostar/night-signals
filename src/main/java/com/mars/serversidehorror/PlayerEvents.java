@@ -70,6 +70,7 @@ public final class PlayerEvents {
         if (events != null && player.connection != null && !player.hasDisconnected()) {
             events.mining.clearTorch();
             events.doors.clear();
+            events.stuck.cancel();
             events.watchers.forEach(events::removeWatcher);
             events.visitors.keySet().forEach(events::leave);
         }
@@ -226,6 +227,18 @@ public final class PlayerEvents {
         return visitors.size() > before;
     }
 
+    public static void doorTarget(ServerPlayer player,int id,boolean attack) {
+        var session=sessions.get(player);
+        if (session!=null && session.level==player.level()) session.stuck.interact(session,id,attack);
+    }
+
+    static boolean heldByOther(ServerPlayer player,BlockPos pos) {
+        for (var session : sessions.values()) {
+            if (session.owner!=player && session.level==player.level() && session.stuck.holds(pos)) return true;
+        }
+        return false;
+    }
+
     public static boolean blockDoor(ServerPlayer player,BlockPos pos,BlockState state) {
         if (state.getValue(DoorBlock.OPEN) || !((DoorBlock)state.getBlock()).type().canOpenByHand()) return false;
         var lower=state.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER ? pos : pos.below();
@@ -255,7 +268,7 @@ public final class PlayerEvents {
         replacing.tick(pos -> torch(pos, true));
         mining.tick();
         mimic.tick();
-        stuck.tick();
+        stuck.tick(this);
         doors.tick();
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();
