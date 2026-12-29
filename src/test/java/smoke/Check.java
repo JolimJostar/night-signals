@@ -262,6 +262,7 @@ public final class Check {
         WatcherCheck.trunks(p,at,false);
         var watcher=received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
                 .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
+        verify(watcher.getY()==other.getY(),"level watcher for horizontal gaze boundary");
         float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.getX(), watcher.getZ()-p.getZ()));
         p.setYRot(yaw);
         other.setYRot(yaw+180);
@@ -289,7 +290,9 @@ public final class Check {
         verify(PlayerEvents.of(other).watcherCount()==0, "open field retreat ends when the viewer turns away");
         p.snapTo(at,0,0);
         other.snapTo(at,0,0);
+        sounds.clear();
         WatcherCheck.run(other,at,received);
+        verify(sounds.isEmpty(),"nearby player hears no watcher doors");
         var dispatcher=op.getServer().getCommands().getDispatcher();
         verify(dispatcher.execute("horror watcher",op)==0 && dispatcher.execute("spawnFakePlayer",op)==0
                 && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,

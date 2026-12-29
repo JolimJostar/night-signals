@@ -2,6 +2,7 @@ package com.mars.serversidehorror;
 
 import java.util.ArrayDeque;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -17,6 +18,8 @@ final class WatcherEscape {
     private static final double SPEED = 5.612/20;
     private static final int HIDDEN_TICKS = 5;
     private final WatcherPath path;
+    private final WatcherDoors doors;
+    private BlockPos doorway;
     private final ServerPlayer owner, fake;
     private final ServerLevel level;
     private final VecDeltaCodec codec = new VecDeltaCodec();
@@ -29,6 +32,7 @@ final class WatcherEscape {
         this.fake=fake;
         level=owner.level();
         path=new WatcherPath(owner);
+        doors=PlayerEvents.of(owner).doors;
         codec.setBase(fake.position());
     }
 
@@ -53,6 +57,14 @@ final class WatcherEscape {
         if (takeoff==null && target.getY()>=start.y && !path.walkable(target)) { blocked(); return; }
         var end=Vec3.atBottomCenterOf(target);
         Vec3 delta=end.subtract(start);
+        // Only a door crossing spans two horizontal blocks in a single step.
+        if (doorway==null && takeoff==null && (Math.abs(delta.x)>1.5 || Math.abs(delta.z)>1.5))
+            doorway=BlockPos.containing(start.lerp(end,0.5));
+        if (doorway!=null && !doors.cross(doorway,
+                target.getX()==doorway.getX() ? Direction.Axis.Z : Direction.Axis.X)) {
+            blocked();
+            return;
+        }
         Vec3 next;
         if (takeoff==null && Math.abs(delta.y)>0.5) takeoff=start;
         if (takeoff!=null && end.y>takeoff.y) {
@@ -64,7 +76,8 @@ final class WatcherEscape {
             var point=takeoff.lerp(end,progress);
             next=new Vec3(point.x,start.y,point.z);
         } else next=delta.length()<=SPEED ? end : start.add(delta.normalize().scale(SPEED));
-        if (!level.noCollision(fake,fake.getBoundingBox().move(next.subtract(start)))) {
+        var box=fake.getBoundingBox().move(next.subtract(start));
+        if (!doors.fits(fake,box,doorway)) {
             blocked();
             return;
         }
@@ -79,6 +92,7 @@ final class WatcherEscape {
             next=next.add(fall);
         }
         if (grounded) {
+            doorway=null;
             route.removeFirst();
             if (!next.equals(end)) route.clear();
             jumpTick=0;
@@ -102,6 +116,7 @@ final class WatcherEscape {
     }
 
     private void blocked() {
+        doorway=null;
         route.clear();
         takeoff=null;
         jumpTick=0;
@@ -114,7 +129,7 @@ final class WatcherEscape {
     boolean tick() {
         var feet=fake.position();
         if (feet.y<level.getMinY()-64) return true;
-        if (path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
+        if (doorway==null && path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
             // Let client interpolation catch up without suspending a fall.
             if (++hiddenTicks>=HIDDEN_TICKS) return true;
             if (takeoff==null) return false;

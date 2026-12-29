@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.29` | 26.3 | [0.4.29](night-signals-26.3-0.4.29.jar) | Let fleeing watchers open and close doors for the targeted player |
 | `v0.4.28` | 26.3 | [0.4.28](night-signals-26.3-0.4.28.jar) | Let watchers ignore hazards and disappear mid-fall once hidden |
 | `v0.4.27` | 26.3 | [0.4.27](night-signals-26.3-0.4.27.jar) | Let watchers take cover by dropping into pits up to 20 blocks deep |
 | `v0.4.26` | 26.3 | [0.4.26](night-signals-26.3-0.4.26.jar) | Require a short escape route to solid cover before spawning a watcher |

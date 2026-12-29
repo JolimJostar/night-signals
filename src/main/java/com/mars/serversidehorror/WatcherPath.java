@@ -122,7 +122,13 @@ final class WatcherPath {
                 double cost=node.cost+(diagonal ? Math.sqrt(2) : 1);
                 if (cost>limit || costs.getOrDefault(next,Double.MAX_VALUE)<=cost) continue;
                 if (diagonal && (!walkable(pos.offset(dx,0,0)) || !walkable(pos.offset(0,0,dz)))) continue;
-                if (!passable(next)) {
+                // A doorway is a straight two-block crossing. Never stop in
+                // the threshold or cut diagonally through the swung panel.
+                if (!diagonal && WatcherDoors.usable(level,next,dx==0 ? Direction.Axis.Z : Direction.Axis.X)) {
+                    next=next.offset(dx,0,dz);
+                    if (!walkable(next)) continue;
+                    cost+=1;
+                } else if (!passable(next)) {
                     if (diagonal || !walkable(next.above()) || !clear(level,pos.above(2))
                             || !clear(level,pos.above(3)) || !clear(level,next.above(3))) continue;
                     next=next.above();

@@ -3,6 +3,9 @@ package com.mars.serversidehorror;
 import java.util.HashSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,12 +28,13 @@ public final class WatcherCheck {
                 .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
     }
 
-    // Scattered trunks in the otherwise empty GameTest arena.
+    // Keep the tops above the six-block search range so the yaw-only
+    // boundary test always observes a watcher at the player's eye level.
     public static void trunks(ServerPlayer player,BlockPos at,boolean present) {
         var state=(present ? Blocks.OAK_LOG : Blocks.AIR).defaultBlockState();
         for(int x:new int[]{-12,-9,-5,0,5,9,12}) {
             int z=(int)Math.round(Math.sqrt(144-x*x));
-            for(int side:new int[]{-1,1}) for(int y=0;y<3;y++)
+            for(int side:new int[]{-1,1}) for(int y=0;y<8;y++)
                 player.level().setBlock(at.offset(x,y,z*side),state,Block.UPDATE_NONE);
         }
     }
@@ -91,7 +95,7 @@ public final class WatcherCheck {
             level.setBlock(cover,Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
             check(Watcher.atmosphere(level,at.east(4))>open,"tree preference");
             level.setBlock(cover,previous,Block.UPDATE_NONE);
-            player.snapTo(at.above(12),0,0);
+            player.snapTo(at.above(16),0,0);
             check(Watcher.find(player,40,false).isEmpty(),"no unsupported or forward fallback");
             player.snapTo(at,0,0);
             System.out.println("NIGHTCHECK OK 64 watcher bearings, loaded terrain, cover and no unsupported fallback");
@@ -157,12 +161,102 @@ public final class WatcherCheck {
             trunks(player,at,false);
             escape(player,at,packets);
             pits(player,at,packets);
+            doors(player,at,packets);
         } finally {
             trunks(player,at,false);
             random=saved;
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             PlayerEvents.stop(player);
             player.snapTo(at,0,0);
+            packets.clear();
+        }
+    }
+
+    private static void doors(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        owner.snapTo(at,0,0);
+        var path=new WatcherPath(owner);
+        var start=at.south(8);
+        var door=start.south(2);
+        var origin=Vec3.atBottomCenterOf(start);
+        var ghost=new ServerPlayer(level.getServer(),level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        try {
+            // No reachable corner on this side. The watcher must go through.
+            for(int x=-9;x<=9;x++) for(int y=0;y<3;y++) {
+                var p=door.offset(x,y,0);
+                old.put(p,level.getBlockState(p));
+                level.setBlock(p,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            }
+            var oak=Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.SOUTH);
+            var iron=Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH);
+            for(var state:List.of(iron,oak.setValue(DoorBlock.FACING,Direction.EAST),oak,
+                    Blocks.SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH),
+                    Blocks.COPPER_DOOR.asList().getFirst().defaultBlockState().setValue(DoorBlock.FACING,Direction.SOUTH),
+                    iron.setValue(DoorBlock.OPEN,true),oak.setValue(DoorBlock.OPEN,true))) {
+                var top=state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER);
+                level.setBlock(door,state,Block.UPDATE_NONE);
+                level.setBlock(door.above(),top,Block.UPDATE_NONE);
+                if (state==iron || state.getValue(DoorBlock.FACING)==Direction.EAST) {
+                    check(!Double.isFinite(path.coverCost(start)),"closed iron and sideways panel block travel");
+                    continue;
+                }
+                check(path.coverCost(start)<=5,"usable door route "+state);
+                ghost.absSnapTo(origin.x,origin.y,origin.z);
+                ghost.setSprinting(false);
+                PlayerEvents.of(owner).watch(ghost,true);
+                packets.clear();
+                for(int i=0;i<70 && PlayerEvents.of(owner).watcherCount()>0;i++) {
+                    PlayerEvents.tick();
+                    check(level.getBlockState(door)==state && level.getBlockState(door.above())==top,
+                            "watcher never changes the world door");
+                }
+                check(ghost.getZ()>door.getZ()+1 && PlayerEvents.of(owner).watcherCount()==0,
+                        "through doorway and out of sight "+state+" at "+ghost.position());
+                var blocks=packets.stream().filter(ClientboundBlockUpdatePacket.class::isInstance)
+                        .map(ClientboundBlockUpdatePacket.class::cast).toList();
+                var sounds=packets.stream().filter(ClientboundSoundPacket.class::isInstance)
+                        .map(ClientboundSoundPacket.class::cast).toList();
+                if (state.getValue(DoorBlock.OPEN)) {
+                    check(blocks.isEmpty() && sounds.isEmpty(),"leave already open doors alone");
+                } else {
+                    var type=((DoorBlock)state.getBlock()).type();
+                    check(blocks.size()==4 && sounds.size()==2 && sounds.getFirst().getSound().value()==type.doorOpen()
+                            && sounds.getLast().getSound().value()==type.doorClose(),"one door sound per action");
+                    for(int i=0;i<4;i++) {
+                        var half=i%2==0 ? state : top;
+                        check(blocks.get(i).getPos().equals(door.above(i%2))
+                                && blocks.get(i).getBlockState()==half.setValue(DoorBlock.OPEN,i<2),
+                                "open and restore both halves");
+                    }
+                }
+            }
+            for(boolean changed:new boolean[]{false,true}) {
+                level.setBlock(door,oak,Block.UPDATE_NONE);
+                level.setBlock(door.above(),oak.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),Block.UPDATE_NONE);
+                ghost.absSnapTo(origin.x,origin.y,origin.z);
+                PlayerEvents.of(owner).watch(ghost,true);
+                packets.clear();
+                for(int i=0;i<35 && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance);i++)
+                    PlayerEvents.tick();
+                check(packets.stream().anyMatch(ClientboundBlockUpdatePacket.class::isInstance),"door opened before stop");
+                if(changed) {
+                    level.setBlock(door,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                    level.setBlock(door.above(),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+                }
+                packets.clear();
+                PlayerEvents.stop(owner);
+                var updates=packets.stream().filter(ClientboundBlockUpdatePacket.class::isInstance)
+                        .map(ClientboundBlockUpdatePacket.class::cast).toList();
+                check(updates.size()==2 && updates.stream().allMatch(u->u.getBlockState()==level.getBlockState(u.getPos())),
+                        "stop restores live states including replacement blocks");
+            }
+            System.out.println("NIGHTCHECK OK watcher door crossings, private updates, iron, existing open doors and stop");
+        } finally {
+            PlayerEvents.stop(owner);
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             packets.clear();
         }
     }

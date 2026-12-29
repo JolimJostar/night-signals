@@ -31,6 +31,7 @@ public final class PlayerEvents {
     public final PhantomMining mining;
     public boolean lightning;
     final MimicSteps mimic;
+    final WatcherDoors doors;
     public final Escalation events;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
     private final Map<ServerPlayer, Visitor> visitors = new HashMap<>();
@@ -39,6 +40,7 @@ public final class PlayerEvents {
         owner = player;
         mining = new PhantomMining(player);
         mimic = new MimicSteps(player);
+        doors = new WatcherDoors(player);
         events = new Escalation(player,this);
         level = player.level();
     }
@@ -62,6 +64,7 @@ public final class PlayerEvents {
         var events = sessions.remove(player);
         if (events != null && player.connection != null && !player.hasDisconnected()) {
             events.mining.clearTorch();
+            events.doors.clear();
             events.watchers.forEach(events::removeWatcher);
             events.visitors.keySet().forEach(events::leave);
         }
@@ -199,6 +202,7 @@ public final class PlayerEvents {
         replacing.tick(pos -> torch(pos, true));
         mining.tick();
         mimic.tick();
+        doors.tick();
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();
             if (!watcher.expired(owner,entry.getKey())) return false;
