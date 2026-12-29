@@ -31,11 +31,11 @@ final class WatcherEscape {
         codec.setBase(fake.position());
     }
 
-    // One block up or down. Rise before crossing the step and clear the lip
-    // before falling. Interpolate horizontally with the same bounded stride.
+    // Rise before crossing a one-block step. On the way down, keep running
+    // until the whole footprint has cleared the lip, then accelerate each tick.
     private static final double[] UP = {.42,.753,.999,1.166,1.249,1.252,1.177,1.024,1};
     private static final double[] UP_X = {.04,.10,.18,.32,.5,.67,.82,.94,1};
-    private static final double[] DOWN = {0,0,0,-.08,-.23,-.46,-.77,-1};
+    private double fallSpeed;
     private Vec3 takeoff;
     private int jumpTick;
 
@@ -48,19 +48,34 @@ final class WatcherEscape {
 
     private void advance() {
         var target=route.getFirst();
-        var end=Vec3.atBottomCenterOf(target);
         var start=fake.position();
+        if (target.getY()<start.y-0.5 && (takeoff==null || takeoff.y>target.getY())) {
+            // Recheck the shaft on approach and while falling. A fresh floor
+            // changes the landing and invalidates the rest of this route.
+            var lip=new BlockPos(target.getX(),Mth.ceil(start.y),target.getZ());
+            var landing=path.landing(lip);
+            if (landing==null) { blocked(); return; }
+            if (!landing.equals(target)) {
+                target=landing;
+                route.clear();
+                route.add(target);
+                hasCover=false;
+            }
+        }
         if (!path.walkable(target)) { blocked(); return; }
+        var end=Vec3.atBottomCenterOf(target);
         Vec3 delta=end.subtract(start);
         Vec3 next;
         if (takeoff==null && Math.abs(delta.y)>0.5) takeoff=start;
-        if (takeoff!=null) {
-            boolean up=end.y>takeoff.y;
-            var heights=up ? UP : DOWN;
-            double progress=up ? UP_X[jumpTick] : Math.min(1,(jumpTick+1)*SPEED);
+        if (takeoff!=null && end.y>takeoff.y) {
+            var point=takeoff.lerp(end,UP_X[jumpTick]);
+            next=new Vec3(point.x,takeoff.y+UP[jumpTick],point.z);
+            if (++jumpTick==UP.length) next=end;
+        } else if (takeoff!=null) {
+            double progress=Math.min(1,++jumpTick*SPEED);
             var point=takeoff.lerp(end,progress);
-            next=new Vec3(point.x,takeoff.y+heights[jumpTick],point.z);
-            if (++jumpTick==heights.length) next=end;
+            if (progress==1) fallSpeed=(fallSpeed+0.08)*0.98;
+            next=new Vec3(point.x,Math.max(end.y,start.y-fallSpeed),point.z);
         } else next=delta.length()<=SPEED ? end : start.add(delta.normalize().scale(SPEED));
         if (!level.noCollision(fake,fake.getBoundingBox().move(next.subtract(start)))) {
             blocked();
@@ -69,6 +84,7 @@ final class WatcherEscape {
         if (next.equals(end)) {
             route.removeFirst();
             jumpTick=0;
+            fallSpeed=0;
             takeoff=null;
         }
         float yaw=delta.horizontalDistanceSqr()>1e-8 ?
@@ -91,6 +107,7 @@ final class WatcherEscape {
         route.clear();
         takeoff=null;
         jumpTick=0;
+        fallSpeed=0;
         cooldown=5;
         hasCover=false;
         sprint(false);
@@ -98,7 +115,8 @@ final class WatcherEscape {
 
     boolean tick() {
         var feet=fake.position();
-        if (path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
+        // Finish the physical move even if the rim briefly occludes the fall.
+        if (takeoff==null && path.loadedTo(fake.blockPosition()) && path.concealed(feet)) {
             // Allow time for the viewer's interpolated movement to catch up.
             return ++hiddenTicks>=HIDDEN_TICKS;
         }

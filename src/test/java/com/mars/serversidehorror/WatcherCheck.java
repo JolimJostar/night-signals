@@ -156,12 +156,107 @@ public final class WatcherCheck {
             System.out.println("NIGHTCHECK OK unseen watcher timeout 30-60 seconds");
             trunks(player,at,false);
             escape(player,at,packets);
+            pits(player,at,packets);
         } finally {
             trunks(player,at,false);
             random=saved;
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             PlayerEvents.stop(player);
             player.snapTo(at,0,0);
+            packets.clear();
+        }
+    }
+
+    private static void pits(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        var path=new WatcherPath(owner);
+        var lip=at.south(12);
+        var start=lip.north(2);
+        var origin=Vec3.atBottomCenterOf(start);
+        var ghost=new ServerPlayer(level.getServer(),level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        try {
+            owner.snapTo(at,0,0);
+            for(int i=1;i<=WatcherPath.MAX_DROP+2;i++) {
+                var block=lip.below(i);
+                old.put(block,level.getBlockState(block));
+                level.setBlock(block,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            }
+            level.setBlock(lip.below(WatcherPath.MAX_DROP+2),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            check(path.landing(lip)==null && !Double.isFinite(path.coverCost(start)),"reject excessive drop");
+            for(int depth:new int[]{WatcherPath.MAX_DROP,6,2}) {
+                var bottom=lip.below(depth);
+                level.setBlock(bottom.below(),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                check(bottom.equals(path.landing(lip)) && path.coverCost(start)<=5,"pit within escape budget "+depth);
+                if(depth==6) {
+                    owner.snapTo(at,180,0);
+                    for(boolean preview:new boolean[]{true,false}) {
+                        var spot=java.util.Optional.<BlockPos>empty();
+                        for(int n=0;n<24 && spot.isEmpty();n++) spot=Watcher.find(owner,preview?14:40,preview);
+                        check(spot.isPresent() && path.coverCost(spot.get())<=5,"spawn with only a pit for cover");
+                    }
+                    owner.snapTo(at,0,0);
+                }
+                ghost.absSnapTo(origin.x,origin.y,origin.z);
+                var run=new WatcherEscape(owner,ghost);
+                var codec=new VecDeltaCodec();
+                codec.setBase(origin);
+                int falling=0;
+                double speed=0;
+                for(int tick=0;tick<50 && ghost.getY()>bottom.getY();tick++) {
+                    packets.clear();
+                    check(!run.tick(),"cannot vanish mid-fall");
+                    var move=packets.stream().filter(ClientboundMoveEntityPacket.PosRot.class::isInstance)
+                            .map(ClientboundMoveEntityPacket.PosRot.class::cast).findFirst().orElseThrow();
+                    var pos=move.getPositionDelta().decode(codec).endPosition();
+                    check(pos.distanceTo(ghost.position())<0.001,"client follows falling watcher");
+                    check(level.noCollision(ghost,ghost.getBoundingBox()),"pit edge collision");
+                    double dy=codec.getBase().y-pos.y;
+                    if(dy>0) {
+                        check(ghost.blockPosition().getZ()==lip.getZ() && dy<2,"clears the rim and falls smoothly");
+                        check(move.isOnGround()==(ghost.getY()==bottom.getY()),"landing reported on correct tick");
+                        if(!move.isOnGround()) check(dy>speed,"accelerates under gravity");
+                        speed=dy;
+                        falling++;
+                    }
+                    codec.setBase(pos);
+                }
+                check(ghost.position().equals(Vec3.atBottomCenterOf(bottom)) && falling>=6,"land on pit floor");
+                for(int t=0;t<4;t++) check(!run.tick(),"wait behind pit rim");
+                if(depth==6) {
+                    owner.snapTo(lip.above(2),0,90);
+                    for(int t=0;t<8;t++) check(!run.tick(),"viewer looking down shaft keeps watcher visible");
+                    owner.snapTo(at,0,0);
+                    for(int t=0;t<4;t++) check(!run.tick(),"restart concealment after re-exposure");
+                }
+                check(run.tick(),"disappear once hidden below rim");
+                System.out.println("NIGHTCHECK OK watcher pit depth "+depth+" landed after "+falling+" falling ticks");
+            }
+            // Place the fire directly on the floor so it survives the block update.
+            level.setBlock(lip.below(2),Blocks.FIRE.defaultBlockState(),Block.UPDATE_NONE);
+            check(level.getBlockState(lip.below(2)).is(Blocks.FIRE) && path.landing(lip)==null,"burning pit floor");
+            level.setBlock(lip.below(2),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            for(var hazard:List.of(Blocks.WATER,Blocks.LAVA,Blocks.POWDER_SNOW)) {
+                level.setBlock(lip.below(),hazard.defaultBlockState(),Block.UPDATE_NONE);
+                check(path.landing(lip)==null,"blocked shaft "+hazard);
+            }
+            level.setBlock(lip.below(),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            level.setBlock(lip.below(3),Blocks.MAGMA_BLOCK.defaultBlockState(),Block.UPDATE_NONE);
+            check(path.landing(lip)==null,"no landing on magma");
+            level.setBlock(lip.below(3),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            ghost.absSnapTo(origin.x,origin.y,origin.z);
+            var changed=new WatcherEscape(owner,ghost);
+            for(int i=0;i<10;i++) check(!changed.tick(),"begin descent");
+            check(ghost.getY()<lip.getY() && ghost.getY()>lip.getY()-2,"midair before obstruction");
+            level.setBlock(lip.below(4),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            for(int i=0;i<15 && ghost.getY()>lip.getY()-3;i++) check(!changed.tick(),"adjust landing");
+            check(ghost.position().equals(Vec3.atBottomCenterOf(lip.below(3))),"land on newly placed floor");
+            System.out.println("NIGHTCHECK OK pit-only spawns, visible shaft, excessive depth, changed and unsafe landings");
+        } finally {
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            owner.snapTo(at,0,0);
             packets.clear();
         }
     }
