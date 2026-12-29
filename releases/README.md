@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.15` | 26.3 | [0.4.15](night-signals-26.3-0.4.15.jar) | Use unenchanted diamond shovel timing for dirt and gravel |
 | `v0.4.14` | 26.3 | [0.4.14](night-signals-26.3-0.4.14.jar) | Approach through solid terrain with Efficiency V timing, investigation reactions and private endings |
 | `v0.4.13` | 26.3 | [0.4.13](night-signals-26.3-0.4.13.jar) | Play two pickaxe strikes before every phantom block break |
 | `v0.4.12` | 26.3 | [0.4.12](night-signals-26.3-0.4.12.jar) | Queue at least one pair of sounds when random mining finds a starting block |

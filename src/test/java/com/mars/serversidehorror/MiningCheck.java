@@ -26,20 +26,25 @@ public final class MiningCheck {
     private static void timing(ServerPlayer p, BlockPos at) {
         var pick=new ItemStack(Items.DIAMOND_PICKAXE);
         pick.enchant(p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY),5);
-        p.setItemSlot(EquipmentSlot.MAINHAND,pick);
+        checkTool(p,at,pick,Blocks.STONE,Blocks.DEEPSLATE,Blocks.IRON_ORE,Blocks.OBSIDIAN,
+                Blocks.OAK_PLANKS,Blocks.NETHERRACK,Blocks.DEEPSLATE_DIAMOND_ORE,Blocks.SAND);
+        checkTool(p,at,new ItemStack(Items.DIAMOND_SHOVEL),Blocks.DIRT,Blocks.GRAVEL);
+    }
+
+    private static void checkTool(ServerPlayer p, BlockPos at, ItemStack tool, Block... blocks) {
+        p.setItemSlot(EquipmentSlot.MAINHAND,tool);
         p.setOnGround(true);
-        pick.forEachModifier(EquipmentSlot.MAINHAND,(key,mod)->p.getAttribute(key).addTransientModifier(mod));
+        tool.forEachModifier(EquipmentSlot.MAINHAND,(key,mod)->p.getAttribute(key).addTransientModifier(mod));
         try {
-            for (var block:List.of(Blocks.STONE,Blocks.DEEPSLATE,Blocks.IRON_ORE,Blocks.DIRT,
-                    Blocks.GRAVEL,Blocks.OBSIDIAN,Blocks.OAK_PLANKS,Blocks.NETHERRACK,Blocks.DEEPSLATE_DIAMOND_ORE)) {
+            for (var block:blocks) {
                 var state=block.defaultBlockState();
                 int expected=(int)Math.ceil(1.0/state.getDestroyProgress(p,p.level(),at));
                 int ticks=PhantomMining.breakTicks(state,p.level(),at);
                 check(ticks==expected,block+" expected "+expected+" got "+ticks);
-                System.out.println("NIGHTCHECK OK Efficiency V "+block+" "+ticks+" ticks");
+                System.out.println("NIGHTCHECK OK "+tool.getItem()+" "+block+" "+ticks+" ticks");
             }
         } finally {
-            pick.forEachModifier(EquipmentSlot.MAINHAND,(key,mod)->p.getAttribute(key).removeModifier(mod.id()));
+            tool.forEachModifier(EquipmentSlot.MAINHAND,(key,mod)->p.getAttribute(key).removeModifier(mod.id()));
             p.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
         }
     }

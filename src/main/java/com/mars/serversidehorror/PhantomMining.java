@@ -113,10 +113,11 @@ public final class PhantomMining {
     // Same destroy progress as a grounded, dry player without effects. Vanilla
     // Efficiency V adds 5^2 + 1 only when the pickaxe is effective on this block.
     static int breakTicks(BlockState state, ServerLevel level, BlockPos pos) {
-        var pick = new ItemStack(Items.DIAMOND_PICKAXE);
-        float speed = pick.getDestroySpeed(state);
-        if (speed > 1) speed += 26;
-        int divisor = !state.requiresCorrectToolForDrops() || pick.isCorrectToolForDrops(state) ? 30 : 100;
+        boolean shovel = state.is(Blocks.DIRT) || state.is(Blocks.GRAVEL);
+        var tool = new ItemStack(shovel ? Items.DIAMOND_SHOVEL : Items.DIAMOND_PICKAXE);
+        float speed = tool.getDestroySpeed(state);
+        if (!shovel && speed > 1) speed += 26;
+        int divisor = !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state) ? 30 : 100;
         float progress = speed / state.getDestroySpeed(level,pos) / divisor;
         return Math.max(1,(int)Math.ceil(1.0 / progress));
     }

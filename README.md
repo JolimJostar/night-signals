@@ -1,6 +1,6 @@
-# Night Signals 0.4.14 for Minecraft Java 26.3
+# Night Signals 0.4.15 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.14.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.15.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -18,7 +18,7 @@ Natural mining starts 6–12 blocks away. It skips outdoor daylight in the Overw
 
 Each two-block-high section needs two full, breakable blocks without fluid. The miner rechecks the ground before each sound. It chooses a closer neighboring section after each pair and tries another route around gaps. It stops if the path is blocked, you move more than 14 blocks away, or it completes 18 sections. No blocks are removed.
 
-Break times match a grounded Efficiency V diamond pickaxe without status effects. Stone takes 2 ticks, deepslate 3 and obsidian 45. Pitch varies by up to 5% at fixed volume. Only the 2–4 tick gap between blocks varies, with no random hesitations.
+Dirt and gravel use an unenchanted diamond shovel, taking 2 and 3 ticks respectively. Other blocks use an Efficiency V diamond pickaxe. Timing assumes a player on dry ground without status effects. Stone takes 2 ticks, deepslate 3 and obsidian 45. Pitch varies by up to 5% at fixed volume. Only the 2–4 tick gap between blocks varies, with no random hesitations.
 
 Looking at the sound for a second, moving 1.5 blocks toward it or digging in its direction triggers one response. The miner stops (35%), pauses for 4–9 seconds (30%), waits for you to look away (25%) or shortens the gap to one tick (10%). Break times stay the same.
 
