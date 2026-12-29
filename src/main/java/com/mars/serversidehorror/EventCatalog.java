@@ -63,6 +63,11 @@ public final class EventCatalog {
         return new Binding(id, run -> WatcherSession.request(run, source, name, radius, mode));
     }
 
+    static Binding testStare(CommandSourceStack source) {
+        return new Binding(STARE, run -> EventRuntime.of(run.player).escalation
+                .previewGaze(run, source, () -> MobStare.request(run, true)));
+    }
+
     static int gazeWindow(ServerPlayer player) {
         var group = MobStare.KEY.find(player);
         return group == null ? 0 : group.gazeWindow();

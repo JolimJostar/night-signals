@@ -61,6 +61,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror leave EchoVale` | End this fake visit early without affecting other entries. A real player joining under the same name silently replaces their fake entry. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
 | `/horror stare` | In development builds, freeze at least three nearby mobs within 32 blocks for 6–12 seconds, even in combat. All players see the same mobs. Following Gaze has a 10% chance. |
+| `/horror stare watcher` | Force Following Gaze once, even with the manual-only preset. Stand near at least three eligible mobs with trees or walls 20–50 blocks behind either shoulder. Both self commands must be enabled. If placement fails, the issuer receives the reason and the mobs look at an empty spot. |
 | `/horror lightning` | Show a harmless bolt at your feet. Nearby players can see and hear it. There is no watcher or follow-up. Under cover the command fails without queuing a strike. |
 | `/horror night` | Pauses the shared Overworld clock at midnight for everyone. Ends naturally or with `/horror stop all`. |
 | `/horror stop` | Clears your active scares, pending follow-up and personal grace period. Long night continues. From the server console without a player, this clears all effects. |

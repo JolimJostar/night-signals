@@ -1,5 +1,8 @@
 package com.mars.serversidehorror;
 
+import java.util.function.BooleanSupplier;
+import net.minecraft.commands.CommandSourceStack;
+
 import static com.mars.serversidehorror.EventCause.NATURAL;
 import static com.mars.serversidehorror.EventCause.FOLLOW_UP;
 import static com.mars.serversidehorror.EventCause.PREVIEW;
@@ -13,11 +16,23 @@ final class Escalation {
     private EventId first;
     private EventRun pending, preview;
     private EventRun stare, guided;
+    private CommandSourceStack gazeTester;
     private int countdown, grace, waiting;
 
     Escalation(EventRuntime runtime) { this.runtime = runtime; }
     boolean available() { return grace == 0 && first == null; }
     int graceTicks() { return grace; }
+
+    // Explicit previews can run in the manual-only preset. Both self commands
+    // must be permitted, and the Watcher is checked again at the actual cue.
+    boolean previewGaze(EventRun run, CommandSourceStack source, BooleanSupplier start) {
+        if (first != null) return run.fail("Stop active effects first.");
+        String blocked = runtime.blocked(WATCHER, EventCause.MANUAL);
+        if (blocked != null) return run.fail(blocked);
+        if (!start.getAsBoolean()) return false;
+        gazeTester = source;
+        return true;
+    }
 
     // Stare pauses ordinary pacing. Check its cue after all session parts have
     // advanced so new and pre-existing watcher sessions follow the same timing.
@@ -25,10 +40,14 @@ final class Escalation {
         if (stare == null) return;
         if (guided == null) {
             int ticks = EventCatalog.gazeWindow(runtime.player);
-            if (ticks == 0 || first != null || !Settings.current().escalation.enabled()) return;
+            if (ticks == 0 || first != null || (gazeTester == null && !Settings.current().escalation.enabled())) return;
             var cause = stare.manual() ? EventCause.MANUAL : FOLLOW_UP;
-            if (runtime.blocked(WATCHER, cause) != null) return;
+            if (gazeTester == null && runtime.blocked(WATCHER, cause) != null) return;
             var attempt = runtime.request(EventCatalog.gazeWatcher(ticks), cause);
+            if (gazeTester != null) {
+                if (!attempt.started()) gazeTester.sendFailure(Text.component(attempt.message()));
+                gazeTester = null;
+            }
             if (!attempt.started()) return;
             guided = attempt;
         }
@@ -39,6 +58,7 @@ final class Escalation {
         if (run == stare && !run.live()) {
             // Drop the link only. The apparition keeps its own lifetime and escape.
             stare = guided = null;
+            gazeTester = null;
         }
         if (run.phase() == STARTED) {
             if (run.id == STARE) stare = run;
