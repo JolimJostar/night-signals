@@ -34,7 +34,7 @@ Use `python tools/agents.py areas` for exact paths. Shared registration, config,
 | TAB and player memory | `TabJoin`, `ScriptedVisitor`, `Visitors`, `VisitorChain`, `VisitorChat`, `SharedChat`, `Profiles`, `PlayerMemory` | Separate identity sources, real login and disconnect, respawn changes, public chat recording, private reactions and shared dialogue across all TAB mimic names | `ChainCheck`, `ChatCheck`, `PlayerMemoryCheck`, `SaveUpgradeCheck`, `ModuleCheck`, `SettingsCheck`, `smoke/Check` |
 | Particles | `Jumpscares`, `GeyserPlayers`, `night-signals-masks.json` | Steady view, saved cycles, sound-only playback, Java contours, Geyser limits and fallback | `TuningCheck`, `smoke/Check` and Geyser stub |
 | Sound and weather | `WaterSplash`, `SoundList`, `CosmeticLightning` | Real open water, separate arbitrary list, tracked bolt, no world entity or automatic pair | `SplashCheck`, `LightningCheck` |
-| Edits | `BlockSearch`, `ScanBudget`, `TerrainJob`, `Decorations`, `DecorationSites`, `SignContext`, `EventPolicy` | Air-only additions, fair bounded scans, permanent denial of destructive effects | `EditCheck`, `smoke/Check` |
+| Edits | `BlockSearch`, `ScanBudget`, `TerrainJob`, `Decorations`, `DecorationSites`, `SignContext`, `EventPolicy` | Air-only additions, nearest-door search from the current respawn bed, fair bounded scans, permanent denial of destructive effects | `EditCheck`, `smoke/Check` |
 | Hazards, shared time and generation | `DungeonEntry`, `BedrockPlatform`, `Placement`, `ManualTravel`, `TravelSafety`, `NightClock`, `WorldRules` | Safe placement, original destination, one shared clock, structure and locate policy | `SettingsCheck`, `smoke/Check` |
 
 ## Decisions to preserve

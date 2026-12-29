@@ -271,6 +271,18 @@ public final class EditCheck {
         level.setBlock(pos.above(),state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),Block.UPDATE_NONE);
     }
 
+    private static DoorAccess.Entrance nearestDoor(ServerPlayer player) {
+        var bed = DoorAccess.respawnBed(player);
+        if (bed == null) return null;
+        var scan = new DoorAccess.Nearest(player.level(),bed);
+        var budget = new ScanBudget();
+        for (int i=0;i<300;i++) {
+            ScanBudget.beginTick();
+            if (scan.advance(budget)) return scan.result(player);
+        }
+        throw new AssertionError("door search stalled");
+    }
+
     private static void homeSigns(ServerPlayer player, ServerPlayer other, BlockPos at, List<Packet<?>> packets,
                                   CommandSourceStack source) throws Exception {
         var level = player.level();
@@ -296,25 +308,58 @@ public final class EditCheck {
                 level.setBlock(p,roof || p.getY()<bed.getY() ? stone : air,Block.UPDATE_NONE);
             }
             level.setBlock(bed,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
-            for (var jamb : List.of(door.north(),door.south())) {
-                level.setBlock(jamb,stone,Block.UPDATE_NONE);
-                level.setBlock(jamb.above(),stone,Block.UPDATE_NONE);
-            }
-            doorway(level,bed.east(4),oak);
+            var near = bed.east(4);
+            var raised = bed.east(2).above(2);
+            level.setBlock(bed.above(3),air,Block.UPDATE_NONE);
+            level.setBlock(bed.east(8),stone,Block.UPDATE_NONE);
             doorway(level,door,open);
-            ScanBudget.beginTick();
-            var scans = new ScanBudget();
             player.setRespawnPosition(active,false);
-            require(DoorAccess.house(other,scans)==null,"another viewer cannot borrow this bed");
-            var house = DoorAccess.house(player,scans);
-            require(house!=null && house.entrances().size()==1 && house.entrances().getFirst().door().equals(door),
-                    "outer door at exactly 20 blocks, exclude interior door");
-            require(house.rooms().contains(bed.east(2)) && !house.rooms().contains(door.east()),"indoor route");
-            var entrance = house.entrances().getFirst();
+            require(nearestDoor(other)==null,"another viewer cannot borrow this bed");
+            var entrance = nearestDoor(player);
+            require(entrance!=null && entrance.door().equals(door) && entrance.open(),
+                    "unframed door 20 blocks away beyond a wall with no roof over bed");
+            doorway(level,near,oak);
+            require(nearestDoor(player).door().equals(near),"nearest to bed even if player is closer to other door");
+            var tied = bed.above(4);
+            old.put(tied.above(),level.getBlockState(tied.above()));
+            doorway(level,tied,open);
+            require(nearestDoor(player).door().equals(near),"equal distance prefers lower door regardless of open state");
+            level.setBlock(tied,air,Block.UPDATE_NONE);
+            level.setBlock(tied.above(),air,Block.UPDATE_NONE);
+            doorway(level,raised,oak);
+            require(nearestDoor(player).door().equals(raised),"closer upstairs door");
+            level.setBlock(raised.above(),air,Block.UPDATE_NONE);
+            require(nearestDoor(player).door().equals(near),"broken door skipped");
+            level.setBlock(raised,air,Block.UPDATE_NONE);
+            doorway(level,near,oak.setValue(DoorBlock.POWERED,true));
+            require(nearestDoor(player).door().equals(near),"powered door qualifies");
+            doorway(level,near,Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.EAST));
+            require(nearestDoor(player).door().equals(near),"iron door qualifies");
             var dispatcher = level.getServer().getCommands().getDispatcher();
+            settings.set("limits.scanBlocksPerTick",256).apply();
+            ScanBudget.beginTick();
             packets.clear();
-            require(dispatcher.execute("horror check",source)==1 && heard(packets,door.toShortString())
-                    && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance),"status only, verified door");
+            require(dispatcher.execute("horror check",source)==1 && dispatcher.execute("horror check stop",source)==1,
+                    "stop pending door report");
+            ScanBudget.beginTick();
+            require(dispatcher.execute("horror check",source)==1,"nearest door report");
+            for (int i=0;i<160 && !heard(packets,near.toShortString());i++) PlayerEvents.tick();
+            require(heard(packets,near.toShortString()) && !heard(packets,door.toShortString())
+                    && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance),"report closest to bed only");
+            packets.clear();
+            dispatcher.execute("horror check sign open",source);
+            for (int i=0;i<160 && EventRuntime.of(player).queued(SIGN);i++) PlayerEvents.tick();
+            require(!EventRuntime.of(player).has(SIGN) && heard(packets,DecorationCheck.OPEN.unavailable())
+                    && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance),
+                    "closed nearest door prevents farther open door");
+            ScanBudget.beginTick();
+            require(dispatcher.execute("horror check sign entrance",source)==1,"budgeted door test");
+            for (int i=0;i<200 && EventRuntime.of(player).queued(SIGN);i++) PlayerEvents.tick();
+            require(heard(packets,"entrance · ") && nearestDoor(player).beside(lastBlock(packets).getPos())
+                    && dispatcher.execute("horror check stop",source)==1,"only the nearest door gets an entrance sign");
+            settings.set("limits.scanBlocksPerTick",8192).apply();
+            level.setBlock(near,air,Block.UPDATE_NONE);
+            level.setBlock(near.above(),air,Block.UPDATE_NONE);
             for (var route : List.of("open","entrance","home","bed","general")) {
                 packets.clear();
                 ScanBudget.beginTick();
@@ -324,12 +369,21 @@ public final class EditCheck {
                 var pos = lastBlock(packets).getPos();
                 require(level.isEmptyBlock(pos) && switch (route) {
                     case "bed" -> pos.distSqr(bed)<=9;
-                    case "home" -> house.rooms().contains(pos);
+                    case "home" -> pos.distSqr(bed)<=36 && level.getBlockState(pos.above(3)).is(Blocks.STONE);
                     case "general" -> pos.distSqr(at)>=100 && pos.distSqr(at)<=900;
                     default -> entrance.beside(pos);
                 },"check placement "+route);
                 require(dispatcher.execute("horror check stop",source)==1 && lastBlock(packets).getBlockState().isAir(),"clear "+route);
             }
+            packets.clear();
+            ScanBudget.beginTick();
+            require(dispatcher.execute("horror check sign open",source)==1,"queued door sign");
+            doorway(level,near,oak);
+            for (int i=0;i<120 && EventRuntime.of(player).queued(SIGN);i++) PlayerEvents.tick();
+            require(!EventRuntime.of(player).has(SIGN) && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance),
+                    "new closer door invalidates a queued open-door sign");
+            level.setBlock(near,air,Block.UPDATE_NONE);
+            level.setBlock(near.above(),air,Block.UPDATE_NONE);
             require(dispatcher.execute("horror check sign",source)==1 && dispatcher.execute("horror check stop",source)==1
                     && !EventRuntime.of(player).has(SIGN),"stop pending check");
             settings.set("events.sign.selfCommand",false).apply();
@@ -338,35 +392,24 @@ public final class EditCheck {
             PlayerEvents.stop(player);
             ScanBudget.beginTick();
             var landing = door.east().north();
-            var context = new SignContext(SignContext.Kind.OPEN_ENTRANCE,door,2,ConfigLists.OPEN_ENTRANCE,house,entrance);
+            var context = new SignContext(SignContext.Kind.OPEN_ENTRANCE,door,2,ConfigLists.OPEN_ENTRANCE,entrance);
             var probe = EventRuntime.of(player).request(SIGN, MANUAL, EventRun::queue);
             require(context.valid(probe,landing) && !context.accepts(door.east()) && !context.accepts(door.west()),
                     "only beside the threshold");
             doorway(level,door,oak);
-            require(dispatcher.execute("horror check sign open",source)==0,"closed door cannot fall back to another sign");
-            require(!context.valid(probe,landing) && !DoorAccess.house(player,scans).entrances().getFirst().open(),
+            require(!context.valid(probe,landing) && !nearestDoor(player).open(),
                     "a closing door cancels the open-door message");
-            doorway(level,door,open.setValue(DoorBlock.POWERED,true));
-            require(DoorAccess.house(player,scans)==null,"powered mechanism isn't a house entrance");
-            doorway(level,door,Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.EAST));
-            require(DoorAccess.house(player,scans)==null,"iron mechanism isn't a hand-operated entrance");
             doorway(level,door,open);
             level.setBlock(door.above(),air,Block.UPDATE_NONE);
             require(!context.valid(probe,landing),"reject broken upper half");
             doorway(level,door,open);
-            level.setBlock(door.north(),air,Block.UPDATE_NONE);
-            require(!context.valid(probe,landing),"reject unframed door");
-            level.setBlock(door.north(),stone,Block.UPDATE_NONE);
-            for (int z=-1;z<=1;z++) level.setBlock(bed.offset(6,0,z),stone,Block.UPDATE_NONE);
-            require(!context.valid(probe,landing),"nearby detached building behind a wall");
-            for (int z=-1;z<=1;z++) level.setBlock(bed.offset(6,0,z),air,Block.UPDATE_NONE);
             level.setBlock(bed,air,Block.UPDATE_NONE);
             require(!context.valid(probe,landing),"missing bed");
             var far = bed.west();
             level.setBlock(far,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
             level.setBlock(far.above(3),stone,Block.UPDATE_NONE);
             player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(),far,0,0),false),false);
-            require(DoorAccess.house(player,scans)==null,"door 21 blocks away");
+            require(nearestDoor(player)==null,"door 21 blocks away");
             level.setBlock(bed,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
             player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(
                     net.minecraft.world.level.Level.NETHER,bed,0,0),false),false);
@@ -383,11 +426,13 @@ public final class EditCheck {
             ScanBudget.beginTick();
             var exhausted = new ScanBudget();
             exhausted.reserve(Settings.current().limits.scanBlocksPerTick());
-            require(DoorAccess.house(player,exhausted)==null,"no unbudgeted house search");
+            require(!new DoorAccess.Nearest(level,bed).advance(exhausted),"no unbudgeted door search");
             var seen = new HashSet<String>();
-            for (int seed=0;seed<160 && seen.size()<6;seed++) {
+            // Consecutive small seeds share the same first boolean in LegacyRandomSource.
+            var seeds = new java.util.Random(37);
+            for (int attempt=0;attempt<160 && seen.size()<6;attempt++) {
                 ScanBudget.beginTick();
-                PlayerEvents.of(player).random = net.minecraft.util.RandomSource.create(seed);
+                PlayerEvents.of(player).random = net.minecraft.util.RandomSource.create(seeds.nextLong());
                 packets.clear();
                 var sign = EventRuntime.of(player).request(SIGN,NATURAL);
                 for (int i=0;i<30 && sign.queued();i++) PlayerEvents.tick();
@@ -399,7 +444,7 @@ public final class EditCheck {
                             String first = Text.tr(line).strip().lines().findFirst().orElseThrow();
                             if (!data.contains(first)) continue;
                             seen.add(line);
-                            require(group == ConfigLists.INDOORS ? house.rooms().contains(pos) && pos.distSqr(bed)<=36
+                            require(group == ConfigLists.INDOORS ? level.getBlockState(pos.above(3)).is(Blocks.STONE) && pos.distSqr(bed)<=36
                                     : entrance.beside(pos),"real sign route " + line);
                         }
                     }
@@ -409,7 +454,7 @@ public final class EditCheck {
             }
             require(seen.size()==6,"all six home messages exercised " + seen);
             for (var line : seen) require(!SignMessages.eligible(line,2),"no home message in general pool");
-            System.out.println("NIGHTCHECK OK six private home signs, respawn, interior, open entrance and stale doors");
+            System.out.println("NIGHTCHECK OK six private home signs, nearest respawn bed door, separate floors, open and stale doors");
         } finally {
             PlayerEvents.stopAll();
             player.setRespawnPosition(oldSpawn,false);

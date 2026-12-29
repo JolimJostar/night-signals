@@ -33,6 +33,7 @@ final class Decorations extends TerrainJob {
     private final ServerLevel level;
     private BlockPos chosen, corner, shown;
     private SignContext context;
+    private DoorAccess.Nearest lookup, verification;
     private DecorationCheck check;
     private boolean turned;
     private String headName;
@@ -80,21 +81,35 @@ final class Decorations extends TerrainJob {
         if (!ScanBudget.radius(min, max)) return run.fail("Invalid decoration radius.");
         var job = KEYS.get(run.id).of(run.player);
         if (job.run != null) return run.fail("Decoration already active.");
-        var requested = test == null ? null : test.location;
-        var context = run.id == SIGN && name == null && test != DecorationCheck.GENERAL
-                ? SignContext.choose(run, run.id.options(Tuning.Decoration.class), min, max, requested) : null;
-        if (requested != null && context == null) return run.fail(test.unavailable());
-        if (!job.prepare(run, name, context)) return run.fail("No usable decoration content.");
         job.check = test;
-        job.context = context;
         job.min = min;
         job.max = max;
-        var center = context == null ? run.player.blockPosition() : context.anchor();
-        int radius = context == null ? max : context.radius();
-        job.begin(run, new BlockSearch(job.level, center.below(), radius, Math.min(radius, 3), s -> !s.isAir()));
+        boolean contextual = run.id == SIGN && name == null && test != DecorationCheck.GENERAL;
+        if (contextual) job.lookup = SignContext.searchDoor(run, min, max, test == null ? null : test.location);
+        if (job.lookup != null && !job.lookup.advance(run.scans)) {
+            // A dense build can span several sections. Continue within the same job and timeout.
+            job.search = job.lookup.blocks;
+        } else if (!job.prepareSearch(run, name, contextual)) {
+            job.clear();
+            return false;
+        }
+        job.begin(run, job.search);
         run.queue();
         return run.success(test == null ? "Searching for a concealed floor."
                 : Text.pick("Searching for a hidden site · ", "Поиск скрытого места · ") + DecorationCheck.range(run.id));
+    }
+
+    private boolean prepareSearch(EventRun run, String name, boolean contextual) {
+        var requested = check == null ? null : check.location;
+        var door = lookup == null ? null : lookup.result(player);
+        lookup = null;
+        context = contextual ? SignContext.choose(run, min, max, requested, door) : null;
+        if (requested != null && context == null) return run.fail(check.unavailable());
+        if (!prepare(run, name, context)) return run.fail("No usable decoration content.");
+        var center = context == null ? player.blockPosition() : context.anchor();
+        int radius = context == null ? max : context.radius();
+        search = new BlockSearch(level, center.below(), radius, Math.min(radius, 3), s -> !s.isAir());
+        return true;
     }
 
     private boolean prepare(EventRun run, String requested, SignContext location) {
@@ -133,7 +148,7 @@ final class Decorations extends TerrainJob {
         if (distance < Math.max(4, min * min) || distance > max * max || !free(pos)
                 || !DecorationSites.loaded(player, pos)) return null;
         if (run.id == SIGN) {
-            if (context != null && !context.accepts(pos)) return null;
+            if (context != null && !context.fits(player, pos)) return null;
             int face = DecorationSites.sign(player, pos);
             return face >= 0 && (DecorationSites.outsideView(player, pos, true)
                     || !DecorationSites.exposed(run, pos, true, face)) ? Site.SIGN_BOARD : null;
@@ -162,7 +177,19 @@ final class Decorations extends TerrainJob {
             watch();
             return;
         }
+        if (lookup != null) {
+            if (!lookup.advance(run.scans)) return;
+            if (!prepareSearch(run, null, true)) {
+                run.cancel(run.message());
+                return;
+            }
+        }
         if (!search.advance(run.scans, DecorationSites.MAX_RAYS, this::consider)) return;
+        if (chosen != null && context != null && context.entrance() != null) {
+            if (verification == null) verification = new DoorAccess.Nearest(level, context.entrance().bed());
+            if (!verification.advance(run.scans)) return;
+            if (!context.entrance().equals(verification.result(player))) chosen = null;
+        }
         if (!run.scans.canTrace(DecorationSites.MAX_RAYS)) return;
         var pos = corner != null && (chosen == null || run.random.nextBoolean()) ? corner : chosen;
         // Revalidate position, camera, cover and landmark after the last budget slice.
@@ -293,7 +320,7 @@ final class Decorations extends TerrainJob {
     }
 
     static int stopChecks(ServerPlayer player) {
-        int stopped = 0;
+        int stopped = DecorationCheck.stopReport(player);
         for (var key : KEYS.values()) {
             var job = key.find(player);
             if (job == null || job.check == null) continue;
@@ -306,7 +333,7 @@ final class Decorations extends TerrainJob {
     }
 
     @Override void clear() {
-        if (check != null && (run.phase() == EventOutcome.Phase.CANCELLED || run.phase() == EventOutcome.Phase.EXPIRED)
+        if (check != null && run != null && (run.phase() == EventOutcome.Phase.CANCELLED || run.phase() == EventOutcome.Phase.EXPIRED)
                 && player.connection != null && !player.hasDisconnected()) check.tell(player, Text.tr(run.message()));
         check = null;
         turned = false;
@@ -323,6 +350,7 @@ final class Decorations extends TerrainJob {
         headName = null;
         messages = null;
         context = null;
+        lookup = verification = null;
         data = null;
         super.clear();
     }
