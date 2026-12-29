@@ -3584,33 +3584,22 @@
                   },
                   "maxItems": 4096,
                   "default": [
-                    "GG\n \n \n ",
-                    " \nBehind you\n \n ",
-                    " \nBAF\n \n ",
-                    " \n \n \nGG",
                     " \n \n \n ",
-                    "null\n \n \n ",
-                    "Help!\nNull is here!\nTell everyone\nabout me!",
-                    "Leave\n \n \n:)",
-                    "I am\nwatching\n \n ",
-                    " \nYou shouldn’t\nbe here\n ",
-                    "I saw what\nyou did\n \n ",
-                    "This world\nisn’t yours\n \n ",
-                    "You don’t\nbelong here\n \n ",
-                    "The door\nis open\n \n ",
-                    "It’s already\ninside\n \n ",
-                    "I was here\n \n \n ",
-                    "DO NOT\n \n \nFORGET",
-                    "DO NOT\n \nRUN\n ",
-                    " \nI can’t feel\nmy hands\n ",
-                    "It hurts to\nbreathe\n \n ",
-                    "Buried alive\n \n \n ",
-                    "Still here\n \n \n ",
-                    "EZ\n \n \n ",
-                    "Projekt_M\nwas here\n \n ",
-                    "I am from Mars\n \n \n "
+                    "\nThe door was open\n ",
+                    "\nI’m inside\n ",
+                    "\nDon’t run away",
+                    "\nI’m still here",
+                    "\nI like it\nhere",
+                    "\nYou left the\ndoor open",
+                    "\nWelcome back",
+                    "Last time\nyou paid more\nattention",
+                    "There were {player count}\n{player names}\n{player names}\n{player names}",
+                    "\nI thought you\nwere alone,\n{player}",
+                    "\n{player}\nOnly you remain",
+                    "Tell\n{player},\nI waited",
+                    "\nYou came back.\nI waited."
                   ],
-                  "description": "Signs use one string per sign, with newline escapes separating lines"
+                  "description": "General messages, one per entry. Stock messages use the server language and live player names"
                 },
                 "bedTexts": {
                   "type": "array",
@@ -3619,8 +3608,10 @@
                     "maxLength": 4096
                   },
                   "maxItems": 4096,
-                  "default": [],
-                  "description": "Only within three blocks of the viewer’s last verified bed"
+                  "default": [
+                    "\nWhy did you move\nthe bed?"
+                  ],
+                  "description": "Within three blocks of the viewer’s last verified bed. Defaults to the bed question"
                 },
                 "homeTexts": {
                   "type": "array",
@@ -3639,8 +3630,10 @@
                     "maxLength": 4096
                   },
                   "maxItems": 4096,
-                  "default": [],
-                  "description": "Only within three blocks of the viewer’s last logout"
+                  "default": [
+                    "\nYou vanished here"
+                  ],
+                  "description": "Within three blocks of the viewer’s last logout. Defaults to the disappearance message"
                 }
               },
               "additionalProperties": false

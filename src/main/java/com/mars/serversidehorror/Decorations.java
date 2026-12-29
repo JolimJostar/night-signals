@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
@@ -34,7 +33,8 @@ final class Decorations extends TerrainJob {
     private final ServerLevel level;
     private BlockPos chosen, corner, shown;
     private SignContext context;
-    private String text;
+    private String headName;
+    private List<String> messages;
     private int min, max, seen, corners, rotation, focus;
     private boolean exposed, refresh;
     private ClientboundBlockEntityDataPacket data;
@@ -52,10 +52,9 @@ final class Decorations extends TerrainJob {
             var range = options.radius();
             return search(run, name, range.min(), range.max());
         }
-        String content = content(run, name);
-        if (content == null) return run.fail("No usable decoration content.");
         var job = KEYS.get(run.id).of(run.player);
         if (job.run != null) return run.fail("Decoration already active.");
+        if (!job.prepare(run, name, null)) return run.fail("No usable decoration content.");
         var player = run.player;
         var center = player.blockPosition().relative(player.getDirection(), options.manualDistance());
         for (var at : BlockPos.withinBoxByManhattanDistance(center, 3, 2, 3)) {
@@ -64,7 +63,6 @@ final class Decorations extends TerrainJob {
                     : (DecorationSites.facing(at, player.position()) + 8) % 16;
             if (facing < 0 || !DecorationSites.loaded(player, at)) continue;
             job.begin(run, null);
-            job.text = content;
             job.max = options.manualDistance() + 5;
             job.show(at.immutable(), facing);
             return run.success(Text.pick("Visible only to you at ", "Только для вас в точке ") + at.toShortString());
@@ -78,10 +76,7 @@ final class Decorations extends TerrainJob {
         if (job.run != null) return run.fail("Decoration already active.");
         var context = run.id == SIGN && name == null
                 ? SignContext.choose(run, run.id.options(Tuning.Decoration.class), min, max) : null;
-        String content = context == null ? content(run, name)
-                : context.lines().get(run.random.nextInt(context.lines().size()));
-        if (content == null) return run.fail("No usable decoration content.");
-        job.text = content;
+        if (!job.prepare(run, name, context)) return run.fail("No usable decoration content.");
         job.context = context;
         job.min = min;
         job.max = max;
@@ -92,26 +87,21 @@ final class Decorations extends TerrainJob {
         return run.success("Searching for a concealed floor.");
     }
 
-    static String signText(List<String> entries, String line) {
-        // Some old Windows configs decoded the UTF-8 apostrophe as Windows-1251.
-        // Distinguish that exact stock pool from custom lists, which stay literal.
-        if (ConfigLists.SIGNS.equals(entries)) return Text.tr(line);
-        if (entries.size() == ConfigLists.SIGNS.size() && ConfigLists.SIGNS.equals(entries.stream()
-                .map(s -> s.replace("вЂ™", "’")).toList())) return Text.tr(line.replace("вЂ™", "’"));
-        return line;
-    }
-
-    private static String content(EventRun run, String requested) {
+    private boolean prepare(EventRun run, String requested, SignContext location) {
+        if (run.id == SIGN) {
+            messages = location == null ? run.id.options(Tuning.Decoration.class).entries() : location.lines();
+            return !messages.isEmpty();
+        }
         if (run.id == SELF_HEAD) requested = run.player.getScoreboardName();
         if (requested == null) {
             List<String> entries = run.id == RANDOM_HEAD ? Profiles.getSeenPlayers(run.player.level().getServer())
                     : run.id.options(Tuning.Decoration.class).entries();
-            if (entries.isEmpty()) return null;
+            if (entries.isEmpty()) return false;
             requested = entries.get(run.random.nextInt(entries.size()));
-            if (run.id == SIGN) return signText(entries, requested);
         }
-        if (run.id == SIGN) return requested;
-        return requested.length() <= 16 && requested.matches("[.]?[A-Za-z0-9_]+") ? requested : null;
+        if (requested.length() > 16 || !requested.matches("[.]?[A-Za-z0-9_]+")) return false;
+        headName = requested;
+        return true;
     }
 
     private static Decorations at(ServerPlayer player, BlockPos pos) {
@@ -185,9 +175,10 @@ final class Decorations extends TerrainJob {
         if (run.id == SIGN) {
             entity = new SignBlockEntity(pos, Blocks.OAK_SIGN.defaultBlockState());
             stack = new ItemStack(Items.OAK_SIGN);
-            var lines = text.split("\\R", 5);
+            boolean stock = SignMessages.stock(messages);
+            var lines = SignMessages.pick(run, messages).split("\\R", 5);
             var board = SignText.EMPTY.asMutable();
-            for (int i = 0; i < 4; i++) board.setLine(i, Component.literal(i < lines.length ? lines[i] : ""));
+            for (int i = 0; i < 4; i++) board.setLine(i, SignMessages.row(i < lines.length ? lines[i] : "", stock));
             var value = board.asImmutable();
             stack.set(DataComponents.SIGN_TEXT_FRONT, value);
             stack.set(DataComponents.SIGN_TEXT_BACK, value);
@@ -195,9 +186,9 @@ final class Decorations extends TerrainJob {
         } else {
             entity = new SkullBlockEntity(pos, Blocks.PLAYER_HEAD.defaultBlockState());
             stack = new ItemStack(Items.PLAYER_HEAD);
-            var profile = Profiles.fakeProfile(level.getServer(), text);
+            var profile = Profiles.fakeProfile(level.getServer(), headName);
             stack.set(DataComponents.PROFILE, profile.properties().isEmpty() && Settings.current().privacy.resolveTextures()
-                    ? ResolvableProfile.createUnresolved(text) : ResolvableProfile.createResolved(profile));
+                    ? ResolvableProfile.createUnresolved(headName) : ResolvableProfile.createResolved(profile));
         }
         entity.applyComponentsFromItemStack(stack);
         entity.setLevel(level);
@@ -275,7 +266,8 @@ final class Decorations extends TerrainJob {
         shown = chosen = corner = null;
         exposed = refresh = false;
         seen = corners = focus = 0;
-        text = null;
+        headName = null;
+        messages = null;
         context = null;
         data = null;
         super.clear();

@@ -35,7 +35,7 @@ AREAS = {
     "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
     "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
                        "mixin/InteractionAccessor", "StuckDoorCheck"),
-    "edits": java("Decorations DecorationSites SignContext mixin/DecorationInteractionMixin", "EditCheck"),
+    "edits": java("Decorations DecorationSites SignContext SignMessages mixin/DecorationInteractionMixin", "EditCheck"),
     "scans": java("ScanBudget BlockSearch TerrainJob"),
     "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
     "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns VanillaBackrooms",

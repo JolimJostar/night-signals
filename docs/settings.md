@@ -484,10 +484,10 @@ Use `events.sign.tuning` for these settings.
 | `minRadius` | `10` | integer 0 to 128 | Automatic search radius in blocks |
 | `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
 | `manualDistance` | `4` | integer 1 to 16 | Preferred placement distance ahead of the viewer |
-| `texts` | 25 entries | up to 4096 items from text | Signs use one string per sign, with newline escapes separating lines |
-| `bedTexts` | `[]` | up to 4096 items from text | Only within three blocks of the viewer’s last verified bed |
+| `texts` | 14 entries | up to 4096 items from text | General messages, one per entry. Stock messages use the server language and live player names |
+| `bedTexts` | `["\nWhy did you move\nthe bed?"]` | up to 4096 items from text | Within three blocks of the viewer’s last verified bed. Defaults to the bed question |
 | `homeTexts` | `[]` | up to 4096 items from text | Only near that bed under a roof with a nearby door |
-| `logoutTexts` | `[]` | up to 4096 items from text | Only within three blocks of the viewer’s last logout |
+| `logoutTexts` | `["\nYou vanished here"]` | up to 4096 items from text | Within three blocks of the viewer’s last logout. Defaults to the disappearance message |
 
 ## head
 

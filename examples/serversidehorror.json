@@ -629,35 +629,28 @@
         "maxRadius": 30,
         "manualDistance": 4,
         "texts": [
-          "GG\n \n \n ",
-          " \nBehind you\n \n ",
-          " \nBAF\n \n ",
-          " \n \n \nGG",
           " \n \n \n ",
-          "null\n \n \n ",
-          "Help!\nNull is here!\nTell everyone\nabout me!",
-          "Leave\n \n \n:)",
-          "I am\nwatching\n \n ",
-          " \nYou shouldn’t\nbe here\n ",
-          "I saw what\nyou did\n \n ",
-          "This world\nisn’t yours\n \n ",
-          "You don’t\nbelong here\n \n ",
-          "The door\nis open\n \n ",
-          "It’s already\ninside\n \n ",
-          "I was here\n \n \n ",
-          "DO NOT\n \n \nFORGET",
-          "DO NOT\n \nRUN\n ",
-          " \nI can’t feel\nmy hands\n ",
-          "It hurts to\nbreathe\n \n ",
-          "Buried alive\n \n \n ",
-          "Still here\n \n \n ",
-          "EZ\n \n \n ",
-          "Projekt_M\nwas here\n \n ",
-          "I am from Mars\n \n \n "
+          "\nThe door was open\n ",
+          "\nI’m inside\n ",
+          "\nDon’t run away",
+          "\nI’m still here",
+          "\nI like it\nhere",
+          "\nYou left the\ndoor open",
+          "\nWelcome back",
+          "Last time\nyou paid more\nattention",
+          "There were {player count}\n{player names}\n{player names}\n{player names}",
+          "\nI thought you\nwere alone,\n{player}",
+          "\n{player}\nOnly you remain",
+          "Tell\n{player},\nI waited",
+          "\nYou came back.\nI waited."
         ],
-        "bedTexts": [],
+        "bedTexts": [
+          "\nWhy did you move\nthe bed?"
+        ],
         "homeTexts": [],
-        "logoutTexts": []
+        "logoutTexts": [
+          "\nYou vanished here"
+        ]
       }
     },
     "head": {
