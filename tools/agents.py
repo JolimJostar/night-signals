@@ -10,19 +10,54 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "src/main/java/com/mars/serversidehorror/"
 TEST = "src/test/java/com/mars/serversidehorror/"
+
+
+def java(main="", tests=""):
+    return [MAIN + name + ".java" for name in main.split()] + [TEST + name + ".java" for name in tests.split()]
+
+
+# Keep the frequently shared files separate so unrelated module work can proceed independently.
 AREAS = {
-    "watcher": [MAIN + f"Watcher{s}.java" for s in ("", "Path", "Escape", "Doors", "Reveal")] + [TEST + "WatcherCheck.java"],
-    "mining": [MAIN + "PhantomMining.java", MAIN + "mixin/MiningActionMixin.java", TEST + "MiningCheck.java"],
-    "steps": [MAIN + "Footsteps.java"],
-    "mimic": [MAIN + "MimicSteps.java"],
-    "particles": [MAIN + "Jumpscares.java", MAIN + "GeyserPlayers.java", "src/main/resources/night-signals-masks.json"],
-    "clock": [MAIN + "NightClock.java"],
-    "events": [MAIN + name + ".java" for name in ("Escalation", "PlayerEvents", "CommonClass", "SavedDataHorror")],
-    "commands": [MAIN + "ManualCommands.java", MAIN + "CommandRegistry.java", MAIN + "mixin/CommandsMixin.java"],
-    "config": [MAIN + "ServersideHorrorConfig.java", MAIN + "ConfigFile.java",
-               "examples/serversidehorror.json", "examples/manual-only/serversidehorror.json"],
-    "tests": [TEST + "EventCheck.java", "src/test/java/smoke/Check.java"],
-    "docs": ["README.md", "COMMANDS.md"],
+    "watcher": java("Watcher WatcherPath WatcherEscape WatcherDoors WatcherReveal WatcherSession WatcherTerrain "
+                    "WatcherAppearance Apparitions mixin/PlayerAccessor", "WatcherCheck AppearanceCheck"),
+    "mining": java("PhantomMining mixin/MiningActionMixin", "MiningCheck"),
+    "steps": java("Footsteps"),
+    "mimic": java("MimicSteps"),
+    "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
+    "particles": java("Jumpscares GeyserPlayers") + ["src/main/resources/night-signals-masks.json"],
+    "lightning": java("CosmeticLightning", "LightningCheck"),
+    "clock": java("NightClock"),
+    "visitors": java("Visitors TabJoin ScriptedVisitor"),
+    "profiles": java("Profiles ProfileStore"),
+    "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
+    "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
+                       "mixin/InteractionAccessor", "StuckDoorCheck"),
+    "edits": java("Decorations LeafRemoval TorchEdits", "EditCheck"),
+    "scans": java("ScanBudget BlockSearch TerrainJob"),
+    "hazards": java("BedrockPlatform DungeonEntry SmallTrap WakeFire ManualTravel TravelSafety Placement"),
+    "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns VanillaBackrooms",
+                      "BackroomsCheck") + ["docs/backrooms.md", "tools/vanilla_backrooms.py"],
+    "worldgen": java("WorldRules mixin/StructureMixin mixin/LocateCommandMixin mixin/FurnaceBlockEntityMixin "
+                     "mixin/ServerPacksSourceMixin"),
+    "events": java("Escalation PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
+                   "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck"),
+    "catalog": java("EventCatalog EventId EventCause"),
+    "platform": java("platform/Services platform/FabricPlatformHelper platform/services/IPlatformHelper")
+                + ["src/main/resources/META-INF/services/com.mars.serversidehorror.platform.services.IPlatformHelper"],
+    "hooks": java("Constants ServersideHorror mixin/ServerPlayerMixin mixin/MinecraftServerMixin "
+                  "mixin/PlayerListMixin mixin/ServerLevelMixin") + ["src/main/resources/serversidehorror.mixins.json"],
+    "commands": java("ManualCommands CommandRegistry EventCommands BackroomsCommands mixin/CommandsMixin"),
+    "config": java("Settings ConfigFile ConfigReader LegacyConfig ConfigLists Tuning WatcherOptions",
+                   "ConfigCheck ConfigExamples ConfigReference") + [
+        "examples/serversidehorror.json", "examples/manual-only/serversidehorror.json",
+        "examples/serversidehorror.schema.json", "docs/settings.md", "docs/events.md", "tools/test_config.py"],
+    "tests": java(tests="EventCheck ModuleCheck IsolationCheck TuningCheck SettingsCheck LoadCheck SaveUpgradeCheck PerformanceCheck TestEvents "
+                        "TestSettings") + ["src/test/java/smoke/Check.java", "src/test/java/smoke/mixin/Launch.java",
+                                           "src/test/java/org/geysermc/geyser/api/GeyserApi.java",
+                                           "src/test/resources/fabric.mod.json", "src/test/resources/night-tests.mixins.json"],
+    "release-tools": ["tools/check_release.py", "tools/test_release.py"],
+    "boundaries": ["tools/check_modules.py", "tools/test_modules.py", "tools/check_reference.py"],
+    "docs": ["README.md", "COMMANDS.md", "docs/configuration.md", "docs/event-development.md", "docs/agent-context.md"],
 }
 
 

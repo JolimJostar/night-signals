@@ -1,50 +1,127 @@
 package com.mars.serversidehorror;
 
 import com.google.gson.*;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import java.io.IOException;
+import java.io.StringReader;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 
-/** Preserve the existing flat config format without requiring extra mods in a solo instance. */
-final class ConfigFile {
-    private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
+import static com.mars.serversidehorror.ConfigReader.JSON;
 
-    static void load(Path file) {
+/** No in-place migration. A bad file must not silently turn on default world changes. */
+final class ConfigFile {
+    static final int MAX_BYTES = 4 * 1024 * 1024;
+    private static String status = "defaults";
+    static String status() { return status; }
+
+    record LoadResult(String error, List<String> notes) {}
+
+    record Parsed(Settings settings, JsonObject resolved, JsonObject schema, boolean legacy, List<String> notes) {
+        String json() { return JSON.toJson(resolved) + "\n"; }
+    }
+
+    static Parsed parse(String text) {
+        JsonObject input;
         try {
-            boolean existing = Files.isRegularFile(file);
-            JsonObject config = existing ? JsonParser.parseString(Files.readString(file)).getAsJsonObject() : new JsonObject();
-            for (Field field : ServersideHorrorConfig.class.getFields()) {
-                if (!Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
-                String key = field.getName();
-                if (!existing) {
-                    config.add(key, JSON.toJsonTree(field.get(null)));
-                } else if (config.has(key)) {
-                    try {
-                        Object v = JSON.fromJson(config.get(key), field.getGenericType());
-                        if (v == null || (v instanceof List<?> l && l.contains(null))) throw new JsonParseException(key);
-                        field.set(null, v);
-                    } catch (RuntimeException badValue) {
-                        Constants.LOG.warn("Ignoring invalid config entry {}", key);
-                    }
-                }
-            }
-            // Old manual-only presets have no mimic key. Do not enable a new random event there.
-            if (existing && !config.has("mimic_steps_enable"))
-                ServersideHorrorConfig.mimic_steps_enable = ServersideHorrorConfig.fake_steps_enable;
-            if (existing && !config.has("stuck_door_enable"))
-                ServersideHorrorConfig.stuck_door_enable = ServersideHorrorConfig.fake_steps_enable;
-            if (existing && !config.has("haunted_doors_enable"))
-                ServersideHorrorConfig.haunted_doors_enable = ServersideHorrorConfig.fake_steps_enable;
-            if (existing && !config.has("haunted_chests_enable"))
-                ServersideHorrorConfig.haunted_chests_enable = ServersideHorrorConfig.fake_steps_enable;
-            if (!existing) {
-                Files.createDirectories(file.getParent());
-                Files.writeString(file, JSON.toJson(config));
-            }
-        } catch (Exception ex) {
-            Constants.LOG.warn("Unable to load Night Signals configuration at {}", file, ex);
+            input = object(text);
+        } catch (IllegalArgumentException invalid) {
+            // The pre-v2 Gson parser accepted comments and single quotes in flat configs.
+            // Duplicate names, invalid data and all schema-versioned files remain strict.
+            if (!(invalid.getCause() instanceof com.google.gson.stream.MalformedJsonException)) throw invalid;
+            try { input = object(text, Strictness.LENIENT); }
+            catch (RuntimeException malformed) { throw invalid; }
+            if (input.isEmpty() || input.has("schemaVersion")) throw invalid;
         }
+        boolean legacy = !input.has("schemaVersion") && !input.isEmpty();
+        var notes = new ArrayList<String>();
+        var reader = new ConfigReader(legacy ? LegacyConfig.translate(input, notes) : input);
+        var settings = new Settings(reader, legacy);
+        var required = new JsonArray();
+        required.add("schemaVersion");
+        reader.schema.add("required", required);
+        return new Parsed(settings, reader.resolved, reader.schema, legacy, List.copyOf(notes));
+    }
+
+    static Parsed read(Path file) throws IOException {
+        if (Files.size(file) > MAX_BYTES) throw new IOException("config exceeds " + MAX_BYTES + " bytes");
+        return parse(Files.readString(file));
+    }
+
+    static LoadResult load(Path file) {
+        try {
+            Parsed config;
+            if (Files.notExists(file)) {
+                config = parse("{}");
+                Files.createDirectories(file.toAbsolutePath().getParent());
+                Files.writeString(file, config.json(), StandardOpenOption.CREATE_NEW);
+            } else config = read(file);
+            Settings.install(config.settings());
+            status = config.legacy() ? "legacy flat config (read only)" : "schema v" + Settings.VERSION;
+            return new LoadResult(null, config.notes());
+        } catch (IOException | RuntimeException failure) {
+            var safe = new JsonObject();
+            safe.addProperty("enabled", false);
+            Settings.install(new Settings(new ConfigReader(safe)));
+            status = "invalid config, events disabled. Check the server log and restart.";
+            return new LoadResult(failure.getMessage() == null ? failure.toString() : failure.getMessage(), List.of());
+        }
+    }
+
+    // JsonParser silently accepts duplicate names. Reject them, including in nested tunings.
+    static JsonObject object(String text) { return object(text, Strictness.STRICT); }
+
+    private static JsonObject object(String text, Strictness strictness) {
+        try (var reader = new JsonReader(new StringReader(text))) {
+            reader.setStrictness(strictness);
+            var value = value(reader, 0);
+            if (!value.isJsonObject() || reader.peek() != JsonToken.END_DOCUMENT)
+                throw new IllegalArgumentException("expected a single JSON object");
+            return value.getAsJsonObject();
+        } catch (IOException | NumberFormatException bad) {
+            throw new IllegalArgumentException("Invalid JSON. " + bad.getMessage(), bad);
+        }
+    }
+
+    private static JsonElement value(JsonReader reader, int depth) throws IOException {
+        if (depth > 16) throw new IllegalArgumentException("too many nested objects at " + reader.getPath());
+        return switch (reader.peek()) {
+            case BEGIN_OBJECT -> {
+                var obj = new JsonObject();
+                reader.beginObject();
+                while (reader.hasNext()) {
+                    var key = reader.nextName();
+                    if (obj.has(key)) throw new IllegalArgumentException("duplicate key at " + reader.getPath());
+                    obj.add(key, value(reader, depth + 1));
+                }
+                reader.endObject();
+                yield obj;
+            }
+            case BEGIN_ARRAY -> {
+                var array = new JsonArray();
+                reader.beginArray();
+                while (reader.hasNext()) array.add(value(reader, depth + 1));
+                reader.endArray();
+                yield array;
+            }
+            case STRING -> new JsonPrimitive(reader.nextString());
+            case BOOLEAN -> new JsonPrimitive(reader.nextBoolean());
+            case NUMBER -> {
+                var number = new BigDecimal(reader.nextString());
+                if (Math.abs((long)number.scale()) > 1024)
+                    throw new IllegalArgumentException("number out of range at " + reader.getPath());
+                yield new JsonPrimitive(number);
+            }
+            case NULL -> {
+                reader.nextNull();
+                yield JsonNull.INSTANCE;
+            }
+            default -> throw new IllegalArgumentException("missing value at " + reader.getPath());
+        };
     }
 }

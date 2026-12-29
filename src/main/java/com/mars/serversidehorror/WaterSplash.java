@@ -11,28 +11,35 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import static com.mars.serversidehorror.CommonClass.random;
-
 /** A single private cue at an exposed water surface. Nothing remains to tick or remove. */
 final class WaterSplash {
-    private static final int RANGE = 10;
+    static boolean request(EventRun run) {
+        var options = run.id.options(Tuning.Splash.class);
+        if (play(run.player, options)) return true;
+        var range = options.distance();
+        return run.fail("Stand by open water " + range.min() + "–" + range.max()
+                + " blocks " + (options.behind() ? "behind you." : "away."));
+    }
 
-    static boolean play(ServerPlayer player) {
+    private static boolean play(ServerPlayer player, Tuning.Splash options) {
+        int range = options.distance().max();
+        int min = options.distance().min();
         if (player.isUnderWater()) return false;
         var level = player.level();
         var origin = player.blockPosition();
         var eye = player.getEyePosition();
         var forward = Vec3.directionFromRotation(0, player.getYRot());
         Vec3 chosen = null;
+        var random = PlayerEvents.random(player);
         int count = 0;
         // Sample the rear half of the shoreline uniformly, including the sides of a pier.
-        for (var pos : BlockPos.betweenClosed(origin.offset(-RANGE,-5,-RANGE),origin.offset(RANGE,0,RANGE))) {
+        for (var pos : BlockPos.betweenClosed(origin.offset(-range,-options.depth(),-range),origin.offset(range,0,range))) {
             double dx = pos.getX()+0.5-eye.x, dz = pos.getZ()+0.5-eye.z;
-            if (dx*forward.x+dz*forward.z > 0 || dx*dx+dz*dz < 9) continue;
+            if (options.behind() && dx*forward.x+dz*forward.z > 0 || dx*dx+dz*dz < (min-1)*(min-1)) continue;
             if (!surface(level,pos)) continue;
             var point = new Vec3(pos.getX()+0.5,pos.getY()+0.9,pos.getZ()+0.5);
             double distanceSq = eye.distanceToSqr(point);
-            if (distanceSq < 16 || distanceSq > RANGE*RANGE || !hasRoom(level,pos)) continue;
+            if (distanceSq < min*min || distanceSq > range*range || !hasRoom(level,pos)) continue;
             // A diagonal ray can cross a third chunk. Never load terrain for a sound.
             if (!level.isLoaded(new BlockPos(pos.getX(),origin.getY(),origin.getZ()))
                     || !level.isLoaded(new BlockPos(origin.getX(),origin.getY(),pos.getZ()))) continue;
@@ -41,8 +48,8 @@ final class WaterSplash {
             if (random.nextInt(++count)==0) chosen = point;
         }
         if (chosen==null) return false;
-        PlayerEvents.sound(player,chosen.x,chosen.y,chosen.z,SoundEvents.PLAYER_SPLASH,
-                SoundSource.AMBIENT,0.88f,0.89f);
+        PrivateSound.sound(player,chosen.x,chosen.y,chosen.z,SoundEvents.PLAYER_SPLASH,
+                SoundSource.AMBIENT,options.volume(),options.pitch());
         return true;
     }
 

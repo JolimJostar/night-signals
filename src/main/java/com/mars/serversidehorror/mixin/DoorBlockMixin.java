@@ -1,6 +1,6 @@
 package com.mars.serversidehorror.mixin;
 
-import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.EventCatalog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -21,7 +21,7 @@ public abstract class DoorBlockMixin {
     private void nightSignalsDoor(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit,
                                   CallbackInfoReturnable<InteractionResult> result) {
         if (player instanceof ServerPlayer owner && level==owner.level()
-                && PlayerEvents.blockDoor(owner,pos,state)) {
+                && EventCatalog.blockDoor(owner,pos,state)) {
             result.setReturnValue(InteractionResult.CONSUME);
         }
     }

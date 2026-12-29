@@ -1,6 +1,18 @@
-# Night Signals 0.4.53 for Minecraft Java 26.3
+# Night Signals 0.5.0 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.4.53.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.0.jar). It shares the mod ID `serversidehorror` with its predecessor.
+
+## Configure events
+
+[Configuration and migration](docs/configuration.md) · [Event directory](docs/events.md) · [All settings](docs/settings.md) · [Commands](COMMANDS.md) · [Development guide](docs/event-development.md)
+
+**Existing flat configurations work without conversion.** Night Signals reads `config/serversidehorror.json` on startup. New files use schema version 2. You can start with a [manual-only preset](examples/manual-only/serversidehorror.json) or keep a short file containing only your overrides. A malformed file stays untouched and disables new activity until fixed.
+
+Version 0.5.0 also repairs a disk-loading error affecting saved mask cycles, door cooldowns, clock ownership, remembered skins, chat history and Backrooms return points. Existing records keep their names and load automatically. The fix cannot restore data an older server already overwrote.
+
+Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self, operator and follow-up routes for mining. Setting `events.mining.enabled` to `false` blocks all four. Setting just `events.mining.natural` to `false` leaves the other three available. Family switches and shared capability limits apply to every entry point.
+
+The descriptions below use the shipped defaults. Settings cover individual phases, chances, timeouts, sound layers, equipment, visuals, terrain limits, visitor text and destinations. Real edits persist. Test hazards on a disposable world.
 
 ## Backrooms
 
@@ -24,7 +36,7 @@ After world grace, opening a closed, unpowered spruce, birch, dark oak, mangrove
 
 Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. The server sends invisible interaction targets to that player before the click. They cover both faces, so the Java client keeps the door closed. A click from beyond entity reach or before the targets arrive opens the door normally and skips the scare. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
 
-Use `/horror door`, stand a block or two away and aim briefly at an eligible door before clicking within 30 seconds. This skips random odds, grace and cooldown. The automatic event uses `stuck_door_enable` (default true), `stuck_door_chance` (one in 200 eligible attempts) and `stuck_door_cooldown_seconds` (1800 per player, saved with the world). Older configs missing the enable flag inherit `fake_steps_enable` to preserve manual-only setups.
+Use `/horror door`, stand a block or two away and aim briefly at an eligible door before clicking within 30 seconds. This skips random odds, grace and cooldown. [Stuck door settings](docs/settings.md#stuck_door) default to one in 200 eligible attempts and a saved 1,800-second cooldown per player. You can tune lock length, knock times, sounds and opaque materials independently of real door openings.
 
 ## Doors and chests
 
@@ -34,7 +46,7 @@ A hand-operated door can open on its own and **stay open for everyone**. Closed 
 - A chunk leaving server memory gets one independent 1 in 500 roll. On success, at most one eligible door is saved open. You may discover it when you return. Walking out of view alone does not unload a chunk.
 - An ordinary single or double chest behind you can briefly open. A 1 in 72,000 roll per eligible tick starts a five-second wait. Stay within six blocks and keep the lid clear. Both halves must be behind you at the start and when the lid opens. Turn quickly to catch it before it shuts 1.5 seconds later. Only you see and hear it. Nobody accesses the inventory, changes its real open count or activates redstone.
 
-Natural hauntings respect world age. Nearby openings use your personal break without scheduling a follow-up. The unload roll is shared. Use `haunted_doors_enable`, `door_reopen_chance`, `door_unload_chance`, `haunted_chests_enable` and `haunted_chest_chance` to adjust them. Each chance is a denominator. Zero disables that roll. Older configs missing the new switches inherit `fake_steps_enable`.
+Natural hauntings respect world age. Nearby openings use your personal break without scheduling a follow-up. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls. Flat configs retain the old inheritance rules.
 
 ## Fake joins in TAB
 
@@ -80,7 +92,7 @@ The watcher checks the route again when it starts running. If you moved or someo
 
 To compare reveals, build two opaque pillars two blocks high with three empty blocks between them. Leave a flat, clear path behind them. Stand 24 blocks away facing the gap and keep the camera still. Try `/horror watcher step`, `/horror watcher peek` and `/horror watcher pass` separately. The requested mode stays fixed across retries. A forced pass waits for a crossing. A new turn toward the watcher or moving within 12 blocks can still interrupt the walk.
 
-Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Commands, natural spawns and torch events use the same visibility checks.
+Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Command and natural watcher searches use the same visibility checks. Torch edits no longer create watchers. A separate enabled watcher can still be selected by the automatic follow-up director.
 
 ## Water splash
 
@@ -88,13 +100,13 @@ Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/
 
 The server looks behind you and to either side for a clear path to an exposed surface 4-10 blocks from your ears. It needs two adjacent water source blocks and space above the splash. An isolated irrigation hole, a frozen surface, a solid wall or a submerged listener rules it out. Without a suitable spot the command explains where to stand and a natural attempt consumes no event.
 
-Automatic splashes reuse `scary_sound_enable` and `scary_sound_chance`. The manual-only preset keeps them off. The old `scary_sound_list` still works with the operator command `/playScarySound <targets> <radius>`.
+Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. The old `scary_sound_enable` and `scary_sound_chance` map to this roll. The old `scary_sound_list` maps to the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`.
 
 ## Escalation
 
 Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include footsteps, a mimic, mining, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
 
-The follow-up starts a five-minute break from new personal rolls. Automatic lightning and water splashes skip the follow-up and start this break immediately. Set `escalation_enable` and `escalation_grace_seconds` to change this behavior. The original event odds and initial world-age check remain in place. To add an automatic event, register its successful start in [Escalation.java](src/main/java/com/mars/serversidehorror/Escalation.java). Add it to the follow-up list only if it is private and safe to trigger in that role.
+The follow-up starts a five-minute break from new personal rolls. Automatic lightning and water splashes skip the follow-up and start this break immediately. The two controls are independent in v2. `escalation.enabled` controls pairs and `escalation.graceEnabled` controls the break. An unsuccessful queued effect never spends a start cooldown. A pending follower has a deadline. See [pacing and odds](docs/configuration.md#odds-time-and-shared-effects).
 
 Use `/horror escalation` to preview the walk and sprint followed by a jumpscare after at least 12 seconds. Stop moving and face an open area for the reveal. Other `/horror` tests run separately. Use `/horror stop` to clear your sequence and personal break.
 
@@ -139,17 +151,17 @@ Look away and confirm a second look within four seconds of the first, or move 1.
 
 If you are already still when synchronization completes, walk and stop again. After a genuine stop, the mimic takes one extra step 2–5 ticks later, closing to one block behind you. At a ledge it tries a nearer spot, the previous sound location or the ground under you. Two or three ticks after that, only you hear a sculk shriek from the same spot. It places no block and summons nothing. Moving again before that last footfall delays the ending until the next stop. The event stays active while it waits. Use `/horror stop` to cancel it.
 
-Configure automatic encounters with `mimic_steps_enable` and `mimic_steps_chance`. On older configurations the mimic initially follows the walking event's enable setting.
+The [mimic](docs/settings.md#mimic) has its own odds, timing and responses. Either a walk or a mimic can be active for one viewer at a time. A miner's sprint belongs to mining. Disable all sprint layers with `capabilities.sprints`.
 
 ## Jumpscare rotation
 
-Automatic scares wait for six steady ticks of both position and camera direction. If a block would obscure the chosen pattern, the cue and particles wait together until the view clears. Waiting does not count as seeing the design. The `/horror jumpscare` command still plays immediately.
+Automatic scares wait for six steady ticks of both position and camera direction. If a block would obscure the chosen pattern, the cue and particles wait together. The request expires after 1,200 ticks by default. A blocked or expired attempt and a sound-only cue preserve the saved rotation. The `/horror jumpscare` command still plays immediately.
 
 Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A numbered command always shows the requested design and counts it toward the cycle if it belongs to the pool.
 
 The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Existing worlds begin with a fresh cycle on upgrade from 0.4.3. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. The [command guide](COMMANDS.md#jumpscare-designs) lists all five designs. Their original numbers are preserved for saved games.
 
-Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the five designs and resume your saved cycle.
+Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the server's enabled designs and resume your saved cycle. The server can restrict design IDs, disable custom pools or let Java's Minimal particle setting apply.
 
 ## Java and Bedrock particles
 
@@ -164,7 +176,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 31 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
+Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 32 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission checks.
 
 ## Dedicated server
 
@@ -178,18 +190,25 @@ Back up the world and stop the server before changing its mods. Keep a single Ni
 
 Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `execute as PlayerName run horror steps` with a connected player standing on solid ground. Run `horror stop all` to clear active effects server-wide. A command permission check protects the entire command tree.
 
-Real-chat capture and replay are off by default. Set the JVM flag `-Dnightsignals.disableChatHistory=false` before `-jar` only if your players are aware of the recording and replay. The setting affects this mod's own storage. Minecraft's normal server logs are independent. The configured fictional visitor messages still work.
+Real-chat capture and replay default to off. In v2 use `privacy.recordChat` and `privacy.replayChat` independently, only with the players' knowledge. For a flat file the original JVM opt-in still applies. The JVM setting `-Dnightsignals.disableChatHistory=true` vetoes both. See [migration and validation](docs/configuration.md#migration-and-validation). Minecraft's normal logs and configured fictional lines are separate.
 
 ## Build and test
 
 Use Python 3.10 or later with JDK 25 tools on PATH. The build verifies the 26.3 server bundle and pinned Fabric libraries, reusing local Prism libraries where available. No Minecraft code is packaged in the mod.
 
 ```sh
+python tools/test_config.py
+python tools/test_modules.py -v
+python tools/test_release.py -v
+python tools/test_agents.py -v
+python tools/check_reference.py
 python build.py --test
-python build.py --test --fabric-api /path/to/fabric-api-0.170.0+26.3.jar
+python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --profiles
 ```
 
-The build places the mod in `build/libs/`. The test driver runs only from a temporary test JAR. It creates an isolated Minecraft GameTest world with simulated players, checks personal packet delivery, concurrent queues, watcher gaze and escape routes, the shared clock, terrain, sprint timing and cancellation, verifies the permission gate, exercises the manual events, mimic timing, escalation, mining detours, discovery and delayed torches and both return trips, and loads all 46 structure templates. Test logs go to `build/test-loader.log` and `build/test-api.log`.
+The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, world generation, all 46 structure templates and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
+
+Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, and missing, mismatched or limited Backrooms data. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use. The optional room data stays outside the mod JAR.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 

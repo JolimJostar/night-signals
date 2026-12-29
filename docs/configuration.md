@@ -1,0 +1,148 @@
+# Configuring Night Signals
+
+Night Signals reads `config/serversidehorror.json` once at startup. On a dedicated server, edit the server copy. For singleplayer, edit the copy in that Minecraft instance. **Existing flat files keep working in place.** Restart the game or server after changes. Minecraft's `/reload` does not reload these settings.
+
+[Event directory](events.md) · [Field reference](settings.md) · [Full defaults](../examples/serversidehorror.json) · [Manual-only preset](../examples/manual-only/serversidehorror.json) · [JSON Schema](../examples/serversidehorror.schema.json) · [Command guide](../COMMANDS.md)
+
+## Choose the behavior you want
+
+A v2 file can be short. Unspecified values use the defaults, including automatic events and shared world effects. Each complete example below can stand alone. Merge the keys you want into one object.
+
+### Run only manual tests
+
+```json
+{
+  "schemaVersion": 2,
+  "natural": false
+}
+```
+
+This suppresses automatic rolls, follow-ups, automatic door changes, world generation by the mod and marker processing. The full manual-only preset also turns off every individual automatic switch. Re-enable those switches too when leaving that preset. Manual tests can still make permanent changes. Use a disposable world for hazards.
+
+### Keep ambient effects and block world changes
+
+```json
+{
+  "schemaVersion": 2,
+  "capabilities": {
+    "worldEdits": false,
+    "hazards": false,
+    "travel": false,
+    "sharedTime": false,
+    "structures": false
+  },
+  "families": { "watchers": false },
+  "events": {
+    "lightning": { "tuning": { "share": false } },
+    "jumpscare": { "enabled": false }
+  }
+}
+```
+
+This denies all apparition variants and all jumpscares, even through commands and the preview. A remaining cosmetic bolt goes only to the target. The vanilla client plays its thunder. `privateSounds` controls private sound packets sent by this mod. It cannot mute a vanilla world sound or the thunder attached to a bolt. Set `events.lightning.enabled` to `false` to eliminate the strike.
+
+### Tune mining without changing footsteps
+
+```json
+{
+  "schemaVersion": 2,
+  "events": {
+    "steps": { "enabled": false },
+    "mining": {
+      "oneIn": 600000,
+      "followUp": false,
+      "cooldownSeconds": 900,
+      "tuning": {
+        "endings": [4, 0, 1, 0],
+        "interrupt": [1, 0, 0, 0],
+        "sprint": { "enabled": false },
+        "torchTicks": 0
+      }
+    }
+  }
+}
+```
+
+The miner can end quietly or retreat on arrival, with relative weights of four to one. Digging toward it ends the encounter quietly. No mining torch or sprint appears. A separate `events.mimic` rule controls echoed steps. To silence all sprint layers while keeping the walk and mining, set `capabilities.sprints` to `false`.
+
+### Give an event a home and a cast
+
+```json
+{
+  "schemaVersion": 2,
+  "naturalDimensions": { "include": ["minecraft:overworld"] },
+  "events": {
+    "visitor": {
+      "excludedDimensions": ["minecraft:the_end"],
+      "tuning": {
+        "entries": [
+          { "name": "Birch", "messages": ["Still here?", "Where is the door?"] },
+          { "name": "Pine", "messages": [] }
+        ],
+        "announceLeave": false
+      }
+    },
+    "backrooms": { "tuning": { "levels": [0, 2, 5], "boiler": false } }
+  }
+}
+```
+
+Automatic events run only in the Overworld. Manual tests remain possible elsewhere, except for this visitor in the End. The fictional visitor chooses from its own messages. An empty message list makes a silent entry. The known-player TAB event has separate fallback names, timers and chat controls. Each visitor type has its own `minMessageTicks` and `maxMessageTicks`. A visitor who leaves before the minimum stays silent. A positive `manualDelayTicks` overrides this range for a scripted self-test. Backrooms travel skips omitted levels. Existing saves and exits remain accessible.
+
+## Which switch wins?
+
+| Desired outcome | Setting |
+| --- | --- |
+| Block all new activity, including commands | `enabled: false` at the root |
+| Block all variants of one family | For example, `families.watchers: false` |
+| Block one event on every route | `events.<id>.enabled: false` |
+| Allow commands only for this event | Set its `natural` and, if present, `followUp` to `false` |
+| Prevent self tests and legacy commands for one event | Set its `manual` to `false` |
+| Keep the self test and block the old operator command | For events with both spellings, set `operatorCommand` to `false` |
+| Keep the operator command and block the self test | For events with both spellings, set `selfCommand` to `false`. This also blocks that step of the manual preview |
+| Disable only the old operator event commands | `legacyCommands: false` at the root |
+| Keep one event from initiating a pair | Set its `startsEscalation` to `false` |
+| Disable all automatic pairs and keep personal breaks | `escalation.enabled: false` and `escalation.graceEnabled: true` |
+| Keep every automatic event out of a dimension | Add the dimension ID to `naturalDimensions.exclude` |
+| Restrict one event, including commands | Set its `dimensions` or `excludedDimensions`. Exclusions win |
+| Mute visitor arrival, departure and speech | `capabilities.visitorMessages: false` |
+
+A veto at any applicable layer wins. Commands still require the original permissions and a valid physical site. They skip automatic odds, world grace, personal grace and automatic reuse timers. Legacy target commands can use different physical checks or queue behavior from self tests. For example, `/horror lightning` fails indoors while `/hitPlayerLightning` can wait for the sky to clear. `/horror escalation` also requires both manual steps and manual jumpscares.
+
+Dimension lists use source dimension IDs. For example, Level 2 uses `serversidehorror:vanilla_backrooms/level_2`. An empty include list allows all dimensions. Filtering an event never grants permission to use it in an unsupported world. Join hazards and the clock still require the Overworld. Use `backrooms.tuning.levels` under `events` for destination policy.
+
+## Odds, time and shared effects
+
+- `oneIn` is a denominator per eligible trigger. A value of `1` forces an attempt. A zero skips the natural roll. Follow-up permission is independent. A roll can still fail when no suitable location or target exists. See [automatic defaults](events.md#automatic-defaults) for trigger units and order.
+- `graceDays` counts 24,000-tick days of world age. At the default of 3, affected rolls begin after tick 72,000. Use `-1` for no world grace. Each automatic event can opt out with `worldGrace`.
+- A natural opener can schedule **one** different follower. The available follower kinds are watcher, mining, steps, mimic and jumpscare. Set `followUpWeight` on a follower to change its share of eligible draws. The default is 1. A weight of 3 gives three times the first-draw probability of a weight of 1, and zero excludes it. Failed attempts can fall through to another candidate. The director avoids repeating the opener or another watcher variant. Time spent waiting for a follower is bounded. The old two-event behavior and its manual preview remain the only sequences.
+- Personal grace is a break between automatic encounters. `cooldownSeconds` instead limits reuse of one event. Session timers clear on personal stop or session end. The stuck-door reuse timer persists in the world. Chest lids and stuck doors pause the personal director while active.
+- A queued scan, pending scare or waiting bolt has not committed its effect. Failed attempts spend no mask or reuse delay. Once a real edit succeeds it stays in the world. `limits` bounds terrain searches, queues and retries. `scanBlocksPerTick` and `scanRaysPerTick` cap block visits and visibility tests across one viewer's deferred searches. The matching `PerServerTick` fields share a budget across viewers. Final placement checks run separately. A lower budget can make a search reach `scanTimeoutTicks` before it finishes. A radius over `limits.maxRadius` is refused for torch, leaf, fire, decoration and operator sound searches. Secondary torch clusters and template placement are clamped to that limit. Watcher and sound-effect geometry have separate bounds.
+- Allowlist values constrain commands too. A zero entry in a weight list removes that branch. Positions matter, especially the different orders in the mining `interrupt` and `endings` lists. Setting all weights to zero gives a quiet fallback where available. A disabled design, template or reveal cannot be forced by number or name.
+
+## Migration and validation
+
+With Python 3.10+ and JDK 25, run these from the project root. Substitute the actual input and a new output path. The standalone checker reuses the verified Gson library from a build or downloads that pinned library from Maven Central.
+
+```powershell
+python tools/test_config.py --validate "config/serversidehorror.json"
+python tools/test_config.py --export "config/serversidehorror.json" "serversidehorror.v2.json"
+python tools/test_config.py --validate "serversidehorror.v2.json"
+```
+
+Export creates a complete v2 copy. It refuses to overwrite the output or change the input. Review the copy, preserve the original outside the instance and replace the active file only when ready. Keep the original for any downgrade. The previous binary understands only the original format. As with any upgrade, back up your save first. Version 0.5.0 reads the original three saved-data files on Minecraft 26.3. It cannot recover a missing or previously overwritten record.
+
+- A nonempty unversioned object with recognized flat keys uses the old reader. Missing mimic, stuck door, haunted doors and haunted chests switches inherit `fake_steps_enable` once during translation. The door switch populates two independent rules. Explicit values win.
+- Flat enable flags map to automatic activity and applicable follow-ups. They keep manual tests available. The flat escalation switch controls both the pair and the personal break. An all-off flat preset also closes the global automatic gate.
+- Flat wake-up fires preserve their historical world-age exception. New v2 fires honor grace. Fires, bedrock joins and leaf removal default to no natural rolls. Negative flat chance denominators become zero. Old timers are clamped to the supported range. [The mapping table](events.md#flat-config-keys) lists the chance and enable keys.
+- Flat signs, heads, visitor lines and sound lists migrate into the corresponding tuning sections. Visitor names also seed an independent TAB fallback list. Retired `starer_list` and `backrooms_extra_layouts` remain inert. The reader reports unrecognized legacy keys and filtered malformed names without logging message bodies.
+- Real chat capture and replay default off. For a flat file the existing JVM opt-in `-Dnightsignals.disableChatHistory=false` still works. In v2, only `privacy.recordChat` and `privacy.replayChat` grant the respective permissions. Export leaves those switches off. The JVM value `true` vetoes both. Tell players before opting in. `privacy.historyLimit` limits replay to the newest entries and bounds history on new writes. `/resetMessages` clears the stored messages. Pending visitors keep no copy of a recorded line. Server logs are separate.
+
+Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplicate keys, comments, trailing commas, unknown options and mixing flat keys with v2 groups. Point your editor at the schema externally. The Java checker also validates cross-field rules such as minimums, maximums and stride lengths.
+
+## Diagnose and recover
+
+1. Run `/horror explain` for the loaded format and master switches. Try `/horror explain break_torches` for route decisions, odds and recent failure information in your current session. The command does not roll or start the event.
+2. A missing file creates full defaults. An empty object `{}` also selects defaults. An unreadable, malformed, unsupported or over-4-MiB file disables new activity and stays untouched. Look for the field path or parse error in the server log, validate a correction and restart. Deleting a broken file would restore automatic defaults.
+3. `/horror stop` clears your session. `/horror stop all` clears everyone and releases a clock pause owned by Night Signals. A console `horror stop` is global. These commands do not roll back edits or reset saved design history.
+4. Keep the usual permissions for recovery. `/horror back` uses the manual Overworld return point. `/horror backrooms leave` and `/horror backrooms spawn` handle a normal return and emergency exit. Disabling new entries preserves recovery for players who logged out inside.

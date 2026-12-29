@@ -1,10 +1,17 @@
-# Night Signals 0.4.53 · singleplayer and server commands for 26.3
+# Night Signals 0.5.0 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.53.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.0.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
-Manual commands bypass random odds, event toggles and the grace period. Scares, sounds, watchers and fake visitors are personal. Long night and real world changes affect everyone. See [multiplayer events](README.md#multiplayer-events).
+Manual tests skip automatic odds, world grace and personal cooldowns. They still respect the [configuration](docs/configuration.md), including hard disables, capabilities, dimensions and per-event manual switches. For events with both forms, `selfCommand` controls the `/horror` form and `operatorCommand` controls its legacy equivalent. The timings, content and ranges below describe the defaults. Personal effects stay with the viewer. Long night and real world changes affect everyone. [Multiplayer events](README.md#multiplayer-events) covers shared visibility.
+
+## Check a rule
+
+- `/horror explain` reports the loaded config format and global switches.
+- `/horror explain steps` reports that event's trigger, odds, command routes, follow-up eligibility and recent failure in the current session. Substitute any [event ID](docs/events.md), for example `break_torches` or `tab_join`.
+- The diagnostic never attempts an effect. A permitted event can still need a clear view, loaded terrain, an unoccupied name or another physical condition.
+- `/horror stop`, `/horror stop all`, dismissals and return commands remain available to authorized users when new events are off.
 
 ## Backrooms
 
@@ -26,7 +33,7 @@ Use `/horror jumpscare` for a random design. The default rotation contains **1 S
 | `/horror jumpscare 6` | The Swarm | Ten amber eyes open in waves. |
 | `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | A tear opens in the air and five eyes peer through it. |
 
-Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Replace the numbers with your own picks. This also sets the designs available for automatic jumpscares. Use `/horror jumpscare pool all` or `/horror jumpscare pool default` to restore all five designs with saved progress. Closing the world or restarting the dedicated server also restores that rotation. Reordering the same pool keeps its progress. The command does not enable automatic scares.
+Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only IDs enabled on this server. This selection also applies to automatic jumpscares. Use `/horror jumpscare pool all` or `/horror jumpscare pool default` to resume your saved rotation over the server's allowed designs. Reordering the same pool keeps its progress. A server can disable overrides. Changing the pool never enables automatic scares.
 
 ## Scares you can try without editing blocks
 
@@ -58,7 +65,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Replace the nu
 | `/horror stop` | Clears your active scares, pending follow-up and personal grace period. Long night continues. From the server console without a player, this clears all effects. |
 | `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |
 
-The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|door|random]` keeps the supplied settings. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. Placement retries are per target, and only the issuer receives the reports. Invalid names and radii below 20 fail immediately.
+The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form is `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|door|random]`. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. The final boolean selects the watcher or visible starer rule. These rules have separate retries, gear, name tags and reveal settings. Only the issuer receives the reports. Invalid names and radii outside the allowed range fail immediately.
 
 ## World edits and hazards
 
@@ -75,10 +82,12 @@ Try these in a disposable world. Fire, traps and falls can kill you. Edits persi
 | `/horror leaves` | Removes natural leaves in a cube extending 12 blocks each way. |
 | `/horror trap` | Places a random small trap on flat open ground and reports coordinates. Choose with `/horror trap 1` (door cage), `2` (cake cage), `3` (cauldrons) or `4` (explosive barrels). |
 | `/horror fire` | Starts a fire if there is a concealed air space next to a flammable block within eight blocks. |
-| `/horror dungeon` | Searches for deepslate to place an underground room and move you inside. Overworld only. |
-| `/horror bedrock` | Places a bedrock block at Y=319 and moves you on top of it. Overworld only. |
-| `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Return before leaving the server. Return points live in memory and are lost on restart. |
+| `/horror dungeon` | Searches for solid deepslate at the configured floor height (default Y=-59), places a room and moves you inside. Overworld only. |
+| `/horror bedrock` | Places a bedrock block at the configured height (default Y=319) and moves you on top of it. Overworld only. |
+| `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-The operator command `/hitPlayerLightning <targets>` queues the same cosmetic strike until each target has open sky.
+Large edits may be queued and checked over several ticks. Acceptance means the search can proceed. A stale target is skipped. Neither torch command spawns a watcher.
+
+The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. For compatibility, `/breakTorches` and `/replaceTorches` take minimum then maximum radius. `/removeLeaves`, `/placeSign` and `/placeHead` take maximum then minimum. See the [event directory](docs/events.md) for each operator command's rule.
 
 The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. The legacy visitor commands `addFakeJoiner`, `listFakeJoiner` and `removeFakeJoiner` operate on the executing player’s visitors. From the console they cover all connected players. Real-chat recording and replay are off by default. See [server settings](README.md#server-administration).

@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import static com.mars.serversidehorror.ServersideHorrorConfig.*;
+import static com.mars.serversidehorror.EventId.*;
 
 final class StuckDoorCheck {
     private static void check(boolean ok,String label) {
@@ -53,7 +53,7 @@ final class StuckDoorCheck {
                 && player.level().getEntity(e.getId())==null),"private targets cover both leaves before click");
         check(sent.stream().filter(ClientboundSetEntityDataPacket.class::isInstance).count()==10,
                 "target sizes sent with spawns");
-        check(!PlayerEvents.of(player).stuck.active(),"aim alone never triggers");
+        check(!StuckDoor.KEY.of(player).active(),"aim alone never triggers");
         return targets.get(2).getId();
     }
 
@@ -67,8 +67,6 @@ final class StuckDoorCheck {
         var server=level.getServer();
         var saved=server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
         long before=saved.doorReadyAt(p.getUUID());
-        boolean enabled=stuck_door_enable;
-        int grace=grace_period, chance=stuck_door_chance, cooldown=stuck_door_cooldown_seconds;
         var profile=new GameProfile(UUID.randomUUID(),"DoorTester");
         var other=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
         var packets=new ArrayList<Packet<?>>();
@@ -94,30 +92,28 @@ final class StuckDoorCheck {
         var door=Blocks.SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH)
                 .setValue(DoorBlock.HINGE,DoorHingeSide.LEFT);
         server.getPlayerList().getPlayers().add(other);
-        try {
+        try (var config = new TestSettings()) {
             PlayerEvents.stop(p);
             p.snapTo(at,0,0);
             other.snapTo(at,180,0);
-            stuck_door_enable=true;
-            stuck_door_chance=1;
-            stuck_door_cooldown_seconds=1800;
-            grace_period=100000;
+            config.isolate(STUCK_DOOR).only("stuck_door").set("events.stuck_door.oneIn",1)
+                    .set("events.stuck_door.cooldownSeconds",1800).set("graceDays",100000).apply();
             place(level,left,door);
             click(p,left);
             check(level.getBlockState(left).getValue(DoorBlock.OPEN),"world grace");
-            grace_period=-1;
+            config.set("graceDays",-1).apply();
             for (var block : List.of(Blocks.OAK_DOOR,Blocks.CHERRY_DOOR,Blocks.POPLAR_DOOR,Blocks.IRON_DOOR)) {
                 place(level,left,block.defaultBlockState());
                 click(p,left);
-                check(!PlayerEvents.of(p).stuck.active(),"excluded "+block);
+                check(!StuckDoor.KEY.of(p).active(),"excluded "+block);
             }
             place(level,left,door.setValue(DoorBlock.POWERED,true));
             click(p,left);
-            check(!PlayerEvents.of(p).stuck.active(),"powered");
+            check(!StuckDoor.KEY.of(p).active(),"powered");
             place(level,left,door);
             p.setLastHurtMob(other);
             click(p,left);
-            check(!PlayerEvents.of(p).stuck.active(),"outgoing combat");
+            check(!StuckDoor.KEY.of(p).active(),"outgoing combat");
             p.setLastHurtMob(null);
             place(level,left,door);
             place(level,right,door.setValue(DoorBlock.HINGE,DoorHingeSide.RIGHT));
@@ -125,7 +121,7 @@ final class StuckDoorCheck {
             sounds.clear();
             // A block click that beat the target packet must open normally, never snap back.
             click(p,left.above());
-            check(level.getBlockState(left).getValue(DoorBlock.OPEN) && !PlayerEvents.of(p).stuck.active(),
+            check(level.getBlockState(left).getValue(DoorBlock.OPEN) && !StuckDoor.KEY.of(p).active(),
                     "early vanilla click passes through");
             place(level,left,door);
             sounds.clear();
@@ -134,11 +130,11 @@ final class StuckDoorCheck {
             p.connection.handleAttack(new ServerboundAttackPacket(stale));
             check(sent.stream().anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),"dig releases target");
             tap(p,stale);
-            check(!PlayerEvents.of(p).stuck.active(),"stale target ignored");
+            check(!StuckDoor.KEY.of(p).active(),"stale target ignored");
             advance(40);
             int id=prepare(p,sent);
             tap(p,id);
-            check(PlayerEvents.of(p).stuck.active(),"natural start from top");
+            check(StuckDoor.KEY.of(p).active(),"natural start from top");
             long until=server.overworld().getLevelData().getGameTime()+36000;
             check(saved.doorReadyAt(p.getUUID())==until && saved.doorReadyAt(other.getUUID())==0,"personal cooldown");
             var encoded=SavedDataHorror.CODEC.encodeStart(JsonOps.INSTANCE,saved).getOrThrow();
@@ -154,7 +150,7 @@ final class StuckDoorCheck {
                 check(sounds.size()==count,"pound timing at "+tick);
                 check(!level.getBlockState(left).getValue(DoorBlock.OPEN)
                         && !level.getBlockState(right).getValue(DoorBlock.OPEN),"both leaves stay closed");
-                check(PlayerEvents.of(p).stuck.active()==(tick<42),"release at 42");
+                check(StuckDoor.KEY.of(p).active()==(tick<42),"release at 42");
             }
             check(sounds.stream().allMatch(q -> q.getSound().value()==SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR
                     && q.getSource()==SoundSource.BLOCKS && q.getX()==left.getX()+0.5
@@ -166,18 +162,18 @@ final class StuckDoorCheck {
             click(p,right);
             check(level.getBlockState(right).getValue(DoorBlock.OPEN),"normal click after release and session reset");
             place(level,right,door.setValue(DoorBlock.HINGE,DoorHingeSide.RIGHT));
-            stuck_door_enable=false;
+            config.set("events.stuck_door.natural",false).apply();
             var op=server.createCommandSourceStack().withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             try {
                 check(server.getCommands().getDispatcher().execute("horror door",op)==1,"manual command");
             } catch (Exception e) { throw new AssertionError(e); }
             sounds.clear();
             tap(p,prepare(p,sent));
-            check(PlayerEvents.of(p).stuck.active(),"preview bypasses natural gates");
-            stuck_door_enable=true;
+            check(StuckDoor.KEY.of(p).active(),"preview bypasses natural gates");
+            config.set("events.stuck_door.natural",true).apply();
             click(other,right.above());
-            check(level.getBlockState(right).getValue(DoorBlock.OPEN) && !PlayerEvents.of(p).stuck.active()
-                    && !PlayerEvents.of(other).stuck.active(),"second player opens companion door normally");
+            check(level.getBlockState(right).getValue(DoorBlock.OPEN) && !StuckDoor.KEY.of(p).active()
+                    && !StuckDoor.KEY.of(other).active(),"second player opens companion door normally");
             // The real opening broadcasts a normal door sound to nearby players.
             check(sounds.stream().noneMatch(q -> q.getSound().value()==SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR),
                     "normal door opening only");
@@ -188,9 +184,9 @@ final class StuckDoorCheck {
             for (int test=0;test<5;test++) {
                 place(level,left,door);
                 p.snapTo(at,0,0);
-                PlayerEvents.of(p).stuck.arm();
+                EventRuntime.of(p).request(STUCK_DOOR,EventCause.MANUAL);
                 tap(p,prepare(p,sent));
-                check(PlayerEvents.of(p).stuck.active(),"interrupt setup "+test);
+                check(StuckDoor.KEY.of(p).active(),"interrupt setup "+test);
                 switch (test) {
                     case 0 -> level.setBlock(left.above(),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
                     case 1 -> place(level,left,door.setValue(DoorBlock.POWERED,true));
@@ -199,18 +195,18 @@ final class StuckDoorCheck {
                     case 4 -> PlayerEvents.stop(p);
                 }
                 advance(45);
-                check(sounds.isEmpty() && !PlayerEvents.of(p).stuck.active(),"interruption "+test);
+                check(sounds.isEmpty() && !StuckDoor.KEY.of(p).active(),"interruption "+test);
                 check(sent.stream().anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),"remove targets "+test);
                 p.setLastHurtByMob(null);
             }
             // A pending preview must also tear down without ever touching the block.
-            PlayerEvents.of(p).stuck.arm();
+            EventRuntime.of(p).request(STUCK_DOOR,EventCause.MANUAL);
             int unused=prepare(p,sent);
             PlayerEvents.stop(p);
             tap(p,unused);
             check(sent.stream().anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance)
-                    && !PlayerEvents.of(p).stuck.active(),"stop removes pending targets");
-            PlayerEvents.of(p).stuck.arm();
+                    && !StuckDoor.KEY.of(p).active(),"stop removes pending targets");
+            EventRuntime.of(p).request(STUCK_DOOR,EventCause.MANUAL);
             tap(p,prepare(p,sent));
             saved.setDoorReadyAt(p.getUUID(),0);
             advance(50);
@@ -229,10 +225,6 @@ final class StuckDoorCheck {
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             p.snapTo(at,0,0);
             saved.setDoorReadyAt(p.getUUID(),before);
-            grace_period=grace;
-            stuck_door_enable=enabled;
-            stuck_door_chance=chance;
-            stuck_door_cooldown_seconds=cooldown;
             sounds.clear();
         }
     }

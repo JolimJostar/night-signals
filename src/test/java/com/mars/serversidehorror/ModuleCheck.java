@@ -1,0 +1,234 @@
+package com.mars.serversidehorror;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+
+import static com.mars.serversidehorror.EventCause.*;
+import static com.mars.serversidehorror.EventId.*;
+import static com.mars.serversidehorror.EventOutcome.Phase.*;
+import static com.mars.serversidehorror.SettingsCheck.require;
+
+public final class ModuleCheck {
+    private static List<String> aliases(EventId id) {
+        return switch (id) {
+            case WATCHER -> List.of("horror watcher pass", "spawnFakePlayer", "spawnFakePlayer @s Alex 32 true door");
+            case STARER -> List.of("horror starer Alex peek", "spawnFakePlayer @s Alex 32 false");
+            case COPY -> List.of("horror copy step");
+            case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "addFakeJoiner Guest");
+            case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare pool all", "particleJumpScare @s");
+            case LIGHTNING -> List.of("hitPlayerLightning @s");
+            case MINING -> List.of("fakeMining @s");
+            case STEPS -> List.of("fakeSteps @s");
+            case SPLASH -> List.of("horror sound splash");
+            case TRAP -> List.of("horror trap 4", "setupNewTrap @s");
+            case FIRE -> List.of("startRandomFire @s 10");
+            case LEGACY_SOUND -> List.of("playScarySound @s 4");
+            case BREAK_TORCHES -> List.of("breakTorches @s 1 10");
+            case REPLACE_TORCHES -> List.of("replaceTorches @s 1 10");
+            case LEAVES -> List.of("removeLeaves @s 10 1");
+            case SIGN -> List.of("placeSign @s 10 1");
+            case HEAD -> List.of("horror head Alex", "placeHead @s Alex 10 1");
+            case LONG_NIGHT -> List.of("setLongNight");
+            case BACKROOMS -> List.of("horror backrooms next", "horror backrooms room", "horror backrooms 3",
+                    "horror backrooms level 1", "horror backrooms boiler", "horror backrooms level boiler");
+            default -> List.of();
+        };
+    }
+
+    public static void run(CommandSourceStack op, BlockPos at, List<ClientboundSoundPacket> sounds,
+                           List<ClientboundLevelParticlesPacket> dust) throws Exception {
+        var player = op.getPlayerOrException();
+        var rng = PlayerEvents.of(player).random;
+        try {
+            PlayerEvents.of(player).random = RandomSource.create(4921);
+            SettingsCheck.run(player.level(), at);
+            PerformanceCheck.run(player);
+            vetoes(op);
+            tuned(op, sounds);
+            TuningCheck.run(op, at, sounds, dust);
+            RuntimeCheck.run(player, at);
+            EditCheck.run(op, at);
+        } finally {
+            PlayerEvents.stop(player);
+            Jumpscares.disconnected(player);
+            player.snapTo(at, 0, 0);
+            sounds.clear();
+            if (PlayerEvents.find(player) != null) PlayerEvents.find(player).random = rng;
+        }
+    }
+
+    /** Check the two independent visitor timers at the packet boundary. Only synthetic history is used. */
+    public static void visitorMessages(ServerPlayer viewer, List<Packet<?>> packets) throws Exception {
+        var server = viewer.level().getServer();
+        var storage = server.overworld().getDataStorage();
+        var profiles = ProfileStore.of(server);
+        var data = storage.computeIfAbsent(SavedDataHorror.TYPE);
+        var before = List.copyOf(data.getPlayerMessages());
+        var source = viewer.createCommandSourceStack().withPermission(
+                net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
+        try (var config = new TestSettings()) {
+            storage.set(ProfileStore.TYPE, new ProfileStore(List.of(new com.mojang.authlib.GameProfile(
+                    java.util.UUID.randomUUID(), "ReplayProbe"))));
+            config.set("privacy.resolveTextures", false).set("privacy.historyLimit", 1)
+                    .set("events.tab_join.tuning.replayOneIn", 1)
+                    .set("events.tab_join.tuning.minMessageTicks", 3).set("events.tab_join.tuning.maxMessageTicks", 3)
+                    .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("TestGuest", List.of("scripted"))))
+                    .set("events.visitor.tuning.minMessageTicks", 2).set("events.visitor.tuning.maxMessageTicks", 2);
+            for (String mode : List.of("allowed", "reset", "optOut", "muted", "scripted", "short")) {
+                PlayerEvents.stop(viewer);
+                packets.clear();
+                boolean script = mode.equals("scripted") || mode.equals("short");
+                var id = script ? VISITOR : TAB_JOIN;
+                data.setPlayerMessages(List.of("outside retained window", "newest"));
+                config.only(id.key).isolate(id).set("privacy.replayChat", !script)
+                        .set("capabilities.visitorMessages", true)
+                        .set("events.visitor.tuning.minLifetimeTicks", mode.equals("short") ? 2 : 1000)
+                        .set("events.visitor.tuning.maxLifetimeTicks", mode.equals("short") ? 2 : 1000).apply();
+                var run = EventRuntime.of(viewer).request(id, EventCause.NATURAL);
+                require(run.started(), "start speech fixture " + mode);
+                PlayerEvents.tick();
+                require(packets.stream().noneMatch(ClientboundDisguisedChatPacket.class::isInstance),
+                        "speech respects lower bound");
+                switch (mode) {
+                    case "reset" -> require(server.getCommands().getDispatcher().execute("resetMessages", source) == 1
+                            && data.getPlayerMessages().isEmpty(), "command cleared saved messages");
+                    case "optOut" -> config.set("privacy.replayChat", false).apply();
+                    case "muted" -> config.set("capabilities.visitorMessages", false).apply();
+                }
+                PlayerEvents.tick();
+                require(packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()
+                        == (mode.equals("scripted") ? 1 : 0), "per-visitor speech delay " + mode);
+                PlayerEvents.tick();
+                var lines = packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
+                        .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
+                var expected = switch (mode) {
+                    case "allowed" -> List.of("newest");
+                    case "scripted" -> List.of("scripted");
+                    default -> List.of();
+                };
+                require(lines.equals(expected), "delayed message policy " + mode);
+            }
+            data.addMessage("replacement");
+            require(data.getPlayerMessages().equals(List.of("replacement")), "chat retention cap on new writes");
+        } finally {
+            data.setPlayerMessages(before);
+            storage.set(ProfileStore.TYPE, profiles);
+            PlayerEvents.stop(viewer);
+            packets.clear();
+        }
+        System.out.println("NIGHTCHECK OK independent visitor timers, muted, revoked, reset and bounded replay");
+    }
+
+    private static void vetoes(CommandSourceStack op) throws Exception {
+        var player = op.getPlayerOrException();
+        var dispatcher = op.getServer().getCommands().getDispatcher();
+        var runtime = EventRuntime.of(player);
+        var notices = new ArrayList<EventOutcome>();
+        runtime.observe(notices::add);
+        int commands = 0;
+        for (var id : ALL) {
+            try (var config = new TestSettings()) {
+                config.set("events." + id.key + ".enabled", false).set("graceDays", -1).apply();
+                for (var cause : EventCause.values()) {
+                    var run = runtime.request(id, cause, r -> { throw new AssertionError("bypassed veto " + id + cause); });
+                    require(run.phase() == REJECTED && !run.accepted() && !runtime.has(id), "denied " + id + cause);
+                }
+                var paths = new ArrayList<>(aliases(id));
+                if (id.command != null) paths.add("horror " + id.command);
+                for (String path : paths) {
+                    require(dispatcher.execute(path, op) == 0, "disabled command " + path);
+                    commands++;
+                }
+                if (id.command != null && id.operator != null) {
+                    // Exercise the real bindings with the event on and each spelling turned off alone.
+                    config.set("events." + id.key + ".enabled", true);
+                    for (boolean self : new boolean[]{true, false}) {
+                        config.set("events." + id.key + ".selfCommand", !self)
+                                .set("events." + id.key + ".operatorCommand", self).apply();
+                        for (String path : paths) if (path.startsWith("horror ") == self)
+                            require(dispatcher.execute(path, op) == 0, "disabled command spelling " + path);
+                    }
+                }
+                int count = notices.size();
+                require(dispatcher.execute("horror explain " + id.key, op) == 1 && notices.size() == count,
+                        "non-mutating explain " + id);
+            }
+        }
+        require(notices.stream().allMatch(n -> n.phase() == REJECTED), "no effects on disabled commands");
+        require(runtime.escalation.available(), "failed requests did not pace");
+        try (var config = new TestSettings()) {
+            config.set("legacyCommands", false).apply();
+            require(dispatcher.execute("fakeSteps @s", op) == 0 && dispatcher.execute("setLongNight", op) == 0,
+                    "legacy global veto");
+            require(dispatcher.execute("horror steps", op) == 1, "self control independent of aliases");
+            config.set("enabled", false).apply();
+            require(dispatcher.execute("horror stop", op) == 1 && !Footsteps.busy(player), "recover while disabled");
+            require(dispatcher.execute("horror stop all", op) == 1, "global stop available");
+            config.set("enabled", true).set("legacyCommands", true).set("events.steps.selfCommand", false).apply();
+            require(dispatcher.execute("horror steps", op) == 0 && dispatcher.execute("horror escalation", op) == 0
+                    && dispatcher.execute("fakeSteps @s", op) == 1, "operator only walk");
+            PlayerEvents.stop(player);
+            config.set("events.steps.selfCommand", true).set("events.steps.operatorCommand", false).apply();
+            require(dispatcher.execute("fakeSteps @s", op) == 0 && dispatcher.execute("horror steps", op) == 1,
+                    "self only walk");
+            PlayerEvents.stop(player);
+        }
+        System.out.println("NIGHTCHECK OK modules " + commands + " command paths denied individually, including legacy syntax");
+    }
+
+    private static void tuned(CommandSourceStack op, List<ClientboundSoundPacket> sounds) throws Exception {
+        var player = op.getPlayerOrException();
+        var dispatcher = op.getServer().getCommands().getDispatcher();
+        try (var config = new TestSettings()) {
+            config.only().set("events.steps.tuning.manualLength", 2).set("events.steps.tuning.intervalTicks", 3)
+                    .set("events.steps.tuning.sprint.enabled", false).set("events.steps.tuning.volume", 0.25)
+                    .set("events.mimic.tuning.timeoutTicks", 2).set("events.jumpscare.tuning.designs", List.of(3))
+                    .set("events.jumpscare.tuning.sound", false).set("events.trap.tuning.templates", List.of(1))
+                    .set("events.watcher.tuning.reveals", List.of(0, 0, 0)).set("events.watcher.tuning.doorOneIn", 0)
+                    .set("events.copy.tuning.excludedNames", List.of(player.getScoreboardName()))
+                    .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("NoChat", List.of("Hi")))).set("events.visitor.tuning.chat", false)
+                    .set("events.tab_join.tuning.maxVisitors", 1).set("events.tab_join.tuning.minLifetimeTicks", 2)
+                    .set("events.tab_join.tuning.maxLifetimeTicks", 2).apply();
+            var runtime = EventRuntime.of(player);
+            sounds.clear();
+            var walk = runtime.request(STEPS, MANUAL);
+            require(walk.started() && !runtime.request(MIMIC, MANUAL).accepted(), "walk blocks echo");
+            for (int i = 0; i < 3; i++) PlayerEvents.tick();
+            require(sounds.size() == 1 && sounds.getFirst().getVolume() == 0.25f && runtime.has(STEPS), "custom step interval");
+            PlayerEvents.tick();
+            require(sounds.size() == 2 && walk.phase() == COMPLETED && !runtime.has(STEPS), "no sprint");
+            var echo = runtime.request(MIMIC, MANUAL);
+            require(echo.started() && !runtime.request(STEPS, OPERATOR).accepted(), "echo blocks walk");
+            for (int i = 0; i < 4; i++) PlayerEvents.tick();
+            require(echo.phase() == EXPIRED && !runtime.has(MIMIC), "bounded echo");
+            require(dispatcher.execute("horror jumpscare 1", op) == 0 && dispatcher.execute("horror jumpscare pool 1", op) == 0,
+                    "disabled mask stays unavailable");
+            require(dispatcher.execute("horror jumpscare 3", op) == 1 && sounds.size() == 2, "silent allowed mask");
+            require(dispatcher.execute("horror trap 2", op) == 0, "disabled template");
+            require(dispatcher.execute("horror watcher door", op) == 0 && dispatcher.execute("horror watcher", op) == 0
+                    && dispatcher.execute("horror copy", op) == 0 && !runtime.has(WATCHER), "reveal and identity filters");
+            require(dispatcher.execute("horror join Alpha", op) == 1 && dispatcher.execute("horror join Beta", op) == 0,
+                    "per-event visitor limit");
+            var other = runtime.request(VISITOR, MANUAL);
+            require(other.started() && Visitors.KEY.of(player).entries().size() == 2, "independent visitor count");
+            PlayerEvents.tick();
+            PlayerEvents.tick();
+            require(!runtime.has(TAB_JOIN) && runtime.has(VISITOR), "independent visitor lifetime");
+            require(dispatcher.execute("horror leave NoChat", op) == 1 && other.phase() == CANCELLED, "TAB dismissal");
+            require(dispatcher.execute("horror join " + player.getScoreboardName(), op) == 0, "real name protection");
+            require(runtime.escalation.available(), "manual effects never start an automatic pair");
+        } finally {
+            PlayerEvents.stop(player);
+            sounds.clear();
+        }
+        System.out.println("NIGHTCHECK OK modules tuning, movement exclusion, visitor limits, design and template allowlists");
+    }
+}

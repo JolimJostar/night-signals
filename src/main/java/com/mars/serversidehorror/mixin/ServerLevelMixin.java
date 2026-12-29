@@ -1,8 +1,8 @@
 package com.mars.serversidehorror.mixin;
 
-import com.mars.serversidehorror.CommonClass;
-import com.mars.serversidehorror.NightClock;
-import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.WorldRules;
+import com.mars.serversidehorror.NaturalEvents;
+import com.mars.serversidehorror.EventCatalog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,12 +21,12 @@ public abstract class ServerLevelMixin {
     @Inject(method = "gameEvent", at = @At("HEAD"))
     private void nightSignalsStep(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context, CallbackInfo ci) {
         if (event == GameEvent.STEP && context.sourceEntity() instanceof ServerPlayer player)
-            PlayerEvents.stepped(player);
+            EventCatalog.stepped(player);
         if (event==GameEvent.BLOCK_OPEN || event==GameEvent.BLOCK_CLOSE || event==GameEvent.BLOCK_DESTROY) {
             var at=BlockPos.containing(pos);
-            PlayerEvents.doorChanged((ServerLevel)(Object)this,at);
+            EventCatalog.doorChanged((ServerLevel)(Object)this,at);
             if (event==GameEvent.BLOCK_CLOSE && context.sourceEntity() instanceof ServerPlayer player)
-                PlayerEvents.closedDoor(player,at);
+                EventCatalog.closedDoor(player,at);
         }
     }
 
@@ -34,7 +34,7 @@ public abstract class ServerLevelMixin {
     private void tickServer(BooleanSupplier hasTimeLeft, CallbackInfo info) {
         ServerLevel self = (ServerLevel)(Object)this;
         if (self != self.getServer().overworld()) return;
-        CommonClass.currentLevel = self;
-        NightClock.tick(self);
+        WorldRules.age(self.getGameTime());
+        NaturalEvents.clock(self);
     }
 }

@@ -17,11 +17,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.util.RandomSource;
 import java.util.stream.Collectors;
 
 /** Palette and per-cell reveal times are shared with the preview gallery. */
-public final class Jumpscares {
+public final class Jumpscares extends SessionPart {
     private record Cell(double x, double y, int c, int t, double r, double z) {}
     private record Design(int id, String name, int w, int h, double width, List<Cell> points) {}
     private static final Design[] DESIGNS = load();
@@ -30,7 +30,17 @@ public final class Jumpscares {
     private static final Map<String,Integer> NUMBERS = DEFAULTS.stream()
             .collect(Collectors.toUnmodifiableMap(String::valueOf, id -> id));
     private static final Map<UUID, Rotation> pools = new HashMap<>();
-    private static final Map<UUID, Burst> active = new HashMap<>();
+    static final SessionKey<Jumpscares> KEY = new SessionKey<>(Jumpscares::new);
+    private final ServerPlayer viewer;
+    private EventRun pending, showing;
+    private Burst burst;
+    private Vec3 anchor, direction;
+    private int stable, retry, design, elapsed;
+
+    private Jumpscares(ServerPlayer viewer) { this.viewer = viewer; }
+
+    private static Tuning.Scare options() { return EventId.JUMPSCARE.options(Tuning.Scare.class); }
+
 
     private static Design[] load() {
         try (var input = Jumpscares.class.getResourceAsStream("/night-signals-masks.json");
@@ -45,18 +55,24 @@ public final class Jumpscares {
     static List<Integer> ids() { return DEFAULTS; }
 
     public static final class Rotation {
-        private List<Integer> choices = DEFAULTS;
+        private final List<Integer> allowed;
+        private final RandomSource random;
+        private List<Integer> choices;
         private final Set<Integer> seen = new LinkedHashSet<>();
         private final Set<Integer> customSeen = new LinkedHashSet<>();
         private int previous;
 
         public Rotation() { this(SavedDataHorror.ScareCycle.EMPTY); }
 
-        public Rotation(SavedDataHorror.ScareCycle saved) {
-            previous = DEFAULTS.contains(saved.previous()) ? saved.previous() : 0;
+        public Rotation(SavedDataHorror.ScareCycle saved) { this(saved, RandomSource.create()); }
+
+        private Rotation(SavedDataHorror.ScareCycle saved, RandomSource random) {
+            this.random = random;
+            choices = allowed = options().designs();
+            previous = allowed.contains(saved.previous()) ? saved.previous() : 0;
             seen.addAll(saved.seen());
-            seen.retainAll(DEFAULTS);
-            if (seen.size() == DEFAULTS.size()) seen.clear();
+            seen.retainAll(allowed);
+            if (seen.size() == allowed.size()) seen.clear();
         }
 
         public SavedDataHorror.ScareCycle snapshot() {
@@ -67,17 +83,18 @@ public final class Jumpscares {
 
         private int draw() {
             List<Integer> unseen = new ArrayList<>(choices);
-            unseen.removeAll(choices.equals(DEFAULTS) ? seen : customSeen);
+            unseen.removeAll(choices.equals(allowed) ? seen : customSeen);
+            if (unseen.isEmpty()) return 0;
             // At a cycle boundary every design is unseen, but avoid an immediate repeat.
             if (unseen.size() > 1) unseen.remove(Integer.valueOf(previous));
-            return unseen.get(ThreadLocalRandom.current().nextInt(unseen.size()));
+            return unseen.get(random.nextInt(unseen.size()));
         }
 
         // A numbered command also counts, including the very first scare of a cycle.
         public int shown(int id) {
-            if (!DEFAULTS.contains(id)) return 0;
-            if (seen.add(id) && seen.size() == DEFAULTS.size()) seen.clear();
-            if (!choices.equals(DEFAULTS) && choices.contains(id) && customSeen.add(id)
+            if (!allowed.contains(id)) return 0;
+            if (seen.add(id) && seen.size() == allowed.size()) seen.clear();
+            if (!choices.equals(allowed) && choices.contains(id) && customSeen.add(id)
                     && customSeen.size() == choices.size()) customSeen.clear();
             previous = id;
             return id;
@@ -85,15 +102,15 @@ public final class Jumpscares {
 
         public boolean set(String input) {
             var ids = new LinkedHashSet<Integer>();
-            if (input.trim().equalsIgnoreCase("default") || input.trim().equalsIgnoreCase("all")) ids.addAll(DEFAULTS);
+            if (input.trim().equalsIgnoreCase("default") || input.trim().equalsIgnoreCase("all")) ids.addAll(allowed);
             else for (String token : input.trim().split("[,\\s]+")) {
                 Integer id = NUMBERS.get(token);
-                if (id == null) return false;
+                if (id == null || !allowed.contains(id)) return false;
                 ids.add(id);
             }
             if (ids.isEmpty()) return false;
             if (ids.size() == choices.size() && ids.containsAll(choices)) return true;
-            choices = ids.size() == DEFAULTS.size() && ids.containsAll(DEFAULTS) ? DEFAULTS : List.copyOf(ids);
+            choices = ids.size() == allowed.size() && ids.containsAll(allowed) ? allowed : List.copyOf(ids);
             customSeen.clear();
             return true;
         }
@@ -104,72 +121,131 @@ public final class Jumpscares {
     }
 
     private static Rotation rotation(ServerPlayer player) {
-        return pools.computeIfAbsent(player.getUUID(), key -> new Rotation(history(player).cycle(key)));
+        var pool = pools.get(player.getUUID());
+        if (pool == null || !pool.allowed.equals(options().designs())) {
+            pool = new Rotation(history(player).cycle(player.getUUID()), PlayerEvents.random(player));
+            pools.put(player.getUUID(), pool);
+        }
+        return pool;
     }
 
-    public static int setPool(ServerPlayer player, String input) {
-        var pool = rotation(player);
-        if (!pool.set(input)) {
-            player.sendSystemMessage(Component.literal("Choose from " + DEFAULTS + ", default, or all. Try /horror jumpscare pool 1 4 7"));
+    static int setPool(ServerPlayer player, String input) {
+        var blocked = EventPolicy.blocked(player, EventId.JUMPSCARE, EventCause.MANUAL);
+        if (blocked != null || !options().customPool()) {
+            player.sendSystemMessage(Component.literal(blocked != null ? blocked : "Custom pools disabled."));
             return 0;
         }
-        PlayerEvents.of(player).events.redraw();
+        var pool = rotation(player);
+        if (!pool.set(input)) {
+            player.sendSystemMessage(Component.literal("Choose from " + pool.allowed + ", default, or all."));
+            return 0;
+        }
+        KEY.of(player).design = 0;
         player.sendSystemMessage(Component.literal("Your jumpscares for this session: " + pool.choices));
         return 1;
     }
 
     private static void playCue(ServerPlayer player) {
-        // 26.3 caps each sound at 1. Bundle two layers with one seed so the
-        // client picks the same cave sample and starts both on the same tick.
+        var config = options();
+        if (!config.audible()) return;
+        // A single sample seed keeps both layers in phase. Each layer is at most one.
         var pos = Vec3.atCenterOf(player.getOnPos());
-        long seed = CommonClass.random.nextLong();
+        long seed = PlayerEvents.random(player).nextLong();
         var cue = SoundEvents.AMBIENT_CAVE;
-        player.connection.send(new ClientboundBundlePacket(List.of(
-                new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z, 1f, 1f, seed),
-                new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z, 0.5f, 1f, seed))));
+        var first = new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z,
+                Math.min(1f, config.volume()), config.pitch(), seed);
+        if (config.volume() <= 1) player.connection.send(first);
+        else player.connection.send(new ClientboundBundlePacket(List.of(first,
+                new ClientboundSoundPacket(cue, SoundSource.AMBIENT, pos.x, pos.y, pos.z,
+                        config.volume() - 1, config.pitch(), seed))));
     }
 
-    /** Only automatic scares wait. A blocked view never spends a rotation entry. */
-    static final class Pending {
-        private Vec3 anchor, direction;
-        private int stable, retry, design;
+    static boolean request(EventRun run) {
+        if (run.cause == EventCause.MANUAL) return numbered(run, 0);
+        if (!options().available()) return run.fail("No jumpscare output enabled.");
+        var part = KEY.of(run.player);
+        if (part.pending != null) return run.fail("Jumpscare already pending.");
+        part.pending = run;
+        part.elapsed = part.design = part.stable = part.retry = 0;
+        part.anchor = run.player.getEyePosition();
+        part.direction = run.player.getLookAngle().normalize();
+        return run.queue();
+    }
 
-        boolean tryShow(ServerPlayer player) {
-            Vec3 eye = player.getEyePosition(), look = player.getLookAngle().normalize();
-            if (anchor == null || eye.distanceToSqr(anchor) > 0.0009 || direction.dot(look) < 0.99985) {
-                anchor = eye;
-                direction = look;
-                stable = retry = 0;
-                return false;
-            }
-            if (++stable < 6 || retry-- > 0 || active.containsKey(player.getUUID())) return false;
-            retry = 9;
-            if (design == 0) design = rotation(player).draw();
-            var burst = new Burst(player, design);
-            if (!burst.clearView()) return false;
-            return show(player,design) == 1;
+    static boolean numbered(EventRun run, int number) {
+        var allowed = options().designs();
+        if (!options().available() || number != 0 && !allowed.contains(number)) return run.fail("Design or effect disabled.");
+        if (run.player.isRemoved() || run.player.connection == null) return false;
+        var part = KEY.of(run.player);
+        if (!options().particles()) {
+            playCue(run.player);
+            return true; // Audio-only cues do not spend a design.
         }
-
-        void redraw() { design = 0; }
+        int selected = number == 0 ? rotation(run.player).draw() : number;
+        part.show(run, selected, new Burst(run.player, selected));
+        return true;
     }
 
-    public static int show(ServerPlayer player, int number) {
-        if (player.isRemoved() || player.connection == null || (number != 0 && !DEFAULTS.contains(number))) return 0;
-        PlayerEvents.of(player).events.redraw();
-        var pool = rotation(player);
-        number = number == 0 ? pool.next() : pool.shown(number);
-        playCue(player);
-        var burst = new Burst(player, number);
-        active.remove(player.getUUID());
-        if (!burst.advance()) active.put(player.getUUID(), burst);
-        history(player).saveCycle(player.getUUID(), pool.snapshot());
-        return 1;
+    private void show(EventRun run, int number, Burst effect) {
+        if (showing != null) showing.cancel("Replaced by a new reveal.");
+        design = 0;
+        var pool = rotation(viewer);
+        pool.shown(number);
+        playCue(viewer);
+        showing = run;
+        burst = effect;
+        run.start();
+        advance();
+        history(viewer).saveCycle(viewer.getUUID(), pool.snapshot());
     }
 
-    public static void tick() { active.values().removeIf(Burst::advance); }
-    public static void stop(ServerPlayer player) { active.remove(player.getUUID()); }
-    public static void stop() { active.clear(); }
-    public static void reset() { stop(); pools.clear(); }
+    private void advance() {
+        if (burst != null && (!showing.valid() || burst.advance())) {
+            if (showing.live()) showing.complete();
+            showing = null;
+            burst = null;
+        }
+    }
+
+    @Override void tick() {
+        advance();
+        if (pending == null) return;
+        if (!pending.valid() || ++elapsed > options().timeoutTicks()) {
+            pending.expire("No steady clear view.");
+            pending = null;
+            return;
+        }
+        var eye = viewer.getEyePosition();
+        var look = viewer.getLookAngle().normalize();
+        double limit = options().maxMovement();
+        if (anchor == null || eye.distanceToSqr(anchor) > limit * limit
+                || direction.dot(look) + 1e-12 < options().minLookAlignment()) {
+            anchor = eye;
+            direction = look;
+            stable = retry = 0;
+            return;
+        }
+        if (++stable < options().stableTicks() || retry-- > 0 || burst != null) return;
+        retry = options().retryTicks() - 1;
+        if (!options().particles()) {
+            var ready = pending;
+            pending = null;
+            if (options().audible()) {
+                playCue(viewer);
+                ready.complete();
+            } else ready.cancel("No jumpscare output enabled.");
+            return;
+        }
+        if (design == 0) design = rotation(viewer).draw();
+        var candidate = new Burst(viewer, design);
+        if (!candidate.clearView()) return; // A blocked view never spends a rotation entry.
+        var ready = pending;
+        pending = null;
+        show(ready, design, candidate);
+    }
+
+    static void reset() { pools.clear(); }
+    static void disconnected(ServerPlayer player) { pools.remove(player.getUUID()); }
 
     // A compiled dot is relative to the viewer's eyes, in blocks.
     private record Dot(double x, double y, double depth, DustParticleOptions dust, int count) {}
@@ -293,14 +369,13 @@ public final class Jumpscares {
             Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
             Vec3 up = right.cross(forward).normalize();
             Vec3 eye = player.getEyePosition();
+            boolean force = !bedrock && options().overrideLimiter();
             for (Dot dot : pattern.frames.get(age++)) {
                 var pos = eye.add(forward.scale(dot.depth)).add(right.scale(dot.x)).add(up.scale(dot.y));
                 // Only Java jumpscares bypass the client's Minimal particle setting.
-                level.sendParticles(player, dot.dust, !bedrock, false, pos.x, pos.y, pos.z, dot.count, 0, 0, 0, 0);
+                level.sendParticles(player, dot.dust, force, false, pos.x, pos.y, pos.z, dot.count, 0, 0, 0, 0);
             }
             return age == pattern.frames.size();
         }
     }
-    private Jumpscares() {}
 }
-

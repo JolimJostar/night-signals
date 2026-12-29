@@ -18,19 +18,27 @@ Use the designated integration checkout and its `AGENTS.md`. Separate integratio
 Use Python 3.10+ and JDK 25. The Windows example locates the active 26.3 API JAR read-only. Elsewhere pass a matching local API JAR. A missing API still permits the Loader-only test with `python build.py --test`.
 
 ```powershell
+python tools/test_agents.py -v
+if ($LASTEXITCODE) { throw 'Assignment checks failed.' }
+python tools/test_modules.py -v
+if ($LASTEXITCODE) { throw 'Module guard checks failed.' }
+python tools/test_release.py -v
+if ($LASTEXITCODE) { throw 'Release verifier tests failed.' }
+python tools/check_reference.py
+if ($LASTEXITCODE) { throw 'Legacy reference checks failed.' }
 $mods = Join-Path $env:APPDATA 'PrismLauncher/instances/26.3/minecraft/mods'
 $api = @(Get-ChildItem -LiteralPath $mods -File -Filter 'fabric-api-*+26.3.jar')
 if ($api.Count -ne 1) { throw 'Select the matching Fabric API JAR for this test.' }
-python build.py --test --fabric-api $api[0].FullName
+python build.py --test --fabric-api $api[0].FullName --profiles
 if ($LASTEXITCODE) { throw 'Check the failing GameTest log in build.' }
 ```
 
-Confirm fresh `build/test-loader.log` and `build/test-api.log` for this build, both with `NIGHTCHECK PASS` and the GameTest pass. Keep server tests distinct from client observations.
+Confirm fresh `build/test-loader.log` and `build/test-api.log` for this build, both with `NIGHTCHECK PASS` and the GameTest pass. Check `MODULE PASS` and `CONFIG PASS` in the build output. The build validates the generated docs and config presets as well as the binary. Inspect `build/test-<profile>.log` and `build/test-api-<profile>.log` for the named startup fixture, including the expected invalid-file diagnostic. Check the archived 0.4.53 seed and `legacy-upgrade` save checks in both modes. A change to settings requires `python tools/test_config.py --generate` and review of examples and both reference pages before the final test build. Keep server tests distinct from client observations.
 
 ## When producing a new version
 
 1. Pick the next unused version against current main, existing tags and release files. Update `build.py`, `src/main/resources/fabric.mod.json` (`X.Y.Z+26.3`), `README.md` and `COMMANDS.md`. Run both tests on the versioned code. Rebuild if sources change.
-2. Inspect the built JAR's `fabric.mod.json` for `serversidehorror`, `Night Signals` and the expected version. Check for accidental smoke classes or test stubs. Copy the tested `build/libs/night-signals-26.3-X.Y.Z.jar` unchanged to `releases/`. Append lowercase SHA-256, two spaces and the filename to `releases/SHA256SUMS`. Update `releases/README.md`. Verify archived hashes and byte equality. Keep historical releases intact.
-3. Stage only intended paths and hunks. Check `git diff --cached --check` and review the staged diff. Commit the matching source, JAR and index together. Tag that commit `vX.Y.Z` locally. For an authorized push verify the remote and use `git push --atomic origin main refs/tags/vX.Y.Z`. Verify both remote refs against the release commit. Preserve existing tags and avoid force pushes.
+2. Inspect the built JAR's `fabric.mod.json` for `serversidehorror`, `Night Signals` and the expected version. Check for accidental smoke classes or test stubs. Copy the tested `build/libs/night-signals-26.3-X.Y.Z.jar` unchanged to `releases/`. Append lowercase SHA-256, two spaces and the filename to `releases/SHA256SUMS`. Update `releases/README.md`. Run `python tools/check_release.py` to verify archived hashes, metadata, documentation links, test exclusions and byte equality. Keep historical releases intact.
+3. Stage only intended paths and hunks. Check `git diff --cached --check` and review the staged diff. Commit the matching source, JAR and index together. Tag that commit `vX.Y.Z` locally. Run `python tools/check_release.py --tagged` on the integrated release commit to verify the tag, committed files and clean production inputs. For an authorized push verify the remote and use `git push --atomic origin main refs/tags/vX.Y.Z`. Verify both remote refs against the release commit. Preserve existing tags and avoid force pushes.
 4. For an authorized Prism update, confirm the instance is closed, run `./tools/install-prism.ps1 -WhatIf`, inspect the target, then run `./tools/install-prism.ps1`. Verify the installed hash against the archive and repeat the preview to check for previous copies including disabled JARs. The installer checks metadata and saves unarchived rollback copies outside Prism. Never remove unrelated mods. Keep live server operations separate.
 5. Report the commit, tag, test results and the exact destinations updated. Distinguish a local commit from a verified remote push.

@@ -1,25 +1,23 @@
 ---
 name: night-signals-event
-description: Implement, debug or test a Night Signals 26.3 horror event, per-player packet delivery, shared world effect, escalation, /horror command or Java and Geyser behavior.
+description: Implement, refactor, debug or test a Night Signals 26.3 event, trigger, command, configuration, per-viewer effect or world hook. Use for event ownership, scheduling, cleanup and game tests.
 ---
 
 # Change a Night Signals event
 
-Work in the assigned checkout. Read `AGENTS.md` and the relevant section of `docs/agent-context.md`. Confirm active ownership with `python tools/agents.py list`. Coordinate shared files through `skills/night-signals-parallel/SKILL.md` when others are editing.
+Read [AGENTS.md](../../AGENTS.md), [project context](../../docs/agent-context.md) and [the implementation guide](../../docs/event-development.md) in the assigned checkout. Follow the [parallel workflow](../night-signals-parallel/SKILL.md) when work overlaps. Confirm paths with `python tools/agents.py list` and `python tools/agents.py areas`.
 
-## Trace and implement
+## Trace one effect
 
-- Follow one natural trigger and the manual command to the actual effect. Distinguish independent odds and timers from who receives packets or sees a real block. Match the requested scope before changing shared code.
-- Give personal state an owner and dimension. Send sounds via `PlayerEvents.sound` and client illusions through the target connection. Provide teardown on stop, death, logout and dimension change. For temporary block illusions restore current world state. Keep actual world edits explicit.
-- New automatic events need a successful-start signal for `Escalation`. Respect enabled flags, world age, busy state, follow-up eligibility and personal grace. A failed placement consumes no event. Manual testing can bypass natural odds while still enforcing physical prerequisites and permissions.
-- Keep searches bounded on the server thread, use loaded chunks and check physical support, headroom and visibility for the effect. Match timing to server ticks. Revalidate changing terrain when the delayed action runs.
-- When adding a config field, check `ServersideHorrorConfig` and the reflective `ConfigFile` loader, both example JSON files and existing saves. For a command check registration, help, success/failure feedback, ownership and `COMMANDS.md`. Hand shared edits to their assigned writer.
-- Check the actual 26.3 method signatures using the verified server bundle under `build/META-INF/versions/26.3/` and `javap` when needed. Keep test doubles in `src/test`.
+- Reproduce the behavior. Identify the stable ID, trigger, family, recipient, lifetime, first committed effect and all public command spellings in the [directory](../../docs/events.md).
+- Trace the real path through `EventRuntime.request`, `EventPolicy` and `EventCatalog`. Preserve source permissions and physical requirements. The natural roll, manual test and follow-up have different gates. World hooks use the shared policy directly.
+- Give each event its own state. Share small services such as `PrivateSound`, `StepAudio` or `BlockSearch`. Never call a sibling, look up its rules or dispatch recursively. Keep sequencing in the director.
+- Use `EventRun` for acceptance, progress and one terminal outcome. Observe value-only `EventOutcome` notices. Check session identity before using a deferred notice. Bound pending work and revalidate before writing. Use `SessionKey` with an owner and level for lasting effects. Restore temporary packets on stop, death, transfer or disconnect where appropriate. Never undo completed world edits.
+- Put typed settings in `Tuning` and `Settings`. Keep old aliases in `LegacyConfig`. Update `ConfigReference` and run `python tools/test_config.py --generate`. Verify the presets, schema and docs change together. Keep recovery commands available while disabled.
+- Add classes to `tools/check_modules.py` and `tools/agents.py`. Confirm real 26.3 signatures against the extracted pinned server using `javap`. Keep test doubles and Geyser stubs out of production.
 
 ## Prove the behavior
 
-Add a reproducible success case and a meaningful failure or interruption case. For a private effect exercise two co-located players and ensure stopping one leaves the other intact. For shared changes check actual world state. Restore altered blocks, flags and random state in test cleanup. Ensure the smoke driver calls the new check.
+Register a deterministic test in a suite reached by `src/test/java/smoke/Check.java`. Verify a successful request, a blocked one, an interruption and cleanup. Disable the event alone and exercise every applicable command and hook. Check `selfCommand` and `operatorCommand` separately when both exist. Then use `TestSettings.isolate(id)` to prove it can start with every sibling off. For persistent state use `ModSavedData.type` and run the disk upgrade fixture. Check simultaneous players, negative packet assertions, loaded chunks and committed world state as relevant. Restore fixture settings, sessions, blocks and random state.
 
-Run `python build.py --test` and inspect `build/test-loader.log` for the new assertions and `NIGHTCHECK PASS`. Also run the API pass for compatibility changes. A simulated Geyser session verifies the outgoing pattern. Real Bedrock rendering requires a connected client. If a demonstration is requested, use a disposable world for an actual game capture and identify the build and edition.
-
-Report what changed, tests run, remaining integration needs and anything unverified. A parallel worker follows the handoff procedure, leaving the release to the integration owner.
+Run `python tools/test_modules.py -v`, `python tools/test_agents.py -v` and `python build.py --test`. Confirm the new assertion ran and `build/test-loader.log` contains `NIGHTCHECK PASS` and `All 1 required tests passed`. Use the [integration workflow](../night-signals-release/SKILL.md) for the Fabric API and startup matrix. Report the commit, observed behavior, tests and any gaps. Server packet assertions do not establish connected client rendering or audio.

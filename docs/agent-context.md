@@ -2,7 +2,7 @@
 
 ## Find the current truth
 
-Night Signals is the server-side Fabric mod for Minecraft Java **26.3**. The initial reference for this guide is [v0.4.26](../releases/README.md). Check `src/main/resources/fabric.mod.json` for the build's version and dependencies, `git log -5 --oneline` for later changes and `python tools/agents.py list` for concurrent tasks. A documentation commit can be newer than the last playable release. Keep this map current when behavior or ownership boundaries change.
+Night Signals is the server-side Fabric mod for Minecraft Java **26.3**. For the 0.5.0 architecture use the [implementation guide](event-development.md), [event directory](events.md) and [configuration guide](configuration.md). Check `src/main/resources/fabric.mod.json` for the build's version and dependencies, `git log -5 --oneline` for later changes and `python tools/agents.py list` for concurrent tasks. A documentation commit can be newer than the last playable release. Keep this map current when behavior or ownership boundaries change.
 
 Use the [README](../README.md) for timing and mechanics, [command guide](../COMMANDS.md) for manual reproduction and [examples](../examples/) for default and manual-only settings. Source and tests settle discrepancies. Historical design studies, earlier snapshots and issue discussions may describe rejected behavior.
 
@@ -10,30 +10,35 @@ The mod ID is `serversidehorror`. `ServersideHorror.onInitialize` calls `CommonC
 
 ## Follow an event
 
-1. `mixin/ServerPlayerMixin` drives `PlayerEvents.of(player).events.tick()` and handles waking. `PlayerListMixin` handles joins and logout. `Escalation` rolls natural events, starts follow-ups and manages personal grace. `ManualCommands` and `CommandRegistry` provide separate command paths.
-2. `mixin/MinecraftServerMixin` advances player sessions, jumpscares and footsteps once per server tick. `PlayerEvents` owns per-player queues, watchers, visitors, mining and mimic. Its stop paths clear transient effects. `SavedDataHorror` persists shared world data and individual default scare cycles.
-3. `mixin/ServerLevelMixin` forwards player STEP events and calls `NightClock` for the Overworld. `mixin/MiningActionMixin` reports digging. Keep injections registered, ensure tick handlers run exactly once and avoid sharing mutable state between viewers.
+1. `ConfigFile` reads one startup snapshot. `LegacyConfig` handles old flat files. `ConfigReader`, `Settings`, `Tuning` and `WatcherOptions` declare the typed controls. The config tool and first-run writer use the same defaults. `ConfigReference` in the test sources annotates the schema and renders the two reference pages.
+2. `EventId` describes triggers, roll order, family, scope and command names. `NaturalEvents` handles tick, wake, join and shared-clock reactions. `ManualCommands` and `CommandRegistry` translate commands. `EventCatalog` supplies the corresponding binding. `EventRuntime` checks `EventPolicy` and conflicts, then invokes one handler with an `EventRun`.
+3. `MinecraftServerMixin` advances active parts at server tick head. `ServerPlayerMixin` performs scheduling at player tick tail. `PlayerEvents` owns one session per player object and level with keyed `SessionPart` instances. `ServerLevelMixin` forwards steps and door changes and drives the Overworld clock. `PlayerListMixin` handles joining and disconnects. `MiningActionMixin` reports digging.
+4. `EventRun` reports success or failure explicitly. `Escalation` owns the existing pair, the manual preview and personal breaks. `EventOutcome` is the value-only observation boundary for future coordination. No module launches a sibling. Use `/horror explain <id>` for a read-only policy check.
+5. `SavedDataHorror` stores clock ownership, opt-in messages, per-player default mask cycles and stuck-door reuse timers. `ProfileStore` and `BackroomsReturns` have separate persisted lifetimes. Register them via `ModSavedData.type`. Keep the old codec keys and save paths. Exercise real disk reads with `--profile legacy-upgrade`.
 
 ## Ownership and regression map
 
-Use `python tools/agents.py areas` for exact paths. The table identifies where tasks are coupled. Reserve test files separately when shared.
+Use `python tools/agents.py areas` for exact paths. Shared registration, config, server hooks, commands and test driver changes each need an assigned writer.
 
 | Work | Main code | What to protect | Tests |
-|---|---|---|---|
-| Backrooms | `Backrooms`, `BackroomsLevel`, `VanillaBackrooms`, `BackroomsGenerator`, `BackroomsReturns`, `MinecraftServerMixin` | Read the verified external Vanilla Backrooms data from config. Keep six command-only levels, the lower boiler floor in Level 5, and old dimension exits. Preserve the first outside origin across all moves. | `BackroomsCheck` |
-| Watchers | `Watcher`, `WatcherReveal`, `WatcherPath`, `WatcherEscape`, `WatcherDoors`, `WatcherAppearance` | Short route to full opaque cover required at spawn. Replan on flight. Owner-only movement, head tracking, approach and gaze. Never place a real player entity. | `WatcherCheck`, `AppearanceCheck` and `smoke/Check` |
-| Mining | `PhantomMining`, `MiningActionMixin` | Concealed, plausible tunnel toward player. Stop on sustained observation, even through a wall. Tool-based timings. No excavation. The ending torch is a private block illusion. | `MiningCheck` |
-| Stuck doors | `StuckDoor`, `DoorTarget`, `DoorTargetMixin`, `DoorBlockMixin` | Prepare private interaction targets before use. A vanilla block click cannot start a lock. Remove targets on release, interruption or stop. | `StuckDoorCheck` |
-| Hauntings | `Hauntings`, `LevelChunkMixin`, `ServerLevelMixin` | Write both real door halves before unload save. Check door closures within 24 blocks. Private chest lids respect real openers. | `HauntingCheck` |
-| Walking and sprint | `Footsteps` | Independent queues. Terrain search, audible approach and delayed sprint. Keep separate from mimic. | `EventCheck` and `smoke/Check` |
-| Mimic | `MimicSteps` | Learn actual STEP cadence, close in, account for camera speed and visibility, then use a trailing step and private shriek. | `EventCheck` |
-| Jumpscares | `Jumpscares`, `GeyserPlayers`, `night-signals-masks.json` | Wait for steady movement, aim and space. Preserve Java contours and forced particles. Local Geyser uses a bounded pattern and Java fallback. | `smoke/Check` and the test Geyser stub |
-| Water splash | `WaterSplash`, `ManualCommands`, `Escalation` | One private ambient cue at real open water. No follow-up in either direction. Keep the legacy operator sound list separate. | `SplashCheck` |
-| Lightning | `CosmeticLightning`, `PlayerEvents`, `CommonClass` | Share the flash and thunder. No world entity, duplicate sounds, watcher or follow-up. Clean up each viewer independently. | `LightningCheck` |
-| Visitors, hazards and shared time | `CommonClass`, `PlayerEvents`, `NightClock`, structure data and mixins | Private TAB entries, messages and profile cleanup. Separate physical changes from illusions. One Overworld roll for long night. | `smoke/Check` |
-| Shared wiring | `Escalation`, `PlayerEvents`, commands, config and example JSON | Start only on success. Preserve permission checks and stop semantics. Keep new natural effects off in the manual-only example. | `EventCheck` and `smoke/Check` |
+| --- | --- | --- | --- |
+| Dispatch | `EventCatalog`, `EventPolicy`, `EventRuntime`, `NaturalEvents`, `Escalation` | Typed bindings, admission on each route, queue deadlines, exactly one terminal outcome, fixed pairs and safe stop | `RuntimeCheck`, `ModuleCheck`, `IsolationCheck`, `SettingsCheck` |
+| Config | `Settings`, `Tuning`, `ConfigReader`, `ConfigFile`, `LegacyConfig` | Read-only migration, bounded settings, empty and invalid files, stable IDs, summaries and generated defaults | `ConfigCheck`, `ConfigExamples`, `LoadCheck`, `SaveUpgradeCheck` |
+| Backrooms | `Backrooms`, `BackroomsCommands`, `BackroomsLevel`, `VanillaBackrooms`, `BackroomsGenerator`, `BackroomsReturns` | Verified external data, six command-only levels, lower boiler floor and first outside origin. Keep exits from old saves | `BackroomsCheck`, `LoadCheck` |
+| Watchers | `WatcherSession`, `Apparitions`, `WatcherTerrain`, `Watcher`, `WatcherReveal`, `WatcherPath`, `WatcherEscape`, `WatcherDoors`, `WatcherAppearance` | Loaded terrain, per-ID search and retry state, escape, exclusions, owner-only packets and cleanup | `WatcherCheck`, `AppearanceCheck`, `PerformanceCheck` |
+| Mining | `PhantomMining`, `MiningActionMixin` | Concealed tunnel, tool-based timing, independent torch illusion and sprint. No excavation | `MiningCheck`, `TuningCheck` |
+| Movement | `Footsteps`, `MimicSteps`, `StepAudio` | Mutual exclusion in either order. Genuine STEP cadence, investigation and ending. Independent sprint instances | `EventCheck`, `TuningCheck` |
+| Stuck door | `StuckDoor`, `DoorTarget`, `DoorTargetMixin`, `DoorBlockMixin` | Private targets before use, real opening by another player, combat and release | `StuckDoorCheck` |
+| Doors and lids | `HauntedDoor`, `DoorUnload`, `DoorAccess`, `ChestLid` | Real openings, both halves at unload, private lids, actual openers and range | `HauntingCheck` |
+| TAB | `TabJoin`, `ScriptedVisitor`, `Visitors`, `Profiles` | Separate identity sources, real login, issuer privacy, optional capture and replay | `ModuleCheck`, `SettingsCheck`, `smoke/Check` |
+| Particles | `Jumpscares`, `GeyserPlayers`, `night-signals-masks.json` | Steady view, saved cycles, sound-only playback, Java contours, Geyser limits and fallback | `TuningCheck`, `smoke/Check` and Geyser stub |
+| Sound and weather | `WaterSplash`, `SoundList`, `CosmeticLightning` | Real open water, separate arbitrary list, tracked bolt, no world entity or automatic pair | `SplashCheck`, `LightningCheck` |
+| Edits | `BlockSearch`, `ScanBudget`, `TerrainJob`, `Decorations`, `TorchEdits`, `LeafRemoval`, `WakeFire` | Revalidation before writes, first successful edit, fair bounded scans, no implied watcher | `EditCheck`, `smoke/Check` |
+| Hazards, shared time and generation | `SmallTrap`, `DungeonEntry`, `BedrockPlatform`, `Placement`, `ManualTravel`, `TravelSafety`, `NightClock`, `WorldRules` | Safe placement, original destination, one shared clock, structure and locate policy | `SettingsCheck`, `smoke/Check` |
 
 ## Decisions to preserve
+
+Timings and content here describe the shipped defaults. Keep supported overrides in the [settings reference](settings.md). Preserve safety, privacy, reachability and packet constraints across all options.
 
 - Read the horror design rules in `AGENTS.md`. Watchers and starers select another known player when available, with the viewer as a fallback. Use last saved gear offline and live gear online. Keep the fake UUID separate, copy only visible equipment details once and never replay actions. Preserve explicit name overrides and self-copy for eligible profiles. Exclude Herobrine and MarsThePlanet_ from every watcher and starer selection, including saved names and dot-prefixed Bedrock names. Keep the legacy herobrine_starer event settings working.
 - Always begin a watcher behind full cover. Use the same bounded search for commands and natural rolls. Page through failed candidates and penalize the last four sites per viewer for 2400 ticks. Favor entrances around 18° from aim and allow fully hidden starts directly ahead. The planned approach and crossing must stay at least 20 blocks from the initial viewer position. Send the concealed spawn immediately and walk on the first tick. Use a 20% door roll when feasible, then the 50/30/20 step, pass and peek mix. Door, step, pass and peek speeds ramp to 2.25, 2.5, 3.4 and 1.65 blocks/s. Start door entrances behind opaque cover and use the viewer’s WatcherDoors for the whole threshold. Allow two turns on approaches, one shallow bend on passes. Check head, shoulder and torso cover on peeks. Random passes and peeks can fall back to a step. Explicit step, pass, peek and door commands must retain the requested mode across retries. Keep cancellation scoped to the current player's own pending request. Natural rolls can retry a failed placement three times over 12 seconds. Keep natural encounters silent. Look for visible waypoints up to 50 blocks away and up to 15 blocks above or below the player. Preserve floor heights along entrance lanes. Straight one-block ascents stay grounded during both arrival and escape. The watcher command shares the 50-block search but reports each failure to the issuer and retries every 100 ticks without a cap until success or session cleanup. Send success only after the entity packet.
@@ -45,6 +50,6 @@ Use `python tools/agents.py areas` for exact paths. The table identifies where t
 
 ## Evidence and handoff
 
-The build uses `python build.py` with Java 25. The test entry point is [smoke/Check.java](../src/test/java/smoke/Check.java). [Feature checks](../src/test/java/com/mars/serversidehorror/) run from the temporary smoke JAR. See [build and test](../README.md#build-and-test). Server packet tests cannot establish client appearance or actual Bedrock translation.
+The build uses `python build.py` with Java 25. The test entry point is [smoke/Check.java](../src/test/java/smoke/Check.java). [Feature checks](../src/test/java/com/mars/serversidehorror/) run from the temporary smoke JAR. See [build and test](../README.md#build-and-test). Use `python build.py --test --fabric-api "<26.3 API jar>" --profiles` for the complete startup matrix. Server packet tests cannot establish client appearance or actual Bedrock translation.
 
 A useful handoff includes the task, base and reviewed commit, changed behavior, tests and outcomes, any shared edits still needed, and a manual reproduction step. Keep live task notes in the local registry or task chat. Only enduring design decisions belong in this file.

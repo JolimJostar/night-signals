@@ -45,44 +45,61 @@ public final class AppearanceCheck {
                 other.setItemSlot(slot,stack);
                 past.setItemSlot(slot,stack.copy());
             });
-            var pool=WatcherAppearance.of(server);
+            var pool=ProfileStore.of(server);
+            var options=EventId.WATCHER.options(WatcherOptions.class);
             var legacy=new GameProfile(UUID.randomUUID(),"MarsThePlanet_");
             var excluded=new GameProfile(UUID.randomUUID(),".hErObRiNe");
             var blocked=List.of(legacy,excluded);
-            var saved=new WatcherAppearance(blocked);
-            check(WatcherAppearance.randomSource(blocked,legacy.id()).isEmpty(),"skip if even the viewer is excluded");
-            check(WatcherAppearance.randomSource(List.of(legacy,excluded,viewer.getGameProfile()),viewer.getUUID())
+            var saved=new ProfileStore(blocked);
+            check(WatcherAppearance.randomSource(blocked,legacy.id(), options, PlayerEvents.random(viewer)).isEmpty(),"skip if even the viewer is excluded");
+            check(WatcherAppearance.randomSource(List.of(legacy,excluded,viewer.getGameProfile()),viewer.getUUID(), options, PlayerEvents.random(viewer))
                     .orElseThrow().id().equals(viewer.getUUID()),"eligible viewer fallback");
             for (int i=0;i<16;i++)
-                check(saved.choose(viewer,null).orElseThrow().profile().name().equals(other.getScoreboardName()),
+                check(WatcherAppearance.choose(saved,viewer,null,options).orElseThrow().profile().name().equals(other.getScoreboardName()),
                         "saved excluded appearances cannot displace another player");
             packets.clear();
             for(var name:List.of("Herobrine",".HEROBRINE","marstheplanet_",".MarsThePlanet_")) {
-                check(saved.choose(viewer,name).isEmpty(),"named appearance rejected "+name);
+                check(WatcherAppearance.choose(saved,viewer,name,options).isEmpty(),"named appearance rejected "+name);
                 for(boolean hide:List.of(true,false))
-                    check(!CommonClass.spawnFakePlayer(viewer,name,40,hide),"no excluded watcher or starer");
+                    check(!TestEvents.spawnFakePlayer(viewer,name,40,hide),"no excluded watcher or starer");
             }
-            check(packets.isEmpty() && PlayerEvents.of(viewer).watcherCount()==0,"no excluded spawn or profile packets");
+            check(packets.isEmpty() && TestEvents.watchers(viewer)==0,"no excluded spawn or profile packets");
             check(!WatcherAppearance.excluded("HerobrineFan"),"similar names remain eligible");
             System.out.println("NIGHTCHECK OK Herobrine exclusions, saved profiles, named requests and viewer fallback");
             var held=viewer.getItemBySlot(OFFHAND);
             try {
                 viewer.setItemSlot(OFFHAND,new ItemStack(Items.TORCH));
                 packets.clear();
-                check(CommonClass.spawnFakePlayer(other,null,40,true),"spawn for adjacent player");
+                check(TestEvents.spawnFakePlayer(other,null,40,true),"spawn for adjacent player");
                 for (int tick=0;tick<82;tick++) PlayerEvents.tick();
                 check(packets.isEmpty(),"co-located viewer receives no packets for another watcher");
             } finally {
                 viewer.setItemSlot(OFFHAND,held);
                 PlayerEvents.stop(other);
             }
-            var sample=pool.choose(viewer,null).orElseThrow();
+            try (var config = new TestSettings()) {
+                config.set("events.watcher.tuning.copyHands", false)
+                        .set("events.starer.tuning.copyArmor", false)
+                        .set("events.copy.tuning.copyGear", false).apply();
+                for (var kind : List.of(EventId.WATCHER, EventId.STARER, EventId.COPY)) {
+                    var settings = kind.options(WatcherOptions.class);
+                    var parts = WatcherAppearance.choose(pool,viewer,other.getScoreboardName(),settings).orElseThrow().gear();
+                    var selected = parts.stream().map(pair -> pair.getFirst()).collect(java.util.stream.Collectors.toSet());
+                    check(selected.equals(kind == EventId.WATCHER ? Set.of(HEAD,CHEST,LEGS,FEET)
+                            : kind == EventId.STARER ? Set.of(MAINHAND,OFFHAND) : Set.of()), "independent gear " + kind);
+                }
+                config.set("events.watcher.tuning.randomOnline", false).set("events.watcher.tuning.randomOffline", false)
+                        .set("events.watcher.tuning.selfFallback", false).apply();
+                check(WatcherAppearance.choose(pool,viewer,null,EventId.WATCHER.options(WatcherOptions.class)).isEmpty(),
+                        "random appearance sources disabled");
+            }
+            var sample=WatcherAppearance.choose(pool,viewer,null,options).orElseThrow();
             check(sample.profile().name().equals(other.getScoreboardName()) &&
                     !sample.profile().id().equals(other.getUUID()),"prefer the other player with fresh UUID");
             check(Math.floorMod(sample.profile().id().hashCode(),18)==Math.floorMod(other.getUUID().hashCode(),18),
                     "default Java skin");
             packets.clear();
-            check(CommonClass.spawnFakePlayer(viewer,null,40,true),"random watcher");
+            check(TestEvents.spawnFakePlayer(viewer,null,40,true),"random watcher");
             var spawn=packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
                     .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
             var equipped=packets.stream().filter(ClientboundSetEquipmentPacket.class::isInstance)
@@ -95,18 +112,18 @@ public final class AppearanceCheck {
                         "static visual-only gear "+pair.getFirst());
             }
             PlayerEvents.stop(viewer);
-            check(PlayerEvents.of(viewer).watcherCount()==0 && packets.stream()
+            check(TestEvents.watchers(viewer)==0 && packets.stream()
                     .anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),"cleanup");
-            var isolated=new WatcherAppearance(List.of());
+            var isolated=new ProfileStore(List.of());
             isolated.remember(profile);
-            var encoded=WatcherAppearance.CODEC.encodeStart(JsonOps.INSTANCE,isolated).getOrThrow();
-            var restored=WatcherAppearance.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow();
-            check(restored.choose(viewer,profile.name()).orElseThrow().gear().isEmpty(),"missing player file");
+            var encoded=ProfileStore.CODEC.encodeStart(JsonOps.INSTANCE,isolated).getOrThrow();
+            var restored=ProfileStore.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow();
+            check(WatcherAppearance.choose(restored,viewer,profile.name(),options).orElseThrow().gear().isEmpty(),"missing player file");
             var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,server.registryAccess());
             past.saveWithoutId(out);
             Files.createDirectories(file.getParent());
             NbtIo.writeCompressed(out.buildResult(),file);
-            var offline=restored.choose(viewer,profile.name()).orElseThrow();
+            var offline=WatcherAppearance.choose(restored,viewer,profile.name(),options).orElseThrow();
             check(offline.profile().properties().get("textures").contains(property) && !offline.profile().id().equals(id),
                     "saved texture and signature");
             check(offline.gear().size()==6 && offline.gear().stream().allMatch(pair ->

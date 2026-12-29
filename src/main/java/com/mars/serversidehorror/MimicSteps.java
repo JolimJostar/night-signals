@@ -9,16 +9,14 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import static com.mars.serversidehorror.CommonClass.random;
-
 /** A private copy of the player's server-side STEP rhythm. No simulated travelling entity. */
-final class MimicSteps {
+final class MimicSteps extends SessionPart {
     enum Phase { IDLE, DELAYED, LEARNING, CLOSE, MATCHED, LAST_STEP, SHRIEK }
-    private static final int DELAYED_TICKS = 300;
-    private static final int INVESTIGATION_TICKS = 80;
-    private static final int LOOK_TICKS = 6, SNAP_LOOK_TICKS = 3;
-    private static final double SNAP_COS = Math.cos(Math.toRadians(30));
-    private static final int STOP_TICKS = 2;
+    static final SessionKey<MimicSteps> KEY = new SessionKey<>(MimicSteps::new);
+    private Tuning.Mimic options;
+    private double snapCos;
+    private EventRun run;
+    private net.minecraft.util.RandomSource random;
     private record Echo(int due, Vec3 direction) {}
     private final ServerPlayer player;
     private final ArrayDeque<Echo> pending = new ArrayDeque<>();
@@ -35,12 +33,18 @@ final class MimicSteps {
     boolean active() { return phase != Phase.IDLE; }
     Phase phase() { return phase; }
 
-    boolean start() {
-        if (active() || Footsteps.busy(player)) return false;
+    static boolean request(EventRun run) { return KEY.of(run.player).start(run); }
+
+    private boolean start(EventRun request) {
+        if (active()) return request.fail("Footsteps already active.");
+        run = request;
+        random = request.random;
+        options = run.id.options(Tuning.Mimic.class);
+        snapCos = Math.cos(Math.toRadians(options.snapDegrees()));
         phase = Phase.DELAYED;
         age = quietUntil = stillTicks = carry = 0;
-        closeAt = DELAYED_TICKS + 150 + random.nextInt(51);
-        matchAt = closeAt + 100 + random.nextInt(51);
+        closeAt = options.delayedTicks() + options.learning().roll(random::nextInt);
+        matchAt = closeAt + options.close().roll(random::nextInt);
         last = player.position();
         heard = stride = null;
         previousView = player.getLookAngle().normalize();
@@ -48,7 +52,8 @@ final class MimicSteps {
         observation = 0;
         step = lookCounted = false;
         pending.clear();
-        return true;
+        run.start();
+        return run.success("Walk or sprint to hear your steps echoed.");
     }
 
     // Multiple movement packets in the same server tick represent one beat.
@@ -58,22 +63,27 @@ final class MimicSteps {
         phase = Phase.IDLE;
         pending.clear();
         step = false;
+        if (run.live()) run.complete();
+        run = null;
     }
 
     private void copy(Vec3 delta) {
         if (stride == null) {
-            lagHalfTicks = 7 + random.nextInt(6);
+            lagHalfTicks = options.lagHalfTicks().roll(random::nextInt);
             pending.clear();
         }
         double d = delta.horizontalDistance();
         stride = new Vec3(delta.x/d,0,delta.z/d);
         // Replay the actual intervals. Reduce both the lag and the mistakes as it learns.
-        double remaining = Math.clamp((closeAt-age)/(double)(closeAt-DELAYED_TICKS),0,1);
+        int learning = closeAt - options.delayedTicks();
+        double remaining = learning == 0 ? (age < closeAt ? 1 : 0)
+                : Math.clamp((closeAt - age) / (double)learning, 0, 1);
         int halfTicks = phase == Phase.MATCHED ? 0 : 1 + (int)Math.round((lagHalfTicks-1)*remaining);
         if (remaining > 0) {
             double roll = random.nextDouble();
-            if (roll < .02*remaining) return;
-            if (roll < .06*remaining) halfTicks = Math.max(1,halfTicks + (random.nextBoolean() ? 2 : -2));
+            if (roll < options.skipProbability() * remaining) return;
+            if (roll < (options.skipProbability() + options.jitterProbability()) * remaining)
+                halfTicks = Math.max(1, halfTicks + (random.nextBoolean() ? 2 : -2));
         }
         // Carry half ticks across steps, so near-sync alternates between zero and one tick.
         int when = age + (halfTicks + carry) / 2;
@@ -85,32 +95,36 @@ final class MimicSteps {
     // Interpolate over this encounter's actual phase lengths. Measure from the
     // listener at playback so sprinting during the echo delay cannot widen the gap.
     private double distanceBehind() {
-        if (age < DELAYED_TICKS) return 7.0 - 2.0*age/DELAYED_TICKS;
-        if (age < closeAt) return 5.0 - 2.5*(age-DELAYED_TICKS)/(closeAt-DELAYED_TICKS);
-        if (age < matchAt) return 2.5 - (double)(age-closeAt)/(matchAt-closeAt);
-        return 1.5;
+        if (age < options.delayedTicks()) return interpolate(options.initialDistance(), options.learningDistance(), 0, options.delayedTicks());
+        if (age < closeAt) return interpolate(options.learningDistance(), options.closeDistance(), options.delayedTicks(), closeAt);
+        if (age < matchAt) return interpolate(options.closeDistance(), options.matchedDistance(), closeAt, matchAt);
+        return options.matchedDistance();
+    }
+
+    private double interpolate(double first, double last, int start, int end) {
+        return first + (last - first) * (age - start) / (end - start);
     }
 
     private boolean footfall(Vec3 point) {
-        var floor = Footsteps.ground(player,BlockPos.containing(point));
+        var floor = StepAudio.ground(player,BlockPos.containing(point));
         if (floor == null) return false;
         var type = player.level().getBlockState(floor).getSoundType();
         heard = new Vec3(point.x,floor.getY()+1.5,point.z);
         heardAt = age;
         farthest = heard.subtract(last).horizontalDistance();
-        PlayerEvents.sound(player,heard.x,heard.y,heard.z,type.getStepSound(),SoundSource.BLOCKS,
-                type.getVolume()*1.35f,type.getPitch());
+        PrivateSound.sound(player,heard.x,heard.y,heard.z,type.getStepSound(),SoundSource.BLOCKS,
+                type.getVolume()*options.volume(), type.getPitch() * options.pitch());
         return true;
     }
 
     private void freeze() {
-        quietUntil = age + 20 + random.nextInt(31);
+        quietUntil = age + options.freeze().roll(random::nextInt);
         pending.clear();
         stride = null;
     }
 
     boolean suspicious() {
-        return firstLook >= 0 && age-firstLook <= INVESTIGATION_TICKS;
+        return firstLook >= 0 && age-firstLook <= options.investigateTicks();
     }
 
     private boolean observed(boolean facing, boolean clear) {
@@ -120,7 +134,7 @@ final class MimicSteps {
             observation = 0;
             return false;
         }
-        if (observation == 0) requiredTicks = age <= snapUntil ? SNAP_LOOK_TICKS : LOOK_TICKS;
+        if (observation == 0) requiredTicks = age <= snapUntil ? options.snapTicks() : options.lookTicks();
         if (++observation < requiredTicks) return false;
         lookCounted = true;
         return true;
@@ -131,7 +145,7 @@ final class MimicSteps {
         Vec3 view = player.getLookAngle().normalize();
         Vec3 previous = previousView;
         previousView = view;
-        if (heard == null || age-heardAt > INVESTIGATION_TICKS) {
+        if (heard == null || age-heardAt > options.investigateTicks()) {
             observation = 0;
             lookCounted = false;
             snapUntil = -1;
@@ -140,13 +154,13 @@ final class MimicSteps {
         Vec3 eye = player.getEyePosition();
         Vec3 target = heard.subtract(eye).normalize();
         double alignment = view.dot(target);
-        boolean facing = alignment > .85;
+        boolean facing = alignment > options.lookAlignment();
         boolean clear = player.level().clip(new ClipContext(eye,heard,ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE,player)).getType() == HitResult.Type.MISS;
-        // Allow two settling ticks after a snap toward the source, never through cover.
+        // Allow a settling interval after a snap toward the source, never through cover.
         if (!clear) snapUntil = -1;
-        else if (previous.dot(view) <= SNAP_COS)
-            snapUntil = alignment > previous.dot(target) ? age+2 : -1;
+        else if (previous.dot(view) <= snapCos)
+            snapUntil = alignment > previous.dot(target) ? age + options.snapSettleTicks() : -1;
         boolean turned = observed(facing,clear);
         double distance = heard.subtract(last).horizontalDistance();
         if (!clear) {
@@ -156,11 +170,10 @@ final class MimicSteps {
         }
         farthest = Math.max(farthest,distance);
         double approach = farthest-distance;
-        if (approach >= 1.5 || (turned && suspicious())) {
-            // Keep the original 45:20 weighting of the two remaining outcomes.
-            if (random.nextInt(13) < 9) { end(); return; }
+        if (approach >= options.approach() || (turned && suspicious())) {
+            if (options.response().roll(random::nextInt) != 1) { end(); return; }
             freeze();
-            quietUntil = age + 50 + random.nextInt(51);
+            quietUntil = age + options.discovery().roll(random::nextInt);
             heard = null;
             firstLook = -1;
             lookCounted = false;
@@ -173,7 +186,7 @@ final class MimicSteps {
 
     private void stopped() {
         if (stride == null) return;
-        int when = age - stillTicks + 2 + random.nextInt(4);
+        int when = age - stillTicks + 1 + options.stopDelay().roll(random::nextInt);
         if (phase == Phase.MATCHED) {
             pending.clear();
             phase = Phase.LAST_STEP;
@@ -182,29 +195,36 @@ final class MimicSteps {
         } else {
             Vec3 tail = stride;
             freeze();
-            pending.add(new Echo(when,tail));
+            if (options.lastStep()) pending.add(new Echo(when,tail));
         }
     }
 
     private void lastStep() {
         // Take one last half-block toward the listener. At a ledge try a shorter offset.
-        if (footfall(last.subtract(stride)) || footfall(last.subtract(stride.scale(0.5)))
-                || (heard != null && footfall(heard)) || footfall(last)) {
+        if (!options.lastStep() && heard != null || options.lastStep() && (footfall(last.subtract(stride)) || footfall(last.subtract(stride.scale(0.5)))
+                || (heard != null && footfall(heard)) || footfall(last))) {
+            if (!options.shriek()) { end(); return; }
             phase = Phase.SHRIEK;
-            due = age + 2 + random.nextInt(2); // 2.5 ticks on average
+            due = age + options.shriekDelay().roll(random::nextInt);
         } else end();
     }
 
-    void tick() {
+    @Override void tick() {
         if (!active()) return;
+        if (!run.valid()) { end(); return; }
+        if (age >= options.timeoutTicks()) {
+            run.expire("Mimic timed out.");
+            end();
+            return;
+        }
         Vec3 pos = player.position(), delta = pos.subtract(last);
         last = pos;
-        if (delta.lengthSqr() > 9) { end(); return; }
+        if (delta.lengthSqr() > 9) { run.cancel("Viewer moved away."); end(); return; }
         boolean beat = step;
         step = false;
         if (phase == Phase.SHRIEK) {
             if (age++ >= due) {
-                PlayerEvents.sound(player,heard.x,heard.y,heard.z,SoundEvents.SCULK_SHRIEKER_SHRIEK,SoundSource.AMBIENT,1f,1f);
+                PrivateSound.sound(player,heard.x,heard.y,heard.z,SoundEvents.SCULK_SHRIEKER_SHRIEK,SoundSource.AMBIENT,options.shriekVolume(),options.shriekPitch());
                 end();
             }
             return;
@@ -221,7 +241,7 @@ final class MimicSteps {
                 return;
             }
         }
-        if (age == DELAYED_TICKS) phase = Phase.LEARNING;
+        if (age == options.delayedTicks()) phase = Phase.LEARNING;
         if (age == closeAt) phase = Phase.CLOSE;
         if (age == matchAt) {
             phase = Phase.MATCHED;
@@ -236,11 +256,11 @@ final class MimicSteps {
         } else if (moving) {
             stillTicks = 0;
             if (beat && age >= quietUntil) copy(delta);
-        } else if (++stillTicks == STOP_TICKS) {
+        } else if (++stillTicks == options.stopTicks()) {
             // Ignore brief gaps in movement packets.
             stopped();
         }
-        if ((stillTicks == 0 || stillTicks >= STOP_TICKS) && !pending.isEmpty() && pending.getFirst().due <= age) {
+        if ((stillTicks == 0 || stillTicks >= options.stopTicks()) && !pending.isEmpty() && pending.getFirst().due <= age) {
             Vec3 direction = pending.removeFirst().direction;
             footfall(last.subtract(direction.scale(distanceBehind())));
         }

@@ -1,0 +1,143 @@
+package com.mars.serversidehorror;
+
+import java.util.EnumMap;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
+
+import static com.mars.serversidehorror.EventId.*;
+
+/** Composition root. Handlers never dispatch another event. Parameterized commands use the same runtime. */
+public final class EventCatalog {
+    /** Only this composition root can pair an event ID with the code that will run. */
+    static final class Binding {
+        final EventId id;
+        final PlayerAction action;
+
+        private Binding(EventId id, PlayerAction action) {
+            this.id = id;
+            this.action = action;
+        }
+    }
+
+    private static final EnumMap<EventId, Binding> defaults = new EnumMap<>(EventId.class);
+    static {
+        for (var id : ALL) defaults.put(id, new Binding(id, handler(id)));
+    }
+
+    static Binding action(EventId id) { return defaults.get(id); }
+
+    private static PlayerAction handler(EventId id) {
+        return switch (id) {
+            case CHEST -> ChestLid::request;
+            case TAB_JOIN -> TabJoin::request;
+            case VISITOR -> ScriptedVisitor::request;
+            case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
+            case JUMPSCARE -> Jumpscares::request;
+            case BREAK_TORCHES, REPLACE_TORCHES -> TorchEdits::request;
+            case LIGHTNING -> CosmeticLightning::request;
+            case MINING -> PhantomMining::request;
+            case STEPS -> Footsteps::request;
+            case MIMIC -> MimicSteps::request;
+            case TRAP -> SmallTrap::request;
+            case LEAVES -> LeafRemoval::request;
+            case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> Decorations::request;
+            case SPLASH -> WaterSplash::request;
+            case BEDROCK -> BedrockPlatform::request;
+            case DUNGEON -> DungeonEntry::request;
+            case FIRE -> WakeFire::request;
+            case LONG_NIGHT -> NightClock::request;
+            case STUCK_DOOR -> StuckDoor::request;
+            case DOOR_REOPEN -> HauntedDoor::request;
+            case PREVIEW -> run -> EventRuntime.of(run.player).escalation.preview(run);
+            case BACKROOMS -> Backrooms::request;
+            case LEGACY_SOUND -> SoundList::request;
+            case DOOR_UNLOAD, OLD_VILLAGES, WORLD_TRAPS, STRUCTURE_MARKERS ->
+                    run -> run.fail("Only available from a world hook.");
+        };
+    }
+
+    static Binding watch(EventId id, CommandSourceStack source, String name, int radius, WatcherReveal.Kind mode) {
+        if (id != WATCHER && id != STARER && id != COPY) throw new IllegalArgumentException(id.key);
+        return new Binding(id, run -> WatcherSession.request(run, source, name, radius, mode));
+    }
+
+    static Binding radial(EventId id, int radius) {
+        return new Binding(id, switch (id) {
+            case FIRE -> run -> WakeFire.request(run, radius);
+            case LEGACY_SOUND -> run -> SoundList.request(run, radius);
+            default -> throw new IllegalArgumentException(id.key);
+        });
+    }
+
+    static Binding ranged(EventId id, int min, int max, String name) {
+        return new Binding(id, switch (id) {
+            case BREAK_TORCHES, REPLACE_TORCHES -> run -> TorchEdits.request(run, min, max);
+            case LEAVES -> run -> LeafRemoval.request(run, min, max);
+            case SIGN, HEAD -> run -> Decorations.search(run, name, min, max);
+            default -> throw new IllegalArgumentException(id.key);
+        });
+    }
+
+    static Binding scare(int design) { return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design)); }
+    static Binding trap(int number) { return new Binding(TRAP, run -> SmallTrap.request(run, number)); }
+    static Binding join(String name, int seconds) { return new Binding(TAB_JOIN, run -> TabJoin.named(run, name, seconds)); }
+    static Binding head(String name) { return new Binding(HEAD, run -> Decorations.request(run, name)); }
+
+    static Binding trip(BackroomsLevel level, boolean boiler) {
+        return new Binding(BACKROOMS, run -> Backrooms.visit(run, level, boiler));
+    }
+
+    static final Binding NEXT_LEVEL = new Binding(BACKROOMS, Backrooms::advance);
+    static final Binding NEXT_ROOM = new Binding(BACKROOMS, Backrooms::nextRoom);
+    static final Binding NIGHT_REACTION = new Binding(LONG_NIGHT, run -> true);
+
+    static void prepare(ServerPlayer player) {
+        // Passive interception must exist before the first use packet. Other parts are lazy.
+        if (EventPolicy.blocked(Settings.current(), STUCK_DOOR, EventCause.NATURAL,
+                player.level().dimension().identifier().toString(), Long.MAX_VALUE) == null) StuckDoor.KEY.of(player);
+    }
+
+    public static void doorTarget(ServerPlayer player, int id, boolean attack) {
+        var door = StuckDoor.KEY.find(player);
+        if (door != null && door.interact(id, attack)
+                && !EventRuntime.of(player).request(STUCK_DOOR, EventCause.NATURAL).accepted()) door.cancel();
+    }
+
+    public static boolean blockDoor(ServerPlayer player, BlockPos pos, BlockState state) {
+        return StuckDoor.blockDoor(player, pos, state);
+    }
+
+    public static void doorChanged(ServerLevel level, BlockPos pos) { HauntedDoor.changed(level, pos); }
+    public static void closedDoor(ServerPlayer player, BlockPos pos) {
+        if (!EventPolicy.natural(DOOR_REOPEN, player.level()) || !player.level().isLoaded(pos)
+                || !(player.level().getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) return;
+        var close = new Binding(DOOR_REOPEN, run -> HauntedDoor.remember(run, pos));
+        EventRuntime.of(player).request(close, EventCause.NATURAL);
+    }
+
+    public static void stepped(ServerPlayer player) {
+        var mimic = MimicSteps.KEY.find(player);
+        if (mimic != null) mimic.stepped();
+    }
+
+    public static void dugAt(ServerPlayer player, BlockPos pos) {
+        var mining = PhantomMining.KEY.find(player);
+        if (mining != null) mining.dugAt(pos);
+    }
+
+    public static void realJoin(String name) { Visitors.realJoin(name); }
+
+    public static void disconnected(ServerPlayer player) {
+        PlayerEvents.stop(player);
+        Jumpscares.disconnected(player);
+    }
+
+    static void reset() {
+        Profiles.reset();
+        Jumpscares.reset();
+        ManualTravel.reset();
+    }
+}

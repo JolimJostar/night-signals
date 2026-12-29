@@ -17,14 +17,16 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import static com.mars.serversidehorror.ServersideHorrorConfig.*;
+import static com.mars.serversidehorror.EventId.STUCK_DOOR;
 
-/** Reject one viewer's door uses for 42 ticks, leaving the actual blocks alone. */
-final class StuckDoor {
+/** Reject one viewer's door uses briefly, leaving the actual blocks alone. */
+final class StuckDoor extends SessionPart {
+    static final SessionKey<StuckDoor> KEY = new SessionKey<>(StuckDoor::new);
+    private static Tuning.Stuck options() { return STUCK_DOOR.options(Tuning.Stuck.class); }
+    private EventRun run;
     // Both halves of these vanilla 26.3 textures are opaque.
     private static final Set<Block> SOLID = Set.of(Blocks.SPRUCE_DOOR,Blocks.DARK_OAK_DOOR,
             Blocks.BIRCH_DOOR,Blocks.MANGROVE_DOOR,Blocks.PALE_OAK_DOOR,Blocks.CRIMSON_DOOR,Blocks.WARPED_DOOR);
-    private static final int RELEASE = 42;
     private final ServerPlayer player;
     private final ServerLevel level;
     private int armed, age;
@@ -40,9 +42,51 @@ final class StuckDoor {
         level=player.level();
     }
 
+    private static StuckDoor heldByOther(ServerPlayer player, BlockPos pos) {
+        return PlayerEvents.first(KEY, door -> door.player != player && door.level == player.level() && door.holds(pos));
+    }
+
+    static boolean blockDoor(ServerPlayer player, BlockPos pos, BlockState state) {
+        if (state.getValue(DoorBlock.OPEN) || !((DoorBlock)state.getBlock()).type().canOpenByHand()) return false;
+        var lower = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+        var other = heldByOther(player, lower);
+        if (other != null) {
+            other.cancel();
+            return false;
+        }
+        var door = KEY.find(player);
+        return door != null && door.use(lower);
+    }
+
+    static boolean request(EventRun run) {
+        var door = KEY.of(run.player);
+        if (run.manual()) return door.arm(run);
+        if (door.locked || door.target == null || !door.valid()) return false;
+        var world = run.player.level().getServer().overworld();
+        var saved = world.getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
+        long now = world.getLevelData().getGameTime();
+        saved.setDoorReadyAt(run.player.getUUID(), now + 20L * run.id.rule().cooldownSeconds());
+        door.engage(run);
+        return true;
+    }
+
+    private void engage(EventRun request) {
+        locked = true;
+        nextRoll = null;
+        age = armed = 0;
+        run = request;
+        run.start();
+    }
+
+    private static boolean solid(BlockState state) {
+        if (!SOLID.contains(state.getBlock())) return false;
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return options().materials().contains(id.substring(0, id.length() - "_door".length()));
+    }
+
     private record Leaf(BlockPos pos,BlockState state) {
         boolean valid(ServerLevel level) {
-            if (!level.isLoaded(pos) || !SOLID.contains(state.getBlock()) || state.getValue(DoorBlock.OPEN)
+            if (!level.isLoaded(pos) || !solid(state) || state.getValue(DoorBlock.OPEN)
                     || state.getValue(DoorBlock.POWERED) || state.getValue(DoorBlock.HALF)!=DoubleBlockHalf.LOWER
                     || level.getBlockState(pos)!=state) return false;
             var top=pos.above();
@@ -56,12 +100,14 @@ final class StuckDoor {
         }
     }
 
-    boolean arm() {
-        if (active()) return false;
-        digDelay=0;
-        released=releasedPartner=null;
-        armed=600;
-        return true;
+    private boolean arm(EventRun request) {
+        if (active() || armed > 0) return request.fail("A door is already stuck or armed.");
+        digDelay = 0;
+        released = releasedPartner = null;
+        armed = options().armTicks();
+        run = request;
+        run.queue();
+        return run.success("Try a closed, unpowered opaque door within " + armed + " ticks.");
     }
 
     boolean active() { return locked; }
@@ -74,7 +120,17 @@ final class StuckDoor {
         return first!=null && (first.pos.equals(lower) || second!=null && second.pos.equals(lower));
     }
 
+    @Override void stop(boolean connected) {
+        if (connected && target != null) target.remove(player);
+        target = null;
+        locked = false;
+        armed = 0;
+        first = second = null;
+        run = null;
+    }
+
     void cancel() {
+        if (locked && run != null) { run.cancel("Lock interrupted."); run = null; }
         if (target!=null) target.remove(player);
         target=null;
         first=second=null;
@@ -93,18 +149,14 @@ final class StuckDoor {
                 && first.valid(level) && (second==null || second.valid(level));
     }
 
-    private boolean available(PlayerEvents session) {
-        if (armed>0) return true;
-        if (!stuck_door_enable || stuck_door_chance<=0 || !CommonClass.isGracePeriodUp(level)
-                || !session.events.canStartDoor()) return false;
-        var world=level.getServer().overworld();
-        var saved=world.getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
-        return saved.doorReadyAt(player.getUUID())<=world.getLevelData().getGameTime();
+    private boolean available() {
+        if (armed > 0) return run != null && run.valid();
+        return EventPolicy.blocked(player, STUCK_DOOR, EventCause.NATURAL) == null;
     }
 
     // A block packet means vanilla already predicted an opening. Never start a
     // scare on that path. Keep a server guard for stray packets during a lock.
-    boolean use(PlayerEvents session,BlockPos lower) {
+    boolean use(BlockPos lower) {
         if (locked) {
             if (!valid()) { cancel(); return false; }
             if (!covers(lower)) return false;
@@ -113,7 +165,7 @@ final class StuckDoor {
             return true;
         }
         released=releasedPartner=null;
-        if (eligible(lower) && available(session)) {
+        if (eligible(lower) && available()) {
             nextRoll=null;
             cancel();
         }
@@ -131,20 +183,20 @@ final class StuckDoor {
                 instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK) return null;
         var pos=hit.getBlockPos();
         var state=level.getBlockState(pos);
-        if (!SOLID.contains(state.getBlock())) return null;
+        if (!solid(state)) return null;
         return state.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER ? pos : pos.below();
     }
 
-    private void prepare(PlayerEvents session) {
+    private void prepare() {
         // Cache one result per eligible attempt. Looking around never rerolls it.
         if (armed==0) {
             if (Boolean.FALSE.equals(nextRoll)) return;
-            if (!available(session)) { cancel(); return; }
-            if (nextRoll==null) nextRoll=CommonClass.chanceOneIn(stuck_door_chance);
+            if (!available()) { cancel(); return; }
+            if (nextRoll==null) nextRoll=CommonClass.chanceOneIn(PlayerEvents.random(player), STUCK_DOOR.rule().oneIn());
             if (!nextRoll) { cancel(); return; }
         }
         var lower=aimedDoor();
-        if (lower==null || !eligible(lower) || PlayerEvents.heldByOther(player,lower)
+        if (lower==null || !eligible(lower) || heldByOther(player,lower) != null
                 || player.isSecondaryUseActive() && (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())) {
             cancel();
             return;
@@ -161,7 +213,7 @@ final class StuckDoor {
         if (neighbor.getBlock() instanceof DoorBlock && neighbor.getValue(DoorBlock.FACING)==facing
                 && neighbor.getValue(DoorBlock.HINGE)!=hinge) {
             partner=new Leaf(across,neighbor);
-            if (!partner.valid(level)) return;
+            if (!options().doubleDoors() || !partner.valid(level)) return;
         }
 
         first=leaf;
@@ -169,38 +221,42 @@ final class StuckDoor {
         target=new DoorTarget(player,lower,partner==null ? null : partner.pos);
     }
 
-    void interact(PlayerEvents session,int id,boolean attack) {
-        if (target==null || locked) return;
+    /** True only when a new natural request is needed for the prepared target. */
+    boolean interact(int id,boolean attack) {
+        if (target==null || locked) return false;
         int index=target.leaf(id);
-        if (index<0) return;
+        if (index<0) return false;
         if (attack) {
             cancel();
             digDelay=40;
-            return;
+            return false;
         }
-        if (!valid() || !available(session) || !covers(aimedDoor()) || PlayerEvents.heldByOther(player,first.pos)) {
+        if (!valid() || !available() || !covers(aimedDoor()) || heldByOther(player,first.pos) != null) {
             cancel();
-            return;
+            return false;
         }
         if (index==1) {
             Leaf old=first;
             first=second;
             second=old;
         }
-        if (armed==0) {
-            var world=level.getServer().overworld();
-            var saved=world.getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
-            long now=world.getLevelData().getGameTime();
-            saved.setDoorReadyAt(player.getUUID(),now+20L*Math.clamp(stuck_door_cooldown_seconds,0,86400));
-            session.events.doorStarted();
-        }
-        locked=true;
-        nextRoll=null;
-        age=armed=0;
+        if (armed == 0) return true;
+        engage(run);
+        return false;
     }
 
-    void tick(PlayerEvents session) {
-        if (armed>0 && --armed==0) cancel();
+    @Override void tick() {
+        if (run != null && !run.valid()) {
+            run = null;
+            armed = 0;
+            cancel();
+            return;
+        }
+        if (armed > 0 && --armed == 0) {
+            run.expire("No eligible door use.");
+            run = null;
+            cancel();
+        }
         if (digDelay>0) { digDelay--; return; }
         if (!locked) {
             // Even a forced 100% roll with no cooldown must allow the next click.
@@ -209,19 +265,22 @@ final class StuckDoor {
                 if (released.equals(aim) || releasedPartner!=null && releasedPartner.equals(aim)) return;
                 released=releasedPartner=null;
             }
-            prepare(session);
+            prepare();
             return;
         }
         if (!valid()) { cancel(); return; }
-        if (++age>=RELEASE) {
+        if (++age >= options().durationTicks()) {
+            run.complete();
+            run = null;
             released=first.pos;
             releasedPartner=second==null ? null : second.pos;
             cancel();
             return;
         }
-        if (age==20 || age==27 || age==35) {
-            PlayerEvents.sound(player,first.pos.above(),SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR,
-                    SoundSource.BLOCKS,0.58f,age==27 ? 1.001f : 1.10f);
+        int knock = options().knockTicks().indexOf(age);
+        if (knock >= 0) {
+            PrivateSound.sound(player,first.pos.above(),SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR,
+                    SoundSource.BLOCKS,options().volume(),knock % 2 == 1 ? options().alternatePitch() : options().pitch());
         }
     }
 }

@@ -6,6 +6,12 @@ Use [Vanilla Backrooms 0.1.2 for Minecraft 1.21.11](https://modrinth.com/mod/van
 
 From this checkout, `python tools/vanilla_backrooms.py "<path to Minecraft>/config"` downloads and verifies that release. Restart Minecraft or the server after installation. The startup log should report `Vanilla Backrooms loaded 132 templates from 44 pools`. A missing or changed file disables entry and leaves the exit commands available. Night Signals makes no network requests to install room data at runtime.
 
+## Entry controls
+
+In [v2 settings](settings.md#backrooms), `events.backrooms.enabled` controls new visits. Its `tuning.levels` lists destinations from 0 to 5. The `boiler`, `room` and `next` switches can disable the shortcuts independently. The next-level command skips unavailable levels. `capabilities.travel` also gates the bedrock and dungeon relocations.
+
+The event's `dimensions` and `excludedDimensions` refer to the source of the trip. Use `naturalDimensions.exclude` for quiet rooms where manual tests should still work, for example `serversidehorror:vanilla_backrooms/level_2`. Restart after editing. Existing dimensions remain available for saved players. The leave and emergency spawn commands still work if new visits are disabled or room data is unavailable.
+
 ## Travel
 
 Singleplayer owners can use these commands in Survival with cheats off. Guests and dedicated players need gamemaster permission. Rooms are shared. Each command moves just the caller.

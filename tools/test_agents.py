@@ -20,6 +20,7 @@ class AssignmentTest(unittest.TestCase):
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@localhost")
         self.git("config", "commit.gpgsign", "false")
+        self.git("config", "core.autocrlf", "false")
         self.git("add", "tools/agents.py")
         self.git("commit", "-m", "Base")
 
@@ -31,6 +32,18 @@ class AssignmentTest(unittest.TestCase):
                            text=True, capture_output=True)
         self.assertEqual(p.returncode == 0, success, p.stderr or p.stdout)
         return p.stdout if success else p.stderr
+
+    def test_area_inventory(self):
+        areas = json.loads(self.agent("areas"))
+        root = Path(__file__).resolve().parents[1]
+        paths = [name for files in areas.values() for name in files]
+        self.assertEqual(len(paths), len(set(paths)), "shared paths should have a distinct area")
+        for path in paths:
+            self.assertTrue((root / path).is_file(), path)
+        for source in ("main", "test"):
+            tree = root / "src" / source / "java"
+            missing = {path.relative_to(root).as_posix() for path in tree.rglob("*.java")} - set(paths)
+            self.assertFalse(missing, f"Add new sources to tools/agents.py areas: {missing}")
 
     def test_simultaneous_claim(self):
         def claim(name):

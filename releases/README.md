@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.0` | 26.3 | [0.5.0](night-signals-26.3-0.5.0.jar) | [Independent event controls](../docs/configuration.md), flat config compatibility, bounded terrain jobs, saved-data loading fix, private session cleanup and [AI implementation guide](../docs/event-development.md) |
 | `v0.4.53` | 26.3 | [0.4.53](night-signals-26.3-0.4.53.jar) | Use [Vanilla Backrooms room data](../docs/backrooms.md) for all six levels and the boiler floor, with exits from older saves |
 | `v0.4.52` | 26.3 | [0.4.52](night-signals-26.3-0.4.52.jar) | Watchers enter through doors, vary their pace and choose fresh cover and smoother routes |
 | `v0.4.51` | 26.3 | [0.4.51](night-signals-26.3-0.4.51.jar) | Keep five jumpscares with their original numbers and saved rotation progress |
@@ -63,4 +64,4 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 | `v0.3.0` | 26.3 | [0.3.0](night-signals-26.3-0.3.0.jar) | Port to Minecraft 26.3 |
 | `v0.2.0` | 1.20.1 | [0.2.0](night-signals-1.20.1-0.2.0.jar) | Original handoff, with internal Fabric version `5.4.0+local.2` |
 
-Use [SHA256SUMS](SHA256SUMS) to check a JAR before installation. Keep only one version in the target instance. To inspect an older version without changing the current working tree, run `git show v0.4.3:README.md` or `git diff v0.4.3 v0.4.4 -- src`.
+Use [SHA256SUMS](SHA256SUMS) to check a JAR before installation. From a release checkout, build with `python build.py` and run `python tools/check_release.py --tagged` to verify every checksum, compare the current archive to the build and check the current tag. Keep only one version in the target instance. To inspect an older version without changing the current working tree, run `git show v0.4.3:README.md` or `git diff v0.4.3 v0.4.4 -- src`.

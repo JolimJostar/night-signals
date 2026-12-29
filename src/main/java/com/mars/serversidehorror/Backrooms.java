@@ -1,7 +1,5 @@
 package com.mars.serversidehorror;
 
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -16,14 +14,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-
-import static net.minecraft.commands.Commands.literal;
 
 public final class Backrooms {
 
@@ -34,13 +29,18 @@ public final class Backrooms {
         var registries = server.registryAccess();
         var type = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD);
         long seed = server.getWorldGenSettings().options().seed();
-        var source = VanillaBackrooms.load();
+        var settings = Settings.current();
+        var rule = settings.rule(EventId.BACKROOMS);
+        boolean allowNew = settings.enabled && settings.manual && settings.family(EventId.Family.TRAVEL)
+                && settings.capabilities.travel() && rule.enabled() && rule.manual();
+        var options = (Tuning.Travel)rule.tuning();
+        var source = allowNew && !options.levels().isEmpty() ? VanillaBackrooms.load() : null;
         var root = server.getWorldPath(LevelResource.ROOT).resolve("dimensions").resolve(Constants.MOD_ID);
         for (var level : BackroomsLevel.values()) {
             var id = level.key.identifier();
             var stem = ResourceKey.create(Registries.LEVEL_STEM, id);
             if (original.stream().anyMatch(e -> e.getKey().equals(stem))) continue;
-            if (source != null || Files.isDirectory(root.resolve(id.getPath())))
+            if (source != null && options.levels().contains(level.number) || Files.isDirectory(root.resolve(id.getPath())))
                 levels.add(Map.entry(stem, new LevelStem(type, new BackroomsGenerator(registries, seed, level, source))));
         }
         // Keep old saves available for players who logged out there. No command targets these keys.
@@ -54,58 +54,49 @@ public final class Backrooms {
         return levels;
     }
 
-    static LiteralArgumentBuilder<CommandSourceStack> command() {
-        var root = literal("backrooms")
-                .executes(c -> visit(c.getSource().getPlayerOrException(), BackroomsLevel.LOBBY))
-                .then(literal("boiler").executes(c -> visit(c.getSource().getPlayerOrException(), BackroomsLevel.HOTEL, true)))
-                .then(literal("next").executes(c -> advance(c.getSource().getPlayerOrException())))
-                .then(literal("room").executes(c -> nextRoom(c.getSource().getPlayerOrException())))
-                .then(literal("leave").executes(c -> leave(c.getSource().getPlayerOrException())))
-                .then(literal("spawn").executes(c -> escape(c.getSource().getPlayerOrException())));
-        var selector = literal("level");
-        for (var level : BackroomsLevel.values()) {
-            var child = literal(level.command).executes(c -> visit(c.getSource().getPlayerOrException(), level));
-            root.then(child);
-            selector.then(child);
-        }
-        selector.then(literal("boiler").executes(c -> visit(c.getSource().getPlayerOrException(), BackroomsLevel.HOTEL, true)));
-        return root.then(selector);
-    }
+    static boolean request(EventRun run) { return visit(run, BackroomsLevel.LOBBY, false); }
 
-    private static int advance(ServerPlayer player) {
+    private static Tuning.Travel options() { return EventId.BACKROOMS.options(Tuning.Travel.class); }
+
+    static boolean advance(EventRun run) {
+        var player = run.player;
+        if (!options().next()) return run.fail("Next level disabled.");
         var level = BackroomsLevel.current(player.level());
-        if (level == null && inside(player.level())) return visit(player, BackroomsLevel.LOBBY);
-        if (level == null) return fail(player, "Enter with /horror backrooms first.");
-        if (level == BackroomsLevel.HOTEL && player.getY() >= 1)
-            return visit(player, level, true);
-        return visit(player, level.next());
+        if (level == null && inside(player.level())) return visit(run, BackroomsLevel.LOBBY, false);
+        if (level == null) return run.fail("Enter with /horror backrooms first.");
+        if (level == BackroomsLevel.HOTEL && player.getY() >= 1 && options().boiler() && options().levels().contains(level.number))
+            return visit(run, level, true);
+        var next = level.next();
+        while (next != level && !options().levels().contains(next.number)) next = next.next();
+        if (!options().levels().contains(next.number)) return run.fail("No levels enabled.");
+        return visit(run, next, false);
     }
 
-    private static int nextRoom(ServerPlayer player) {
+    static boolean nextRoom(EventRun run) {
+        var player = run.player;
+        if (!options().room()) return run.fail("Room travel disabled.");
         var level = player.level();
         var current = BackroomsLevel.current(level);
-        if (current == null) return fail(player, "Enter with /horror backrooms first.");
-        if (!ready(player)) return fail(player, "Stand up and dismount before travelling.");
+        if (current == null) return run.fail("Enter with /horror backrooms first.");
+        if (!options().levels().contains(current.number)
+                || current == BackroomsLevel.HOTEL && player.getY() < 1 && !options().boiler())
+            return run.fail("Level disabled. Use /horror backrooms leave.");
+        if (!TravelSafety.ready(player)) return run.fail("Stand up and dismount before travelling.");
 
         // Skip the entrance's already generated surroundings once, then explore adjacent rooms.
         var generator = (BackroomsGenerator)level.getChunkSource().getGenerator();
-        if (generator.source == null) return missing(player);
+        if (generator.source == null) return run.fail("Vanilla Backrooms data unavailable. Check config/" + VanillaBackrooms.FILE + " and restart.");
         int side = VanillaBackrooms.SIDE;
         int x = Math.floorDiv(player.getBlockX(), side);
         int z = Math.floorDiv(player.getBlockZ(), side);
         int next = Math.abs(x) < 16 && Math.abs(z) < 16 ? 16 : x + 1;
         var target = landing(level, current, next, z, current == BackroomsLevel.HOTEL && player.getY() < 1);
-        if (target == null) return fail(player, "The next doorway is blocked or outside the border.");
-        if (!move(player, level, target, 0, 0)) return fail(player, "Teleport failed.");
-        player.sendSystemMessage(Component.literal(current.title + " · room " + next + ", " + z + " · /horror backrooms leave to return"));
-        return 1;
+        if (target == null) return run.fail("The next doorway is blocked or outside the border.");
+        if (!move(player, level, target, 0, 0)) return run.fail("Teleport failed.");
+        return run.success(current.title + " · room " + next + ", " + z + " · /horror backrooms leave to return");
     }
 
-    private static boolean ready(ServerPlayer player) {
-        return player.isAlive() && !player.isSleeping() && !player.isPassenger() && !player.isVehicle();
-    }
-
-    private static int escape(ServerPlayer player) {
+    static int escape(ServerPlayer player) {
         if (!inside(player.level()) || !player.isAlive())
             return fail(player, "Emergency exit is only available in the Backrooms.");
         var spawn = TeleportTransition.createDefault(player, TeleportTransition.DO_NOTHING);
@@ -126,14 +117,10 @@ public final class Backrooms {
         return level.getChunkSource().getGenerator() instanceof BackroomsGenerator;
     }
 
-    private static int missing(ServerPlayer player) {
-        return fail(player, "Vanilla Backrooms data unavailable. Check config/" + VanillaBackrooms.FILE + " and restart.");
-    }
-
     // Find a real walkway in the selected room. Do not cut a hole or replace the authored floor.
     static Vec3 landing(ServerLevel world, BackroomsLevel level, int rx, int rz, boolean boiler) {
         boolean start = rx == 0 && rz == 0;
-        if (start && !boiler && clear(world, level.start, false)) return level.start;
+        if (start && !boiler && TravelSafety.clear(world, level.start, false)) return level.start;
         int x = rx * VanillaBackrooms.SIDE + 24, z = rz * VanillaBackrooms.SIDE + 24;
         int floor = boiler ? -4 : (start && level == BackroomsLevel.GARAGE ? 14 : 2);
         for (int radius = 0; radius <= 18; radius++) {
@@ -145,47 +132,45 @@ public final class Backrooms {
                     world.getChunkAt(feet);
                     if (world.getBlockState(feet.below()).is(Blocks.BEDROCK)) continue;
                     var target = Vec3.atBottomCenterOf(feet);
-                    if (clear(world, target, false)) return target;
+                    if (TravelSafety.clear(world, target, false)) return target;
                 }
             }
         }
         return null;
     }
 
-    private static int visit(ServerPlayer player, BackroomsLevel target) {
-        return visit(player, target, false);
-    }
-
-    private static int visit(ServerPlayer player, BackroomsLevel target, boolean boiler) {
+    static boolean visit(EventRun run, BackroomsLevel target, boolean boiler) {
+        var player = run.player;
+        if (!options().levels().contains(target.number) || boiler && !options().boiler())
+            return run.fail("Level disabled.");
         var current = BackroomsLevel.current(player.level());
         if (current == target && (current != BackroomsLevel.HOTEL || boiler == (player.getY() < 1)))
-            return fail(player, "Already here. Use /horror backrooms next or /horror backrooms room.");
-        if (!ready(player)) return fail(player, "Stand up and dismount before travelling.");
+            return run.fail("Already here. Use /horror backrooms next or /horror backrooms room.");
+        if (!TravelSafety.ready(player)) return run.fail("Stand up and dismount before travelling.");
         var server = player.level().getServer();
         var destination = server.getLevel(target.key);
         if (destination == null || BackroomsLevel.current(destination) != target
                 || ((BackroomsGenerator)destination.getChunkSource().getGenerator()).source == null)
-            return missing(player);
+            return run.fail("Vanilla Backrooms data unavailable. Check config/" + VanillaBackrooms.FILE + " and restart.");
         var landing = landing(destination, target, 0, 0, boiler);
-        if (landing == null) return fail(player, target.title + " entrance blocked.");
+        if (landing == null) return run.fail(target.title + " entrance blocked.");
         boolean outside = !inside(player.level());
         var origin = new BackroomsReturns.Origin(player);
-        if (!move(player, destination, landing, 0, 0)) return fail(player, "Teleport failed.");
+        if (!move(player, destination, landing, 0, 0)) return run.fail("Teleport failed.");
         if (outside) server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).set(player, origin);
         String title = boiler ? "Level 5 - Boiler Room" : target.title;
-        player.sendSystemMessage(Component.literal(title + " · /horror backrooms next · /horror backrooms leave"));
-        return 1;
+        return run.success(title + " · /horror backrooms next · /horror backrooms leave");
     }
 
-    private static int leave(ServerPlayer player) {
+    static int leave(ServerPlayer player) {
         if (!inside(player.level())) return fail(player, "You are outside the Backrooms.");
-        if (!ready(player)) return fail(player, "Stand up and dismount before travelling.");
+        if (!TravelSafety.ready(player)) return fail(player, "Stand up and dismount before travelling.");
         var server = player.level().getServer();
         var data = server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         var saved = data.get(player);
         if (saved == null) return fail(player, "No saved return point. Use /horror backrooms spawn.");
         var destination = server.getLevel(saved.dimension());
-        if (destination == null || !clear(destination, saved.pos(), player.getAbilities().flying))
+        if (destination == null || !TravelSafety.clear(destination, saved.pos(), player.getAbilities().flying))
             return fail(player, "Return point blocked. Use /horror backrooms spawn.");
         if (!move(player, destination, saved.pos(), saved.yaw(), saved.pitch())) return fail(player, "Teleport failed.");
         data.set(player, null);
@@ -193,21 +178,10 @@ public final class Backrooms {
         return 1;
     }
 
-    private static boolean clear(ServerLevel level, Vec3 target, boolean flying) {
-        var pos = BlockPos.containing(target);
-        if (!level.getWorldBorder().isWithinBounds(pos) || level.isOutsideBuildHeight(pos)) return false;
-        level.getChunkAt(pos);
-        var bounds = new AABB(target.x - .3, target.y, target.z - .3, target.x + .3, target.y + 1.8, target.z + .3);
-        return level.noCollision(bounds)
-                && level.getFluidState(pos).isEmpty() && level.getFluidState(pos.above()).isEmpty()
-                && (flying || !level.noCollision(bounds.move(0, -.1, 0)));
-    }
-
     private static boolean move(ServerPlayer player, ServerLevel level, Vec3 target, float yaw, float pitch) {
         PlayerEvents.stop(player);
         if (!player.teleportTo(level, target.x, target.y, target.z, Set.of(), yaw, pitch, true)) return false;
-        player.resetFallDistance();
-        player.setDeltaMovement(Vec3.ZERO);
+        TravelSafety.stopMotion(player);
         return true;
     }
 }

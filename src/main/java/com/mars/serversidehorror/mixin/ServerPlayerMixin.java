@@ -1,7 +1,7 @@
 package com.mars.serversidehorror.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
-import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.NaturalEvents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -12,11 +12,11 @@ public class ServerPlayerMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void tick(CallbackInfo ci) {
         ServerPlayer self = (ServerPlayer)(Object)this;
-        if (self.isAlive() && !self.hasDisconnected()) PlayerEvents.of(self).events.tick();
+        if (self.isAlive() && !self.hasDisconnected()) NaturalEvents.tick(self);
     }
 
     @Inject(method = "stopSleepInBed", at = @At("TAIL"))
     private void stopSleepInBed(boolean wakeImmediately, boolean updateLevelForSleepingPlayers, CallbackInfo ci) {
-        if (!wakeImmediately) PlayerEvents.of((ServerPlayer)(Object)this).events.wake();
+        if (!wakeImmediately) NaturalEvents.wake((ServerPlayer)(Object)this);
     }
 }

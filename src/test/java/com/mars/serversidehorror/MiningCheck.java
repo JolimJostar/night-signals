@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import static com.mars.serversidehorror.CommonClass.*;
 
+import static com.mars.serversidehorror.EventId.MINING;
+
 public final class MiningCheck {
     private static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
@@ -57,12 +59,12 @@ public final class MiningCheck {
         for (int roll:new int[]{0,35,65,90}) {
             PlayerEvents.stop(p);
             p.snapTo(at,0,0);
-            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(0L) {
+            PlayerEvents.of(p).random=new net.minecraft.world.level.levelgen.LegacyRandomSource(0L) {
                 @Override public int nextInt(int bound) {
                     return bound==100 ? roll : 0;
                 }
             };
-            var miner=PlayerEvents.of(p).mining;
+            var miner=PhantomMining.KEY.of(p);
             check(miner.start(true),"reaction start");
             miner.tick();
             sounds.clear();
@@ -99,10 +101,10 @@ public final class MiningCheck {
         }
         PlayerEvents.stop(p);
         p.snapTo(at,0,0);
-        random=new net.minecraft.world.level.levelgen.LegacyRandomSource(2L) {
+        PlayerEvents.of(p).random=new net.minecraft.world.level.levelgen.LegacyRandomSource(2L) {
             @Override public int nextInt(int bound) { return bound==100 ? 80 : 0; }
         };
-        var miner=PlayerEvents.of(p).mining;
+        var miner=PhantomMining.KEY.of(p);
         check(miner.start(true),"retreat start");
         for(int i=0;i<100 && miner.active();i++) miner.tick();
         sounds.clear();
@@ -117,10 +119,10 @@ public final class MiningCheck {
         for (int roll:new int[]{0,35,65,90}) {
             PlayerEvents.stop(p);
             p.snapTo(at,0,0);
-            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(5L) {
+            PlayerEvents.of(p).random=new net.minecraft.world.level.levelgen.LegacyRandomSource(5L) {
                 @Override public int nextInt(int bound) { return bound==100 ? roll : 0; }
             };
-            var miner=PlayerEvents.of(p).mining;
+            var miner=PhantomMining.KEY.of(p);
             check(miner.start(true),"watch start");
             miner.tick();
             p.setYRot(180); // level view along the bearing, not down into the hidden tunnel
@@ -136,17 +138,17 @@ public final class MiningCheck {
             sounds.clear();
             for(int i=0;i<40;i++) miner.tick();
             check(sounds.isEmpty() && miner.active(),"second off-center look holds silence");
-            PlayerEvents.dugAt(p,at.north(3).below());
+            EventCatalog.dugAt(p,at.north(3).below());
             miner.tick();
             check(!miner.active(),"excavation interrupts a gaze pause");
         }
         for (int roll:new int[]{35,90}) {
             PlayerEvents.stop(p);
             p.snapTo(at,0,0);
-            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(8L) {
+            PlayerEvents.of(p).random=new net.minecraft.world.level.levelgen.LegacyRandomSource(8L) {
                 @Override public int nextInt(int bound) { return bound==100 ? roll : 0; }
             };
-            var miner=PlayerEvents.of(p).mining;
+            var miner=PhantomMining.KEY.of(p);
             check(miner.start(true),"prior approach start");
             miner.tick();
             p.snapTo(at.north(2),0,0);
@@ -170,26 +172,26 @@ public final class MiningCheck {
         for (int result:new int[]{49,50,75,90}) {
             PlayerEvents.stop(p);
             p.snapTo(at,0,0);
-            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(4L) {
+            PlayerEvents.of(p).random=new net.minecraft.world.level.levelgen.LegacyRandomSource(4L) {
                 int rolls;
                 @Override public int nextInt(int bound) {
                     return bound==100 ? (rolls++==0 ? 35 : result) : 0;
                 }
             };
-            var miner=PlayerEvents.of(p).mining;
+            var miner=PhantomMining.KEY.of(p);
             check(miner.start(true),"discovery start");
             miner.tick();
             p.snapTo(at.north(2),0,0);
             miner.tick(); // suspicious, in a four-second pause
             sounds.clear();
             updates.clear();
-            PlayerEvents.dugAt(p,at.north(4).below());
+            EventCatalog.dugAt(p,at.north(4).below());
             miner.tick();
             check(!miner.active(),"digging interrupts suspicion");
-            check(Footsteps.busy(p)==(result==90),"discovery sprint");
+            check(!Footsteps.busy(p) && miner.sprinting()==(result==90),"mining owns its discovery sprint");
             for(int i=0;i<8;i++) miner.tick();
             check((updates.size()==1)==(result==75),"discovery torch");
-            check(sounds.size()==(result==75 || result==50 ? 1 : 0),"discovery audio "+result);
+            check(sounds.size()==(result==90 ? 3 : result==75 || result==50 ? 1 : 0),"discovery audio "+result);
         }
         PlayerEvents.stop(p);
         p.snapTo(at,0,0);
@@ -201,25 +203,25 @@ public final class MiningCheck {
         var level=p.level();
         var clock=level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD);
         long oldTime=level.getOverworldClockTime();
-        var oldRandom=random;
         try {
             timing(p,at);
             reactionTests(p,at,sounds);
             watchTests(p,at,sounds);
             discovery(p,at,sounds,updates);
-            random=RandomSource.create(123);
+            PlayerEvents.of(p).random=RandomSource.create(123);
             level.clockManager().setTotalTicks(clock,6000);
-            check(!fakeMining(p),"outside in daylight");
+            check(!TestEvents.fakeMining(p),"outside in daylight");
             var roof=at.above(4);
             level.setBlock(roof,Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
-            check(fakeMining(p),"indoors during day");
+            check(TestEvents.fakeMining(p),"indoors during day");
             level.setBlock(roof,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
             PlayerEvents.tick();
-            check(!PlayerEvents.of(p).mining.active(),"emerged into daylight");
+            check(!PhantomMining.KEY.of(p).active(),"emerged into daylight");
             level.clockManager().setTotalTicks(clock,18000);
             for (int attempt=0;attempt<64;attempt++) {
+                PlayerEvents.of(p).random = RandomSource.create(123 + attempt);
                 sounds.clear();
-                check(fakeMining(p),"night start");
+                check(TestEvents.fakeMining(p),"night start");
                 for (int i=0;i<10;i++) PlayerEvents.tick();
                 var hit=sounds.getFirst();
                 var source=BlockPos.containing(hit.getX(),hit.getY(),hit.getZ());
@@ -229,8 +231,15 @@ public final class MiningCheck {
                 PlayerEvents.stop(p);
             }
             System.out.println("NIGHTCHECK OK daylight, shelter, 64 natural approaches with first pair");
+            // stop() creates a fresh random stream. Exercise every permitted gap deterministically.
+            PlayerEvents.of(p).random = new net.minecraft.world.level.levelgen.LegacyRandomSource(723) {
+                int gap;
+                @Override public int nextInt(int bound) {
+                    return bound == 3 ? gap++ % 3 : super.nextInt(bound);
+                }
+            };
             var delays=new HashSet<Integer>();
-            var mining=PlayerEvents.of(p).mining;
+            var mining=PhantomMining.KEY.of(p);
             check(mining.start(true) && !mining.start(true),"manual mining cannot overlap");
             sounds.clear();
             int start=-1, end=-1, count=0;
@@ -253,11 +262,10 @@ public final class MiningCheck {
             }
             check(count==12 && delays.equals(Set.of(2,3,4)),"12 breaks with short randomized gaps "+count+" "+delays);
             mining.clearTorch();
-            Footsteps.stop(p);
             System.out.println("NIGHTCHECK OK approach to two blocks and 2-4 tick gaps");
             var startPos=at.north(7).below(3);
             PlayerEvents.stop(p);
-            mining=PlayerEvents.of(p).mining;
+            mining=PhantomMining.KEY.of(p);
             check(mining.start(true),"concealment start");
             sounds.clear();
             mining.tick();
@@ -268,7 +276,7 @@ public final class MiningCheck {
                     pkt.getZ()==startPos.getZ()+0.5),"no further hits or breaks on exposed column");
             level.setBlock(startPos.above(2),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             PlayerEvents.stop(p);
-            mining=PlayerEvents.of(p).mining;
+            mining=PhantomMining.KEY.of(p);
             var barrier=startPos.south(2);
             level.setBlock(barrier,Blocks.BEDROCK.defaultBlockState(),Block.UPDATE_NONE);
             check(mining.start(true),"detour start");
@@ -282,7 +290,7 @@ public final class MiningCheck {
             System.out.println("NIGHTCHECK OK exposed faces stop mid-swing and path detours sideways around bedrock");
             for (var invalid:List.of(Blocks.AIR,Blocks.WATER,Blocks.BEDROCK)) {
                 PlayerEvents.stop(p);
-                mining=PlayerEvents.of(p).mining;
+                mining=PhantomMining.KEY.of(p);
                 check(mining.start(true),"solid start");
                 sounds.clear();
                 mining.tick();
@@ -294,7 +302,7 @@ public final class MiningCheck {
             }
             System.out.println("NIGHTCHECK OK recheck air, water and bedrock before break");
             PlayerEvents.stop(p);
-            mining=PlayerEvents.of(p).mining;
+            mining=PhantomMining.KEY.of(p);
             check(mining.start(true),"reroute start");
             sounds.clear();
             mining.tick();
@@ -309,9 +317,9 @@ public final class MiningCheck {
             p.snapTo(at,0,0);
             System.out.println("NIGHTCHECK OK reroute around air toward moving listener");
             PlayerEvents.stop(p);
-            mining=PlayerEvents.of(p).mining;
+            mining=PhantomMining.KEY.of(p);
             updates.clear();
-            mining.finish(55);
+            mining.ending(MINING.options(Tuning.Mining.class).endings().select(55));
             for(int i=0;i<7;i++) mining.tick();
             check(updates.isEmpty(),"torch placed too early");
             for(int i=7;i<16 && updates.isEmpty();i++) mining.tick();
@@ -319,21 +327,22 @@ public final class MiningCheck {
                     && updates.getFirst().getPos().equals(at.north(2)) && level.isEmptyBlock(at.north(2)),"private torch behind");
             for(int i=0;i<600;i++) mining.tick();
             check(updates.size()==2 && updates.getLast().getBlockState().isAir(),"torch expiry");
-            mining.finish(79);
+            mining.ending(MINING.options(Tuning.Mining.class).endings().select(79));
             for(int i=0;i<16;i++) mining.tick();
             PlayerEvents.stop(p);
             check(updates.size()==4 && updates.getLast().getBlockState().isAir(),"torch stop");
-            mining.finish(95);
+            mining=PhantomMining.KEY.of(p);
+            mining.ending(MINING.options(Tuning.Mining.class).endings().select(95));
+            check(mining.sprinting() && !Footsteps.busy(p),"isolated sprint job");
             sounds.clear();
-            for (int i=0;i<24;i++) Footsteps.tick();
-            check(sounds.size()==6 && !Footsteps.busy(p),"direct sprint ending");
+            for (int i=0;i<24;i++) PlayerEvents.tick();
+            check(sounds.size()==6 && !Footsteps.busy(p) && !mining.sprinting(),"direct sprint ending");
             System.out.println("NIGHTCHECK OK private torch, expiry, cancellation and sprint");
         } finally {
             PlayerEvents.stop(p);
             p.snapTo(at,0,0);
             sounds.clear();
             level.clockManager().setTotalTicks(clock,oldTime);
-            random=oldRandom;
         }
     }
 }

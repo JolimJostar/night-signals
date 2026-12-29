@@ -2,7 +2,6 @@ package com.mars.serversidehorror;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -30,9 +29,9 @@ final class BackroomsReturns extends SavedData {
 
     static final Codec<BackroomsReturns> CODEC = Codec.unboundedMap(Codec.STRING, Origin.CODEC)
             .xmap(BackroomsReturns::new, data -> data.origins);
-    static final SavedDataType<BackroomsReturns> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID, "backrooms_returns"),
-            () -> new BackroomsReturns(Map.of()), CODEC, null);
+    static final SavedDataType<BackroomsReturns> TYPE = ModSavedData.type(
+            "backrooms_returns",
+            () -> new BackroomsReturns(Map.of()), CODEC);
 
     private final Map<String, Origin> origins;
 

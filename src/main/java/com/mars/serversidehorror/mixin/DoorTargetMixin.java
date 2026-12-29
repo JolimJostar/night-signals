@@ -1,6 +1,6 @@
 package com.mars.serversidehorror.mixin;
 
-import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.EventCatalog;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,11 +19,11 @@ public abstract class DoorTargetMixin {
     // Our targets have no server entity, so vanilla simply ignores these IDs.
     @Inject(method="handleInteract",at=@At(value="INVOKE",target="Lnet/minecraft/server/level/ServerLevel;getEntityOrPart(I)Lnet/minecraft/world/entity/Entity;"))
     private void nightSignalsUse(ServerboundInteractPacket packet,CallbackInfo ci) {
-        PlayerEvents.doorTarget(player,packet.entityId(),false);
+        EventCatalog.doorTarget(player,packet.entityId(),false);
     }
 
     @Inject(method="handleAttack",at=@At(value="INVOKE",target="Lnet/minecraft/server/level/ServerLevel;getEntityOrPart(I)Lnet/minecraft/world/entity/Entity;"))
     private void nightSignalsBreak(ServerboundAttackPacket packet,CallbackInfo ci) {
-        PlayerEvents.doorTarget(player,packet.entityId(),true);
+        EventCatalog.doorTarget(player,packet.entityId(),true);
     }
 }

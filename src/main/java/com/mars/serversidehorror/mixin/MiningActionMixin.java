@@ -1,6 +1,6 @@
 package com.mars.serversidehorror.mixin;
 
-import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.EventCatalog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
@@ -21,6 +21,6 @@ public abstract class MiningActionMixin {
     private void onDig(BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face,
                        int height, int sequence, CallbackInfo ci) {
         if (action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK)
-            PlayerEvents.dugAt(player, pos);
+            EventCatalog.dugAt(player, pos);
     }
 }

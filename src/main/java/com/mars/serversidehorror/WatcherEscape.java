@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A private, packet-only retreat. Never add the fake player to the world. */
 final class WatcherEscape {
-    private static final double SPEED = 8.0/20; // blocks per tick on level ground
+    private final double speed; // blocks per tick on level ground
     private static final int INTERPOLATION_TICKS = 3, HIDDEN_TICKS = 5;
     private final WatcherPath path;
     private final WatcherDoors doors;
@@ -27,12 +27,13 @@ final class WatcherEscape {
     private int hiddenTicks, awayTicks, cooldown, runningTicks;
     private boolean hasCover;
 
-    WatcherEscape(ServerPlayer owner,ServerPlayer fake) {
+    WatcherEscape(ServerPlayer owner,ServerPlayer fake,WatcherOptions options) {
+        speed = options.escapeSpeed() / 20;
         this.owner=owner;
         this.fake=fake;
         level=owner.level();
-        path=new WatcherPath(owner);
-        doors=PlayerEvents.of(owner).doors;
+        path=new WatcherPath(owner,options);
+        doors=WatcherDoors.KEY.of(owner);
         codec.setBase(fake.position());
     }
 
@@ -71,18 +72,18 @@ final class WatcherEscape {
         if (doorway==null && takeoff==null && (Math.abs(delta.x)>1.5 || Math.abs(delta.z)>1.5))
             doorway=BlockPos.containing(start.lerp(end,0.5));
         if (doorway!=null && !doors.cross(doorway,
-                target.getX()==doorway.getX() ? Direction.Axis.Z : Direction.Axis.X)) {
+                target.getX()==doorway.getX() ? Direction.Axis.Z : Direction.Axis.X, path.options)) {
             blocked();
             return;
         }
         Vec3 next;
         if (takeoff==null && delta.y<0) takeoff=start;
         if (takeoff!=null) {
-            double progress=Math.min(1,++dropTick*SPEED);
+            double progress=Math.min(1,++dropTick*speed);
             var point=takeoff.lerp(end,progress);
             next=new Vec3(point.x,start.y,point.z);
         } else {
-            next=WatcherPath.stride(fake,end,SPEED);
+            next=WatcherPath.stride(fake,end,speed);
             if (next.y>start.y && !doors.fits(fake,fake.getBoundingBox().move(0,next.y-start.y,0),doorway)) {
                 blocked();
                 return;
@@ -108,7 +109,7 @@ final class WatcherEscape {
             route.removeFirst();
             if (!next.equals(end)) route.clear();
             else if (takeoff==null) {
-                next=continueRun(end,SPEED-delta.horizontalDistance());
+                next=continueRun(end,speed-delta.horizontalDistance());
                 delta=next.subtract(start);
             }
             dropTick=0;

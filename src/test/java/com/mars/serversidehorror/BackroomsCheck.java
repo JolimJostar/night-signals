@@ -104,7 +104,7 @@ public final class BackroomsCheck {
         System.out.println("NIGHTCHECK OK placed " + plan.getFirst().template().key + " lights " + lights);
     }
 
-    private static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
+    static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
         var profile = new GameProfile(UUID.randomUUID(), name);
         var level = server.overworld();
         var p = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
@@ -116,7 +116,7 @@ public final class BackroomsCheck {
         return p;
     }
 
-    private static int command(ServerPlayer p, String suffix) throws Exception {
+    static int command(ServerPlayer p, String suffix) throws Exception {
         var s = p.level().getServer();
         var op = s.createCommandSourceStack().withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
         int result = s.getCommands().getDispatcher().execute("horror backrooms" + suffix, op);
@@ -141,6 +141,7 @@ public final class BackroomsCheck {
         var b = player(server, "RoomB", second);
         var data = world.getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         try {
+            EditCheck.fairness(a, b);
             var origin = new BackroomsReturns.Origin(a);
             var legacy = server.getLevel(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.DIMENSION,
@@ -155,10 +156,29 @@ public final class BackroomsCheck {
             System.out.println("NIGHTCHECK OK legacy Level 1 to new Level 1 and back to saved origin");
             check(command(a, " leave") == 0 && command(a, " spawn") == 0 && command(a, " room") == 0
                     && command(a, " next") == 0, "Backrooms subcommands from outside");
-            check(command(a, "") == 1 && a.level() == level && b.level() == world, "private entry");
+            var notices = new java.util.ArrayList<EventOutcome>();
+            var runtime = EventRuntime.of(a);
+            runtime.observe(notices::add);
+            var pending = runtime.request(EventId.JUMPSCARE, EventCause.OPERATOR);
+            try (var solo = new TestSettings()) {
+                solo.isolate(EventId.BACKROOMS).apply();
+                check(command(a, "") == 1 && a.level() == level && b.level() == world, "private entry");
+            }
+            check(pending.phase() == EventOutcome.Phase.CANCELLED && PlayerEvents.find(a) == null,
+                    "level transition cancelled old work");
+            check(notices.stream().filter(n -> n.id() == EventId.BACKROOMS).map(EventOutcome::phase).toList()
+                    .equals(java.util.List.of(EventOutcome.Phase.STARTED, EventOutcome.Phase.COMPLETED)),
+                    "successful transfer notified original viewer session once");
             check(command(a, "") == 0 && data.get(a).equals(origin), "repeat entry overwrote origin");
             check(command(b, "") == 1 && b.level() == level, "second entry");
             var entry = b.blockPosition();
+            try (var config = new TestSettings()) {
+                config.set("events.backrooms.tuning.levels", java.util.List.of(0, 5))
+                        .set("events.backrooms.tuning.boiler", false).set("events.backrooms.tuning.next", false)
+                        .set("events.backrooms.tuning.room", false).apply();
+                check(command(a, " 1") == 0 && command(a, " next") == 0 && command(a, " boiler") == 0
+                        && command(a, " room") == 0 && a.level() == level && origin.equals(data.get(a)), "route veto");
+            }
             check(command(a, " room") == 1 && Math.floorDiv(a.getBlockX(),48) == 16, "explore outer ring");
             check(command(a, " room") == 1 && Math.floorDiv(a.getBlockX(),48) == 17, "adjacent segment");
             check(b.blockPosition().equals(entry) && data.get(a).equals(origin), "changed visitor or origin");
@@ -180,8 +200,12 @@ public final class BackroomsCheck {
             check(saved.get(a).equals(origin) && saved.get(b).equals(data.get(b)), "return persistence");
             world.setBlock(first, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
             check(command(a, " leave") == 0 && a.level() == level && data.get(a) != null, "blocked return");
-            check(command(b, " leave") == 1 && b.level() == world && b.blockPosition().equals(second)
-                    && data.get(b) == null && a.level() == level, "independent return");
+            try (var config = new TestSettings()) {
+                config.set("enabled", false).apply();
+                check(command(b, " next") == 0 && command(b, " leave") == 1 && b.level() == world
+                        && b.blockPosition().equals(second) && data.get(b) == null && a.level() == level,
+                        "independent return after disable");
+            }
             world.setBlock(first, before, Block.UPDATE_NONE);
             check(command(a, " leave") == 1 && origin.equals(new BackroomsReturns.Origin(a)), "exact return");
             for (var step : BackroomsLevel.values()) {
@@ -194,6 +218,7 @@ public final class BackroomsCheck {
         } finally {
             for (var p : new ServerPlayer[]{a, b}) {
                 data.set(p, null);
+                PlayerEvents.stop(p);
                 server.getPlayerList().getPlayers().remove(p);
                 p.level().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
             }

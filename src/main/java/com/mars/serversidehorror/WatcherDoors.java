@@ -18,15 +18,17 @@ import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One viewer's temporary door states, shared by that viewer's watchers. */
-final class WatcherDoors {
+final class WatcherDoors extends SessionPart {
+    static final SessionKey<WatcherDoors> KEY = new SessionKey<>(WatcherDoors::new);
     private final ServerPlayer owner;
     private final ServerLevel level;
     private final HashMap<BlockPos,Opening> openings=new HashMap<>();
 
     private static final class Opening {
         final BlockState original;
+        final float volume;
         int ticks;
-        Opening(BlockState original) { this.original=original; }
+        Opening(BlockState original, float volume) { this.original = original; this.volume = volume; }
     }
 
     WatcherDoors(ServerPlayer owner) {
@@ -61,43 +63,43 @@ final class WatcherDoors {
         var frontPoint=Vec3.atBottomCenterOf(stand);
         var backPoint=Vec3.atBottomCenterOf(back);
         if (!path.walkable(stand) || !path.walkable(back) || !path.loadedTo(back) || !path.loadedTo(stand)
-                || Math.abs(stand.getY()-owner.blockPosition().getY())>Watcher.VERTICAL_RANGE
-                || frontPoint.subtract(origin).horizontalDistance()<Watcher.MIN_SPAWN
+                || Math.abs(stand.getY()-owner.blockPosition().getY())>path.options.verticalRange()
+                || frontPoint.subtract(origin).horizontalDistance()<path.options.minDistance()
                 || frontPoint.distanceTo(origin)>radius || backPoint.distanceTo(origin)>64
-                || WatcherReveal.tooClose(origin,backPoint,frontPoint) || !path.eyesVisible(frontPoint))
+                || WatcherReveal.tooClose(path.options, origin,backPoint,frontPoint) || !path.eyesVisible(frontPoint))
             return null;
         for (var side:List.of(facing.getClockWise(),facing.getCounterClockWise())) {
             var start=back.relative(side);
             var point=Vec3.atBottomCenterOf(start);
             if (!path.walkable(start) || !path.loadedTo(start) || point.distanceTo(origin)>Math.min(64,radius+4)
-                    || WatcherReveal.tooClose(origin,point,backPoint) || !path.concealed(point)) continue;
+                    || WatcherReveal.tooClose(path.options, origin,point,backPoint) || !path.concealed(point)) continue;
             if (Double.isFinite(path.cover(stand).cost()))
                 return new WatcherReveal.Plan(List.of(start,back,stand),stand,WatcherReveal.Kind.DOOR);
         }
         return null;
     }
 
-    private void show(BlockPos pos,BlockState lower) {
+    private void show(BlockPos pos, BlockState lower, float volume) {
         owner.connection.send(new ClientboundBlockUpdatePacket(pos,lower));
         owner.connection.send(new ClientboundBlockUpdatePacket(pos.above(),lower.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER)));
         var type=((DoorBlock)lower.getBlock()).type();
-        PlayerEvents.sound(owner,pos,lower.getValue(DoorBlock.OPEN) ? type.doorOpen() : type.doorClose(),
-                SoundSource.BLOCKS,1f,1f);
+        PrivateSound.sound(owner,pos,lower.getValue(DoorBlock.OPEN) ? type.doorOpen() : type.doorClose(),
+                SoundSource.BLOCKS, volume, 1f);
     }
 
     // Refresh while any watcher is crossing. Allow the viewer's movement
     // interpolation to finish before swinging the door shut behind it.
-    boolean cross(BlockPos pos,Direction.Axis travel) {
-        if (!usable(level,pos,travel)) return false;
+    boolean cross(BlockPos pos, Direction.Axis travel, WatcherOptions options) {
+        if (!options.useDoors() || !usable(level,pos,travel)) return false;
         var state=level.getBlockState(pos);
         if (state.getValue(DoorBlock.OPEN)) return true;
         var opening=openings.get(pos);
         if (opening==null || opening.original!=state) {
-            opening=new Opening(state);
+            opening = new Opening(state, options.doorVolume());
             openings.put(pos,opening);
-            show(pos,state.setValue(DoorBlock.OPEN,true));
+            show(pos, state.setValue(DoorBlock.OPEN, true), opening.volume);
         }
-        opening.ticks=4;
+        opening.ticks = Math.max(opening.ticks, options.doorHoldTicks());
         return true;
     }
 
@@ -106,14 +108,14 @@ final class WatcherDoors {
         // A real player or redstone may have changed either half during flight.
         if (sound && level.getBlockState(pos)==opening.original &&
                 level.getBlockState(pos.above())==opening.original.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER)) {
-            show(pos,opening.original);
+            show(pos, opening.original, opening.volume);
         } else {
             owner.connection.send(new ClientboundBlockUpdatePacket(level,pos));
             owner.connection.send(new ClientboundBlockUpdatePacket(level,pos.above()));
         }
     }
 
-    void tick() {
+    @Override void tick() {
         openings.entrySet().removeIf(entry -> {
             if (--entry.getValue().ticks>0) return false;
             restore(entry.getKey(),entry.getValue(),true);
@@ -121,8 +123,8 @@ final class WatcherDoors {
         });
     }
 
-    void clear() {
-        openings.forEach((pos,opening)->restore(pos,opening,false));
+    @Override void stop(boolean connected) {
+        if (connected) openings.forEach((pos,opening)->restore(pos,opening,false));
         openings.clear();
     }
 
@@ -130,7 +132,8 @@ final class WatcherDoors {
     // frame, neighboring blocks, entities and world border.
     boolean fits(ServerPlayer fake,AABB box,BlockPos pos) {
         if (pos==null || !openings.containsKey(pos)) return level.noCollision(fake,box);
-        var context=new EntityCollisionContext(fake,false,false) {
+        var context=new EntityCollisionContext(fake.isDescending(), false, fake.getY(),
+                fake.getMainHandItem(), false, fake) {
             @Override public VoxelShape getCollisionShape(BlockState state,CollisionGetter world,BlockPos at) {
                 if ((pos.equals(at) || pos.above().equals(at)) && state.getBlock() instanceof DoorBlock)
                     state=state.setValue(DoorBlock.OPEN,true);

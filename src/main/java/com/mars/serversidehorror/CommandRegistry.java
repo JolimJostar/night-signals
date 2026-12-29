@@ -1,12 +1,15 @@
 package com.mars.serversidehorror;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.Collection;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -14,332 +17,143 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.SavedDataStorage;
 
-import java.util.ArrayList;
-import java.util.Collection;
-
-import static com.mars.serversidehorror.CommonClass.*;
+import static com.mars.serversidehorror.EventCommands.targets;
+import static com.mars.serversidehorror.EventId.*;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-public class CommandRegistry {
-
+/** Compatibility adapters for the original operator commands. Preserve the old argument order. */
+public final class CommandRegistry {
     private static Collection<ServerPlayer> audience(CommandSourceStack source) {
-        return source.getPlayer() == null ? source.getServer().getPlayerList().getPlayers()
-                : java.util.List.of(source.getPlayer());
+        return source.getPlayer() == null ? source.getServer().getPlayerList().getPlayers() : List.of(source.getPlayer());
     }
 
     @FunctionalInterface
     interface RevealCommand {
-        int run(CommandContext<CommandSourceStack> ctx,WatcherReveal.Kind requested) throws CommandSyntaxException;
+        int run(CommandContext<CommandSourceStack> ctx, WatcherReveal.Kind requested) throws CommandSyntaxException;
     }
 
-    // Omitting the mode keeps the natural roll and its terrain fallback.
-    static <T extends ArgumentBuilder<CommandSourceStack,T>> T withReveals(T node,RevealCommand command) {
-        node.executes(ctx -> command.run(ctx,null));
-        node.then(literal("random").executes(ctx -> command.run(ctx,null)));
-        for (var kind:WatcherReveal.Kind.values())
-            node.then(literal(kind.command()).executes(ctx -> command.run(ctx,kind)));
+    static <T extends ArgumentBuilder<CommandSourceStack,T>> T withReveals(T node, RevealCommand command) {
+        node.executes(ctx -> command.run(ctx, null));
+        node.then(literal("random").executes(ctx -> command.run(ctx, null)));
+        for (var kind : WatcherReveal.Kind.values()) node.then(literal(kind.command()).executes(ctx -> command.run(ctx, kind)));
         return node;
     }
 
-    private static int spawnWatchers(CommandSourceStack source, Collection<ServerPlayer> targets,
-                                     String name, int radius, boolean hidden,WatcherReveal.Kind requested) {
-        if (WatcherAppearance.excluded(name)) {
-            source.sendFailure(Component.literal("That skin is disabled for watchers and starers."));
-            return 0;
-        }
-        if (radius<Watcher.MIN_SPAWN || name!=null && (name.isBlank() || name.length()>16)) {
-            source.sendFailure(Component.literal("Use a radius of at least 20 blocks and a name of 1 to 16 characters."));
-            return 0;
-        }
-        int accepted=0;
-        for (var player:targets)
-            if (PlayerEvents.of(player).requestWatcher(source,name,radius,hidden,requested)) accepted++;
-        return accepted;
+    private static LiteralArgumentBuilder<CommandSourceStack> operator(String name) {
+        return literal(name).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+    }
+
+    private static int selected(CommandContext<CommandSourceStack> c, EventCatalog.Binding binding)
+            throws CommandSyntaxException {
+        return targets(c.getSource(), EntityArgument.getPlayers(c, "targets"), binding);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> simple(EventId id) {
+        return operator(id.operator).then(argument("targets", EntityArgument.players())
+                .executes(c -> selected(c, EventCatalog.action(id))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> radial(EventId id) {
+        return operator(id.operator).then(argument("targets", EntityArgument.players())
+                .then(argument("radius", IntegerArgumentType.integer(0)).executes(c ->
+                        selected(c, EventCatalog.radial(id, getInteger(c, "radius"))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> ranged(EventId id, boolean minFirst) {
+        var range = argument(minFirst ? "minRadius" : "maxRadius", IntegerArgumentType.integer(0))
+                .then(argument(minFirst ? "maxRadius" : "minRadius", IntegerArgumentType.integer(0))
+                        .executes(c -> {
+                            int min = getInteger(c, "minRadius"), max = getInteger(c, "maxRadius");
+                            String name = id == HEAD ? getString(c, "name") : null;
+                            return selected(c, EventCatalog.ranged(id, min, max, name));
+                        }));
+        var selector = argument("targets", EntityArgument.players());
+        if (id == HEAD) selector.then(argument("name", StringArgumentType.word()).then(range));
+        else selector.then(range);
+        return operator(id.operator).then(selector);
     }
 
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(simple(LIGHTNING));
+        dispatcher.register(simple(JUMPSCARE));
+        dispatcher.register(simple(MINING));
+        dispatcher.register(simple(STEPS));
+        dispatcher.register(simple(TRAP));
+        dispatcher.register(radial(FIRE));
+        dispatcher.register(radial(LEGACY_SOUND));
+        dispatcher.register(ranged(BREAK_TORCHES, true));
+        dispatcher.register(ranged(REPLACE_TORCHES, true));
+        dispatcher.register(ranged(LEAVES, false));
+        dispatcher.register(ranged(SIGN, false));
+        dispatcher.register(ranged(HEAD, false));
 
-        dispatcher.register(
-                literal("listFakeJoiner")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .executes(ctx -> {
-                            int i = 0;
-                            for (ServerPlayer viewer : audience(ctx.getSource())) {
-                                for (ServerPlayer fakeJoiner : PlayerEvents.of(viewer).visitors()) {
-                                    Component entry = Component.literal("").append(Component.literal(i + ".)").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.GREEN)).append(
-                                                    Component.literal(" Viewer: " + viewer.getScoreboardName() + " Name: ").withStyle(ChatFormatting.BOLD)).append(
-                                                    Component.literal(fakeJoiner.getScoreboardName())).append(
-                                                    Component.literal(", UUID: ").withStyle(ChatFormatting.BOLD)).append(
-                                                    Component.literal(fakeJoiner.getStringUUID()+ " "))
-                                            .append(
-                                                    Component.literal("[REMOVE]")
-                                                            .withStyle(ChatFormatting.RED)
-                                                            .withStyle((style -> style
-                                                                    .withClickEvent(new ClickEvent.RunCommand("/removeFakeJoiner " + fakeJoiner.getStringUUID()))
-                                                                    .withHoverEvent(new HoverEvent.ShowText(Component.literal("Make this fake player leave")))
-                                                            ))
-                                            );
+        dispatcher.register(operator(LONG_NIGHT.operator).executes(c -> {
+            if (!NightClock.freeze(c.getSource().getServer().overworld(), EventCause.OPERATOR)) {
+                c.getSource().sendFailure(Component.literal("Long night is unavailable."));
+                return 0;
+            }
+            c.getSource().sendSystemMessage(Component.literal("Set Long Night"));
+            return 1;
+        }));
 
-                                    ctx.getSource().sendSystemMessage(entry);
-                                    i++;
-                                }
-                            }
+        var hide = withReveals(argument("hideNametag", BoolArgumentType.bool()), (c, mode) -> {
+            var id = BoolArgumentType.getBool(c, "hideNametag") ? WATCHER : STARER;
+            return selected(c, EventCatalog.watch(id, c.getSource(), getString(c, "fakesName"),
+                    getInteger(c, "radius"), mode));
+        });
+        dispatcher.register(operator(WATCHER.operator)
+                .executes(c -> targets(c.getSource(), c.getSource().getServer().getPlayerList().getPlayers(),
+                        EventCatalog.watch(WATCHER, c.getSource(), null, WATCHER.options(WatcherOptions.class).radius(), null)))
+                .then(argument("targets", EntityArgument.players()).then(argument("fakesName", StringArgumentType.word())
+                        .then(argument("radius", IntegerArgumentType.integer(0)).then(hide)))));
+        dispatcher.register(operator(TAB_JOIN.operator).then(argument("fakesName", StringArgumentType.word()).executes(c ->
+                targets(c.getSource(), audience(c.getSource()), EventCatalog.join(getString(c, "fakesName"), 0)))));
 
-                            String successMsg = i + " fake players were found";
+        dispatcher.register(operator("listFakeJoiner").executes(c -> list(c.getSource())));
+        dispatcher.register(operator("removeFakeJoiner").then(argument("fakesUUID", StringArgumentType.word())
+                .executes(c -> remove(c.getSource(), getString(c, "fakesUUID")))));
+        dispatcher.register(operator("resetMessages").executes(c -> {
+            c.getSource().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE)
+                    .setPlayerMessages(List.of());
+            c.getSource().sendSystemMessage(Component.literal("Cleared saved messages."));
+            return 1;
+        }));
+    }
 
-                            ctx.getSource().sendSuccess(() -> Component.literal(successMsg), true);
+    private static int list(CommandSourceStack source) {
+        int count = 0;
+        for (var viewer : audience(source)) {
+            var visitors = Visitors.KEY.find(viewer);
+            if (visitors == null) continue;
+            for (var fake : visitors.entries()) {
+                var entry = Component.literal(++count + ". " + viewer.getScoreboardName() + " · "
+                        + fake.getScoreboardName() + " · " + fake.getStringUUID() + " ")
+                        .append(Component.literal("[REMOVE]").withStyle(ChatFormatting.RED).withStyle(style -> style
+                                .withClickEvent(new ClickEvent.RunCommand("/removeFakeJoiner " + fake.getStringUUID()))
+                                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Make this fake player leave")))));
+                source.sendSystemMessage(entry);
+            }
+        }
+        source.sendSystemMessage(Component.literal(count + " fake players found"));
+        return 1;
+    }
 
-                            return 1;
-                        }));
-
-        dispatcher.register(
-                literal("removeFakeJoiner")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("fakesUUID", StringArgumentType.word())
-                                .executes(ctx -> {
-                                    String fakesUUID = StringArgumentType.getString(ctx, "fakesUUID");
-                                    for (ServerPlayer viewer : audience(ctx.getSource())) {
-                                        for (ServerPlayer fakeJoiner : PlayerEvents.of(viewer).visitors()) {
-                                            if (fakeJoiner.getStringUUID().equals(fakesUUID)) {
-                                                PlayerEvents.of(viewer).dismiss(fakeJoiner);
-                                                ctx.getSource().sendSuccess(() -> Component.literal("Removed fake joiner with uuid " + fakesUUID), true);
-                                                return 1;
-                                            }
-                                        }
-                                    }
-
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Did not find fake joiner with uuid " + fakesUUID), true);
-                                    return 0;
-                                })));
-
-        dispatcher.register(
-                literal("addFakeJoiner")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("fakesName", StringArgumentType.word())
-                                .executes(ctx -> {
-                                    String fakesName = StringArgumentType.getString(ctx, "fakesName");
-                                    long count = audience(ctx.getSource()).stream()
-                                            .filter(viewer -> addFakeJoiner(viewer,fakesName,false)).count();
-                                    if (count==0) {
-                                        ctx.getSource().sendFailure(Component.literal("No eligible viewers for this name."));
-                                        return 0;
-                                    }
-                                    ctx.getSource().sendSuccess(() -> Component.literal(
-                                            "Added " + fakesName + " to TAB for " + count + " viewer(s)."),true);
-                                    return 1;
-                                })));
-
-        var hideName=withReveals(Commands.argument("hideNametag", BoolArgumentType.bool()),
-                (ctx,mode) -> spawnWatchers(ctx.getSource(),EntityArgument.getPlayers(ctx,"targets"),
-                        StringArgumentType.getString(ctx,"fakesName"),IntegerArgumentType.getInteger(ctx,"radius"),
-                        BoolArgumentType.getBool(ctx,"hideNametag"),mode));
-        dispatcher.register(literal("spawnFakePlayer")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .executes(ctx -> spawnWatchers(ctx.getSource(),ctx.getSource().getServer().getPlayerList().getPlayers(),
-                        null,Watcher.SPAWN_RADIUS,true,null))
-                .then(Commands.argument("targets", EntityArgument.players())
-                        .then(Commands.argument("fakesName", StringArgumentType.word())
-                                .then(Commands.argument("radius", IntegerArgumentType.integer(0)).then(hideName)))));
-
-        dispatcher.register(
-                literal("hitPlayerLightning")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> {
-                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    targets.forEach(target -> PlayerEvents.of(target).lightning = true);
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Queued cosmetic lightning for open sky"), true);
-                                    return 1;
-                                })));
-
-        dispatcher.register(
-                literal("particleJumpScare")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> {
-                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    targets.forEach(target -> PlayerEvents.of(target).events.requestScare());
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Queued jumpscares for a steady, unobstructed view"), true);
-                                    return 1;
-                                })));
-
-        dispatcher.register(
-                literal("setLongNight")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .executes(ctx -> {
-                            MinecraftServer server = ctx.getSource().getServer();
-                            ServerLevel level = server.overworld();
-                            if (!NightClock.freeze(level)) return 0;
-                            ctx.getSource().sendSuccess(() -> Component.literal("Set Long Night"), true);
-                            return 1;
-                        }));
-
-        dispatcher.register(
-                literal("breakTorches")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
-                                        .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
-                                                .executes(ctx -> {
-                                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                    int minRadius = IntegerArgumentType.getInteger(ctx, "minRadius");
-                                                    int maxRadius = IntegerArgumentType.getInteger(ctx, "maxRadius");
-                                                    targets.forEach(target -> breakTorches(target, minRadius, maxRadius));
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("Broke torches near players"), true);
-                                                    return 1;
-                                                })))));
-
-        dispatcher.register(
-                literal("replaceTorches")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
-                                        .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
-                                                .executes(ctx -> {
-                                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                    int minRadius = IntegerArgumentType.getInteger(ctx, "minRadius");
-                                                    int maxRadius = IntegerArgumentType.getInteger(ctx, "maxRadius");
-                                                    targets.forEach(target -> replaceTorches(target, minRadius, maxRadius));
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("Replaced torches near players with redstone torches"), true);
-                                                    return 1;
-                                                })))));
-
-        dispatcher.register(
-                literal("fakeMining")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> {
-                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    int started = (int)targets.stream().filter(CommonClass::fakeMining).count();
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Started mining for " + started + " player(s)"), true);
-                                    return started;
-                                })));
-
-        dispatcher.register(
-                literal("fakeSteps")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> {
-                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    int started = (int)targets.stream().filter(CommonClass::fakeSteps).count();
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Started footsteps for " + started + " player(s)"), true);
-                                    return started;
-                                })));
-
-        dispatcher.register(
-                literal("setupNewTrap")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .executes(ctx -> {
-                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-
-                                    targets.forEach(target -> placeSmallTrap(target));
-                                    ctx.getSource().sendSuccess(() -> Component.literal("A new trap will be set up near these players"), true);
-                                    return 1;
-                                })));
-
-        dispatcher.register(
-                literal("startRandomFire")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("radius", IntegerArgumentType.integer(0))
-                                        .executes(ctx -> {
-                                            Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                            int radius = IntegerArgumentType.getInteger(ctx, "radius");
-                                            targets.forEach(target -> startFire(target, radius));
-                                            ctx.getSource().sendSuccess(() -> Component.literal("A random fire will be started near these players"), true);
-                                            return 1;
-                                        }))));
-
-        dispatcher.register(
-                literal("removeLeaves")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
-                                        .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
-                                                .executes(ctx -> {
-                                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                    int maxRadius = IntegerArgumentType.getInteger(ctx, "maxRadius");
-                                                    int minRadius = IntegerArgumentType.getInteger(ctx, "minRadius");
-                                                    targets.forEach(target -> removeLeaves(target, maxRadius, minRadius));
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("Leaves will be removed around players"), true);
-                                                    return 1;
-                                                })))));
-
-        dispatcher.register(
-                literal("placeSign")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
-                                        .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
-                                                .executes(ctx -> {
-                                                    Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                    int maxRadius = IntegerArgumentType.getInteger(ctx, "maxRadius");
-                                                    int minRadius = IntegerArgumentType.getInteger(ctx, "minRadius");
-                                                    for(ServerPlayer target : targets){
-                                                        boolean canPlace = placeSign(target, maxRadius, minRadius);
-                                                        if(canPlace)
-                                                            ctx.getSource().sendSuccess(() -> Component.literal("Placed a sign near player " + target.getName().getString()), true);
-                                                        else
-                                                            ctx.getSource().sendSuccess(() -> Component.literal("Couldn't place a sign near player " + target.getName().getString()), true);
-                                                    }
-                                                    return 1;
-                                                })))));
-
-        dispatcher.register(
-                literal("placeHead")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players())
-                                .then(Commands.argument("name", StringArgumentType.word())
-                                        .then(Commands.argument("maxRadius", IntegerArgumentType.integer(0))
-                                                .then(Commands.argument("minRadius", IntegerArgumentType.integer(0))
-                                                        .executes(ctx -> {
-                                                            Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                            String name = StringArgumentType.getString(ctx, "name");
-                                                            int maxRadius = IntegerArgumentType.getInteger(ctx, "maxRadius");
-                                                            int minRadius = IntegerArgumentType.getInteger(ctx, "minRadius");
-                                                            for(ServerPlayer target : targets){
-                                                                boolean canPlace = placeHead(target, name, maxRadius, minRadius);
-                                                                if(canPlace)
-                                                                    ctx.getSource().sendSuccess(() -> Component.literal("Placed a head near player " + target.getName().getString()), true);
-                                                                else
-                                                                    ctx.getSource().sendSuccess(() -> Component.literal("Couldn't place head near player " + target.getName().getString()), true);
-                                                            }
-                                                            return 1;
-                                                        }))))));
-
-        dispatcher.register(
-                literal("playScarySound")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("targets", EntityArgument.players()).
-                                then(Commands.argument("radius", IntegerArgumentType.integer(0))
-                                        .executes(ctx -> {
-                                            Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                            int radius = IntegerArgumentType.getInteger(ctx, "radius");
-                                            for(ServerPlayer target : targets){
-                                                boolean didPlay = playScarySound(target, radius);
-                                                if(didPlay)
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("Played a scary sound near player " + target.getName().getString()), true);
-                                                else
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("Couldn't play a scary sound because the scary_sound_list config is empty"), true);
-                                            }
-                                            return 1;
-                                        }))));
-
-        dispatcher.register(
-                literal("resetMessages")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .executes(ctx -> {
-                            SavedDataStorage storage = (ctx.getSource().getServer()).overworld().getDataStorage();
-                            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror.TYPE);
-                            savedData.setPlayerMessages(new ArrayList<>());
-                            ctx.getSource().sendSuccess(() -> Component.literal("Successfully reset all messages"), true);
-                            return 1;
-                        }));
+    private static int remove(CommandSourceStack source, String id) {
+        for (var viewer : audience(source)) {
+            var visitors = Visitors.KEY.find(viewer);
+            if (visitors == null) continue;
+            for (var fake : visitors.entries()) if (fake.getStringUUID().equals(id)) {
+                visitors.dismiss(fake);
+                source.sendSystemMessage(Component.literal("Removed fake joiner " + id));
+                return 1;
+            }
+        }
+        source.sendFailure(Component.literal("No visitor with UUID " + id));
+        return 0;
     }
 }

@@ -29,14 +29,12 @@ public abstract class MinecraftServerMixin{
     @Inject(at = @At("HEAD"), method = "stopServer")
     private void nightSignalsReset(CallbackInfo ci) {
         PlayerEvents.reset();
-        CommonClass.currentLevel = null;
+        WorldRules.reset();
     }
 
     @Inject(at = @At("HEAD"), method = "tickServer")
     private void tickServer(BooleanSupplier hasTimeLeft, CallbackInfo info) {
         PlayerEvents.tick();
-        Jumpscares.tick();
-        Footsteps.tick();
     }
 
     @Inject(at = @At("HEAD"), method = "logChatMessage")
@@ -47,6 +45,6 @@ public abstract class MinecraftServerMixin{
             SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror.TYPE);
             savedData.addMessage(content.getString());
         }
-        catch (Exception ignored){}
+        catch (IllegalStateException error) { Constants.LOG.warn("Chat history unavailable", error); }
     }
 }

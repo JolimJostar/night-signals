@@ -29,15 +29,22 @@ final class WatcherReveal {
     }
     private static final int MAX_LEG=4;
 
-    static Kind roll(int n) {
-        return n<5 ? Kind.STEP : n<8 ? Kind.PASS : Kind.PEEK;
+    static Kind roll(Tuning.Weights weights, net.minecraft.util.RandomSource random) {
+        int index = weights.roll(random::nextInt);
+        return index < 0 ? null : Kind.values()[index];
+    }
+
+    static boolean enabled(Kind kind, WatcherOptions options) {
+        if (kind == null) return options.reveals().sum() > 0 || options.doorEntrance();
+        if (kind == Kind.DOOR) return options.doorEntrance();
+        return options.reveals().values().get(kind.ordinal()) > 0;
     }
 
     // Enforce the minimum along the whole entrance, even between waypoints.
-    static boolean tooClose(Vec3 owner,Vec3 from,Vec3 to) {
+    static boolean tooClose(WatcherOptions options, Vec3 owner,Vec3 from,Vec3 to) {
         var leg=to.subtract(from);
         double t=Mth.clamp(owner.subtract(from).dot(leg)/leg.lengthSqr(),0.0,1.0);
-        return from.lerp(to,t).distanceToSqr(owner)<Watcher.MIN_SPAWN*Watcher.MIN_SPAWN;
+        return from.lerp(to,t).distanceToSqr(owner)<options.minDistance()*options.minDistance();
     }
 
     // Expand from the visible point. Every edge has to be walkable in reverse
@@ -65,12 +72,12 @@ final class WatcherReveal {
                 if (turns>2 || length>MAX_LEG || lane.dx*dx+lane.dz*dz<0) continue;
                 var next=path.neighbor(last,dx,dz);
                 if (next==null || visited.contains(next) || !last.equals(path.neighbor(next,-dx,-dz))
-                        || Math.abs(next.getY()-owner.blockPosition().getY())>Watcher.VERTICAL_RANGE
+                        || Math.abs(next.getY()-owner.blockPosition().getY())>path.options.verticalRange()
                         || !path.loadedTo(next)) continue;
                 var point=Vec3.atBottomCenterOf(next);
                 if (point.distanceToSqr(center)>MAX_LEG*MAX_LEG
                         || point.distanceTo(owner.position())>Math.min(64,max+MAX_LEG)
-                        || tooClose(owner.position(),Vec3.atBottomCenterOf(last),point)) continue;
+                        || tooClose(path.options,owner.position(),Vec3.atBottomCenterOf(last),point)) continue;
                 visited.add(next);
                 var steps=new ArrayList<>(lane.steps);
                 steps.add(next);
@@ -157,11 +164,11 @@ final class WatcherReveal {
         return true;
     }
 
-    WatcherReveal(ServerPlayer owner,Plan plan) {
+    WatcherReveal(ServerPlayer owner,Plan plan,WatcherOptions options) {
         this.plan=plan;
         initialLook=owner.getLookAngle();
-        path=new WatcherPath(owner);
-        doors=PlayerEvents.of(owner).doors;
+        path=new WatcherPath(owner,options);
+        doors=WatcherDoors.KEY.of(owner);
         codec.setBase(Vec3.atBottomCenterOf(plan.start()));
     }
 
@@ -179,18 +186,18 @@ final class WatcherReveal {
         if (threshold) {
             door=previous.offset(dx/2,0,dz/2);
             if (!path.walkable(target) || !owner.level().getBlockState(door.below())
-                    .isFaceSturdy(owner.level(),door.below(),Direction.UP) || !doors.cross(door,dx==0 ? Direction.Axis.Z : Direction.Axis.X))
+                    .isFaceSturdy(owner.level(),door.below(),Direction.UP) || !doors.cross(door, dx==0 ? Direction.Axis.Z : Direction.Axis.X, path.options))
                 return Result.FLEE;
             crossingDoor=true;
         } else if (!target.equals(path.neighbor(previous,dx,dz))) return Result.FLEE;
         var end=Vec3.atBottomCenterOf(target);
         var delta=end.subtract(feet);
-        double speed=urgent ? 8.0/20 : plan.kind.speed*Math.min(1,0.7+0.1*age++);
+        double speed=urgent ? path.options.escapeSpeed()/20 : plan.kind.speed*path.options.revealSpeed()*Math.min(1,0.7+0.1*age++);
         var next=WatcherPath.stride(fake,end,speed);
         // A player already looking at the hiding place should see the walk.
         // A new turn toward an exposed watcher can still interrupt it.
         var offset=fake.getEyePosition().subtract(owner.getEyePosition());
-        if (plan.kind!=Kind.DOOR && Watcher.inFocus(owner.getLookAngle(),offset) && !Watcher.inFocus(initialLook,offset)
+        if (plan.kind!=Kind.DOOR && Watcher.inFocus(owner.getLookAngle(),offset,path.options) && !Watcher.inFocus(initialLook,offset,path.options)
                 && owner.hasLineOfSight(fake)) return Result.STAND;
         if (!doors.fits(fake,fake.getBoundingBox().move(next.subtract(feet)),door)) return Result.FLEE;
         move(owner,fake,next,delta);

@@ -21,16 +21,18 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.PriorityQueue;
 
-import static com.mars.serversidehorror.CommonClass.random;
-import static com.mars.serversidehorror.PlayerEvents.sound;
+import static com.mars.serversidehorror.PrivateSound.sound;
 
 /** One private, two-block-high tunnel. Positions are never excavated. */
-public final class PhantomMining {
-    private static final int WATCH_TICKS = 10;
-    private static final double WATCH_COS = Math.cos(Math.toRadians(30));
+public final class PhantomMining extends SessionPart {
+    static final SessionKey<PhantomMining> KEY = new SessionKey<>(PhantomMining::new);
+    private Tuning.Mining options = EventId.MINING.options(Tuning.Mining.class);
+    private EventRun run;
+    private net.minecraft.util.RandomSource random;
+    private StepAudio.Sprint sprint;
+    private int elapsed;
+    private double watchCos;
     private static final double STOP_DISTANCE_SQ = 2.75 * 2.75;
-    // Bound pursuit if the listener keeps moving.
-    private static final int MAX_COLUMNS = 18;
     private final ServerPlayer player;
     private final ServerLevel level;
     private final List<BlockPos> trail = new ArrayList<>();
@@ -46,13 +48,23 @@ public final class PhantomMining {
     PhantomMining(ServerPlayer player) {
         this.player = player;
         this.level = player.level();
+        random = PlayerEvents.random(player);
     }
 
     public boolean active() { return column != null; }
-    boolean busy() { return active() || retreat > 0 || torchDelay > 0; }
+    boolean busy() { return active() || retreat > 0 || torchDelay > 0 || sprint != null; }
+    boolean sprinting() { return sprint != null; }
+
+    static boolean request(EventRun run) {
+        var mining = KEY.of(run.player);
+        if (!mining.start(run.cause == EventCause.MANUAL))
+            return run.fail("Mining is already active or no solid tunnel is nearby.");
+        mining.run = run;
+        return run.start();
+    }
 
     private boolean outsideByDay() {
-        if (level.dimension() != Level.OVERWORLD) return false;
+        if (!options.avoidDaylight() || level.dimension() != Level.OVERWORLD) return false;
         long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
         if (time >= 13000 && time < 23000) return false;
         var pos = player.blockPosition();
@@ -104,7 +116,7 @@ public final class PhantomMining {
     private BlockPos findStart() {
         var at = player.blockPosition();
         if (manual) {
-            var behind = at.relative(player.getDirection().getOpposite(),7);
+            var behind = at.relative(player.getDirection().getOpposite(), options.manualDistance());
             for (int dy : new int[]{-2, -3, 0, -1, 1}) {
                 var candidate = behind.above(dy);
                 if (valid(candidate)) return candidate;
@@ -113,9 +125,10 @@ public final class PhantomMining {
         // Reservoir sampling avoids a large list and still finds rare valid starts.
         BlockPos chosen = null;
         int count = 0;
-        for (var pos : BlockPos.betweenClosed(at.offset(-12,-3,-12),at.offset(12,1,12))) {
+        int max = options.distance().max(), min = options.distance().min();
+        for (var pos : BlockPos.betweenClosed(at.offset(-max, -3, -max), at.offset(max, 1, max))) {
             double d = distance2(pos);
-            if (d < 36 || d > 144 || !valid(pos)) continue;
+            if (d < min * min || d > max * max || !valid(pos)) continue;
             int weight = natural(pos) ? 3 : 1;
             count += weight;
             if (random.nextInt(count)<weight) chosen = pos.immutable();
@@ -123,8 +136,13 @@ public final class PhantomMining {
         return chosen;
     }
 
-    public boolean start(boolean preview) {
-        if (busy() || !player.isAlive() || player.hasDisconnected()
+    boolean start(boolean preview) {
+        if (busy()) return false;
+        random = PlayerEvents.random(player);
+        options = EventId.MINING.options(Tuning.Mining.class);
+        elapsed = 0;
+        watchCos = Math.cos(Math.toRadians(options.watchDegrees()));
+        if (!player.isAlive() || player.hasDisconnected()
                 || (!preview && outsideByDay())) return false;
         manual = preview;
         column = findStart();
@@ -157,7 +175,7 @@ public final class PhantomMining {
             var node = open.remove();
             if (node.cost > cost.get(node.pos)) continue;
             if (node.first != null && reached(node.pos)) return node.first;
-            if (node.length >= Math.min(16,MAX_COLUMNS-trail.size())) continue;
+            if (node.length >= Math.min(16,options.maxColumns()-trail.size())) continue;
             for (var dir : Direction.Plane.HORIZONTAL) {
                 var pos = node.pos.relative(dir);
                 if (blocked.contains(pos)) continue;
@@ -199,7 +217,8 @@ public final class PhantomMining {
         if (!active() || awareness == Awareness.DISCOVERED) return;
         var eye = player.getEyePosition();
         var target = Vec3.atCenterOf(pos).subtract(eye);
-        if (target.lengthSqr() <= 36 && target.normalize().dot(source().subtract(eye).normalize()) > 0.85)
+        if (options.digRange() > 0 && target.lengthSqr() <= options.digRange() * options.digRange()
+                && target.normalize().dot(source().subtract(eye).normalize()) > options.digAlignment())
             digging = true;
     }
 
@@ -208,24 +227,25 @@ public final class PhantomMining {
         // look along the sound's bearing without requiring a view through stone.
         Vec3 toward = source().subtract(player.getEyePosition());
         Vec3 view = player.getLookAngle();
-        if (view.dot(toward) >= WATCH_COS*toward.length()) return true;
+        if (view.dot(toward) >= watchCos*toward.length()) return true;
         double horizontal = toward.horizontalDistance();
         return horizontal > 0 && Math.abs(view.y) <= 0.5
-                && view.x*toward.x + view.z*toward.z >= WATCH_COS*view.horizontalDistance()*horizontal;
+                && view.x*toward.x + view.z*toward.z >= watchCos*view.horizontalDistance()*horizontal;
     }
 
     private boolean investigating() {
         if (digging) {
             awareness = Awareness.DISCOVERED;
-            int roll = random.nextInt(100);
-            if (roll >= 90) Footsteps.sprintBehind(player);
-            else if (roll >= 75) scheduleTorch();
-            else if (roll >= 50) beginRetreat();
+            switch (options.interrupt().roll(random::nextInt)) {
+                case 1 -> beginRetreat();
+                case 2 -> scheduleTorch();
+                case 3 -> sprint();
+            }
             column = null;
             return true;
         }
         boolean looking = lookingAtMiner();
-        gaze = looking ? Math.min(WATCH_TICKS,gaze+1) : 0;
+        gaze = looking ? Math.min(options.watchTicks(),gaze+1) : 0;
         if (waitingForLookAway) {
             waitingForLookAway = looking;
             return looking;
@@ -233,24 +253,27 @@ public final class PhantomMining {
         if (pause > 0) { pause--; return true; }
         // Check every time the player watches, even after an earlier approach
         // made the miner hurry or the timed pause has already expired.
-        if (gaze >= WATCH_TICKS) {
+        if (gaze >= options.watchTicks()) {
             awareness = Awareness.SUSPICIOUS;
             return true;
         }
         if (awareness != Awareness.UNAWARE) return false;
         // Only player motion counts. The miner's own approach must not trigger a reaction.
         double approach = player.position().subtract(origin).dot(source().subtract(origin).normalize());
-        if (approach < 1.5) return false;
+        if (approach < options.approach()) return false;
         awareness = Awareness.SUSPICIOUS;
-        int roll = random.nextInt(100);
-        if (roll < 35) column = null;
-        else if (roll < 65) pause = 79 + random.nextInt(101);
-        else if (roll < 90) waitingForLookAway = true;
-        else { rushing = true; gap = Math.min(gap,1); return false; }
+        switch (options.investigate().roll(random::nextInt)) {
+            case 1 -> pause = options.pause().roll(random::nextInt) - 1;
+            case 2 -> waitingForLookAway = true;
+            case 3 -> { rushing = true; gap = Math.min(gap,1); return false; }
+            default -> column = null;
+        }
         return true;
     }
 
-    private float pitch() { return 0.95f + random.nextFloat()*0.1f; }
+    private float pitch() {
+        return options.pitch() * (1 - options.pitchVariation() + random.nextFloat() * 2 * options.pitchVariation());
+    }
 
     private void mineBlock() {
         var pos = upper ? column.above() : column;
@@ -262,15 +285,15 @@ public final class PhantomMining {
         }
         var type = material.getSoundType();
         if (age < duration) {
-            if (age % 4 == 0)
+            if (age % options.hitIntervalTicks() == 0)
                 sound(player,pos,type.getHitSound(),SoundSource.BLOCKS,
-                        (type.getVolume()+1f)/8f,type.getPitch()*0.5f*pitch());
+                        options.volume()*options.hitVolume()*(type.getVolume()+1f)/8f,type.getPitch()*0.5f*pitch());
             age++;
             return;
         }
-        sound(player,pos,type.getBreakSound(),SoundSource.BLOCKS,1f,pitch());
+        sound(player,pos,type.getBreakSound(),SoundSource.BLOCKS,options.volume()*options.breakVolume(),pitch());
         age = 0;
-        gap = rushing ? 1 : 2 + random.nextInt(3);
+        gap = rushing ? 1 : options.gap().roll(random::nextInt);
         if (!upper) {
             upper = true;
             return;
@@ -279,19 +302,44 @@ public final class PhantomMining {
         trail.add(column);
         if (reached(column)) {
             column = null;
-            finish(random.nextInt(100));
+            ending(options.endings().roll(random::nextInt));
         } else {
-            if (trail.size() >= MAX_COLUMNS) column = null;
+            if (trail.size() >= options.maxColumns()) column = null;
         }
     }
 
-    void tick() {
+    @Override void tick() {
+        if (run != null && !run.valid()) { stop(true); run = null; return; }
+        if (busy() && ++elapsed > options.timeoutTicks()) {
+            if (run != null) run.expire("Mining timed out.");
+            stop(true);
+            run = null;
+            return;
+        }
+        advance();
+        if (!busy() && run != null) {
+            run.complete();
+            run = null;
+        }
+    }
+
+    @Override void stop(boolean connected) {
+        column = null;
+        retreat = torchDelay = 0;
+        sprint = null;
+        if (connected) clearTorch();
+        torch = null;
+    }
+
+    private void advance() {
+        if (sprint != null && sprint.advance(player)) sprint = null;
         if (torch != null && (--torchTicks <= 0 || !level.isLoaded(torch) || !level.isEmptyBlock(torch)
                 || !Blocks.REDSTONE_TORCH.defaultBlockState().canSurvive(level,torch))) clearTorch();
         if (torchDelay > 0 && --torchDelay == 0) placeTorch();
         if (retreat > 0) { retreatStep(); return; }
         if (!active()) return;
-        if ((!manual && outsideByDay()) || distance2(column) > 14*14) { column = null; return; }
+        int max = Math.max(options.distance().max(), manual ? options.manualDistance() : 0) + 2;
+        if ((!manual && outsideByDay()) || distance2(column) > max * max) { column = null; return; }
         if (investigating()) return;
         if (distance2(column) < 4) { column = null; return; }
         if (gap > 0 && --gap > 0) return;
@@ -306,29 +354,36 @@ public final class PhantomMining {
         if (column != null) mineBlock();
     }
 
-    void finish(int roll) {
-        if (roll < 55) return;
-        if (roll < 80) scheduleTorch();
-        else if (roll < 95) beginRetreat();
-        else Footsteps.sprintBehind(player);
+    void ending(int outcome) {
+        switch (outcome) {
+            case 1 -> scheduleTorch();
+            case 2 -> beginRetreat();
+            case 3 -> sprint();
+        }
     }
 
-    private void scheduleTorch() { torchDelay = 8 + random.nextInt(9); }
+    private void sprint() {
+        if (options.sprint().allowed()) sprint = new StepAudio.Sprint(options.sprint());
+    }
+
+    private void scheduleTorch() {
+        if (options.torchTicks() > 0) torchDelay = options.torchDelay().roll(random::nextInt);
+    }
 
     private void beginRetreat() {
         if (column != null && !trail.contains(column)) trail.add(column);
-        retreat = Math.min(5,trail.size());
-        gap = 4;
+        retreat = Math.min(options.retreatSteps(),trail.size());
+        gap = options.retreatDelayTicks();
     }
 
     private void retreatStep() {
         if (--gap > 0) return;
         BlockPos pos = trail.removeLast();
         retreat--;
-        gap = 8;
+        gap = options.retreatIntervalTicks();
         if (!solid(pos)) { retreat = 0; return; }
         var type = level.getBlockState(pos).getSoundType();
-        sound(player,pos,type.getStepSound(),SoundSource.BLOCKS,type.getVolume()*1.35f,type.getPitch());
+        sound(player,pos,type.getStepSound(),SoundSource.BLOCKS,type.getVolume()*options.retreatVolume()*options.volume(),type.getPitch());
     }
 
     private void placeTorch() {
@@ -339,9 +394,9 @@ public final class PhantomMining {
             if (!level.isLoaded(pos) || !level.isEmptyBlock(pos) || !state.canSurvive(level,pos)) continue;
             clearTorch();
             torch = pos;
-            torchTicks = 600;
+            torchTicks = options.torchTicks();
             player.connection.send(new ClientboundBlockUpdatePacket(pos,state));
-            sound(player,pos,state.getSoundType().getPlaceSound(),SoundSource.BLOCKS,1,1);
+            sound(player,pos,state.getSoundType().getPlaceSound(),SoundSource.BLOCKS,options.volume()*options.torchVolume(),1);
             return;
         }
     }

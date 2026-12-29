@@ -13,6 +13,8 @@ Check `git status -sb`, `git worktree list`, `python tools/agents.py list` and `
 
 For each task give the worker a goal, exact path, base SHA, owned files, interfaces shared with others, acceptance criteria and what stays untouched. For a new event agree on start success, busy, tick and stop semantics before splitting feature logic from registration. If one task needs another to compile, land the interface first or use a committed prerequisite as its base and integrate in dependency order.
 
+Review [event ownership](../../docs/agent-context.md#ownership-and-regression-map). Reserve `catalog` for the ID, cause and binding, `events` for admission and pacing, `config` for tunings and generated files, and `commands` for adapters. Reserve `tests` for the shared smoke driver and cross-feature suites. The `boundaries` group covers module checks. Assign shared primitives such as `audio` and `scans` explicitly. A module worker can hand the exact catalog row, option keys, class names and assertions to those owners.
+
 ## Assign from the coordinator checkout
 
 This example demonstrates two independent tasks. Substitute the actual work. In PowerShell check `$LASTEXITCODE` after each command. Pass the same committed base for independent tasks.

@@ -21,8 +21,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-import static com.mars.serversidehorror.CommonClass.random;
-import static com.mars.serversidehorror.ServersideHorrorConfig.*;
+import static com.mars.serversidehorror.EventId.*;
 
 public final class LightningCheck {
     private static void verify(boolean ok, String label) {
@@ -53,7 +52,7 @@ public final class LightningCheck {
     }
 
     // canSeeSky reads the asynchronous light engine. Wait only in the test.
-    private static void settleLight(ServerPlayer player) throws InterruptedException {
+    static void settleLight(ServerPlayer player) throws InterruptedException {
         var light = player.level().getChunkSource().getLightEngine();
         var chunk = player.chunkPosition();
         var ready = light.waitForPendingTasks(chunk.x(),chunk.z());
@@ -79,28 +78,25 @@ public final class LightningCheck {
         var roof = at.above(3);
         var oldFloor = level.getBlockState(floor);
         var oldRoof = level.getBlockState(roof);
-        var oldRandom = random;
-        int oldChance = random_lightning_chance, oldGrace = grace_period;
-        int oldBreak = escalation_grace_seconds;
-        boolean oldEnabled = random_lightning_enable, oldChain = escalation_enable;
+        var oldRandom = PlayerEvents.of(target).random;
         float hp = target.getHealth(), otherHp = other.getHealth();
         var copper = Blocks.COPPER_BLOCK.weathering().oxidized().defaultBlockState();
         var rod = Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState();
         players.add(target);
         players.add(other);
-        try {
-            random = RandomSource.create(107);
+        try (var config = new TestSettings()) {
+            PlayerEvents.of(target).random = RandomSource.create(107);
             target.snapTo(at.getX()+0.21,at.getY(),at.getZ()+0.84,0,0);
             other.snapTo(at,0,0);
             other.setChunkTrackingView(ChunkTrackingView.of(target.chunkPosition(),4));
             level.setBlock(roof,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             settleLight(target);
-            verify(dispatcher.execute("horror lightning",command)==0 && !PlayerEvents.of(target).lightning
+            verify(dispatcher.execute("horror lightning",command)==0 && !EventRuntime.of(target).queued(LIGHTNING)
                     && bolts(own).isEmpty() && seen.isEmpty(),"indoor manual request fails without queuing");
-            verify(dispatcher.execute("hitPlayerLightning @s",command)==1 && PlayerEvents.of(target).lightning
-                    && !PlayerEvents.of(other).lightning && bolts(own).isEmpty(),"operator queues only the target");
+            verify(dispatcher.execute("hitPlayerLightning @s",command)==1 && EventRuntime.of(target).queued(LIGHTNING)
+                    && !EventRuntime.of(other).queued(LIGHTNING) && bolts(own).isEmpty(),"operator queues only the target");
             PlayerEvents.stop(target);
-            verify(!PlayerEvents.of(target).lightning,"stop cancels the queued strike");
+            verify(!EventRuntime.of(target).queued(LIGHTNING),"stop cancels the queued strike");
             level.setBlock(roof,oldRoof,Block.UPDATE_NONE);
             settleLight(target);
             level.setBlock(floor,copper,Block.UPDATE_NONE);
@@ -111,8 +107,8 @@ public final class LightningCheck {
             var bolt = bolts(own).getFirst();
             verify(bolt.getX()==target.getX() && bolt.getY()==target.getY() && bolt.getZ()==target.getZ()
                     && level.getEntity(bolt.getId())==null && seen.equals(List.of(bolt))
-                    && own.equals(List.of(bolt)) && PlayerEvents.of(target).events.available()
-                    && PlayerEvents.of(target).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
+                    && own.equals(List.of(bolt)) && EventRuntime.of(target).escalation.available()
+                    && TestEvents.watchers(target)==0 && TestEvents.watchers(other)==0,
                     "only the shared bolt at exact coordinates, no watcher even with cover");
             PlayerEvents.stop(target);
             verify(removed(own,bolt.getId()) && seen.size()==1,"independent cleanup on stop");
@@ -138,49 +134,55 @@ public final class LightningCheck {
                     "last strike cleaned up for both viewers");
             seen.clear();
             own.clear();
+            config.only().set("events.lightning.tuning.share",false).set("events.lightning.tuning.lifetimeTicks",1).apply();
+            verify(dispatcher.execute("horror lightning",command)==1 && bolts(own).size()==1 && seen.isEmpty(),
+                    "sharing off excludes a nearby tracking viewer");
+            PlayerEvents.tick();
+            verify(removed(own,bolts(own).getFirst().getId()) && seen.isEmpty(),"configured one-tick lifetime");
+            own.clear();
+            other.snapTo(at.east(4),0,0);
+            config.set("events.lightning.tuning.share",true).set("events.lightning.tuning.maxViewerDistance",2).apply();
+            verify(dispatcher.execute("horror lightning",command)==1 && bolts(own).size()==1 && seen.isEmpty(),
+                    "distance cap excludes tracked viewer");
+            PlayerEvents.tick();
+            own.clear();
+            other.snapTo(at,0,0);
+            config.set("events.lightning.tuning.maxViewerDistance",0).set("events.lightning.tuning.lifetimeTicks",40).apply();
             other.setChunkTrackingView(ChunkTrackingView.EMPTY);
             level.setBlock(floor,rod,Block.UPDATE_NONE);
             level.setBlock(roof,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             settleLight(target);
-            grace_period = -1;
-            escalation_enable = random_lightning_enable = true;
-            random_lightning_chance = 1;
-            escalation_grace_seconds = 26;
-            var state = PlayerEvents.of(target);
-            state.events.tick();
-            state.events.tick();
-            verify(state.lightning && state.events.available() && bolts(own).isEmpty(),"pending under cover");
+            config.only("lightning").set("events.lightning.oneIn",1).set("escalation.graceSeconds",26).apply();
+            var state = EventRuntime.of(target);
+            state.tick();
+            PlayerEvents.tick();
+            verify(state.queued(LIGHTNING) && state.escalation.available() && bolts(own).isEmpty(),"pending under cover");
             level.setBlock(roof,oldRoof,Block.UPDATE_NONE);
             settleLight(target);
-            state.events.tick();
-            verify(!state.lightning && !state.events.available() && PlayerEvents.of(other).events.available()
+            PlayerEvents.tick();
+            verify(!state.queued(LIGHTNING) && !state.escalation.available() && EventRuntime.of(other).escalation.available()
                     && bolts(own).size()==1 && bolts(own).getFirst().getId()!=bolt.getId()
                     && level.getEntities(EntityTypes.LIGHTNING_BOLT, b -> true).isEmpty() && seen.isEmpty()
-                    && level.getBlockState(floor)==rod && state.watcherCount()==0,
+                    && level.getBlockState(floor)==rod && TestEvents.watchers(target)==0,
                     "open sky starts only the target break, untracked viewer excluded, rod unchanged");
             // Go beyond the maximum 500-tick follow-up delay, but stop before new rolls.
             for (int tick=1;tick<=520;tick++) {
-                state.events.tick();
+                state.tick();
                 PlayerEvents.tick();
-                if (state.events.available() != (tick==520))
+                if (state.escalation.available() != (tick==520))
                     throw new AssertionError("Incorrect lightning grace at tick "+tick);
             }
             verify(own.size()==2 && removed(own,bolts(own).getFirst().getId()) && seen.isEmpty()
-                    && !state.events.awaitingScare() && state.watcherCount()==0,
+                    && !state.queued(JUMPSCARE) && TestEvents.watchers(target)==0,
                     "automatic strike ends without a watcher or follow-up");
             own.clear();
             verify(dispatcher.execute("hitPlayerLightning @s",command)==1,"operator strike queued outdoors");
             own.clear();
-            state.events.tick();
-            verify(own.size()==1 && bolts(own).size()==1 && !state.lightning && state.watcherCount()==0,
+            PlayerEvents.tick();
+            verify(own.size()==1 && bolts(own).size()==1 && !state.queued(LIGHTNING) && TestEvents.watchers(target)==0,
                     "operator strike sends only the bolt");
         } finally {
-            random = oldRandom;
-            random_lightning_chance = oldChance;
-            grace_period = oldGrace;
-            random_lightning_enable = oldEnabled;
-            escalation_enable = oldChain;
-            escalation_grace_seconds = oldBreak;
+            if (PlayerEvents.find(target) != null) PlayerEvents.find(target).random = oldRandom;
             WatcherCheck.trunks(target,at,false);
             level.setBlock(roof,oldRoof,Block.UPDATE_NONE);
             level.setBlock(floor,oldFloor,Block.UPDATE_NONE);

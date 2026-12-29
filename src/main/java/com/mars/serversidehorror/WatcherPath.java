@@ -21,7 +21,10 @@ final class WatcherPath {
     private final ServerPlayer owner;
     private final ServerLevel level;
 
-    WatcherPath(ServerPlayer owner) {
+    final WatcherOptions options;
+
+    WatcherPath(ServerPlayer owner, WatcherOptions options) {
+        this.options = options;
         this.owner=owner;
         level=owner.level();
     }
@@ -78,8 +81,7 @@ final class WatcherPath {
 
     boolean loadedTo(BlockPos end) {
         var start=owner.blockPosition();
-        return level.hasChunksAt(Math.min(start.getX(),end.getX()),Math.min(start.getZ(),end.getZ()),
-                Math.max(start.getX(),end.getX()),Math.max(start.getZ(),end.getZ()));
+        return CommonClass.loadedArea(level, start.getX(), start.getZ(), end.getX(), end.getZ());
     }
 
     boolean blocked(Vec3 point) {
@@ -184,7 +186,7 @@ final class WatcherPath {
                 if (diagonal && (!walkable(pos.offset(dx,0,0)) || !walkable(pos.offset(0,0,dz)))) continue;
                 // A doorway is a straight two-block crossing. Never stop in
                 // the threshold or cut diagonally through the swung panel.
-                if (!diagonal && WatcherDoors.usable(level,next,dx==0 ? Direction.Axis.Z : Direction.Axis.X)) {
+                if (!diagonal && options.useDoors() && WatcherDoors.usable(level,next,dx==0 ? Direction.Axis.Z : Direction.Axis.X)) {
                     next=next.offset(dx,0,dz);
                     if (!walkable(next)) continue;
                     cost+=1;
@@ -197,7 +199,7 @@ final class WatcherPath {
                     next=next.below();
                 }
                 double d=range(next);
-                if (d<Math.max(1.5,initial-0.8) || d>54) continue;
+                if (d<Math.max(1.5,initial-0.8) || d > Math.min(64, options.radius() + 4)) continue;
                 cost+=Math.max(0,distance-d)*2;
                 var step=new Node(next,node,cost,node.drop || next.getY()<pos.getY() && !supported(next));
                 if (cost>limit || costs.getOrDefault(next,Double.MAX_VALUE)<=step.priority()) continue;

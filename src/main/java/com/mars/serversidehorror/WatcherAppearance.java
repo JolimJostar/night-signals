@@ -1,22 +1,15 @@
 package com.mars.serversidehorror;
 
-import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.*;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.entity.EntityEquipment;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
@@ -26,39 +19,8 @@ import java.util.*;
 import static net.minecraft.world.entity.EquipmentSlot.*;
 
 /** A one-time visual sample. Never send storage, written pages or arbitrary custom data. */
-final class WatcherAppearance extends SavedData {
+final class WatcherAppearance {
     private static final List<EquipmentSlot> SLOTS = List.of(HEAD,CHEST,LEGS,FEET,MAINHAND,OFFHAND);
-    static final Codec<WatcherAppearance> CODEC = ExtraCodecs.AUTHLIB_GAME_PROFILE.listOf()
-            .xmap(WatcherAppearance::new, data -> List.copyOf(data.profiles.values()));
-    static final SavedDataType<WatcherAppearance> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(Constants.MOD_ID,"watcher_skins"),
-            () -> new WatcherAppearance(List.of()), CODEC, null);
-    private final Map<UUID,GameProfile> profiles = new HashMap<>();
-
-    WatcherAppearance(List<GameProfile> stored) {
-        for (var profile : stored) profiles.put(profile.id(),profile);
-    }
-
-    static WatcherAppearance of(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
-    }
-
-    // Keep the texture signature and last known name even after the vanilla name cache expires.
-    void remember(GameProfile source) {
-        var properties = ImmutableMultimap.<String,com.mojang.authlib.properties.Property>builder()
-                .putAll("textures",source.properties().get("textures")).build();
-        var saved = new GameProfile(source.id(),source.name(),new PropertyMap(properties));
-        if (!saved.equals(profiles.put(saved.id(),saved))) setDirty();
-    }
-
-    List<String> knownNames() {
-        return profiles.values().stream().map(GameProfile::name).toList();
-    }
-
-    Optional<GameProfile> known(String name) {
-        return profiles.values().stream().filter(p -> p.name().equalsIgnoreCase(name)).findFirst();
-    }
-
     record Sample(GameProfile profile, List<Pair<EquipmentSlot,ItemStack>> gear) {}
 
     // The old Herobrine watcher used MarsThePlanet_. Match Floodgate's
@@ -69,58 +31,64 @@ final class WatcherAppearance extends SavedData {
         return "Herobrine".equalsIgnoreCase(name) || "MarsThePlanet_".equalsIgnoreCase(name);
     }
 
-    static Optional<GameProfile> randomSource(Collection<GameProfile> profiles, UUID viewer) {
+    static Optional<GameProfile> randomSource(Collection<GameProfile> profiles, UUID viewer, WatcherOptions options, net.minecraft.util.RandomSource random) {
         var eligible=new ArrayList<GameProfile>();
         GameProfile self=null;
         for (var profile:profiles) {
-            if (excluded(profile.name())) continue;
+            if (excluded(profile.name()) || options.excludes(profile.name())) continue;
             if (profile.id().equals(viewer)) self=profile;
             else eligible.add(profile);
         }
         if (eligible.isEmpty()) return Optional.ofNullable(self);
-        return Optional.of(eligible.get(CommonClass.random.nextInt(eligible.size())));
+        return Optional.of(eligible.get(random.nextInt(eligible.size())));
     }
 
-    Optional<Sample> choose(ServerPlayer viewer, String requested) {
-        if (excluded(requested)) return Optional.empty();
+    static Optional<Sample> choose(ProfileStore store, ServerPlayer viewer, String requested, WatcherOptions options) {
+        if (excluded(requested) || options.excludes(requested)) return Optional.empty();
+        boolean offline = requested != null || options.randomOffline();
+        Map<UUID, GameProfile> profiles = offline && Settings.current().privacy.useRememberedSkins()
+                ? store.profiles() : Map.of();
         MinecraftServer server = viewer.level().getServer();
         Map<UUID,GameProfile> pool = new LinkedHashMap<>(profiles);
         // Include existing worlds before everyone has had a chance to reconnect.
-        for (var name : CommonClass.seenProfiles(server))
+        if (offline) for (var name : Profiles.seenProfiles(server))
             pool.putIfAbsent(name.id(),new GameProfile(name.id(),name.name()));
         Map<UUID,ServerPlayer> online = new HashMap<>();
         for (var player : server.getPlayerList().getPlayers()) {
             online.put(player.getUUID(),player);
-            pool.put(player.getUUID(),player.getGameProfile());
+            if (requested != null || options.randomOnline()) pool.put(player.getUUID(), player.getGameProfile());
+            else pool.remove(player.getUUID());
         }
         online.put(viewer.getUUID(),viewer);
-        pool.put(viewer.getUUID(),viewer.getGameProfile());
+        if (requested != null || options.selfFallback()) pool.put(viewer.getUUID(), viewer.getGameProfile());
+        else pool.remove(viewer.getUUID());
         GameProfile source;
         if (requested != null) {
             source = online.values().stream().filter(p -> p.getScoreboardName().equalsIgnoreCase(requested))
                     .map(ServerPlayer::getGameProfile).findFirst().orElseGet(() -> pool.values().stream()
                             .filter(p -> p.name().equalsIgnoreCase(requested)).findFirst().orElse(null));
-            if (source == null) return Optional.of(new Sample(CommonClass.fakeProfile(server,requested),List.of()));
+            if (source == null) return Optional.of(new Sample(Profiles.fakeProfile(server,requested),List.of()));
         } else {
-            var selected=randomSource(pool.values(),viewer.getUUID());
+            var selected=randomSource(pool.values(), viewer.getUUID(), options, PlayerEvents.random(viewer));
             if (selected.isEmpty()) return Optional.empty();
             source=selected.get();
         }
         var player = online.get(source.id());
-        var gear = player == null ? savedGear(server,source.id()) : visible(player::getItemBySlot);
+        List<Pair<EquipmentSlot, ItemStack>> gear = List.of();
+        if (options.copyGear() && (options.copyArmor() || options.copyHands())) {
+            if (player != null) gear = visible(player::getItemBySlot);
+            else if (Settings.current().privacy.readPlayerFiles()) gear = savedGear(server, source.id());
+            if (!options.copyArmor() || !options.copyHands()) {
+                gear = gear.stream().filter(pair -> switch (pair.getFirst()) {
+                    case MAINHAND, OFFHAND -> options.copyHands();
+                    default -> options.copyArmor();
+                }).toList();
+            }
+        }
         var properties = source.properties();
         if (player==null && !profiles.containsKey(source.id()))
-            properties = CommonClass.fakeProfile(server,source.name()).properties();
-        return Optional.of(new Sample(new GameProfile(visualId(source.id()),source.name(),properties),gear));
-    }
-
-    // Vanilla Java 26.3 picks one of 18 default skins via floorMod(uuid.hashCode(),18).
-    // Preserve that choice while never reusing the source UUID.
-    static UUID visualId(UUID source) {
-        UUID id;
-        do { id = UUID.randomUUID(); }
-        while (id.equals(source) || Math.floorMod(id.hashCode(),18)!=Math.floorMod(source.hashCode(),18));
-        return id;
+            properties = Profiles.fakeProfile(server,source.name()).properties();
+        return Optional.of(new Sample(new GameProfile(Profiles.visualId(source.id()),source.name(),properties),gear));
     }
 
     private static List<Pair<EquipmentSlot,ItemStack>> visible(java.util.function.Function<EquipmentSlot,ItemStack> get) {

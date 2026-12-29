@@ -23,6 +23,16 @@ Use the project editions for [Fabric modding](.agents/skills/minecraft-modding/S
 
 To test the assignment helper itself, run `python tools/test_agents.py -v`. It uses disposable Git repositories.
 
+## Event boundaries
+
+Follow [the implementation guide](docs/event-development.md) and check the [current event directory](docs/events.md). Keep changes compatible with existing settings, saves and commands.
+
+- Register one stable ID per independently selectable effect. Pair the implementation with the ID only in `EventCatalog`. All player starts go through `EventRuntime`. World hooks use the same `EventPolicy` in their actual scope.
+- An event owns its settings, state and cleanup. Never call another event, dispatch recursively, borrow another event's rules or share its mutable queue. Extract shared primitives and keep a separate instance per caller. Only the director chooses follow-ups.
+- Define admission, queue deadline, first committed effect and terminal state. Revalidate before delayed work. Keep personal packets private. Preserve exits and cleanup when disabled. Use the bounded terrain services for broad searches.
+- Keep the flat importer read-only and v2 defaults in the typed reader. Update `ConfigReference` and regenerate with `python tools/test_config.py --generate`. Treat generated examples, schema and docs as one change. Preserve the archived flat fixtures.
+- Add new classes to `tools/check_modules.py` and `tools/agents.py`. Run `python tools/test_modules.py -v` and `python tools/test_agents.py -v`. Exercise real entry points in the smoke harness, including denied requests, two viewers and teardown. Keep the fixed pair behavior until the user requests event chains.
+
 ## Horror design rules
 
 - Expect players to investigate. Give them a credible response when they approach, pursue or keep watching. Never require them to look away to make an encounter work.
