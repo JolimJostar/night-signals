@@ -1,6 +1,6 @@
-# Night Signals 0.4.21 for Minecraft Java 26.3
+# Night Signals 0.4.22 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.21.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.22.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -28,7 +28,9 @@ Both blocks in each two-block-high section must be solid, breakable, dry and con
 
 The miner uses an Efficiency V diamond axe for logs and planks, an unenchanted diamond shovel for dirt, gravel, sand and clay, shears for wool and an Efficiency V diamond pickaxe elsewhere. On dry ground without status effects, stone and logs take 2 ticks, deepslate takes 3 and obsidian takes 45. Pitch varies by up to 5% at fixed volume. The gap between blocks is 2–4 ticks.
 
-Looking at the sound for a second or moving 1.5 blocks toward it raises suspicion. The miner stops (35%), pauses for 4–9 seconds (30%), waits for you to look away (25%) or shortens the gap to one tick (10%). Digging toward an active miner, even during a pause, ends the digging with silence (50%), a retreat (25%), a torch (15%) or a sprint (10%).
+Face the mining sound for 10 consecutive ticks (half a second at 20 TPS) to silence the miner for as long as you keep looking. You can aim at the hidden tunnel or look roughly level within 30° of its direction. You do not need to see through the wall or guess the depth. Looking away lets the miner continue if it has no other reason to pause. Looking back works again, even after an earlier reaction.
+
+Moving 1.5 blocks toward the miner can still make it stop (35%), pause for 4–9 seconds (30%), wait until you look away (25%) or shorten its gaps (10%). A sustained look overrides the faster pace. Digging toward an active miner, even during a pause, ends the digging with silence (50%), a retreat (25%), a torch (15%) or a sprint (10%).
 
 On a normal close approach, the miner falls silent (55%), places a private redstone torch behind you (25%), retreats (15%) or sprints from behind (5%). Both torch endings wait 8–16 ticks and require empty space and support. Only you see and hear the torch. It cannot power redstone and disappears after 30 seconds or when you stop the event.
 

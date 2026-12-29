@@ -26,6 +26,8 @@ import static com.mars.serversidehorror.PlayerEvents.sound;
 
 /** One private, two-block-high tunnel. Positions are never excavated. */
 public final class PhantomMining {
+    private static final int WATCH_TICKS = 10;
+    private static final double WATCH_COS = Math.cos(Math.toRadians(30));
     private static final double STOP_DISTANCE_SQ = 2.75 * 2.75;
     // Bound pursuit if the listener keeps moving.
     private static final int MAX_COLUMNS = 18;
@@ -201,6 +203,17 @@ public final class PhantomMining {
             digging = true;
     }
 
+    private boolean lookingAtMiner() {
+        // The tunnel is deliberately hidden. Accept both direct aim and a level
+        // look along the sound's bearing without requiring a view through stone.
+        Vec3 toward = source().subtract(player.getEyePosition());
+        Vec3 view = player.getLookAngle();
+        if (view.dot(toward) >= WATCH_COS*toward.length()) return true;
+        double horizontal = toward.horizontalDistance();
+        return horizontal > 0 && Math.abs(view.y) <= 0.5
+                && view.x*toward.x + view.z*toward.z >= WATCH_COS*view.horizontalDistance()*horizontal;
+    }
+
     private boolean investigating() {
         if (digging) {
             awareness = Awareness.DISCOVERED;
@@ -211,18 +224,23 @@ public final class PhantomMining {
             column = null;
             return true;
         }
-        var direction = source().subtract(player.getEyePosition()).normalize();
-        boolean looking = player.getLookAngle().dot(direction) >= 0.94;
+        boolean looking = lookingAtMiner();
+        gaze = looking ? Math.min(WATCH_TICKS,gaze+1) : 0;
         if (waitingForLookAway) {
             waitingForLookAway = looking;
             return looking;
         }
         if (pause > 0) { pause--; return true; }
+        // Check every time the player watches, even after an earlier approach
+        // made the miner hurry or the timed pause has already expired.
+        if (gaze >= WATCH_TICKS) {
+            awareness = Awareness.SUSPICIOUS;
+            return true;
+        }
         if (awareness != Awareness.UNAWARE) return false;
-        gaze = looking ? gaze + 1 : 0;
         // Only player motion counts. The miner's own approach must not trigger a reaction.
         double approach = player.position().subtract(origin).dot(source().subtract(origin).normalize());
-        if (gaze < 20 && approach < 1.5) return false;
+        if (approach < 1.5) return false;
         awareness = Awareness.SUSPICIOUS;
         int roll = random.nextInt(100);
         if (roll < 35) column = null;

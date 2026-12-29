@@ -113,6 +113,58 @@ public final class MiningCheck {
         PlayerEvents.stop(p);
     }
 
+    private static void watchTests(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds) {
+        for (int roll:new int[]{0,35,65,90}) {
+            PlayerEvents.stop(p);
+            p.snapTo(at,0,0);
+            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(5L) {
+                @Override public int nextInt(int bound) { return bound==100 ? roll : 0; }
+            };
+            var miner=PlayerEvents.of(p).mining;
+            check(miner.start(true),"watch start");
+            miner.tick();
+            p.setYRot(180); // level view along the bearing, not down into the hidden tunnel
+            for(int i=0;i<10;i++) miner.tick();
+            sounds.clear();
+            for(int i=0;i<200;i++) miner.tick();
+            check(sounds.isEmpty() && miner.active(),"level gaze must hold silence for every roll "+roll);
+            p.setYRot(0);
+            for(int i=0;i<6;i++) miner.tick();
+            check(!sounds.isEmpty(),"looking away resumes mining");
+            p.setYRot(158);
+            for(int i=0;i<10;i++) miner.tick();
+            sounds.clear();
+            for(int i=0;i<40;i++) miner.tick();
+            check(sounds.isEmpty() && miner.active(),"second off-center look holds silence");
+            PlayerEvents.dugAt(p,at.north(3).below());
+            miner.tick();
+            check(!miner.active(),"excavation interrupts a gaze pause");
+        }
+        for (int roll:new int[]{35,90}) {
+            PlayerEvents.stop(p);
+            p.snapTo(at,0,0);
+            random=new net.minecraft.world.level.levelgen.LegacyRandomSource(8L) {
+                @Override public int nextInt(int bound) { return bound==100 ? roll : 0; }
+            };
+            var miner=PlayerEvents.of(p).mining;
+            check(miner.start(true),"prior approach start");
+            miner.tick();
+            p.snapTo(at.north(2),0,0);
+            miner.tick();
+            p.setYRot(180);
+            for(int i=0;i<10;i++) miner.tick();
+            sounds.clear();
+            for(int i=0;i<110;i++) miner.tick();
+            check(sounds.isEmpty() && miner.active(),"gaze overrides rush and outlasts timed pause");
+            p.setYRot(90);
+            for(int i=0;i<6;i++) miner.tick();
+            check(!sounds.isEmpty(),"mining restarts after prior approach");
+        }
+        PlayerEvents.stop(p);
+        p.snapTo(at,0,0);
+        System.out.println("NIGHTCHECK OK buried miner, sustained and repeated level gaze, release and digging");
+    }
+
     private static void discovery(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
                                   List<ClientboundBlockUpdatePacket> updates) {
         for (int result:new int[]{49,50,75,90}) {
@@ -153,6 +205,7 @@ public final class MiningCheck {
         try {
             timing(p,at);
             reactionTests(p,at,sounds);
+            watchTests(p,at,sounds);
             discovery(p,at,sounds,updates);
             random=RandomSource.create(123);
             level.clockManager().setTotalTicks(clock,6000);
