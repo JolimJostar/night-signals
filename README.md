@@ -1,6 +1,6 @@
-# Night Signals 0.4.13 for Minecraft Java 26.3
+# Night Signals 0.4.14 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.13.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.14.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -14,9 +14,15 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 ## Phantom mining
 
-Each block gets two pickaxe strikes and a break, spaced 0.2 seconds apart at 20 TPS. The sounds match the material at that position. For Bedrock players, fungus uses the Nether wart block hit because Geyser lacks a fungus hit mapping. The next block starts 0.55 seconds after the previous one started.
+Natural mining starts 6–12 blocks away. It skips outdoor daylight in the Overworld. Roofs and caves provide shelter, tree leaves alone do not. Use `/horror mining` to test in daylight. It tries seven blocks behind you first, then looks for another valid start.
 
-Once random mining finds a valid starting block, it queues one to nine pairs of blocks. Each pair represents a two-block-high section of tunnel. The manual command `/horror mining` still uses a fixed path behind you. No blocks are removed.
+Each two-block-high section needs two full, breakable blocks without fluid. The miner rechecks the ground before each sound. It chooses a closer neighboring section after each pair and tries another route around gaps. It stops if the path is blocked, you move more than 14 blocks away, or it completes 18 sections. No blocks are removed.
+
+Break times match a grounded Efficiency V diamond pickaxe without status effects. Stone takes 2 ticks, deepslate 3 and obsidian 45. Pitch varies by up to 5% at fixed volume. Only the 2–4 tick gap between blocks varies, with no random hesitations.
+
+Looking at the sound for a second, moving 1.5 blocks toward it or digging in its direction triggers one response. The miner stops (35%), pauses for 4–9 seconds (30%), waits for you to look away (25%) or shortens the gap to one tick (10%). Break times stay the same.
+
+When the miner gets within about two blocks, it falls silent (55%), places a private redstone torch behind you (25%), retreats with footsteps (15%) or triggers a sprint from behind (5%). The torch needs empty space and a supporting block. Only you see it and hear it being placed. It cannot power redstone. It disappears after 30 seconds or when you stop the event.
 
 ## Footsteps
 

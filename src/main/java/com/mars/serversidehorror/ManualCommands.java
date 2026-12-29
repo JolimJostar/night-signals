@@ -6,7 +6,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -117,14 +116,8 @@ public final class ManualCommands {
                 if (!Footsteps.start(p,true)) return message(p,"Stand near solid ground and try again.",false);
             }
             case "mining" -> {
-                Direction behind = p.getDirection().getOpposite();
-                var queue = PlayerEvents.of(p).mining;
-                for (int n=7; n>=1; --n) {
-                    BlockPos pos = p.getOnPos().relative(behind,n).below(2);
-                    if (level.isEmptyBlock(pos)) pos = p.getOnPos();
-                    if (!level.isEmptyBlock(pos)) queue.add(pos);
-                }
-                if (queue.size()==0) return message(p,"Stand on solid ground and try again.",false);
+                if (!PlayerEvents.of(p).mining.start(true))
+                    return message(p,"Mining is already active or no solid tunnel is nearby.",false);
             }
             case "watcher", "starer", "copy" -> {
                 String id = switch(event) {

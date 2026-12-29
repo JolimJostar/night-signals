@@ -191,9 +191,9 @@ public class CommandRegistry {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(ctx -> {
                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                    targets.forEach(target -> fakeMining(target));
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Players will hear fake mining noises"), true);
-                                    return 1;
+                                    int started = (int)targets.stream().filter(CommonClass::fakeMining).count();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Started mining for " + started + " player(s)"), true);
+                                    return started;
                                 })));
 
         dispatcher.register(

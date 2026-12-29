@@ -201,39 +201,8 @@ public class CommonClass {
         return true;
     }
 
-    public static void fakeMining(ServerPlayer target) {
-        ServerLevel level = target.level();
-
-        List<BlockPos> validPos = new ArrayList<>();
-        int radius = 10;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    BlockPos candidate = target.getOnPos().offset(dx, dy, dz);
-                    if(level.isEmptyBlock(candidate)) continue;
-                    if(level.isEmptyBlock(candidate.above())) continue;
-                    if(level.isEmptyBlock(candidate.below())) continue;
-                    if(level.isEmptyBlock(candidate.west())) continue;
-                    if(level.isEmptyBlock(candidate.east())) continue;
-                    if(level.isEmptyBlock(candidate.north())) continue;
-                    if(level.isEmptyBlock(candidate.south())) continue;
-                    if(candidate.distToCenterSqr(target.getX(), target.getY(), target.getZ()) < 11) continue;
-                    validPos.add(candidate);
-                }
-            }
-        }
-        if(validPos.isEmpty())  return;
-        Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-        BlockPos.MutableBlockPos pos = validPos.get(safeRandomRange(validPos.size())).mutable();
-        var queue = PlayerEvents.of(target).mining;
-        // Always queue the first pair, then roll for each additional column.
-        int length = 0;
-        do {
-            pos.move(dir);
-            queue.add(pos);
-            queue.add(pos.above());
-            length++;
-        } while (length < safeRandomRange(10));
+    public static boolean fakeMining(ServerPlayer target) {
+        return PlayerEvents.of(target).mining.start(false);
     }
 
     public static boolean fakeSteps(ServerPlayer target) {

@@ -58,6 +58,13 @@ public final class Footsteps {
         return true;
     }
 
+    static void sprintBehind(ServerPlayer player) {
+        if (busy(player)) return;
+        var event = new Footsteps(player);
+        event.sprintStart = 1;
+        active.put(player.getUUID(), event);
+    }
+
     private boolean addFloor(BlockPos column) {
         if (ground(column) == null) return false;
         walk.add(column);

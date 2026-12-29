@@ -11,6 +11,7 @@
     "PlayerListMixin",
     "ServerLevelMixin",
     "ServerPlayerMixin",
+    "MiningActionMixin",
     "StructureMixin",
     "CommandsMixin",
     "ServerPacksSourceMixin"

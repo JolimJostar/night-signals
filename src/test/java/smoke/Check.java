@@ -106,65 +106,6 @@ public final class Check {
         verify(dust.isEmpty(),"stop cancels Bedrock burst");
     }
 
-    private static void checkMining(ServerPlayer p, java.util.List<ClientboundSoundPacket> sounds) {
-        var original=random;
-        try {
-            random=net.minecraft.util.RandomSource.create(0L);
-            int shortest=18;
-            for (int attempt=0;attempt<64;attempt++) {
-                sounds.clear();
-                fakeMining(p);
-                int count=PlayerEvents.of(p).mining.size();
-                shortest=Math.min(shortest,count);
-                if (count<2 || count>18 || count%2!=0)
-                    throw new AssertionError("random mining queued "+count+" blocks on attempt "+attempt);
-                for (int tick=0;tick<22;tick++) {
-                    int before=sounds.size();
-                    PlayerEvents.tick();
-                    int age=tick%11;
-                    boolean strike=age==0 || age==4;
-                    if (sounds.size()!=before+(strike || age==8 ? 1 : 0))
-                        throw new AssertionError("mining cadence at tick "+tick);
-                    if (sounds.size()==before) continue;
-                    var pkt=sounds.getLast();
-                    var pos=BlockPos.containing(pkt.getX(),pkt.getY(),pkt.getZ());
-                    var type=p.level().getBlockState(pos).getSoundType();
-                    if (pkt.getSource()!=SoundSource.BLOCKS ||
-                            !pkt.getSound().value().equals(strike ? type.getHitSound() : type.getBreakSound()) ||
-                            pkt.getVolume()!=(strike ? (type.getVolume()+1f)/8f : 1f) ||
-                            pkt.getPitch()!=(strike ? type.getPitch()*0.5f : 1f))
-                        throw new AssertionError("mining sound at tick "+tick);
-                }
-                if (sounds.size()!=6 || sounds.get(3).getY()!=sounds.get(0).getY()+1)
-                    throw new AssertionError("missing first mining pair");
-                PlayerEvents.stop(p);
-            }
-            verify(shortest==2,"64 random mining paths play two hits and a break per block, including one-column paths");
-            var pos=p.blockPosition().above(3);
-            var previous=p.level().getBlockState(pos);
-            try {
-                p.level().setBlock(pos,Blocks.CRIMSON_FUNGUS.defaultBlockState(),Block.UPDATE_NONE);
-                for (boolean bedrock : new boolean[]{false,true}) {
-                    Session.bedrock=bedrock ? p.getUUID() : null;
-                    sounds.clear();
-                    PlayerEvents.of(p).mining.add(pos);
-                    for (int tick=0;tick<11;tick++) PlayerEvents.tick();
-                    var hit=bedrock ? SoundEvents.WART_BLOCK_HIT : SoundEvents.FUNGUS_HIT;
-                    verify(sounds.size()==3 && sounds.get(0).getSound().value()==hit &&
-                            sounds.get(1).getSound().value()==hit && sounds.get(2).getSound().value()==SoundEvents.FUNGUS_BREAK,
-                            (bedrock ? "Bedrock" : "Java")+" fungus mining hits and break");
-                }
-            } finally {
-                Session.bedrock=null;
-                p.level().setBlock(pos,previous,Block.UPDATE_NONE);
-            }
-        } finally {
-            random=original;
-            PlayerEvents.stop(p);
-            sounds.clear();
-        }
-    }
-
     private static void checkFootsteps(CommandSourceStack op, ServerPlayer p, BlockPos at,
                                        java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
@@ -284,7 +225,7 @@ public final class Check {
         first.replacing.add(a);
         next.replacing.add(b);
         PlayerEvents.tick();
-        verify(first.mining.size()==6 && next.mining.size()==6,
+        verify(first.mining.active() && next.mining.active(),
                 "identical mining positions have independent cooldowns");
         verify(level.getBlockState(a).is(Blocks.REDSTONE_TORCH) && level.getBlockState(b).is(Blocks.REDSTONE_TORCH),
                 "two independent torch conversions in one tick");
@@ -297,13 +238,15 @@ public final class Check {
         first.jumpscare = next.jumpscare = first.lightning = next.lightning = true;
         run(op,"stop");
         verify(next.jumpscare && next.lightning && next.watcherCount()==1 && next.visitors().size()==1
-                && next.mining.size()==6 && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
+                && next.mining.active() && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
                 "stopping one player preserves the other's pending scares, watchers and visitors");
         // Discard the torch sound and the first swing already heard by each player.
         sounds.clear();
         received.clear();
         for (int i=0;i<80;i++) PlayerEvents.tick();
-        verify(sounds.isEmpty() && received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==7*3-1,
+        verify(sounds.isEmpty() && !next.mining.active() &&
+                received.stream().filter(ClientboundSoundPacket.class::isInstance)
+                        .map(ClientboundSoundPacket.class::cast).filter(pkt->pkt.getSound().value()==SoundEvents.STONE_BREAK).count()==12,
                 "stopping mid-swing cancels only the owner's pending hits and breaks");
         verify(received.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()==1,
                 "only the remaining visitor sends a delayed message");
@@ -400,12 +343,14 @@ public final class Check {
         var connection=new Connection(PacketFlow.SERVERBOUND);
         var sounds = new java.util.ArrayList<ClientboundSoundPacket>();
         var dust = new java.util.ArrayList<ClientboundLevelParticlesPacket>();
+        var updates=new java.util.ArrayList<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket>();
         var listener=new ServerGamePacketListenerImpl(server,connection,p,CommonListenerCookie.createInitial(profile,false)) {
             @Override public void send(Packet<?> packet) {
                 if (packet instanceof ClientboundLevelParticlesPacket pkt && pkt.particle() instanceof DustParticleOptions)
                     dust.add(pkt);
                 else if (packet instanceof ClientboundBundlePacket bundle) bundle.subPackets().forEach(this::send);
                 else if (packet instanceof ClientboundSoundPacket pkt) sounds.add(pkt);
+                else if (packet instanceof net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket pkt) updates.add(pkt);
                 else super.send(packet);
             }
         };
@@ -417,11 +362,11 @@ public final class Check {
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             run(op,"help");
-            checkMining(p,sounds);
+            com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);
             checkFootsteps(op,p,at,sounds);
             run(op,"steps");
             run(op,"mining");
-            verify(Footsteps.busy(p) && PlayerEvents.of(p).mining.size()==7,"footsteps and mining queued");
+            verify(Footsteps.busy(p) && PlayerEvents.of(p).mining.active(),"footsteps and mining queued");
             run(op,"sound");
             checkCycles();
             var bag = new Jumpscares.Rotation();
@@ -471,7 +416,7 @@ public final class Check {
             verify(state.isPaused() && state.totalTicks()%24000L==18000, "frozen midnight");
             run(op,"stop");
             verify(state.isPaused() && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(p).visitors().isEmpty()
-                && !Footsteps.busy(p) && PlayerEvents.of(p).mining.size()==0, "personal stop keeps shared long night");
+                && !Footsteps.busy(p) && !PlayerEvents.of(p).mining.active(), "personal stop keeps shared long night");
             run(op,"stop all");
             verify(!state.isPaused(),"global stop restores the Overworld clock");
             run(op,"sign");
