@@ -1,6 +1,10 @@
 package com.mars.serversidehorror;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import net.minecraft.core.Direction;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
@@ -13,7 +17,9 @@ import net.minecraft.world.phys.Vec3;
 /** Per-viewer walk from a concealed starting position. */
 final class WatcherReveal {
     enum Kind {
-        STEP, PASS, PEEK;
+        STEP(2.5), PASS(3.4), PEEK(1.65), DOOR(2.25);
+        final double speed;
+        Kind(double blocksPerSecond) { speed=blocksPerSecond/20; }
         String command() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
     enum Result { WALKING, STAND, FLEE }
@@ -21,7 +27,6 @@ final class WatcherReveal {
         BlockPos start() { return route.getFirst(); }
         BlockPos end() { return route.getLast(); }
     }
-    private static final double WALK=2.5/20;
     private static final int MAX_LEG=4;
 
     static Kind roll(int n) {
@@ -29,65 +34,134 @@ final class WatcherReveal {
     }
 
     // Enforce the minimum along the whole entrance, even between waypoints.
-    private static boolean tooClose(Vec3 owner,Vec3 from,Vec3 to) {
+    static boolean tooClose(Vec3 owner,Vec3 from,Vec3 to) {
         var leg=to.subtract(from);
         double t=Mth.clamp(owner.subtract(from).dot(leg)/leg.lengthSqr(),0.0,1.0);
         return from.lerp(to,t).distanceToSqr(owner)<Watcher.MIN_SPAWN*Watcher.MIN_SPAWN;
     }
 
-    // Trace outward from the visible waypoint. Store each floor height
-    // so walking back from cover follows the actual steps, not a slope.
+    // Expand from the visible point. Every edge has to be walkable in reverse
+    // too, since the watcher actually enters from the other end.
+    private record Lane(List<BlockPos> steps,int dx,int dz,int turns,double length) {
+        BlockPos end() { return steps.getLast(); }
+    }
+
     static Plan plan(ServerPlayer owner,WatcherPath path,BlockPos stand,int max,Kind kind) {
+        if (kind==Kind.DOOR) return null; // Doorways have a dedicated two-block threshold.
         var center=Vec3.atBottomCenterOf(stand);
-        var axis=center.subtract(owner.position());
-        var lateral=new Vec3(axis.z,0,-axis.x).normalize();
-        var hidden=new ArrayList<List<BlockPos>>();
-        for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) {
-            if (dx==0 && dz==0) continue;
-            var lane=new ArrayList<BlockPos>();
-            lane.add(stand);
-            for (int i=1;i<=MAX_LEG;i++) {
-                var last=lane.getLast();
+        var queue=new ArrayDeque<Lane>();
+        queue.add(new Lane(List.of(stand),0,0,0,0));
+        var visited=new HashSet<BlockPos>();
+        visited.add(stand);
+        var hidden=new ArrayList<Lane>();
+        while (!queue.isEmpty()) {
+            var lane=queue.removeFirst();
+            var last=lane.end();
+            if (lane.length+1>MAX_LEG) continue;
+            for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) {
+                if (dx==0 && dz==0) continue;
+                int turns=lane.turns+(lane.length>0 && (dx!=lane.dx || dz!=lane.dz) ? 1 : 0);
+                double length=lane.length+Math.hypot(dx,dz);
+                if (turns>2 || length>MAX_LEG || lane.dx*dx+lane.dz*dz<0) continue;
                 var next=path.neighbor(last,dx,dz);
-                if (next==null || Math.abs(next.getY()-owner.blockPosition().getY())>Watcher.VERTICAL_RANGE
-                        || !path.loadedTo(next)) break;
+                if (next==null || visited.contains(next) || !last.equals(path.neighbor(next,-dx,-dz))
+                        || Math.abs(next.getY()-owner.blockPosition().getY())>Watcher.VERTICAL_RANGE
+                        || !path.loadedTo(next)) continue;
                 var point=Vec3.atBottomCenterOf(next);
                 if (point.distanceToSqr(center)>MAX_LEG*MAX_LEG
                         || point.distanceTo(owner.position())>Math.min(64,max+MAX_LEG)
-                        || tooClose(owner.position(),Vec3.atBottomCenterOf(last),point)) break;
-                lane.add(next);
-                if (!path.concealed(point)) continue;
-                if (hidden.isEmpty() && !Double.isFinite(path.cover(stand).cost())) return null;
-                // Require opposite sides of the gap, not two positions
-                // hidden in the shadow of a single pillar.
-                double side=lateral.dot(point.subtract(center));
-                if (kind==Kind.PASS) for (var first:hidden) {
-                    double other=lateral.dot(Vec3.atBottomCenterOf(first.getLast()).subtract(center));
-                    if (side*other<0 && Math.abs(side-other)>=2.5) {
-                        var route=new ArrayList<>(first.reversed());
-                        route.addAll(lane.subList(1,lane.size()));
-                        return new Plan(List.copyOf(route),stand,Kind.PASS);
-                    }
-                }
-                hidden.add(lane);
-                break;
+                        || tooClose(owner.position(),Vec3.atBottomCenterOf(last),point)) continue;
+                visited.add(next);
+                var steps=new ArrayList<>(lane.steps);
+                steps.add(next);
+                var extension=new Lane(steps,dx,dz,turns,length);
+                if (path.concealed(point)) {
+                    if (hidden.isEmpty() && !Double.isFinite(path.cover(stand).cost())) return null;
+                    hidden.add(extension);
+                } else queue.addLast(extension);
             }
         }
         if (hidden.isEmpty()) return null;
-        var entry=hidden.stream().min(java.util.Comparator.comparingDouble(lane->stand.distSqr(lane.getLast()))).orElseThrow();
-        return new Plan(List.copyOf(entry.reversed()),stand,kind==Kind.PASS ? Kind.STEP : kind);
+        hidden.sort(Comparator.comparingDouble(lane -> lane.length+lane.turns*0.4));
+        if (kind==Kind.PASS) {
+            var pass=crossing(owner,stand,hidden);
+            if (pass!=null) return pass;
+        } else if (kind==Kind.PEEK) {
+            for (var lane:hidden) {
+                var route=lane.steps.reversed();
+                if (canPeek(path,route)) return new Plan(List.copyOf(route),stand,kind);
+            }
+        }
+        return new Plan(List.copyOf(hidden.getFirst().steps.reversed()),stand,Kind.STEP);
+    }
+
+    // Passes prefer an unbroken line. Allow at most one shallow change
+    // of heading, even when the two halves separately look walkable.
+    private static Plan crossing(ServerPlayer owner,BlockPos stand,List<Lane> hidden) {
+        var center=Vec3.atBottomCenterOf(stand);
+        var axis=center.subtract(owner.position());
+        var lateral=new Vec3(axis.z,0,-axis.x).normalize();
+        Plan best=null;
+        double bestCost=Double.POSITIVE_INFINITY;
+        for (int i=0;i<hidden.size();i++) for(int j=i+1;j<hidden.size();j++) {
+            var a=hidden.get(i);
+            var b=hidden.get(j);
+            double left=lateral.dot(Vec3.atBottomCenterOf(a.end()).subtract(center));
+            double right=lateral.dot(Vec3.atBottomCenterOf(b.end()).subtract(center));
+            if (left*right>=0 || Math.abs(left-right)<2.5 || a.turns+b.turns>1) continue;
+            var route=new ArrayList<>(a.steps.reversed());
+            route.addAll(b.steps.subList(1,b.steps.size()));
+            int bends=0;
+            for(int k=2;k<route.size();k++) {
+                var prev=route.get(k-1).subtract(route.get(k-2));
+                var next=route.get(k).subtract(route.get(k-1));
+                if (prev.getX()*next.getX()+prev.getZ()*next.getZ()<=0) { bends=2; break; }
+                if (prev.getX()!=next.getX() || prev.getZ()!=next.getZ()) bends++;
+            }
+            double cost=bends*10+a.length+b.length;
+            if (bends<=1 && cost<bestCost) {
+                bestCost=cost;
+                best=new Plan(List.copyOf(route),stand,Kind.PASS);
+            }
+        }
+        return best;
+    }
+
+    private static boolean canPeek(WatcherPath path,List<BlockPos> route) {
+        for (int i=1;i<route.size();i++) {
+            var from=Vec3.atBottomCenterOf(route.get(i-1));
+            var to=Vec3.atBottomCenterOf(route.get(i));
+            for (int sample=1;sample<=16;sample++) {
+                var p=from.lerp(to,sample/16.0);
+                if (from.y!=to.y) {
+                    double y=sample/16.0>(to.y>from.y ? 0.2 : 0.8) ? to.y : from.y;
+                    p=new Vec3(p.x,y,p.z);
+                }
+                if (path.eyesVisible(p)) return path.partial(p);
+            }
+        }
+        return false;
     }
 
     private final Plan plan;
     private final WatcherPath path;
+    private final WatcherDoors doors;
     private final VecDeltaCodec codec=new VecDeltaCodec();
     private final Vec3 initialLook;
-    private int waypoint=1;
+    private int waypoint=1,age;
+    private boolean crossingDoor,urgent;
+
+    boolean finishDoorway() {
+        if (!crossingDoor) return false;
+        urgent=true;
+        return true;
+    }
 
     WatcherReveal(ServerPlayer owner,Plan plan) {
         this.plan=plan;
         initialLook=owner.getLookAngle();
         path=new WatcherPath(owner);
+        doors=PlayerEvents.of(owner).doors;
         codec.setBase(Vec3.atBottomCenterOf(plan.start()));
     }
 
@@ -99,22 +173,31 @@ final class WatcherReveal {
         var previous=plan.route.get(waypoint-1);
         var target=plan.route.get(waypoint);
         int dx=target.getX()-previous.getX(), dz=target.getZ()-previous.getZ();
-        if (!path.walkable(previous) || !target.equals(path.neighbor(previous,dx,dz))) return Result.FLEE;
+        boolean threshold=plan.kind==Kind.DOOR && waypoint==plan.route.size()-1;
+        if (!path.walkable(previous)) return Result.FLEE;
+        BlockPos door=null;
+        if (threshold) {
+            door=previous.offset(dx/2,0,dz/2);
+            if (!path.walkable(target) || !owner.level().getBlockState(door.below())
+                    .isFaceSturdy(owner.level(),door.below(),Direction.UP) || !doors.cross(door,dx==0 ? Direction.Axis.Z : Direction.Axis.X))
+                return Result.FLEE;
+            crossingDoor=true;
+        } else if (!target.equals(path.neighbor(previous,dx,dz))) return Result.FLEE;
         var end=Vec3.atBottomCenterOf(target);
         var delta=end.subtract(feet);
-        var next=WatcherPath.stride(fake,end,WALK);
+        double speed=urgent ? 8.0/20 : plan.kind.speed*Math.min(1,0.7+0.1*age++);
+        var next=WatcherPath.stride(fake,end,speed);
         // A player already looking at the hiding place should see the walk.
         // A new turn toward an exposed watcher can still interrupt it.
         var offset=fake.getEyePosition().subtract(owner.getEyePosition());
-        if (Watcher.inFocus(owner.getLookAngle(),offset) && !Watcher.inFocus(initialLook,offset)
+        if (plan.kind!=Kind.DOOR && Watcher.inFocus(owner.getLookAngle(),offset) && !Watcher.inFocus(initialLook,offset)
                 && owner.hasLineOfSight(fake)) return Result.STAND;
-        if (!owner.level().noCollision(fake,fake.getBoundingBox().move(next.subtract(feet)))) return Result.FLEE;
+        if (!doors.fits(fake,fake.getBoundingBox().move(next.subtract(feet)),door)) return Result.FLEE;
         move(owner,fake,next,delta);
-        // Stop on the first clear eye ray. At 1/8 block per tick the far
-        // shoulder is still behind the edge as the face comes into view.
-        if (plan.kind==Kind.PEEK && owner.hasLineOfSight(fake)) return Result.STAND;
+        if (plan.kind==Kind.PEEK && path.eyesVisible(next))
+            return path.partial(next) ? Result.STAND : Result.FLEE;
         if (!next.equals(end) || ++waypoint<plan.route.size()) return Result.WALKING;
-        return plan.kind==Kind.PASS ? Result.FLEE : Result.STAND;
+        return urgent || plan.kind==Kind.PASS || plan.kind==Kind.PEEK ? Result.FLEE : Result.STAND;
     }
 
     private void move(ServerPlayer owner,ServerPlayer fake,Vec3 next,Vec3 delta) {

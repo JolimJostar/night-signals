@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipBlockStateContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -84,6 +85,24 @@ final class WatcherPath {
     boolean blocked(Vec3 point) {
         var ray=new ClipBlockStateContext(owner.getEyePosition(),point,BlockState::isSolidRender);
         return level.isBlockInLine(ray).getType()==HitResult.Type.BLOCK;
+    }
+
+    boolean eyesVisible(Vec3 feet) {
+        return level.clip(new ClipContext(owner.getEyePosition(),feet.add(0,1.62,0),ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,owner)).getType()==HitResult.Type.MISS;
+    }
+
+    // The eyes must clear the edge while the same side of the head,
+    // shoulder and torso remains behind opaque cover.
+    boolean partial(Vec3 feet) {
+        var sight=feet.subtract(owner.position());
+        var side=new Vec3(sight.z,0,-sight.x).normalize();
+        for (int sign:new int[]{-1,1}) {
+            if (blocked(feet.add(side.scale(0.21*sign)).add(0,1.62,0))
+                    && blocked(feet.add(side.scale(0.29*sign)).add(0,1.36,0))
+                    && blocked(feet.add(side.scale(0.24*sign)).add(0,0.94,0))) return true;
+        }
+        return false;
     }
 
     // A corner can hide the eyes before the shoulders and legs. Check the whole

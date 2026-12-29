@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.52` | 26.3 | [0.4.52](night-signals-26.3-0.4.52.jar) | Watchers enter through doors, vary their pace and choose fresh cover and smoother routes |
 | `v0.4.51` | 26.3 | [0.4.51](night-signals-26.3-0.4.51.jar) | Keep five jumpscares with their original numbers and saved rotation progress |
 | `v0.4.50` | 26.3 | [0.4.50](night-signals-26.3-0.4.50.jar) | Replace random sound scares with one private splash at nearby open water |
 | `v0.4.49` | 26.3 | [0.4.49](night-signals-26.3-0.4.49.jar) | Choose step, pass or peek by command and keep the chosen reveal across retries |

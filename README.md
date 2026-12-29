@@ -1,6 +1,6 @@
-# Night Signals 0.4.51 for Minecraft Java 26.3
+# Night Signals 0.4.52 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.51.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.52.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Backrooms
 
@@ -52,19 +52,23 @@ The world remembers names and skin texture properties from joins. Older saves us
 
 Every watcher, starer and copy starts behind opaque cover. A single pillar two blocks high can work. The watcher starts walking on its first tick. The whole planned entrance stays at least 20 blocks from your position at spawn.
 
-The watcher walks at 2.5 blocks per second. It favors entrances about 18° from your crosshair, just outside the 15° gaze trigger. Cover directly ahead also works. If you turn to look at an exposed watcher mid-walk, it can stop to watch you. These checks use your server-side eye position and facing direction. Third-person and independent cameras can show a different view.
+The watcher starts moving immediately and accelerates over its first four ticks. It favors entrances about 18° from your crosshair, just outside the 15° gaze trigger. Cover directly ahead also works. If you turn to look at an exposed watcher mid-walk, it can stop to watch you. These checks use your server-side eye position and facing direction. Third-person and independent cameras can show a different view.
 
-| Reveal | Chance | What you see |
+When there is a usable closed door, a natural encounter has a 20% chance to use it. The remaining encounters use the mix below. The watcher can also take the doorway if there is no other suitable entrance.
+
+| Reveal | Chance without a door | What you see |
 |---|---:|---|
-| Step out | 50% | It walks around the edge and stands watching you. |
-| Passing figure | 30% | It crosses a gap and disappears behind different cover. Without a nearby crossing it steps out instead. |
-| Partial reveal | 20% | It stops as soon as it can see you past the edge. |
+| Step out | 50% | It walks around the edge at up to 2.5 blocks/s and stands watching you. |
+| Passing figure | 30% | It crosses a gap at up to 3.4 blocks/s and disappears behind different cover. It prefers a straight line and allows one turn of up to 45°. It checks up to 48 routes before falling back to a step. |
+| Partial reveal | 20% | It moves at up to 1.65 blocks/s and stops when its eyes are visible with one side of its head, shoulder and torso still hidden. It can step out if no peek fits. |
 
-The default search looks for a visible point 20–50 blocks away, up to 15 blocks above or below the player. It checks a repeatable set of positions and ranks them by viewing angle, distance and light. Natural encounters roll a reveal style on each attempt. Each approach or crossing can extend up to four blocks from that point behind cover. Each tile needs a floor and enough headroom. Watchers can step up or down one block at a time along straight paths. They need a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Automatic encounters stay silent in chat.
+The default search looks for a visible point 20–50 blocks away, up to 15 blocks above or below the player. It ranks positions by viewing angle, distance and light. Each viewer’s last four entrance locations receive lower priority for two minutes. Failed searches move on to further batches of candidates while you stand still. Moving or turning restarts the search near your aim. Natural encounters roll a reveal style on each attempt. Each approach or crossing can extend up to four blocks from that point behind cover. Short approaches can turn up to twice. Each tile needs a floor and enough headroom. Watchers can step up or down one block at a time along straight paths. They need a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Automatic encounters stay silent in chat.
 
 The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS) to scare it away. Looking away or losing sight resets an unfinished look.
 
 If you come within 12 blocks, the watcher immediately runs for cover at eight blocks per second on level ground. This interrupts both the entrance and the half-second pause after a sustained look. Sprinting alone does not trigger flight. It searches up to 192 positions at a time, avoids cutting through corners and steps up one block without jumping. It needs enough space to stand on the higher floor. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
+
+To test a door entrance, stand about 25 blocks from a closed wooden or copper door in an opaque wall and run `/horror watcher door`. Leave two blocks of headroom, solid flooring on both sides and space behind the wall next to the door. The watcher starts behind the wall, walks to the door, opens it, steps through at up to 2.25 blocks/s and closes it behind itself. If you approach mid-crossing, it speeds up to clear the threshold before fleeing.
 
 A watcher can escape through a door when there is room to run straight through and reach cover on the other side. It opens doors that players can open by hand, including wooden and copper doors. It shuts them behind itself after crossing. It leaves open doors alone and can pass an iron door only while it is open. Only the target sees and hears the door move. The server keeps the actual door, collision for players and redstone unchanged. Stopping the event restores the current door state on the viewer's screen.
 

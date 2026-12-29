@@ -1,6 +1,8 @@
 package com.mars.serversidehorror;
 
 import java.util.HashMap;
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
@@ -40,6 +42,39 @@ final class WatcherDoors {
                 && state.getValue(DoorBlock.FACING).getAxis()==travel
                 && (door.isOpen(state) || door.type().canOpenByHand())
                 && level.getBlockState(pos.above())==state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER);
+    }
+
+    // Begin behind the jamb, never directly behind a potentially glazed
+    // door. Approach from the far side and cross the threshold in one leg.
+    static WatcherReveal.Plan entrance(ServerPlayer owner,WatcherPath path,BlockPos door,int radius) {
+        var level=owner.level();
+        var state=level.getBlockState(door);
+        if (!(state.getBlock() instanceof DoorBlock) || state.getValue(DoorBlock.OPEN)) return null;
+        var facing=state.getValue(DoorBlock.FACING);
+        if (!usable(level,door,facing.getAxis()) || !level.getBlockState(door.below()).isFaceSturdy(level,door.below(),Direction.UP))
+            return null;
+        var origin=owner.position();
+        var axis=Vec3.atBottomCenterOf(door.relative(facing)).subtract(Vec3.atBottomCenterOf(door));
+        if (origin.subtract(Vec3.atBottomCenterOf(door)).dot(axis)<0) facing=facing.getOpposite();
+        var stand=door.relative(facing);
+        var back=door.relative(facing.getOpposite());
+        var frontPoint=Vec3.atBottomCenterOf(stand);
+        var backPoint=Vec3.atBottomCenterOf(back);
+        if (!path.walkable(stand) || !path.walkable(back) || !path.loadedTo(back) || !path.loadedTo(stand)
+                || Math.abs(stand.getY()-owner.blockPosition().getY())>Watcher.VERTICAL_RANGE
+                || frontPoint.subtract(origin).horizontalDistance()<Watcher.MIN_SPAWN
+                || frontPoint.distanceTo(origin)>radius || backPoint.distanceTo(origin)>64
+                || WatcherReveal.tooClose(origin,backPoint,frontPoint) || !path.eyesVisible(frontPoint))
+            return null;
+        for (var side:List.of(facing.getClockWise(),facing.getCounterClockWise())) {
+            var start=back.relative(side);
+            var point=Vec3.atBottomCenterOf(start);
+            if (!path.walkable(start) || !path.loadedTo(start) || point.distanceTo(origin)>Math.min(64,radius+4)
+                    || WatcherReveal.tooClose(origin,point,backPoint) || !path.concealed(point)) continue;
+            if (Double.isFinite(path.cover(stand).cost()))
+                return new WatcherReveal.Plan(List.of(start,back,stand),stand,WatcherReveal.Kind.DOOR);
+        }
+        return null;
     }
 
     private void show(BlockPos pos,BlockState lower) {

@@ -21,7 +21,7 @@ public final class WatcherCheck {
     }
 
     // Use a repeatable step-out for the gaze and lifetime tests. The
-    // separate reveal tests exercise all three choices and interruptions.
+    // separate reveal tests exercise the entrance styles and interruptions.
     public static Vec3 standing(ServerPlayer player,List<Packet<?>> packets,int radius) {
         var saved=random;
         packets.clear();
@@ -37,7 +37,7 @@ public final class WatcherCheck {
         check(new WatcherPath(player).concealed(start) && start.distanceTo(player.position())>=20,"immediate hidden spawn");
         var codec=new VecDeltaCodec();
         codec.setBase(start);
-        for(int tick=1;tick<=36;tick++) {
+        for(int tick=1;tick<=48;tick++) {
             packets.clear();
             PlayerEvents.tick();
             boolean moved=false;
@@ -108,6 +108,7 @@ public final class WatcherCheck {
             elevation(player,at,packets);
             narrowCover(player,at,packets);
             reveal(player,at,packets);
+            entrances(player,at,packets);
             retryArrival(player,at,packets);
             pursuit(player,at,packets);
             trunks(player,at,true);
@@ -281,10 +282,10 @@ public final class WatcherCheck {
             put.accept(open.above(),Blocks.AIR);
             var codec=new VecDeltaCodec();
             codec.setBase(start);
-            for(int i=1;i<=8;i++) {
+            for(int i=1;i<=9;i++) {
                 packets.clear();
                 var result=reveal.tick(owner,ghost);
-                check(result==(i==8 ? WatcherReveal.Result.STAND : WatcherReveal.Result.WALKING),"step timing "+i);
+                check(result==(i==9 ? WatcherReveal.Result.STAND : WatcherReveal.Result.WALKING),"step timing "+i);
                 var packet=packets.stream().filter(ClientboundMoveEntityPacket.PosRot.class::isInstance)
                         .map(ClientboundMoveEntityPacket.PosRot.class::cast).findFirst().orElseThrow();
                 var pos=packet.getPositionDelta().decode(codec).endPosition();
@@ -444,7 +445,7 @@ public final class WatcherCheck {
             check(WatcherReveal.plan(owner,path,stand,40,WatcherReveal.Kind.STEP)==null,"19.99 blocks is too close");
             System.out.println("NIGHTCHECK OK watcher entrance allowed at 20 and rejected at 19.99");
             owner.snapTo(at,0,0);
-            for(var kind:WatcherReveal.Kind.values()) {
+            for(var kind:List.of(WatcherReveal.Kind.STEP,WatcherReveal.Kind.PASS,WatcherReveal.Kind.PEEK)) {
                 var plan=WatcherReveal.plan(owner,path,stand,40,kind);
                 check(plan!=null && plan.kind()==kind,"find two-pillar route "+kind);
                 var start=Vec3.atBottomCenterOf(plan.start());
@@ -457,22 +458,23 @@ public final class WatcherCheck {
                     packets.clear();
                     var previous=ghost.position();
                     removed=watcher.expired(owner,ghost);
-                    if(tick==1) check(previous.distanceTo(ghost.position())>0.124,"first tick walk "+kind);
+                    if(tick<=3) check(Math.abs(previous.distanceTo(ghost.position())-kind.speed*(0.6+tick*0.1))<1e-6,
+                            "first tick movement and acceleration "+kind);
                     check(ghost.position().distanceTo(owner.position())>=20 && level.noCollision(ghost,ghost.getBoundingBox()),
                             "arrival stays clear and at least 20 blocks away");
-                    check(previous.distanceTo(ghost.position())<=0.126,"natural walk to reveal");
+                    check(previous.distanceTo(ghost.position())<=kind.speed+0.001,"natural walk to reveal");
                     if(!path.concealed(ghost.position())) seen=true;
                     if(removed || kind!=WatcherReveal.Kind.PASS && watcher.reveal==null) break;
                 }
                 check(seen,"visible interval "+kind);
                 if(kind==WatcherReveal.Kind.PASS) {
+                    check(plan.route().stream().allMatch(pos -> pos.getZ()==stand.getZ()),"prefer a straight crossing");
                     check(removed && !plan.start().equals(plan.end()) && path.concealed(ghost.position())
                             && ghost.blockPosition().equals(plan.end()),"cross to different cover then disappear");
                 } else {
                     check(!removed && watcher.reveal==null && owner.hasLineOfSight(ghost),"eyes exposed "+kind);
                     if(kind==WatcherReveal.Kind.STEP) check(ghost.blockPosition().equals(stand),"walk all the way out");
-                    else check(path.blocked(ghost.getEyePosition().add(-0.29,0,0))
-                            || path.blocked(ghost.getEyePosition().add(0.29,0,0)),"one side concealed when peeking");
+                    else check(path.partial(ghost.position()),"head, shoulder and torso partially hidden");
                 }
             }
             for (int scenario=0;scenario<4;scenario++) {
@@ -586,6 +588,122 @@ public final class WatcherCheck {
             System.out.println("NIGHTCHECK OK two-block pillar directly ahead at 25 angles, brief concealment and priority over pit");
         } finally {
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            packets.clear();
+            owner.snapTo(at,0,0);
+        }
+    }
+
+    private static void entrances(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        var path=new WatcherPath(owner);
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        java.util.function.BiConsumer<BlockPos,net.minecraft.world.level.block.state.BlockState> put=(pos,state)->{
+            old.putIfAbsent(pos,level.getBlockState(pos));
+            level.setBlock(pos,state,Block.UPDATE_NONE);
+        };
+        java.util.function.Consumer<BlockPos> wall=pos->{
+            put.accept(pos,Blocks.STONE.defaultBlockState());
+            put.accept(pos.above(),Blocks.STONE.defaultBlockState());
+        };
+        java.util.function.BiConsumer<BlockPos,net.minecraft.world.level.block.state.BlockState> panel=(pos,state)->{
+            put.accept(pos,state);
+            put.accept(pos.above(),state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER));
+        };
+        Runnable restore=()->old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+        var oak=Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,Direction.NORTH);
+        var door=at.south(25);
+        try {
+            PlayerEvents.stop(owner);
+            owner.snapTo(at,0,0);
+            wall.accept(door);
+            var turn=WatcherReveal.plan(owner,path,door.north().east(),50,WatcherReveal.Kind.STEP);
+            check(turn!=null && turn.route().size()>=4 && turn.start().equals(door.south()),"bend around a corner");
+            restore.run();
+            wall.accept(door.east(8));
+            wall.accept(door.west(1));
+            wall.accept(door.west(5));
+            var saved=random;
+            try {
+                long seed=0;
+                while (WatcherReveal.roll(RandomSource.create(seed).nextInt(10))!=WatcherReveal.Kind.PASS) seed++;
+                random=RandomSource.create(seed);
+                var crossing=Watcher.find(owner,50).plan();
+                check(crossing.kind()==WatcherReveal.Kind.PASS && crossing.stand().getX()<at.getX(),
+                        "natural pass searches past a more highly ranked single pillar");
+            } finally { random=saved; }
+            restore.run();
+            wall.accept(door.east(8));
+            wall.accept(door.west(8));
+            var first=Watcher.find(owner,50,WatcherReveal.Kind.STEP).plan();
+            var search=PlayerEvents.of(owner).watcherSearch;
+            long now=level.getGameTime();
+            search.remember(first,now);
+            var second=Watcher.find(owner,50,WatcherReveal.Kind.STEP).plan();
+            check(first.start().distSqr(second.start())>16,"prefer fresh cover");
+            var expired=new Watcher.Search();
+            expired.remember(first,now-2400);
+            expired.begin(owner,50,WatcherReveal.Kind.STEP);
+            check(expired.penalty(first.start())==0,"reuse cover after two minutes");
+            PlayerEvents.stop(owner);
+            restore.run();
+
+            wall.accept(door.east());
+            wall.accept(door.west());
+            panel.accept(door,Blocks.IRON_DOOR.defaultBlockState());
+            check(Watcher.find(owner,50,WatcherReveal.Kind.DOOR).plan()==null,"never open iron for an entrance");
+            panel.accept(door,oak.setValue(DoorBlock.OPEN,true));
+            check(Watcher.find(owner,50,WatcherReveal.Kind.DOOR).plan()==null,"forced opening needs a closed door");
+            panel.accept(door,oak);
+            put.accept(door.south(),Blocks.STONE.defaultBlockState());
+            check(Watcher.find(owner,50,WatcherReveal.Kind.DOOR).plan()==null,"blocked approach");
+            put.accept(door.south(),Blocks.AIR.defaultBlockState());
+            // Twelve better-ranked doors lack a walkable approach. The
+            // second check must reach the valid door with a stationary viewer.
+            for(int x=5;x<=16;x++) {
+                var bad=at.offset(x,0,30);
+                panel.accept(bad,oak);
+                put.accept(bad.south(),Blocks.STONE.defaultBlockState());
+            }
+            packets.clear();
+            try {
+                var op=owner.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
+                check(level.getServer().getCommands().getDispatcher().execute("horror watcher door",op)==1,
+                        "door test request accepted");
+            } catch(com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new AssertionError(e);
+            }
+            for(int i=0;i<99;i++) PlayerEvents.tick();
+            check(PlayerEvents.of(owner).watcherCount()==0,"first door batch exhausted");
+            PlayerEvents.tick();
+            check(PlayerEvents.of(owner).watcherCount()==1,"stationary retry finds the next door");
+            var spawn=packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
+                    .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
+            var codec=new VecDeltaCodec();
+            codec.setBase(new Vec3(spawn.getX(),spawn.getY(),spawn.getZ()));
+            check(path.concealed(codec.getBase()),"door spawn is concealed");
+            for(int i=0;i<33;i++) {
+                PlayerEvents.tick();
+                check(level.getBlockState(door)==oak && !level.getBlockState(door.above()).getValue(DoorBlock.OPEN),
+                        "real door stays shut");
+            }
+            int updates=0,sounds=0;
+            for(var pkt:packets) {
+                if(pkt instanceof ClientboundBlockUpdatePacket block) {
+                    check(block.getBlockState().getValue(DoorBlock.OPEN)==(updates<2),"open before close");
+                    if(updates==2) check(codec.getBase().z<door.getZ(),"close behind watcher");
+                    updates++;
+                } else if(pkt instanceof ClientboundMoveEntityPacket.PosRot move) {
+                    var to=move.getPositionDelta().decode(codec).endPosition();
+                    if(to.z<door.getZ()+1.3 && to.z>door.getZ()-0.3) check(updates==2,"door open during crossing");
+                    codec.setBase(to);
+                } else if(pkt instanceof ClientboundSoundPacket) sounds++;
+            }
+            check(updates==4 && sounds==2 && codec.getBase().distanceTo(Vec3.atBottomCenterOf(door.north()))<0.001,
+                    "walk out through a private door, close both halves and stand "+updates+" "+sounds+" "+codec.getBase());
+            System.out.println("NIGHTCHECK OK bent entrance, fresh cover, stationary search batches and private door entrance");
+        } finally {
+            PlayerEvents.stop(owner);
+            restore.run();
             packets.clear();
             owner.snapTo(at,0,0);
         }

@@ -1,6 +1,6 @@
-# Night Signals 0.4.51 · singleplayer and server commands for 26.3
+# Night Signals 0.4.52 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.51.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.52.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -40,10 +40,11 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Replace the nu
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Aim briefly and click within 30 seconds. Wait for three heavy blows and click again after 2.1 seconds. |
 | `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only you hear [one splash](README.md#water-splash). No watcher or follow-up. |
-| `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Watcher spawned.** Move or turn to change the search. The success message names the reveal. |
+| `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Watcher spawned.** Retries check further candidates. Move or turn to restart near your aim. The success message names the reveal. |
 | `/horror watcher step` | Walk out of hiding and stand watching. |
 | `/horror watcher pass` | Cross between two hiding places. With only one usable hiding place the request waits for a crossing. |
-| `/horror watcher peek` | Stop at the first clear line of sight around the edge. |
+| `/horror watcher peek` | Show the eyes with one side of the head, shoulder and torso still hidden. |
+| `/horror watcher door` | Open a closed wooden or copper door, enter and shut it behind the watcher. Leave a clear path on both sides and opaque cover beside the door. Only the viewer sees and hears it. |
 | `/horror watcher random` | Same as `/horror watcher`. The natural roll can substitute a step if a crossing is unavailable. |
 | `/horror watcher cancel` | Cancel your pending request. This leaves active watchers and other events alone. |
 | `/horror starer` | One immediate attempt at 20–50 blocks with a random skin and visible name. Choose a name with `/horror starer Alex` and optionally a reveal with `/horror starer Alex peek`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
@@ -57,7 +58,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Replace the nu
 | `/horror stop` | Clears your active scares, pending follow-up and personal grace period. Long night continues. From the server console without a player, this clears all effects. |
 | `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |
 
-The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|random]` keeps the supplied settings. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. Placement retries are per target, and only the issuer receives the reports. Invalid names and radii below 20 fail immediately.
+The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|door|random]` keeps the supplied settings. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. Placement retries are per target, and only the issuer receives the reports. Invalid names and radii below 20 fail immediately.
 
 ## World edits and hazards
 

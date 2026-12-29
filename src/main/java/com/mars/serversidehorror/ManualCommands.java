@@ -30,7 +30,7 @@ import static net.minecraft.commands.Commands.literal;
 public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
-            Watchers: watcher [step|pass|peek|random|cancel] (retries every 5s)
+            Watchers: watcher [step|pass|peek|door|random|cancel] (retries every 5s)
             One attempt: starer [name [mode]], copy [mode]
             Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor

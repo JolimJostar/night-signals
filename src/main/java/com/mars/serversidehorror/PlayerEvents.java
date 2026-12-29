@@ -41,6 +41,7 @@ public final class PlayerEvents {
     final StuckDoor stuck;
     public final Escalation events;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
+    final Watcher.Search watcherSearch=new Watcher.Search();
     private WatcherRequest pendingWatcher;
     private int watcherCheck;
     private final Map<ServerPlayer, Visitor> visitors = new HashMap<>();
@@ -155,6 +156,7 @@ public final class PlayerEvents {
             request.reply(owner,"A watcher request is already pending. Checking every 5 seconds.",ChatFormatting.YELLOW);
             return false;
         }
+        watcherSearch.reset();
         pendingWatcher=request;
         checkWatcher();
         return true;
@@ -188,6 +190,7 @@ public final class PlayerEvents {
     void watch(ServerPlayer fake,boolean hide,WatcherReveal.Plan plan) {
         var watcher=watch(fake);
         watcher.reveal=new WatcherReveal(owner,plan);
+        watcherSearch.remember(plan,owner.level().getGameTime());
         if (hide) {
             // Send a temporary team only to this viewer. Never edit the server scoreboard.
             var board = new Scoreboard();

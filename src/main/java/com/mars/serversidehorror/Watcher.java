@@ -1,6 +1,10 @@
 package com.mars.serversidehorror;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import java.util.Comparator;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
@@ -40,11 +44,58 @@ final class Watcher {
     PlayerTeam team;
 
     private static final int COVER_RADIUS = 3, ROUTE_CHECKS = 12;
-    private record Candidate(BlockPos feet,double score,boolean corner) {}
+    private record Candidate(BlockPos feet,double score) {}
+
+    // Per-viewer state. A failed search resumes in the next batch while a
+    // change of viewpoint or command starts at the best candidates again.
+    static final class Search {
+        private record Recent(BlockPos start,BlockPos stand,long until) {}
+        private final ArrayDeque<Recent> recent=new ArrayDeque<>();
+        private Vec3 origin,look;
+        private WatcherReveal.Kind mode;
+        private int radius,columns,offset,doorOffset;
+        private boolean moreColumns;
+
+        void begin(ServerPlayer owner,int max,WatcherReveal.Kind requested) {
+            long now=owner.level().getGameTime();
+            recent.removeIf(site -> now>=site.until);
+            if (origin==null || owner.position().distanceToSqr(origin)>0.25
+                    || look.dot(owner.getLookAngle())<0.99985 || mode!=requested || radius!=max) {
+                reset();
+                origin=owner.position();
+                look=owner.getLookAngle();
+                radius=max;
+                mode=requested;
+            }
+            moreColumns=false;
+        }
+
+        void reset() { columns=offset=doorOffset=0; }
+
+        void failed(boolean more,int budget) {
+            if (more) offset+=budget;
+            else {
+                offset=0;
+                columns=moreColumns ? columns+COLUMNS : 0;
+            }
+        }
+
+        void remember(WatcherReveal.Plan plan,long now) {
+            reset();
+            if (recent.size()==4) recent.removeFirst();
+            recent.addLast(new Recent(plan.start(),plan.stand(),now+120*20));
+        }
+
+        double penalty(BlockPos p) {
+            for (var site:recent)
+                if (site.start.distSqr(p)<=16 || site.stand.distSqr(p)<=16) return 22;
+            return 0;
+        }
+    }
 
     // Keep the most relevant corners across the whole disk. Stopping after
     // the first 96 in coordinate order favored one side of dense forests.
-    private static HashSet<BlockPos> corners(ServerPlayer owner,int max) {
+    private static HashSet<BlockPos> corners(ServerPlayer owner,int max,Search search,List<BlockPos> doors) {
         var level=owner.level();
         var here=owner.blockPosition();
         var result=new HashSet<BlockPos>();
@@ -63,6 +114,9 @@ final class Watcher {
                 cursor.setY(here.getY()+dy);
                 var floor=chunk.getBlockState(cursor);
                 if (floor.isAir()) { air++; continue; }
+                if (floor.getBlock() instanceof DoorBlock && dy>=-VERTICAL_RANGE && dy<=VERTICAL_RANGE
+                        && floor.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER
+                        && !floor.getValue(DoorBlock.OPEN)) doors.add(cursor.immutable());
                 int gap=air;
                 air=0;
                 if (gap<2 || !floor.isFaceSturdy(level,cursor,Direction.UP)) continue;
@@ -88,11 +142,14 @@ final class Watcher {
                 double distance=delta.horizontalDistance();
                 double score=distance<MIN_SPAWN || distance>max ? -1000 :
                         -angleError(forward.dot(delta)/distance);
-                ranked.add(new Candidate(pos,score,true));
+                ranked.add(new Candidate(pos,score));
             }
             ranked.sort(ORDER);
             result.clear();
-            for (int i=0;i<COLUMNS;i++) result.add(ranked.get(i).feet);
+            if (search.columns>=ranked.size()) search.columns=0;
+            int end=Math.min(ranked.size(),search.columns+COLUMNS);
+            search.moreColumns=end<ranked.size();
+            for (int i=search.columns;i<end;i++) result.add(ranked.get(i).feet);
         }
         return result;
     }
@@ -129,7 +186,31 @@ final class Watcher {
         Vec3 look=owner.getLookAngle();
         var kind=requested!=null ? requested : WatcherReveal.roll(random.nextInt(10));
         var candidates = new ArrayList<Candidate>();
-        var edges = corners(owner,max);
+        var search=PlayerEvents.of(owner).watcherSearch;
+        search.begin(owner,max,requested);
+        var doors=new ArrayList<BlockPos>();
+        var edges = corners(owner,max,search,doors);
+        var path=new WatcherPath(owner);
+        WatcherReveal.Plan doorway=null;
+        if (!doors.isEmpty() && (requested==null || requested==WatcherReveal.Kind.DOOR)) {
+            var ranked=new ArrayList<Candidate>();
+            for (var door:doors) {
+                var delta=Vec3.atCenterOf(door).subtract(eye);
+                double distance=delta.length();
+                if (distance<MIN_SPAWN-1 || distance>max+2) continue;
+                ranked.add(new Candidate(door,-angleError(look.dot(delta)/distance)
+                        -0.15*Math.abs(26-distance)-search.penalty(door)));
+            }
+            ranked.sort(ORDER);
+            if (search.doorOffset>=ranked.size()) search.doorOffset=0;
+            int end=Math.min(ranked.size(),search.doorOffset+ROUTE_CHECKS);
+            for(int i=search.doorOffset;i<end && doorway==null;i++)
+                doorway=WatcherDoors.entrance(owner,path,ranked.get(i).feet,max);
+            search.doorOffset=end;
+            if (doorway!=null && (requested!=null || random.nextInt(5)==0)) return Site.found(doorway);
+        }
+        if (requested==WatcherReveal.Kind.DOOR)
+            return Site.rejected("Need a closed hand-openable door with a clear floor on both sides and cover beside it.");
         var sampled = new HashSet<>(edges);
         // A repeatable fan supplements actual wall edges on uneven terrain.
         // Eight staggered rings, with more bearings near the crosshair.
@@ -183,21 +264,23 @@ final class Watcher {
                 }
                 if (!nearCover(level,feet)) continue;
                 double score=0.4*atmosphere(level,feet)-0.15*Math.abs(26-range)
-                        -angleError(look.dot(sight)/range);
-                candidates.add(new Candidate(feet,score,edges.contains(center)));
+                        -angleError(look.dot(sight)/range)-search.penalty(feet);
+                candidates.add(new Candidate(feet,score));
             }
         }
         // Bound pathfinding per spawn. Replan at flight time as the player or
         // terrain may have moved since this check.
         candidates.sort(ORDER);
-        var path = new WatcherPath(owner);
+        int budget=kind==WatcherReveal.Kind.PASS ? 4*ROUTE_CHECKS : 2*ROUTE_CHECKS;
+        if (search.offset>=candidates.size()) search.offset=0;
+        int end=Math.min(candidates.size(),search.offset+budget);
         WatcherReveal.Plan fallback=null;
         double bestScore=Double.NEGATIVE_INFINITY;
-        int corners=0,other=0;
-        for (var spot:candidates) {
-            // Do not trade a near-aim step for a crossing far off screen.
-            if (requested==null && fallback!=null && spot.score<bestScore-6) break;
-            if ((spot.corner ? corners++ : other++)>=ROUTE_CHECKS) continue;
+        for (int i=search.offset;i<end;i++) {
+            var spot=candidates.get(i);
+            // A natural pass can look farther afield, but avoid swapping
+            // a near-aim entrance for one entirely behind the viewer.
+            if (requested==null && fallback!=null && spot.score<bestScore-16) break;
             var plan=WatcherReveal.plan(owner,path,spot.feet,max,kind);
             if (plan==null) continue;
             if (plan.kind()==kind) return Site.found(plan);
@@ -206,11 +289,13 @@ final class Watcher {
                 fallback=plan;
             }
         }
-        if (fallback!=null) {
-            if (requested!=null)
-                return Site.rejected("A pass needs two hiding places on opposite sides of a walkable gap.");
-            return Site.found(fallback);
-        }
+        if (requested==null && fallback!=null) return Site.found(fallback);
+        if (doorway!=null) return Site.found(doorway);
+        search.failed(end<candidates.size(),budget);
+        if (fallback!=null && requested==WatcherReveal.Kind.PASS)
+            return Site.rejected("A pass needs two hiding places on opposite sides of a walkable gap.");
+        if (fallback!=null && requested==WatcherReveal.Kind.PEEK)
+            return Site.rejected("No clear view of the eyes with one shoulder and torso still hidden.");
         if (!candidates.isEmpty()) return Site.rejected("No clear walk from full cover with a short escape route. Try a wider corner.");
         if (obscured) return Site.rejected("The view of the cover edge is blocked. Move where you can see the edge.");
         if (close) return Site.rejected("Nearby cover is too close. Move at least 20 blocks away.");
@@ -245,7 +330,8 @@ final class Watcher {
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
         if (distance>64) return true;
-        if (fake.position().distanceToSqr(owner.position())<=FLIGHT_RADIUS*FLIGHT_RADIUS) return flee(owner,fake);
+        if (fake.position().distanceToSqr(owner.position())<=FLIGHT_RADIUS*FLIGHT_RADIUS
+                && (reveal==null || !reveal.finishDoorway())) return flee(owner,fake);
         if (reveal!=null) {
             var result=reveal.tick(owner,fake);
             if (result==WatcherReveal.Result.WALKING) return false;
