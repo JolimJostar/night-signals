@@ -36,7 +36,7 @@ public final class ManualCommands {
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
-            Level 0: backrooms (enter), backrooms next (explore), backrooms leave (return), backrooms spawn (emergency exit)
+            Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: back, stop (personal), stop all (server-wide)""";
     private static final List<String> EVENTS = List.of("chest","reopen","watcher","starer","copy","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",

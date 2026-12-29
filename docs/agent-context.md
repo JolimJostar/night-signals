@@ -20,7 +20,7 @@ Use `python tools/agents.py areas` for exact paths. The table identifies where t
 
 | Work | Main code | What to protect | Tests |
 |---|---|---|---|
-| Level 0 | `Backrooms`, `BackroomsGenerator`, `BackroomsLayout`, `BackroomsReturns`, `MinecraftServerMixin` | One shared runtime dimension. Travel is manual. Maintain stable room selection, aligned doors, per-player return data and the base-only switch. | `BackroomsCheck` |
+| Backrooms | `Backrooms`, `BackroomsLevel`, `BackroomsRooms`, `BackroomsGenerator`, `BackroomsLayout`, `BackroomsReturns`, `MinecraftServerMixin` | Six levels and a separate boiler annex. Command-only travel. Preserve the first outside origin across level changes. Maintain stable room selection, aligned doors, per-player return data and the base-only switch. | `BackroomsCheck` |
 | Watchers | `Watcher`, `WatcherReveal`, `WatcherPath`, `WatcherEscape`, `WatcherDoors`, `WatcherAppearance` | Short route to full opaque cover required at spawn. Replan on flight. Owner-only movement, head tracking, approach and gaze. Never place a real player entity. | `WatcherCheck`, `AppearanceCheck` and `smoke/Check` |
 | Mining | `PhantomMining`, `MiningActionMixin` | Concealed, plausible tunnel toward player. Stop on sustained observation, even through a wall. Tool-based timings. No excavation. The ending torch is a private block illusion. | `MiningCheck` |
 | Stuck doors | `StuckDoor`, `DoorTarget`, `DoorTargetMixin`, `DoorBlockMixin` | Prepare private interaction targets before use. A vanilla block click cannot start a lock. Remove targets on release, interruption or stop. | `StuckDoorCheck` |

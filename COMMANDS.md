@@ -1,14 +1,16 @@
-# Night Signals 0.4.47 · singleplayer and server commands for 26.3
+# Night Signals 0.4.48 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.47.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.48.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
 Manual commands bypass random odds, event toggles and the grace period. Scares, sounds, watchers and fake visitors are personal. Long night and real world changes affect everyone. See [multiplayer events](README.md#multiplayer-events).
 
-## Level 0
+## Backrooms
 
-Use `/horror backrooms` to enter at the same doorway each time. Use `/horror backrooms next` to jump past the starting area and then advance one room east per use. Use `/horror backrooms leave` to return to your saved position and facing. Use `/horror backrooms spawn` in Level 0 for an emergency exit to world spawn. See the [playtest guide](docs/backrooms.md).
+Use `/horror backrooms` to enter Level 0. Select a level from 0 through 5 directly, for example `/horror backrooms 3` for the electrical station. Use `/horror backrooms boiler` for the boiler room.
+
+`/horror backrooms next` advances to the next level. `/horror backrooms room` moves within the current level. `/horror backrooms leave` returns to your original location and `/horror backrooms spawn` exits to world spawn. See [all destinations](docs/backrooms.md).
 
 ## Jumpscare designs
 

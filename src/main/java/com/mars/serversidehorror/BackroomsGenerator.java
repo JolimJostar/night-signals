@@ -26,20 +26,24 @@ import java.util.concurrent.CompletableFuture;
 /** Vanilla flat foundation and cap keep the heightmaps correct. Only write inside this chunk. */
 final class BackroomsGenerator extends FlatLevelSource {
     private final BackroomsLayout layout;
+    final BackroomsLevel level;
+    private final long seed;
 
-    BackroomsGenerator(RegistryAccess registries, long seed, boolean extras) {
-        super(settings(registries));
-        layout = new BackroomsLayout(seed, extras);
+    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level, boolean extras) {
+        super(settings(registries, level));
+        this.level = level;
+        this.seed = seed;
+        layout = level == BackroomsLevel.LOBBY ? new BackroomsLayout(seed, extras) : null;
     }
 
-    private static FlatLevelGeneratorSettings settings(RegistryAccess registries) {
+    private static FlatLevelGeneratorSettings settings(RegistryAccess registries, BackroomsLevel level) {
         var biome = registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
         var settings = new FlatLevelGeneratorSettings(Optional.of(HolderSet.direct()), biome, List.of());
         settings.getLayersInfo().addAll(List.of(
                 new FlatLayerInfo(1, Blocks.BEDROCK),
-                new FlatLayerInfo(1, Blocks.WOOL.yellow()),
-                new FlatLayerInfo(4, Blocks.AIR),
-                new FlatLayerInfo(1, Blocks.SMOOTH_SANDSTONE),
+                new FlatLayerInfo(1, level.floor),
+                new FlatLayerInfo(level.height, Blocks.AIR),
+                new FlatLayerInfo(1, level.ceiling),
                 new FlatLayerInfo(1, Blocks.BEDROCK)));
         settings.updateLayers();
         return settings;
@@ -53,6 +57,10 @@ final class BackroomsGenerator extends FlatLevelSource {
     }
 
     private ChunkAccess furnish(ChunkAccess chunk) {
+        if (level != BackroomsLevel.LOBBY) {
+            new BackroomsRooms(chunk, seed, level).build();
+            return chunk;
+        }
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         int side = BackroomsLayout.SIDE;
         var room = layout.room(Math.floorDiv(x0, side), Math.floorDiv(z0, side));
