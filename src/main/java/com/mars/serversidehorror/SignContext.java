@@ -13,7 +13,7 @@ record SignContext(Kind kind, BlockPos anchor, int radius, List<String> lines,
                    DoorAccess.House house, DoorAccess.Entrance entrance) {
     enum Kind { BED, HOME, LOGOUT, ENTRANCE, OPEN_ENTRANCE }
 
-    static SignContext choose(EventRun run, Tuning.Decoration options, int min, int max) {
+    static SignContext choose(EventRun run, Tuning.Decoration options, int min, int max, Kind requested) {
         if (!Settings.current().privacy.rememberLocations()) return null;
         var player = run.player;
         var level = player.level();
@@ -28,10 +28,12 @@ record SignContext(Kind kind, BlockPos anchor, int radius, List<String> lines,
                     choices.add(new SignContext(Kind.LOGOUT, BlockPos.containing(l.position()), 3, pools.logout(), null, null)));
         }
         boolean stock = options.entries().equals(SIGNS);
-        if (stock || !pools.home().isEmpty()) addHouse(run, choices, stock, pools.home(), min, max);
-        choices.removeIf(c -> c.lines.isEmpty() || !inRange(player, c.anchor, c.radius, min, max) || !level.isLoaded(c.anchor));
+        if (requested != Kind.BED && requested != Kind.LOGOUT && (stock || !pools.home().isEmpty()))
+            addHouse(run, choices, stock, pools.home(), min, max);
+        choices.removeIf(c -> (requested != null && requested != c.kind) || c.lines.isEmpty()
+                || !inRange(player, c.anchor, c.radius, min, max) || !level.isLoaded(c.anchor));
         // Ordinary signs remain possible even near a suitable landmark.
-        if (choices.isEmpty() || !options.entries().isEmpty() && run.random.nextBoolean()) return null;
+        if (choices.isEmpty() || (requested == null && !options.entries().isEmpty() && run.random.nextBoolean())) return null;
         return choices.get(run.random.nextInt(choices.size()));
     }
 

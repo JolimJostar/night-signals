@@ -33,6 +33,8 @@ final class Decorations extends TerrainJob {
     private final ServerLevel level;
     private BlockPos chosen, corner, shown;
     private SignContext context;
+    private DecorationCheck check;
+    private boolean turned;
     private String headName;
     private List<String> messages;
     private int min, max, seen, corners, rotation, focus;
@@ -71,12 +73,19 @@ final class Decorations extends TerrainJob {
     }
 
     static boolean search(EventRun run, String name, int min, int max) {
+        return search(run, name, min, max, null);
+    }
+
+    static boolean search(EventRun run, String name, int min, int max, DecorationCheck test) {
         if (!ScanBudget.radius(min, max)) return run.fail("Invalid decoration radius.");
         var job = KEYS.get(run.id).of(run.player);
         if (job.run != null) return run.fail("Decoration already active.");
-        var context = run.id == SIGN && name == null
-                ? SignContext.choose(run, run.id.options(Tuning.Decoration.class), min, max) : null;
+        var requested = test == null ? null : test.location;
+        var context = run.id == SIGN && name == null && test != DecorationCheck.GENERAL
+                ? SignContext.choose(run, run.id.options(Tuning.Decoration.class), min, max, requested) : null;
+        if (requested != null && context == null) return run.fail(test.unavailable());
         if (!job.prepare(run, name, context)) return run.fail("No usable decoration content.");
+        job.check = test;
         job.context = context;
         job.min = min;
         job.max = max;
@@ -84,7 +93,8 @@ final class Decorations extends TerrainJob {
         int radius = context == null ? max : context.radius();
         job.begin(run, new BlockSearch(job.level, center.below(), radius, Math.min(radius, 3), s -> !s.isAir()));
         run.queue();
-        return run.success("Searching for a concealed floor.");
+        return run.success(test == null ? "Searching for a concealed floor."
+                : Text.pick("Searching for a hidden site · ", "Поиск скрытого места · ") + DecorationCheck.range(run.id));
     }
 
     private boolean prepare(EventRun run, String requested, SignContext location) {
@@ -129,10 +139,11 @@ final class Decorations extends TerrainJob {
                     || !DecorationSites.exposed(run, pos, true, face)) ? Site.SIGN_BOARD : null;
         }
         if (!DecorationSites.head(level, pos)) return null;
-        if (DecorationSites.behind(player, pos))
+        if (check != DecorationCheck.CORNER && DecorationSites.behind(player, pos))
             return DecorationSites.outsideView(player, pos, false) && DecorationSites.exposed(run, pos, false, 0)
                     ? Site.BEHIND : null;
-        if (DecorationSites.corner(player, pos) && !DecorationSites.exposed(run, pos, false, 0))
+        if (check != DecorationCheck.BEHIND && DecorationSites.corner(player, pos)
+                && !DecorationSites.exposed(run, pos, false, 0))
             return Site.CORNER;
         return null;
     }
@@ -157,12 +168,13 @@ final class Decorations extends TerrainJob {
         // Revalidate position, camera, cover and landmark after the last budget slice.
         var kind = pos == null || context != null && !context.valid(run, pos) ? null : site(pos);
         if (kind == null) {
-            run.cancel("No concealed floor available.");
+            run.cancel(check == null ? "No concealed floor available." : check.failed());
             return;
         }
         exposed = kind == Site.BEHIND;
         show(pos, kind == Site.SIGN_BOARD ? DecorationSites.sign(player, pos)
                 : (DecorationSites.facing(pos, player.position()) + 4 + run.random.nextInt(9)) % 16);
+        if (check != null) check.placed(player, pos, context, kind == Site.CORNER);
     }
 
     private void show(BlockPos pos, int facing) {
@@ -208,6 +220,8 @@ final class Decorations extends TerrainJob {
         int range = Math.max(32, max + 8);
         if (shown.distSqr(player.blockPosition()) > range * range || !DecorationSites.supported(level, shown)
                 || !DecorationSites.loaded(player, shown)) {
+            if (check != null) check.tell(player, Text.pick("Removed · out of range or site changed.",
+                    "Видение исчезло · вы отошли или место изменилось."));
             run.complete();
             return;
         }
@@ -220,7 +234,10 @@ final class Decorations extends TerrainJob {
         if (!run.scans.canTrace(DecorationSites.MAX_RAYS)) return;
         if (!DecorationSites.exposed(run, shown, sign, rotation)) {
             focus = 0;
-            if (!sign && exposed) run.complete();
+            if (!sign && exposed) {
+                if (check != null) check.tell(player, Text.pick("Head vanished behind cover.", "Голова исчезла за преградой."));
+                run.complete();
+            }
             return;
         }
         exposed = true;
@@ -228,12 +245,22 @@ final class Decorations extends TerrainJob {
         double dot = player.getLookAngle().dot(offset.normalize());
         if (!run.discovered()) {
             focus = dot >= FOCUS && offset.lengthSqr() <= 16 * 16 ? focus + 1 : 0;
-            if (focus >= 6) run.discover();
+            if (focus >= 6) {
+                run.discover();
+                if (check != null) check.tell(player, sign
+                        ? Text.pick("Sign discovered. Break it or leave the area.", "Табличка замечена. Сломайте её или отойдите.")
+                        : Text.pick("Head discovered. Look away.", "Голова замечена. Отвернитесь."));
+            }
         } else if (!sign && DecorationSites.outsideView(player, shown, false)) {
             int facing = DecorationSites.facing(shown, player.position());
             if (rotation != facing) {
                 rotation = facing;
                 send();
+                if (check != null && !turned) {
+                    turned = true;
+                    check.tell(player, Text.pick("Head turned toward you. Move behind cover.",
+                            "Голова повернулась к вам. Зайдите за преграду."));
+                }
             }
         }
     }
@@ -250,12 +277,39 @@ final class Decorations extends TerrainJob {
         var job = at(player, pos);
         if (job == null || !player.isWithinBlockInteractionRange(pos, 1.0)) return false;
         // A real block may have arrived between the last tick and this interaction.
+        if (job.check != null) job.check.tell(player, Text.pick("Dismissed without drops.", "Видение исчезло без дропа."));
         job.run.complete();
         job.clear();
         return true;
     }
 
+    static String status(ServerPlayer player, EventId id) {
+        var job = KEYS.get(id).find(player);
+        if (job == null || job.run == null) return "";
+        if (job.shown == null) return Text.pick(" · searching", " · поиск");
+        String state = job.turned ? Text.pick("turned", "повернулась")
+                : job.run.discovered() ? Text.pick("discovered", "замечено") : Text.pick("unseen", "не замечено");
+        return " · " + state + " · " + job.shown.toShortString();
+    }
+
+    static int stopChecks(ServerPlayer player) {
+        int stopped = 0;
+        for (var key : KEYS.values()) {
+            var job = key.find(player);
+            if (job == null || job.check == null) continue;
+            job.check = null;
+            job.run.cancel("Session ended.");
+            job.clear();
+            stopped++;
+        }
+        return stopped;
+    }
+
     @Override void clear() {
+        if (check != null && (run.phase() == EventOutcome.Phase.CANCELLED || run.phase() == EventOutcome.Phase.EXPIRED)
+                && player.connection != null && !player.hasDisconnected()) check.tell(player, Text.tr(run.message()));
+        check = null;
+        turned = false;
         if (shown != null && player.level() == level && player.connection != null
                 && !player.hasDisconnected() && level.isLoaded(shown)) {
             player.connection.send(new ClientboundBlockUpdatePacket(level, shown));

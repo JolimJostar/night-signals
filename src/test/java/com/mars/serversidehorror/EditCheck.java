@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.world.level.block.SkullBlock;
@@ -28,6 +29,10 @@ public final class EditCheck {
     private static ClientboundBlockUpdatePacket lastBlock(List<Packet<?>> packets) {
         return packets.stream().filter(ClientboundBlockUpdatePacket.class::isInstance)
                 .map(ClientboundBlockUpdatePacket.class::cast).reduce((a,b) -> b).orElseThrow();
+    }
+
+    private static boolean heard(List<Packet<?>> packets, String text) {
+        return packets.stream().anyMatch(p -> p instanceof ClientboundSystemChatPacket chat && chat.content().getString().contains(text));
     }
 
     private static String lastData(List<Packet<?>> packets) {
@@ -173,12 +178,42 @@ public final class EditCheck {
             for(int i=0;i<100 && head.queued();i++) PlayerEvents.tick();
             require(head.started() && DecorationSites.behind(player,lastBlock(packets).getPos()),"rear head");
             PlayerEvents.stop(player);
+            try (var check = new TestSettings()) {
+                check.only().set("privacy.resolveTextures",false).set("events.head.tuning.maxRadius",6).apply();
+                packets.clear();
+                require(dispatcher.execute("horror check head corner",source)==1,"queue corner in open field");
+                for (int i=0;i<20 && EventRuntime.of(player).has(HEAD);i++) PlayerEvents.tick();
+                require(!EventRuntime.of(player).has(HEAD) && heard(packets,DecorationCheck.CORNER.failed())
+                        && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance),"corner never falls back to behind");
+                require(dispatcher.execute("horror check head behind Alex",source)==1,"named rear test");
+                for (int i=0;i<20 && EventRuntime.of(player).queued(HEAD);i++) PlayerEvents.tick();
+                var pos = lastBlock(packets).getPos();
+                require(DecorationSites.behind(player,pos) && heard(packets,"behind · "+pos.toShortString())
+                        && lastData(packets).contains("Alex") && level.isEmptyBlock(pos),"head check uses real search");
+                var delta = DecorationSites.target(pos,false).subtract(player.getEyePosition());
+                player.snapTo(at,(float)Math.toDegrees(Math.atan2(-delta.x,delta.z)),
+                        (float)-Math.toDegrees(Math.atan2(delta.y,Math.hypot(delta.x,delta.z))));
+                for (int i=0;i<6;i++) PlayerEvents.tick();
+                require(heard(packets,Text.pick("Head discovered","Голова замечена")),"check discovery feedback");
+                player.snapTo(at,0,0);
+                PlayerEvents.tick();
+                require(heard(packets,Text.pick("Head turned","Голова повернулась")),"check turn feedback");
+                require(dispatcher.execute("horror sign",source)==1 && dispatcher.execute("horror check stop",source)==1
+                        && lastBlock(packets).getBlockState().isAir() && EventRuntime.of(player).has(SIGN)
+                        && !EventRuntime.of(player).has(HEAD),"stop keeps ordinary previews");
+                PlayerEvents.stop(player);
+            }
             var obstacle = at.east(2).south(2);
             for (var p : List.of(obstacle,obstacle.above())) level.setBlock(p,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             var turn = at.south(4).east(4);
             ScanBudget.beginTick();
             var testRun = EventRuntime.of(player).request(HEAD, MANUAL, EventRun::queue);
             require(DecorationSites.corner(player,turn) && !DecorationSites.exposed(testRun,turn,false,0),"concealed walkable corner");
+            PlayerEvents.stop(player);
+            require(dispatcher.execute("horror check head corner Alex",source)==1,"check corner");
+            for (int i=0;i<50 && EventRuntime.of(player).queued(HEAD);i++) PlayerEvents.tick();
+            require(DecorationSites.corner(player,lastBlock(packets).getPos()) && heard(packets,"corner · ")
+                    && dispatcher.execute("horror check stop",source)==1,"check corner only");
             PlayerEvents.stop(player);
             boolean foundCorner = false;
             for (int seed = 0; seed < 16 && !foundCorner; seed++) {
@@ -211,10 +246,15 @@ public final class EditCheck {
             require(contextual.started() && lastBlock(packets).getPos().distSqr(bed)<=9 && lastData(packets).contains("Здесь"),
                     "logout context restricted to original location");
             PlayerEvents.stop(player);
+            require(dispatcher.execute("horror check sign logout",source)==1,"check logout");
+            for (int i=0;i<30 && EventRuntime.of(player).queued(SIGN);i++) PlayerEvents.tick();
+            require(heard(packets,"logout · ") && lastBlock(packets).getPos().distSqr(bed)<=9,"logout selector");
+            PlayerEvents.stop(player);
             config.set("privacy.rememberLocations",false).apply();
+            require(dispatcher.execute("horror check sign logout",source)==0,"check honors privacy");
             require(!EventRuntime.of(player).request(SIGN,NATURAL).accepted(),"no location lookup when disabled");
             config.set("privacy.rememberLocations",true).apply();
-            homeSigns(player,other,at,packets);
+            homeSigns(player,other,at,packets,source);
             System.out.println("NIGHTCHECK OK private signs and skulls, discovery, gaze, cover, no drops, contexts and cleanup");
         } finally {
             PlayerEvents.stopAll();
@@ -231,7 +271,8 @@ public final class EditCheck {
         level.setBlock(pos.above(),state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),Block.UPDATE_NONE);
     }
 
-    private static void homeSigns(ServerPlayer player, ServerPlayer other, BlockPos at, List<Packet<?>> packets) {
+    private static void homeSigns(ServerPlayer player, ServerPlayer other, BlockPos at, List<Packet<?>> packets,
+                                  CommandSourceStack source) throws Exception {
         var level = player.level();
         var oldSpawn = player.getRespawnConfig();
         var old = new java.util.HashMap<BlockPos,BlockState>();
@@ -270,12 +311,39 @@ public final class EditCheck {
                     "outer door at exactly 20 blocks, exclude interior door");
             require(house.rooms().contains(bed.east(2)) && !house.rooms().contains(door.east()),"indoor route");
             var entrance = house.entrances().getFirst();
+            var dispatcher = level.getServer().getCommands().getDispatcher();
+            packets.clear();
+            require(dispatcher.execute("horror check",source)==1 && heard(packets,door.toShortString())
+                    && packets.stream().noneMatch(ClientboundBlockUpdatePacket.class::isInstance),"status only, verified door");
+            for (var route : List.of("open","entrance","home","bed","general")) {
+                packets.clear();
+                ScanBudget.beginTick();
+                require(dispatcher.execute("horror check sign "+route,source)==1,"check route "+route);
+                for (int i=0;i<120 && EventRuntime.of(player).queued(SIGN);i++) PlayerEvents.tick();
+                require(heard(packets,route+" · "),"placed "+route);
+                var pos = lastBlock(packets).getPos();
+                require(level.isEmptyBlock(pos) && switch (route) {
+                    case "bed" -> pos.distSqr(bed)<=9;
+                    case "home" -> house.rooms().contains(pos);
+                    case "general" -> pos.distSqr(at)>=100 && pos.distSqr(at)<=900;
+                    default -> entrance.beside(pos);
+                },"check placement "+route);
+                require(dispatcher.execute("horror check stop",source)==1 && lastBlock(packets).getBlockState().isAir(),"clear "+route);
+            }
+            require(dispatcher.execute("horror check sign",source)==1 && dispatcher.execute("horror check stop",source)==1
+                    && !EventRuntime.of(player).has(SIGN),"stop pending check");
+            settings.set("events.sign.selfCommand",false).apply();
+            require(dispatcher.execute("horror check sign",source)==0,"self command gate");
+            settings.set("events.sign.selfCommand",true).apply();
+            PlayerEvents.stop(player);
+            ScanBudget.beginTick();
             var landing = door.east().north();
             var context = new SignContext(SignContext.Kind.OPEN_ENTRANCE,door,2,ConfigLists.OPEN_ENTRANCE,house,entrance);
             var probe = EventRuntime.of(player).request(SIGN, MANUAL, EventRun::queue);
             require(context.valid(probe,landing) && !context.accepts(door.east()) && !context.accepts(door.west()),
                     "only beside the threshold");
             doorway(level,door,oak);
+            require(dispatcher.execute("horror check sign open",source)==0,"closed door cannot fall back to another sign");
             require(!context.valid(probe,landing) && !DoorAccess.house(player,scans).entrances().getFirst().open(),
                     "a closing door cancels the open-door message");
             doorway(level,door,open.setValue(DoorBlock.POWERED,true));
