@@ -25,7 +25,7 @@ MODULES = {
     "STUCK_DOOR": "StuckDoor DoorTarget",
     "DOOR_REOPEN": "HauntedDoor",
     "DOOR_UNLOAD": "DoorUnload",
-    "SIGN HEAD SELF_HEAD RANDOM_HEAD": "Decorations",
+    "SIGN HEAD SELF_HEAD RANDOM_HEAD": "Decorations DecorationSites SignContext",
     "DUNGEON": "DungeonEntry",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",

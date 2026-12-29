@@ -22,10 +22,10 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a walk, a sprint or both |
 | [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | — | Echo the viewer's real step rhythm |
 | [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Removed to preserve foliage and the blocks it supports |
-| [`sign`](settings.md#sign) | `decor` | edit | `/horror sign` | `placeSign` | Place a sign with configured text |
-| [`head`](settings.md#head) | `decor` | edit | `/horror head` | `placeHead` | Place a head from a name list or an explicit name |
+| [`sign`](settings.md#sign) | `decor` | private | `/horror sign` | `placeSign` | Show a private sign with configured text |
+| [`head`](settings.md#head) | `decor` | private | `/horror head` | `placeHead` | Show a private head from a name list or an explicit name |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
-| [`random_head`](settings.md#random_head) | `decor` | edit | — | — | Place a head from known player files |
+| [`random_head`](settings.md#random_head) | `decor` | private | — | — | Show a private head from known player files |
 | [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | — | Nearby mobs silently face you even during combat, then resume together |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | — | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | — | Build a dungeon in empty space and move the viewer inside |
@@ -35,7 +35,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | — | Remember and reopen a real closed door |
 | [`door_unload`](settings.md#door_unload) | `hauntings` | edit | — | — | Open eligible doors during chunk unload |
 | [`copy`](settings.md#copy) | `watchers` | private | `/horror copy` | — | Use the viewer's appearance while keeping watcher behavior |
-| [`self_head`](settings.md#self_head) | `decor` | edit | `/horror myhead` | — | Place the viewer's own head |
+| [`self_head`](settings.md#self_head) | `decor` | private | `/horror myhead` | — | Show the viewer their own head privately |
 | [`legacy_sound`](settings.md#legacy_sound) | `sounds` | private | — | `playScarySound` | Play a sound from a list with /playScarySound |
 | [`preview`](settings.md#preview) | `scares` | private | `/horror escalation` | — | Test the existing steps and jumpscare pair |
 | [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
@@ -66,10 +66,10 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `mining` | tick | yes | 500000 | yes | opener or follower | yes |
 | `steps` | tick | yes | 500000 | yes | opener or follower | yes |
 | `mimic` | tick | yes | 720000 | yes | opener or follower | yes |
-| `sign` | tick | yes | 500000 | yes | opener | yes |
-| `head` | tick | yes | 800000 | yes | opener | yes |
+| `sign` | tick | yes | 500000 | yes | terminal | yes |
+| `head` | tick | yes | 800000 | yes | terminal | yes |
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
-| `random_head` | tick | yes | 800000 | yes | opener | yes |
+| `random_head` | tick | yes | 800000 | yes | terminal | yes |
 | `stare` | tick | yes | 720000 | yes | terminal | yes |
 | `bedrock` | join | no | 70 | yes | opener | yes |
 | `dungeon` | join | yes | 140 | yes | opener | yes |

@@ -3518,11 +3518,6 @@
               "default": true,
               "description": "Honor graceDays for natural starts and followers"
             },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
-            },
             "personalGrace": {
               "type": "boolean",
               "default": true,
@@ -3616,13 +3611,43 @@
                     "I am from Mars\n \n \n "
                   ],
                   "description": "Signs use one string per sign, with newline escapes separating lines"
+                },
+                "bedTexts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 4096,
+                  "default": [],
+                  "description": "Only within three blocks of the viewer’s last verified bed"
+                },
+                "homeTexts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 4096,
+                  "default": [],
+                  "description": "Only near that bed under a roof with a nearby door"
+                },
+                "logoutTexts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "maxItems": 4096,
+                  "default": [],
+                  "description": "Only within three blocks of the viewer’s last logout"
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Place a sign with configured text"
+          "description": "Show a private sign with configured text"
         },
         "head": {
           "type": "object",
@@ -3663,11 +3688,6 @@
               "type": "boolean",
               "default": true,
               "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3710,14 +3730,14 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 10,
+                  "default": 4,
                   "description": "Automatic search radius in blocks"
                 },
                 "maxRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 30,
+                  "default": 14,
                   "description": "Automatic search radius in blocks"
                 },
                 "manualDistance": {
@@ -3751,7 +3771,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Place a head from a name list or an explicit name"
+          "description": "Show a private head from a name list or an explicit name"
         },
         "splash": {
           "type": "object",
@@ -3892,11 +3912,6 @@
               "default": true,
               "description": "Honor graceDays for natural starts and followers"
             },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
-            },
             "personalGrace": {
               "type": "boolean",
               "default": true,
@@ -3938,14 +3953,14 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 10,
+                  "default": 4,
                   "description": "Automatic search radius in blocks"
                 },
                 "maxRadius": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 128,
-                  "default": 30,
+                  "default": 14,
                   "description": "Automatic search radius in blocks"
                 }
               },
@@ -3953,7 +3968,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Place a head from known player files"
+          "description": "Show a private head from known player files"
         },
         "stare": {
           "type": "object",
@@ -5097,7 +5112,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Place the viewer's own head"
+          "description": "Show the viewer their own head privately"
         },
         "legacy_sound": {
           "type": "object",

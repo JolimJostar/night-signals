@@ -27,7 +27,7 @@ The descriptions below use the shipped defaults. Settings cover individual phase
 | `dungeon` | The room used to carve through solid deepslate | Require a 5×5×5 empty site with a one-block air gap around it. Skip the trip if no site fits |
 | Small and generated traps | Earlier releases could place cages, explosives and other hazards | Removed all trap generation, placement commands and templates |
 | `bedrock` | A platform could interfere with a nearby build | Reuse existing bedrock or add one isolated block in air. Keep the landing clear |
-| `sign`, `head`, `self_head` and `random_head` | A player may build in a chosen spot during the search | Recheck air and support before placement. Skip an occupied spot |
+| `sign`, `head`, `self_head` and `random_head` | A player may build at the same spot | Private packets only. A real block takes priority and breaking a vision drops nothing |
 | `door_reopen` and `door_unload` | A delayed update could target a changed door or activate an observer | Change only the open state of a matching intact door. Preserve both halves and suppress neighbor updates |
 
 Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Old villages and Backrooms rooms generate as new terrain. Travel never clears an obstructed return point.
@@ -44,7 +44,14 @@ For command-only travel to Levels 0 through 5, [install the original Vanilla Bac
 
 Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can scare a watcher away. Two players standing together can have different scares at the same time.
 
-Each player’s pending events clear on death, disconnect or dimension change. Signs, heads, constructed destinations and generated structures remain in the shared world.
+Each player’s pending events clear on death, disconnect or dimension change. Constructed destinations and generated structures remain in the shared world.
+
+**Signs and player heads** are private visions. The server sends a block and its text or profile only to the intended viewer. The position stays empty in the world. Breaking a vision gives no drops. Removing its support, building in its place or stopping the session clears it. Real signs and heads, including older placements, stay untouched.
+
+- Automatic signs choose a clear approach 10–30 blocks away. They appear behind cover or outside an estimated 90° view, with room for the board’s edges. Read either side. Looking away or building a wall leaves the sign in place.
+- Automatic heads choose a spot behind you or around a walkable corner, 4–14 blocks away by default. Once you discover one, it turns toward you while outside your view and freezes when you look back. A head waiting around a corner gets a chance to appear. After first exposure, full cover removes it. Glass and a simple turn away leave it visible.
+- Look within 15° of the board or head for six ticks within 16 blocks to register one discovery. Neither event starts a follow-up. Leaving the area clears the vision beyond the larger of 32 blocks and the search radius plus eight.
+- [Configure separate sign lists](docs/configuration.md#sign-locations) for a remembered bed, home or logout spot. These lists start empty.
 
 **The Stare** is available in development builds with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
 

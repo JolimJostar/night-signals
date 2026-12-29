@@ -15,7 +15,7 @@ final class EventRun {
     final long sequence;
     private EventOutcome.Phase phase;
     private String message;
-    private boolean started;
+    private boolean started, discovered;
 
     EventRun(EventRuntime runtime, EventId id, EventCause cause, long sequence) {
         this.runtime = runtime;
@@ -58,6 +58,16 @@ final class EventRun {
         change(STARTED, null);
         return true;
     }
+
+    /** One observation per request. The effect remains active and pacing stays untouched. */
+    void discover() {
+        EventRuntime.requireOutsideListener();
+        if (phase != STARTED || discovered) return;
+        discovered = true;
+        runtime.discovery(this);
+    }
+
+    boolean discovered() { return discovered; }
 
     void complete() {
         if (phase == QUEUED || phase == null) start();

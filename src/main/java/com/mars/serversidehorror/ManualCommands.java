@@ -26,7 +26,7 @@ public final class ManualCommands {
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
-            World edits: sign, head, myhead
+            Private visions: sign, head, myhead
             Hazards: dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: explain [event ID], back, stop (personal), stop all (server-wide)""";
@@ -39,7 +39,7 @@ public final class ManualCommands {
             Список TAB · join [имя] [секунды], leave <имя>, visitor
             Звуки и эффекты · door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [1|3|4|6|7]. Выбор набора · jumpscare pool
-            Изменения мира · sign, head, myhead
+            Личные видения · sign, head, myhead
             Опасности · dungeon, bedrock
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
             Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";

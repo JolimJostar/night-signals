@@ -81,6 +81,7 @@ Use a positive deadline. `sendIfReady` must return true only after delivery. For
 | `run.queue()` | A request was accepted for later work. It has spent no start cooldown |
 | `run.valid()` | Recheck the current viewer, world, hard switches and pending policy before delayed work |
 | `run.start()` | The event committed once. Automatic pacing and reuse timers can begin |
+| `run.discover()` | Emit one `DISCOVERED` observation during a started run. This leaves the run active and does not schedule escalation |
 | `run.complete()` | End a started effect. For a queued one-shot this also reports its start |
 | `run.cancel(reason)` or `run.expire(reason)` | Interrupt or time out. A queued failure never becomes a success |
 

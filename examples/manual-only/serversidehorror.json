@@ -620,7 +620,6 @@
       "natural": false,
       "oneIn": 500000,
       "worldGrace": true,
-      "startsEscalation": true,
       "personalGrace": true,
       "cooldownSeconds": 0,
       "dimensions": [],
@@ -655,7 +654,10 @@
           "EZ\n \n \n ",
           "Projekt_M\nwas here\n \n ",
           "I am from Mars\n \n \n "
-        ]
+        ],
+        "bedTexts": [],
+        "homeTexts": [],
+        "logoutTexts": []
       }
     },
     "head": {
@@ -666,14 +668,13 @@
       "natural": false,
       "oneIn": 800000,
       "worldGrace": true,
-      "startsEscalation": true,
       "personalGrace": true,
       "cooldownSeconds": 0,
       "dimensions": [],
       "excludedDimensions": [],
       "tuning": {
-        "minRadius": 10,
-        "maxRadius": 30,
+        "minRadius": 4,
+        "maxRadius": 14,
         "manualDistance": 4,
         "names": [
           "Projekt_M",
@@ -710,14 +711,13 @@
       "natural": false,
       "oneIn": 800000,
       "worldGrace": true,
-      "startsEscalation": true,
       "personalGrace": true,
       "cooldownSeconds": 0,
       "dimensions": [],
       "excludedDimensions": [],
       "tuning": {
-        "minRadius": 10,
-        "maxRadius": 30
+        "minRadius": 4,
+        "maxRadius": 14
       }
     },
     "stare": {

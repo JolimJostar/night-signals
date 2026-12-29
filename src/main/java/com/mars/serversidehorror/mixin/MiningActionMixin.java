@@ -17,10 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MiningActionMixin {
     @Shadow @Final protected ServerPlayer player;
 
-    @Inject(method = "handleBlockBreakAction", at = @At("HEAD"))
+    @Inject(method = "handleBlockBreakAction", at = @At("HEAD"), cancellable = true)
     private void onDig(BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face,
                        int height, int sequence, CallbackInfo ci) {
-        if (action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK)
-            EventCatalog.dugAt(player, pos);
+        if (action != ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK) return;
+        if (EventCatalog.dismissDecoration(player, pos)) ci.cancel();
+        else EventCatalog.dugAt(player, pos);
     }
 }

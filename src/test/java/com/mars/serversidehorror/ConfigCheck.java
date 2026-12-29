@@ -151,6 +151,14 @@ final class ConfigCheck {
                 coverage.switches, coverage.numbers, coverage.lists);
         var old = examples.resolve("legacy/serversidehorror.json");
         soundLibrary(defaults, old);
+        var oldPacing = ConfigFile.parse("""
+                {"schemaVersion":2,"events":{"sign":{"startsEscalation":true},"head":{"startsEscalation":true},
+                "random_head":{"startsEscalation":true}}}
+                """);
+        require(oldPacing.resolved().equals(defaults.resolved()), "ignore retired decoration escalation");
+        for (var id : List.of(SIGN, HEAD, SELF_HEAD, RANDOM_HEAD))
+            require(!id.edits() && !oldPacing.settings().rule(id).startsEscalation() && !id.follows(),
+                    "private standalone decorations " + id);
         var legacy = ConfigFile.read(old);
         var legacyManual = ConfigFile.read(examples.resolve("legacy/manual-only.json"));
         var manual = ConfigFile.read(examples.resolve("manual-only/serversidehorror.json"));

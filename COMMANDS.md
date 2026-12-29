@@ -69,15 +69,22 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 
 The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form is `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|door|random]`. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. The final boolean selects the watcher or visible starer rule. These rules have separate retries, gear, name tags and reveal settings. Only the issuer receives the reports. Invalid names and radii outside the allowed range fail immediately.
 
+## Private signs and heads
+
+These previews appear on clear floor about four blocks ahead. Only you see them. Breaking one dismisses it without drops.
+
+| Command | What happens |
+|---|---|
+| `/horror sign` | Read either side. The sign stays when you turn away or go behind cover. |
+| `/horror head [name]` | Show a configured or named head. Look at it for 0.3 seconds, turn away, then look back. It now faces you. Put a solid wall between you and it to make it vanish. |
+| `/horror myhead` | Try the same behavior with your own profile. |
+
 ## World edits and hazards
 
 Try these in a disposable world. Falls can kill you. Edits persist when you save.
 
 | Command | What happens |
 |---|---|
-| `/horror sign` | Places a message sign on a nearby clear floor. |
-| `/horror head` | Places a configured player head. Optionally specify a name. |
-| `/horror myhead` | Places your player head. |
 | `/horror reopen` | Aim at a closed, unpowered hand-operated door within 24 blocks. Stay nearby for two seconds. It opens for everyone and stays open. |
 | `/horror dungeon` | Looks for a 5×5×5 empty volume with an extra block of air on all sides at the configured floor height (default Y=-59). Builds a room and moves you inside only if it fits. Overworld only. |
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
@@ -85,6 +92,6 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 
 **Removed to protect player builds.** `/horror torches`, `/horror redstone`, `/horror leaves` and `/horror fire` return zero without changing the world. The same applies to `/breakTorches`, `/replaceTorches`, `/removeLeaves` and `/startRandomFire`. Old settings cannot restore these effects. See the [full list of changes](README.md#protecting-player-builds).
 
-The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. The `/placeSign` and `/placeHead` commands take maximum then minimum radius. Searches can take several ticks and skip newly occupied sites. See the [event directory](docs/events.md) for each operator command's rule.
+The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. The `/placeSign` and `/placeHead` commands take maximum then minimum radius. Each target sees only their own vision. Searches take several ticks and recheck the view and terrain before sending. See the [event directory](docs/events.md) for each operator command's rule.
 
 The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. The legacy visitor commands `addFakeJoiner`, `listFakeJoiner` and `removeFakeJoiner` operate on the executing player’s visitors. From the console they cover all connected players. Public chat recording is on by default. Any TAB mimic can repeat suitable new public messages from the shared pool. Use `/resetMessages` to clear recorded chat and learned lines. See [server settings](README.md#server-administration).

@@ -37,6 +37,7 @@
   "No usable decoration content.": "Нет подходящего оформления.",
   "No clear floor nearby.": "Рядом нет свободного места на полу.",
   "Invalid decoration radius.": "Недопустимый радиус размещения.",
+  "Decoration already active.": "Видение этого типа уже активно.",
   "Decoration search already running.": "Поиск места для размещения уже идёт.",
   "Searching for a concealed floor.": "Идёт поиск скрытого от глаз места на полу.",
   "No concealed floor available.": "Нет скрытого от глаз места на полу.",

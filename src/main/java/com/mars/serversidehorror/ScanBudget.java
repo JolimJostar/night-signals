@@ -40,10 +40,14 @@ final class ScanBudget {
     }
 
     boolean visible(ServerPlayer viewer, BlockPos target) {
+        chargeRay();
+        return CommonClass.canSeeBlock(viewer, target);
+    }
+
+    void chargeRay() {
         if (!canTrace(1)) throw new IllegalStateException("Declare the visitor's maximum ray cost");
         rays++;
         serverRays++;
-        return CommonClass.canSeeBlock(viewer, target);
     }
 
     static int totalRays() { return serverRays; }

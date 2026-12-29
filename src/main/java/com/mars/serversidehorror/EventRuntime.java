@@ -179,14 +179,25 @@ final class EventRuntime {
             return;
         }
         // Preview completion can be nested inside a child's start. Preserve the actual order.
-        if (notices == null) notices = new ArrayDeque<>();
-        notices.addLast(new EventOutcome(sessionId, run.sequence, run.id, run.cause, player.getUUID(), dimension, tick, run.phase(), reason));
+        enqueue(run, run.phase(), reason);
         transitionDepth++;
         try {
             if (!stopped) escalation.changed(run);
         } finally {
             if (--transitionDepth == 0 && delivering.get() == null) deliver();
         }
+    }
+
+    void discovery(EventRun run) {
+        if (stopped || observers.isEmpty()) return;
+        enqueue(run, DISCOVERED, null);
+        if (transitionDepth == 0) deliver();
+    }
+
+    private void enqueue(EventRun run, EventOutcome.Phase phase, String reason) {
+        if (notices == null) notices = new ArrayDeque<>();
+        notices.addLast(new EventOutcome(sessionId, run.sequence, run.id, run.cause, player.getUUID(),
+                dimension, tick, phase, reason));
     }
 
     private void deliver() {

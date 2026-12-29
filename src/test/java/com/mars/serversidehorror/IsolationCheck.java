@@ -63,8 +63,7 @@ public final class IsolationCheck {
                     .set("escalation.enabled", false);
             switch (id) {
                 case RANDOM_HEAD -> {
-                    for (var pos : BlockPos.betweenClosed(at.offset(-3, 0, -2), at.offset(3, 3, -2)))
-                        world.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                    // Open rear floor for the behind-the-viewer route. Corners have a separate fixture.
                     config.set("events.random_head.tuning.minRadius", 4).set("events.random_head.tuning.maxRadius", 8);
                 }
                 case DUNGEON -> {
