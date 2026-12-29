@@ -190,7 +190,7 @@ public class CommonClass {
         queue.add(targetedTorch);
         List<BlockPos> targetedTorches = getTorchesInRadius(target, targetedTorch, level, 0, 15);
         targetedTorches.forEach(queue::add);
-        spawnFakePlayer(target, null, 20, true);
+        spawnFakePlayer(target, null, Watcher.SPAWN_RADIUS, true);
     }
 
     public static void replaceTorches(ServerPlayer target, int minRange, int maxRange){
@@ -203,7 +203,7 @@ public class CommonClass {
         queue.add(targetedTorch);
         List<BlockPos> targetedTorches = getTorchesInRadius(target, targetedTorch, level, 0, 15);
         targetedTorches.forEach(queue::add);
-        spawnFakePlayer(target, null, 20, true);
+        spawnFakePlayer(target, null, Watcher.SPAWN_RADIUS, true);
     }
 
     public static boolean hitPlayerLightning(ServerPlayer target) {

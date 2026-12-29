@@ -192,7 +192,7 @@ public final class PlayerEvents {
     }
 
     Watcher watch(ServerPlayer fake) {
-        var watcher=new Watcher(owner);
+        var watcher=new Watcher();
         watchers.put(fake,watcher);
         return watcher;
     }

@@ -15,31 +15,17 @@ final class WatcherReveal {
     enum Result { WALKING, STAND, FLEE }
     record Plan(BlockPos start,BlockPos stand,BlockPos end,Kind kind) {}
     private static final double WALK=2.5/20;
-    private static final double AIM=Math.toRadians(35);
-    private static final double[] HEIGHTS={0.05,0.9,1.78};
     private static final int MAX_LEG=4;
 
     static Kind roll(int n) {
         return n<5 ? Kind.STEP : n<8 ? Kind.PASS : Kind.PEEK;
     }
 
-    // Protect the whole silhouette with a small angular margin for its width.
-    static boolean offAim(ServerPlayer owner,Vec3 feet) {
-        Vec3 eye=owner.getEyePosition(), aim=owner.getLookAngle();
-        for (double h:HEIGHTS) {
-            Vec3 toward=feet.add(0,h,0).subtract(eye);
-            double distance=toward.length();
-            if (distance<4 || aim.dot(toward)>=distance*Math.cos(AIM+Math.asin(0.43/distance))) return false;
-        }
-        return true;
-    }
-
-    // Keep the entire path outside the flight radius, including the midpoint
-    // of a diagonal segment that grazes the boundary.
+    // Enforce the minimum along the whole entrance, even between waypoints.
     private static boolean tooClose(Vec3 owner,Vec3 from,Vec3 to) {
         var leg=to.subtract(from);
         double t=Mth.clamp(owner.subtract(from).dot(leg)/leg.lengthSqr(),0.0,1.0);
-        return from.lerp(to,t).distanceToSqr(owner)<=Watcher.FLIGHT_RADIUS*Watcher.FLIGHT_RADIUS;
+        return from.lerp(to,t).distanceToSqr(owner)<Watcher.MIN_SPAWN*Watcher.MIN_SPAWN;
     }
 
     // Trace reversible, supported, level lanes out from a visible waypoint.
@@ -56,7 +42,7 @@ final class WatcherReveal {
                 var next=last.offset(dx,0,dz);
                 var point=Vec3.atBottomCenterOf(next);
                 if (point.distanceToSqr(center)>MAX_LEG*MAX_LEG || !path.walkable(next) || !path.loadedTo(next)
-                        || !offAim(owner,point) || point.distanceTo(owner.position())>Math.min(64,max+MAX_LEG)
+                        || point.distanceTo(owner.position())>Math.min(64,max+MAX_LEG)
                         || tooClose(owner.position(),center,point)) break;
                 if (dx!=0 && dz!=0 && (!path.walkable(last.offset(dx,0,0))
                         || !path.walkable(last.offset(0,0,dz)))) break;
@@ -84,10 +70,12 @@ final class WatcherReveal {
     private final Plan plan;
     private final WatcherPath path;
     private final VecDeltaCodec codec=new VecDeltaCodec();
+    private final Vec3 initialLook;
     private boolean passing;
 
     WatcherReveal(ServerPlayer owner,Plan plan) {
         this.plan=plan;
+        initialLook=owner.getLookAngle();
         path=new WatcherPath(owner);
         codec.setBase(Vec3.atBottomCenterOf(plan.start));
     }
@@ -102,9 +90,11 @@ final class WatcherReveal {
         var delta=end.subtract(feet);
         boolean reached=delta.length()<=WALK+1e-7;
         var next=reached ? end : feet.add(delta.normalize().scale(WALK));
-        // Once seen, never pop out of existence or continue across the crosshair.
-        if (!offAim(owner,feet) || !offAim(owner,next))
-            return path.concealed(feet) ? Result.FLEE : Result.STAND;
+        // A player already looking at the hiding place should see the walk.
+        // A new turn toward an exposed watcher can still interrupt it.
+        var offset=fake.getEyePosition().subtract(owner.getEyePosition());
+        if (Watcher.inFocus(owner.getLookAngle(),offset) && !Watcher.inFocus(initialLook,offset)
+                && owner.hasLineOfSight(fake)) return Result.STAND;
         if (!path.walkable(target) || !path.walkable(BlockPos.containing(next))
                 || !owner.level().noCollision(fake,fake.getBoundingBox().move(next.subtract(feet)))) return Result.FLEE;
         move(owner,fake,next,delta);

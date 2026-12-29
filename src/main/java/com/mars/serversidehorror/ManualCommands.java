@@ -195,7 +195,7 @@ public final class ManualCommands {
                 String id = event.equals("copy") ? p.getScoreboardName() : name;
                 if (WatcherAppearance.excluded(id))
                     return message(p,"That skin is disabled for watchers and starers.",false);
-                var result=spawnWatcher(p,id,20,false);
+                var result=spawnWatcher(p,id,Watcher.SPAWN_RADIUS,false);
                 if (!result.spawned()) return message(p,result.message(),false);
             }
             case "join" -> { return join(p,null,0); }

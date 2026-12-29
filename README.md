@@ -1,6 +1,6 @@
-# Night Signals 0.4.45 for Minecraft Java 26.3
+# Night Signals 0.4.46 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.45.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.46.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Level 0
 
@@ -50,21 +50,21 @@ The figure copies a skin, armor and both hands once at spawn. It uses current ge
 
 The world remembers names and skin texture properties from joins. Older saves use the server name cache to identify returning players. A missing skin can show a default appearance. Missing or unreadable gear leaves the figure unequipped. The server sends only visual item details to the viewer. It does not send container contents or book pages.
 
-Every watcher, starer and copy starts behind opaque cover. A single pillar two blocks high can work. The watcher starts walking on its first tick. Its planned entrance stays more than 12 blocks from where you were when it spawned.
+Every watcher, starer and copy starts behind opaque cover. A single pillar two blocks high can work. The watcher starts walking on its first tick. The whole planned entrance stays at least 20 blocks from your position at spawn.
 
-The watcher walks at 2.5 blocks per second. It prefers dim spots to either side and avoids revealing itself within 35° of your aim. If you turn toward it mid-walk, it stops to watch you or slips away if still hidden. These checks use your server-side eye position and facing direction. Third-person and independent cameras can show a different view.
+The watcher walks at 2.5 blocks per second. It favors entrances about 18° from your crosshair, just outside the 15° gaze trigger. Cover directly ahead also works. If you turn to look at an exposed watcher mid-walk, it can stop to watch you. These checks use your server-side eye position and facing direction. Third-person and independent cameras can show a different view.
 
 | Reveal | Chance | What you see |
 |---|---:|---|
 | Step out | 50% | It walks around the edge and stands watching you. |
-| Passing figure | 30% | It crosses a gap and disappears behind different cover. With no second hiding place it steps out instead. |
+| Passing figure | 30% | It crosses a gap and disappears behind different cover. Without a nearby crossing it steps out instead. |
 | Partial reveal | 20% | It stops as soon as it can see you past the edge. |
 
-The visible waypoint must be in range. Each level approach or crossing leg can extend up to four blocks from that point. It must have a floor, space to walk and a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Automatic encounters stay silent in chat.
+The default search looks for a visible point 20–40 blocks away. It checks a repeatable set of positions and ranks them by viewing angle, distance and light. The reveal style stays random. Each level approach or crossing leg can extend up to four blocks from that point. It must have a floor, space to walk and a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Automatic encounters stay silent in chat.
 
 The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS) to scare it away. Looking away or losing sight resets an unfinished look.
 
-If you come within 12 blocks or sprint toward it at any distance, the watcher immediately runs for cover at eight blocks per second on level ground. This interrupts both the entrance and the half-second pause after a sustained look. Sprint direction uses your horizontal movement within 45° of the watcher, even if you look elsewhere. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
+If you come within 12 blocks, the watcher immediately runs for cover at eight blocks per second on level ground. This interrupts both the entrance and the half-second pause after a sustained look. Sprinting alone does not trigger flight. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
 
 A watcher can escape through a door when there is room to run straight through and reach cover on the other side. It opens doors that players can open by hand, including wooden and copper doors. It shuts them behind itself after crossing. It leaves open doors alone and can pass an iron door only while it is open. Only the target sees and hears the door move. The server keeps the actual door, collision for players and redstone unchanged. Stopping the event restores the current door state on the viewer's screen.
 
@@ -74,7 +74,7 @@ The watcher checks the route again when it starts running. If you moved or someo
 
 `/horror watcher` checks immediately using the natural 40-block search. It skips the random roll and grace period and does not schedule a follow-up. If placement fails, it reports the obstacle in private chat and checks again every five seconds (100 server ticks) from your current position and viewing direction. One request stays pending until the watcher spawns, you use `/horror stop`, die, disconnect or change dimensions. Repeating the command keeps the original timer. The green **Watcher spawned.** message follows the actual spawn behind cover.
 
-For testing, face about 55° away from a pillar or a wall corner 15–18 blocks away and run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns and torch events use the same visibility checks.
+For testing, aim slightly to one side of a pillar or a wall corner 24–30 blocks away and run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns and torch events use the same visibility checks.
 
 ## Escalation
 

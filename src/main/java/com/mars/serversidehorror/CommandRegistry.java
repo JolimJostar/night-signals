@@ -35,8 +35,8 @@ public class CommandRegistry {
             source.sendFailure(Component.literal("That skin is disabled for watchers and starers."));
             return 0;
         }
-        if (radius<=Watcher.FLIGHT_RADIUS || name!=null && (name.isBlank() || name.length()>16)) {
-            source.sendFailure(Component.literal("Use a radius above 12 blocks and a name of 1 to 16 characters."));
+        if (radius<Watcher.MIN_SPAWN || name!=null && (name.isBlank() || name.length()>16)) {
+            source.sendFailure(Component.literal("Use a radius of at least 20 blocks and a name of 1 to 16 characters."));
             return 0;
         }
         int accepted=0;

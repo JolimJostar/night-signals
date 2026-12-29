@@ -25,23 +25,14 @@ final class Watcher {
     private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
     private int focus, reaction;
-    static final int FLIGHT_RADIUS=12, SPAWN_RADIUS=40;
-    private Vec3 lastOwnerPosition;
+    static final int MIN_SPAWN=20, SPAWN_RADIUS=40;
+    private static final int FLIGHT_RADIUS=12;
+    // Favor entrances just outside the sustained-gaze cone. A lone pillar
+    // straight ahead is still usable because the first packet is concealed.
+    private static final double PREFERRED_ANGLE=18;
 
-    Watcher(ServerPlayer owner) {
-        lastOwnerPosition=owner.position();
-    }
-
-    // Compare the viewer's travel, not the camera or the watcher's own motion.
-    private boolean threatened(ServerPlayer owner,ServerPlayer fake) {
-        Vec3 now=owner.position(), travel=now.subtract(lastOwnerPosition);
-        lastOwnerPosition=now;
-        Vec3 toward=fake.position().subtract(now);
-        if (toward.lengthSqr()<=FLIGHT_RADIUS*FLIGHT_RADIUS) return true;
-        if (!owner.isSprinting() || travel.horizontalDistanceSqr()<1e-4) return false;
-        double dot=travel.x*toward.x+travel.z*toward.z;
-        // Forward sprint including a diagonal approach (45 degrees each side).
-        return dot>0 && 2*dot*dot>=travel.horizontalDistanceSqr()*toward.horizontalDistanceSqr();
+    static boolean inFocus(Vec3 look,Vec3 offset) {
+        return look.dot(offset)>=FOCUS_COS*offset.length();
     }
 
     private WatcherEscape escape;
@@ -51,12 +42,13 @@ final class Watcher {
     private static final int COVER_RADIUS = 3, ROUTE_CHECKS = 12;
     private record Candidate(BlockPos feet,double score,boolean corner) {}
 
-    // Find the open sides of actual pillars and wall ends. Random bearings
-    // alone easily miss a single column, especially at the outer radius.
+    // Keep the most relevant corners across the whole disk. Stopping after
+    // the first 96 in coordinate order favored one side of dense forests.
     private static HashSet<BlockPos> corners(ServerPlayer owner,int max) {
         var level=owner.level();
         var here=owner.blockPosition();
         var result=new HashSet<BlockPos>();
+        var forward=Vec3.directionFromRotation(0,owner.getYRot());
         var wall=new BlockPos.MutableBlockPos();
         int r=Math.min(max,40)+1;
         for (int x=-r;x<=r;x++) for (int z=-r;z<=r;z++) {
@@ -75,9 +67,28 @@ final class Watcher {
                     result.add(feet.relative(side.getCounterClockWise()));
                 }
             }
-            if (result.size()>=COLUMNS) return result;
+        }
+        if (result.size()>COLUMNS) {
+            var ranked=new ArrayList<Candidate>();
+            for (var pos:result) {
+                var delta=Vec3.atBottomCenterOf(pos).subtract(owner.position());
+                double distance=delta.horizontalDistance();
+                double score=distance<MIN_SPAWN || distance>max ? -1000 :
+                        -angleError(forward.dot(delta)/distance);
+                ranked.add(new Candidate(pos,score,true));
+            }
+            ranked.sort(ORDER);
+            result.clear();
+            for (int i=0;i<COLUMNS;i++) result.add(ranked.get(i).feet);
         }
         return result;
+    }
+
+    private static final Comparator<Candidate> ORDER=Comparator.comparingDouble(Candidate::score)
+            .reversed().thenComparing(Candidate::feet);
+
+    private static double angleError(double cosine) {
+        return Math.abs(Math.toDegrees(Math.acos(Mth.clamp(cosine,-1.0,1.0)))-PREFERRED_ANGLE);
     }
 
     private static boolean clearSide(ServerLevel level,BlockPos p) {
@@ -96,34 +107,37 @@ final class Watcher {
     static Site find(ServerPlayer owner, int radius) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
-        if (max <= FLIGHT_RADIUS) return Site.rejected("The search radius must exceed 12 blocks.");
-        double min = FLIGHT_RADIUS;
+        if (max < MIN_SPAWN) return Site.rejected("The search radius must be at least 20 blocks.");
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
-        Vec3 forward = Vec3.directionFromRotation(0,owner.getYRot());
+        Vec3 look=owner.getLookAngle();
         var kind=WatcherReveal.roll(random.nextInt(10));
         var candidates = new ArrayList<Candidate>();
         var edges = corners(owner,max);
         var sampled = new HashSet<>(edges);
-        for (int i=0;i<COLUMNS;i++) {
-            // Sample both sides, including straight back for narrow tunnels.
-            double angle = i%12==0 ? 180 : 40+random.nextDouble()*140;
-            double bearing = Math.toRadians(owner.getYRot()+(i%2==0 ? angle : -angle));
-            double distance = min+(max-min)*((i/12)+random.nextDouble())/8;
+        // A repeatable fan supplements actual wall edges on uneven terrain.
+        // Eight staggered rings, with more bearings near the crosshair.
+        for (int ring=0;ring<8;ring++) for (int slot=0;slot<12;slot++) {
+            double side=slot%2==0 ? 1 : -1;
+            double angle=switch (slot/2) {
+                case 0 -> 0;
+                case 1 -> PREFERRED_ANGLE;
+                case 2 -> 36;
+                case 3 -> 68;
+                case 4 -> 118;
+                default -> 180;
+            };
+            double bearing=Math.toRadians(owner.getYRot()+side*(angle+(ring%3-1)*5));
+            double distance=MIN_SPAWN+(max-MIN_SPAWN)*(ring+0.5)/8;
             BlockPos center = BlockPos.containing(origin.x-Math.sin(bearing)*distance,origin.y,
                     origin.z+Math.cos(bearing)*distance);
             sampled.add(center);
         }
-        boolean close=false, aimed=false, loaded=false, standingRoom=false, obscured=false;
+        boolean close=false, loaded=false, standingRoom=false, obscured=false;
         for (BlockPos center:sampled) {
             Vec3 delta = Vec3.atBottomCenterOf(center).subtract(origin);
             double horizontal = delta.horizontalDistance();
-            if (horizontal < min || horizontal > max) {
-                if (horizontal<min && edges.contains(center)) close=true;
-                continue;
-            }
-            double direction = forward.dot(delta)/horizontal;
-            if (direction>0.85) {
-                if (edges.contains(center)) aimed=true;
+            if (horizontal < MIN_SPAWN || horizontal > max) {
+                if (horizontal<MIN_SPAWN && edges.contains(center)) close=true;
                 continue;
             }
             // Include the sight ray and adjacent cover in the loaded-area check.
@@ -140,46 +154,46 @@ final class Watcher {
                 Vec3 eyes = Vec3.atBottomCenterOf(feet).add(0,1.62,0);
                 Vec3 sight = eyes.subtract(eye);
                 double range = sight.length();
-                if (range<=FLIGHT_RADIUS || range>max) {
-                    if (range<=FLIGHT_RADIUS && edges.contains(center)) close=true;
+                if (range<MIN_SPAWN || range>max) {
+                    if (range<MIN_SPAWN && edges.contains(center)) close=true;
                     continue;
                 }
                 standingRoom=true;
-                if (!WatcherReveal.offAim(owner,Vec3.atBottomCenterOf(feet))) {
-                    if (edges.contains(center)) aimed=true;
-                    continue;
-                }
                 if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) {
                     if (edges.contains(center)) obscured=true;
                     continue;
                 }
                 if (!nearCover(level,feet)) continue;
-                // Favor the periphery, then dim spots and short walking routes.
-                double score=atmosphere(level,feet)-0.5*Math.abs(Math.min(18,max*0.75)-range)
-                        -16*Math.abs(direction-0.57)+random.nextDouble()*3;
+                double score=0.4*atmosphere(level,feet)-0.15*Math.abs(26-range)
+                        -angleError(look.dot(sight)/range);
                 candidates.add(new Candidate(feet,score,dy==0 && edges.contains(center)));
                 break;
             }
         }
         // Bound pathfinding per spawn. Replan at flight time as the player or
         // terrain may have moved since this check.
-        candidates.sort(Comparator.comparingDouble(Candidate::score).reversed());
+        candidates.sort(ORDER);
         var path = new WatcherPath(owner);
         WatcherReveal.Plan fallback=null;
+        double bestScore=Double.NEGATIVE_INFINITY;
         int corners=0,other=0;
         for (var spot:candidates) {
+            // Do not trade a near-aim step for a crossing far off screen.
+            if (fallback!=null && spot.score<bestScore-6) break;
             if ((spot.corner ? corners++ : other++)>=ROUTE_CHECKS) continue;
             var plan=WatcherReveal.plan(owner,path,spot.feet,max,kind);
             if (plan==null) continue;
             if (plan.kind()==kind) return Site.found(plan);
-            if (fallback==null) fallback=plan;
+            if (fallback==null) {
+                bestScore=spot.score;
+                fallback=plan;
+            }
         }
         if (fallback!=null) return Site.found(fallback);
         if (!candidates.isEmpty()) return Site.rejected("No clear walk from full cover with a short escape route. Try a wider corner.");
-        if (aimed) return Site.rejected("Cover is too close to the crosshair. Turn about 55 degrees away from it.");
         if (obscured) return Site.rejected("The view of the cover edge is blocked. Move where you can see the edge.");
-        if (close) return Site.rejected("Nearby cover is too close. Move more than 12 blocks away.");
+        if (close) return Site.rejected("Nearby cover is too close. Move at least 20 blocks away.");
         if (!loaded) return Site.rejected("No loaded terrain in range. Move toward loaded ground.");
         if (!standingRoom) return Site.rejected("No solid floor with two clear blocks above it in range.");
         return Site.rejected("No usable opaque cover found within "+max+" blocks. Try a two-block pillar or wall corner.");
@@ -211,7 +225,7 @@ final class Watcher {
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
         if (distance>64) return true;
-        if (threatened(owner,fake)) return flee(owner,fake);
+        if (fake.position().distanceToSqr(owner.position())<=FLIGHT_RADIUS*FLIGHT_RADIUS) return flee(owner,fake);
         if (reveal!=null) {
             var result=reveal.tick(owner,fake);
             if (result==WatcherReveal.Result.WALKING) return false;
@@ -229,7 +243,7 @@ final class Watcher {
             return false;
         }
         boolean visible = owner.hasLineOfSight(fake);
-        if (visible && owner.getLookAngle().dot(offset) >= FOCUS_COS*distance) {
+        if (visible && inFocus(owner.getLookAngle(),offset)) {
             if (++focus>=FOCUS_TICKS) reaction=REACTION_TICKS;
         } else focus=0;
         if (visible && remaining%2==0) track(owner,fake,offset);

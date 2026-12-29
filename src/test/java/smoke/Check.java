@@ -318,7 +318,7 @@ public final class Check {
                 && PlayerEvents.of(p).watcherCount()==0,"commands reject excluded watcher looks with cover available");
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
-        var watcher=WatcherCheck.standing(other,received,20);
+        var watcher=WatcherCheck.standing(other,received,40);
         WatcherCheck.trunks(p,at,false);
         verify(watcher.y==other.getY(),"level watcher for horizontal gaze boundary");
         float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.x,watcher.z-p.getZ()));
@@ -383,7 +383,7 @@ public final class Check {
         var second=op.withEntity(other);
         var level=p.level();
         var pillar=at.south(28);
-        var near=at.east(7);
+        var near=at.east(16);
         var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
         for(var pos:java.util.List.of(pillar,pillar.above(),near,near.above())) old.put(pos,level.getBlockState(pos));
         boolean enabled=ServersideHorrorConfig.herobrine_starer_enable;
@@ -408,19 +408,18 @@ public final class Check {
             for(int i=0;i<49;i++) PlayerEvents.tick();
             verify(received.isEmpty(),"no watcher check before tick 100");
             PlayerEvents.tick();
-            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().contains("12 blocks"),
-                    "tick 100 reports nearby cover inside flight radius");
-            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
-            for(var block:java.util.List.of(pillar,pillar.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            verify(watcherMessages(received).size()==1 && watcherMessages(received).getFirst().contains("20 blocks"),
+                    "tick 100 reports cover inside 20-block spawn minimum");
             received.clear();
             for(int i=0;i<300;i++) PlayerEvents.tick();
-            verify(watcherMessages(received).size()==3 && watcherMessages(received).stream().allMatch(s->s.contains("crosshair"))
+            verify(watcherMessages(received).size()==3 && watcherMessages(received).stream().allMatch(s->s.contains("20 blocks"))
                     && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
-                    "repeated aim failures after three retries, independent stop");
+                    "unchanged cover rejected consistently across retries, independent stop");
             received.clear();
-            other.snapTo(at,55,0);
+            old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+            for(var block:java.util.List.of(pillar,pillar.above())) level.setBlock(block,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             for(int i=0;i<99;i++) PlayerEvents.tick();
-            verify(received.isEmpty(),"wait until next five-second check after turning");
+            verify(received.isEmpty(),"wait until next five-second check after adding cover");
             PlayerEvents.tick();
             var added=received.stream().filter(ClientboundAddEntityPacket.class::isInstance).findFirst().orElseThrow();
             verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned."))
@@ -436,7 +435,7 @@ public final class Check {
                     "immediate command success with cover");
             PlayerEvents.stop(other);
             received.clear();
-            verify(dispatcher.execute("spawnFakePlayer @s Alex 12 true",second)==0,"impossible radius rejected");
+            verify(dispatcher.execute("spawnFakePlayer @s Alex 19 true",second)==0,"impossible radius rejected");
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             verify(dispatcher.execute("spawnFakePlayer",second)==2 && watcherMessages(received).size()==2,
                     "operator receives one failure per target");
