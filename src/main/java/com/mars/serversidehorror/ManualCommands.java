@@ -27,7 +27,7 @@ public final class ManualCommands {
             Private sequences · chain <void|dimension|reconnect|other_you|last_message> [name], chain stop
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
-            Private visions: sign, head, myhead
+            Private visions: sign, head, myhead, check [sign|head|stop]
             Hazards: dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: explain [event ID], back, stop (personal), stop all (server-wide)""";
@@ -41,7 +41,7 @@ public final class ManualCommands {
             Личные события · chain <void|dimension|reconnect|other_you|last_message> [имя], chain stop
             Звуки и эффекты · door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [1|3|4|6|7]. Выбор набора · jumpscare pool
-            Личные видения · sign, head, myhead
+            Личные видения · sign, head, myhead, check [sign|head|stop]
             Опасности · dungeon, bedrock
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
             Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";
@@ -59,6 +59,7 @@ public final class ManualCommands {
         var root = literal("horror").requires(ManualCommands::canUse).executes(c -> help(c.getSource()));
         root.then(literal("help").executes(c -> help(c.getSource())));
         root.then(explain());
+        root.then(check());
         root.then(literal("stop").executes(c -> stop(c.getSource(), c.getSource().getPlayer() == null))
                 .then(literal("all").executes(c -> stop(c.getSource(), true))));
         root.then(literal("back").executes(c -> {
@@ -88,6 +89,32 @@ public final class ManualCommands {
         }
         root.then(chain);
         dispatcher.register(root);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> check() {
+        var root = literal("check").executes(c -> {
+            var player = c.getSource().getPlayerOrException();
+            return message(player, DecorationCheck.report(player, EventRuntime.of(player).scans), true);
+        });
+        root.then(literal("stop").executes(c -> {
+            var player = c.getSource().getPlayerOrException();
+            int count = Decorations.stopChecks(player);
+            return message(player, Text.pick("Checks stopped · ", "Остановлено проверок · ") + count, count > 0);
+        }));
+        for (var base : java.util.List.of(DecorationCheck.SIGN, DecorationCheck.HEAD)) {
+            var node = literal(base.id.key).executes(c ->
+                    self(c.getSource().getPlayerOrException(), EventCatalog.check(base, null)));
+            for (var test : DecorationCheck.values()) {
+                if (test.id != base.id || test.argument.isEmpty()) continue;
+                var route = literal(test.argument).executes(c ->
+                        self(c.getSource().getPlayerOrException(), EventCatalog.check(test, null)));
+                if (test.id == HEAD) route.then(argument("name", StringArgumentType.word()).executes(c ->
+                        self(c.getSource().getPlayerOrException(), EventCatalog.check(test, StringArgumentType.getString(c, "name")))));
+                node.then(route);
+            }
+            root.then(node);
+        }
+        return root;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> event(EventId id) {

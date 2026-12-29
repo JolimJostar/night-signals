@@ -100,6 +100,13 @@ public final class EventCatalog {
         });
     }
 
+    static Binding check(DecorationCheck test, String name) {
+        return new Binding(test.id, run -> {
+            var range = run.id.options(Tuning.Decoration.class).radius();
+            return Decorations.search(run, name, range.min(), range.max(), test);
+        });
+    }
+
     static Binding ranged(EventId id, int min, int max, String name) {
         if (id == BREAK_TORCHES || id == REPLACE_TORCHES || id == LEAVES) return action(id);
         return new Binding(id, switch (id) {

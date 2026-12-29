@@ -559,11 +559,11 @@ public final class Check {
                 && server.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).keySet().stream()
                     .noneMatch(k->k.getNamespace().equals("serversidehorror") && k.getPath().contains("trap")),
                 "trap templates, structures, pools and set removed");
-        verify(root.getChildren().size()==33 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
+        verify(root.getChildren().size()==34 && root.getChild("check").getChildren().size()==3 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "33 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "34 commands and permissions");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");
