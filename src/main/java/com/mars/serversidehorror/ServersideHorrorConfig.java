@@ -5,7 +5,6 @@ import com.google.common.collect.Lists;
 import java.util.List;
 
 public class ServersideHorrorConfig {
-    public static boolean backrooms_extra_layouts = true;
     public static int grace_period = 3;
     public static boolean grace_period_applies_to_traps = true;
 

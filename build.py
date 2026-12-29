@@ -82,6 +82,10 @@ def test(files, temp, api):
     if api:
         shutil.copy2(api, mods)
     (game / "server.properties").write_text("level-name=temporary\n", encoding="utf-8")
+    from tools.vanilla_backrooms import dependency
+    source = dependency(OUT / "dependencies")
+    (game / "config").mkdir()
+    shutil.copy2(source, game / "config")
     compile_jar("test", [*files, DIST], temp / "test", mods / "smoke.jar")
     log = OUT / ("test-api.log" if api else "test-loader.log")
     with log.open("wb") as stream:
