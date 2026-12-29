@@ -1,6 +1,6 @@
-# Night Signals 0.4.35 for Minecraft Java 26.3
+# Night Signals 0.4.36 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.35.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.36.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -34,7 +34,7 @@ The figure copies a skin, armor and both hands once at spawn. It uses current ge
 
 The world remembers names and skin texture properties from joins. Older saves use the server name cache to identify returning players. A missing skin can show a default appearance. Missing or unreadable gear leaves the figure unequipped. The server sends only visual item details to the viewer. It does not send container contents or book pages.
 
-Every watcher, starer and copy starts behind opaque cover. A single pillar two blocks high can work. The watcher waits 1–4 seconds before the server sends its profile, name or position. If you uncover its hiding place or close in by more than 1.5 blocks during that wait, it leaves unseen. If you rush it during the walk, it flees.
+Every watcher, starer and copy starts behind opaque cover. A single pillar two blocks high can work. The watcher starts walking on its first tick. Its planned entrance stays more than 12 blocks from where you were when it spawned.
 
 The watcher walks at 2.5 blocks per second. It prefers dim spots to either side and avoids revealing itself within 35° of your aim. If you turn toward it mid-walk, it stops to watch you or slips away if still hidden. These checks use your server-side eye position and facing direction. Third-person and independent cameras can show a different view.
 
@@ -46,9 +46,9 @@ The watcher walks at 2.5 blocks per second. It prefers dim spots to either side 
 
 The visible waypoint must be in range. Each level approach or crossing leg can extend up to four blocks from that point. It must have a floor, space to walk and a short escape route. Deep drops remain valid escapes. Natural watcher rolls without a route get up to three retries four seconds apart, unless another event takes priority. Commands report the missing route immediately.
 
-The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS), or approach within four blocks, to scare it away. Looking away or losing sight resets an unfinished look.
+The watcher stands still and silently turns its head as you move in sight. Its shoulders follow when you move beyond its neck's range. Focus within 15° of its eyes for six consecutive ticks (0.30 seconds at 20 TPS) to scare it away. Looking away or losing sight resets an unfinished look.
 
-The watcher normally pauses for half a second, then turns and sprints for cover at eight blocks per second on level ground. A sprinting player closing quickly within six blocks can trigger immediate flight. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
+If you come within 12 blocks or sprint toward it at any distance, the watcher immediately runs for cover at eight blocks per second on level ground. This interrupts both the entrance and the half-second pause after a sustained look. Sprint direction uses your horizontal movement within 45° of the watcher, even if you look elsewhere. It searches up to 192 positions at a time, avoids cutting through corners and can climb one block. Only the intended viewer sees it move. On foot, it disappears once opaque terrain hides its head, torso and feet for three consecutive ticks (0.15 seconds). If you catch another glimpse before then, it resumes running. Glass and low walls that leave its head exposed do not count as cover.
 
 A watcher can escape through a door when there is room to run straight through and reach cover on the other side. It opens doors that players can open by hand, including wooden and copper doors. It shuts them behind itself after crossing. It leaves open doors alone and can pass an iron door only while it is open. Only the target sees and hears the door move. The server keeps the actual door, collision for players and redstone unchanged. Stopping the event restores the current door state on the viewer's screen.
 
@@ -56,7 +56,7 @@ The watcher will run off a cliff or into lava if the edge hides it. It ignores h
 
 The watcher checks the route again when it starts running. If you moved or someone removed its cover, it can run into open ground and keep searching. If cornered, it waits. When there is no route to cover, turning your back gives it a chance to disappear. An unnoticed watcher times out after 30–60 seconds or when you leave the area.
 
-For testing, face about 55° away from a pillar or a wall corner roughly ten blocks away, run `/horror watcher`, `/horror starer` or `/horror copy`, then hold still for a few seconds. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns, torch events and lightning events use the same visibility checks.
+For testing, face about 55° away from a pillar or a wall corner 15–18 blocks away, run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns, torch events and lightning events use the same visibility checks.
 
 ## Escalation
 
