@@ -188,19 +188,67 @@ public final class EventCheck {
                 if(i<2) require(sounds.isEmpty(),"noticeable early delay");
             }
             require(!sounds.isEmpty(),"initial following");
+            for(int i=0;i<8;i++) echo.tick(); // let the stop sound finish
             sounds.clear();
-            p.setYRot(180);
-            echo.tick();
-            require(echo.active() && sounds.isEmpty(),"first turn freezes");
+            if (trial%4==0) {
+                var wall=at.south(3);
+                var level=p.level();
+                var low=level.getBlockState(wall);
+                var high=level.getBlockState(wall.above());
+                try {
+                    // A wall breaks a look already in progress and conceals a physical approach.
+                    p.setYRot(180);
+                    echo.tick();
+                    echo.tick();
+                    require(!echo.suspicious(),"two ticks are too brief even for a snap");
+                    level.setBlock(wall,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                    level.setBlock(wall.above(),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                    p.snapTo(p.getX(),p.getY(),p.getZ()-1.8,180,0);
+                    p.setOnGround(true);
+                    for(int i=0;i<10;i++) echo.tick();
+                    require(echo.active() && !echo.suspicious(),"neither gaze nor approach through stone");
+                } finally {
+                    level.setBlock(wall,low,Block.UPDATE_NONE);
+                    level.setBlock(wall.above(),high,Block.UPDATE_NONE);
+                }
+                for(int i=0;i<5;i++) echo.tick();
+                require(!echo.suspicious(),"lost sight resets partial observation");
+                echo.tick();
+            } else if (trial%4==1) {
+                // Slow turn through the yaw boundary is still a slow turn.
+                for(int yaw=10;yaw<=140;yaw+=10) { p.setYRot(yaw); echo.tick(); }
+                for(int yaw : new int[]{160,175,179,-179,-178}) { p.setYRot(yaw); echo.tick(); }
+                require(!echo.suspicious(),"ordinary look requires six ticks");
+                echo.tick();
+            } else {
+                p.setYRot(180);
+                echo.tick();
+                echo.tick();
+                require(!echo.suspicious(),"brief pan ignored");
+                p.setYRot(0);
+                echo.tick();
+                p.setYRot(180);
+                echo.tick();
+                echo.tick();
+                require(!echo.suspicious(),"glances do not accumulate");
+                echo.tick();
+            }
+            require(echo.active() && echo.suspicious() && sounds.isEmpty(),"first confirmed look freezes");
+            for(int i=0;i<6;i++) echo.tick();
+            require(echo.active() && echo.suspicious(),"holding a look counts only once");
             p.setYRot(0);
             echo.tick();
             if (trial%2==0) {
                 p.setYRot(180);
+                echo.tick();
+                echo.tick();
+                require(echo.suspicious(),"second look also needs minimum observation");
             } else {
                 p.snapTo(p.getX(),p.getY(),p.getZ()-1.8,0,0);
                 p.setOnGround(true);
             }
             echo.tick();
+            require(!echo.active() || !echo.suspicious(),"second look or unobstructed approach discovers");
             if (echo.active()) {
                 hidden++;
                 for(int i=0;i<49;i++) move(p,echo,i%7==0);
@@ -213,6 +261,7 @@ public final class EventCheck {
             require(!echo.active() && sounds.isEmpty() && !Footsteps.busy(p),"no discovery rush or retreat");
         }
         require(vanished>0 && hidden>0,"both discovery outcomes");
+        System.out.println("NIGHTCHECK OK mimic sight, cover, interrupted looks, fast and slow turns, yaw wrap and discovery");
         p.snapTo(at,0,0);
         echo.start();
         move(p,echo,true);

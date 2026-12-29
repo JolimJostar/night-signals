@@ -5,6 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import static com.mars.serversidehorror.CommonClass.random;
@@ -14,16 +16,19 @@ final class MimicSteps {
     enum Phase { IDLE, DELAYED, LEARNING, CLOSE, MATCHED, LAST_STEP, SHRIEK }
     private static final int DELAYED_TICKS = 300;
     private static final int INVESTIGATION_TICKS = 80;
+    private static final int LOOK_TICKS = 6, SNAP_LOOK_TICKS = 3;
+    private static final double SNAP_COS = Math.cos(Math.toRadians(30));
     private static final int STOP_TICKS = 2;
     private record Echo(int due, Vec3 direction) {}
     private final ServerPlayer player;
     private final ArrayDeque<Echo> pending = new ArrayDeque<>();
     private Phase phase = Phase.IDLE;
     private int age, closeAt, matchAt, lagHalfTicks, carry, stillTicks, quietUntil, due;
-    private boolean step, looking;
+    private boolean step, lookCounted;
     private Vec3 last;
     private double farthest;
-    private Vec3 stride, heard;
+    private Vec3 stride, heard, previousView;
+    private int observation, requiredTicks, snapUntil;
     private int heardAt, firstLook;
 
     MimicSteps(ServerPlayer player) { this.player = player; }
@@ -38,8 +43,10 @@ final class MimicSteps {
         matchAt = closeAt + 100 + random.nextInt(51);
         last = player.position();
         heard = stride = null;
-        firstLook = -1;
-        step = looking = false;
+        previousView = player.getLookAngle().normalize();
+        firstLook = snapUntil = -1;
+        observation = 0;
+        step = lookCounted = false;
         pending.clear();
         return true;
     }
@@ -90,9 +97,7 @@ final class MimicSteps {
         var type = player.level().getBlockState(floor).getSoundType();
         heard = new Vec3(point.x,floor.getY()+1.5,point.z);
         heardAt = age;
-        Vec3 toward = heard.subtract(last);
-        farthest = toward.horizontalDistance();
-        looking = player.getLookAngle().dot(toward.normalize()) > .85;
+        farthest = heard.subtract(last).horizontalDistance();
         PlayerEvents.sound(player,heard.x,heard.y,heard.z,type.getStepSound(),SoundSource.BLOCKS,
                 type.getVolume()*1.35f,type.getPitch());
         return true;
@@ -104,24 +109,62 @@ final class MimicSteps {
         stride = null;
     }
 
+    boolean suspicious() {
+        return firstLook >= 0 && age-firstLook <= INVESTIGATION_TICKS;
+    }
+
+    private boolean observed(boolean facing, boolean clear) {
+        // A wall breaks a partial look, but only turning away can re-arm a counted one.
+        if (!facing) lookCounted = false;
+        if (!clear || !facing || lookCounted) {
+            observation = 0;
+            return false;
+        }
+        if (observation == 0) requiredTicks = age <= snapUntil ? SNAP_LOOK_TICKS : LOOK_TICKS;
+        if (++observation < requiredTicks) return false;
+        lookCounted = true;
+        return true;
+    }
+
     private void investigate() {
-        if (heard == null || age-heardAt > INVESTIGATION_TICKS) return;
-        Vec3 toward = heard.subtract(last);
-        boolean facing = player.getLookAngle().dot(toward.normalize()) > .85;
-        boolean turned = facing && !looking;
-        looking = facing;
-        // The player can keep walking away after a delayed footfall, then double back.
-        double distance = toward.horizontalDistance();
+        // Unit vectors include pitch and handle crossing the yaw seam at +/-180 degrees.
+        Vec3 view = player.getLookAngle().normalize();
+        Vec3 previous = previousView;
+        previousView = view;
+        if (heard == null || age-heardAt > INVESTIGATION_TICKS) {
+            observation = 0;
+            lookCounted = false;
+            snapUntil = -1;
+            return;
+        }
+        Vec3 eye = player.getEyePosition();
+        Vec3 target = heard.subtract(eye).normalize();
+        double alignment = view.dot(target);
+        boolean facing = alignment > .85;
+        boolean clear = player.level().clip(new ClipContext(eye,heard,ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE,player)).getType() == HitResult.Type.MISS;
+        // Allow two settling ticks after a snap toward the source, never through cover.
+        if (!clear) snapUntil = -1;
+        else if (previous.dot(view) <= SNAP_COS)
+            snapUntil = alignment > previous.dot(target) ? age+2 : -1;
+        boolean turned = observed(facing,clear);
+        double distance = heard.subtract(last).horizontalDistance();
+        if (!clear) {
+            // Do not bank movement toward a sound on the other side of a wall.
+            farthest = distance;
+            return;
+        }
         farthest = Math.max(farthest,distance);
         double approach = farthest-distance;
-        if (approach >= 1.5 || (turned && firstLook >= 0 && age-firstLook <= INVESTIGATION_TICKS)) {
+        if (approach >= 1.5 || (turned && suspicious())) {
             // Keep the original 45:20 weighting of the two remaining outcomes.
             if (random.nextInt(13) < 9) { end(); return; }
             freeze();
             quietUntil = age + 50 + random.nextInt(51);
             heard = null;
             firstLook = -1;
-            looking = false;
+            lookCounted = false;
+            observation = 0;
         } else if (turned) {
             firstLook = age;
             freeze();

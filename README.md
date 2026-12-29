@@ -1,6 +1,6 @@
-# Night Signals 0.4.20 for Minecraft Java 26.3
+# Night Signals 0.4.21 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.20.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.21.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -51,7 +51,11 @@ Run `/horror mimic` and walk or sprint. The server listens for your Minecraft ST
 | Next 5–7.5 seconds | 2.5 to 1.5 blocks | The mimic alternates between matching your step and following one tick later. |
 | After 27.5–32.5 seconds | 1.5 blocks | The mimic copies your steps on the same server tick until you stop. |
 
-Before synchronization, a stop or a glance back makes the mimic cautious for 1–2.5 seconds. A stop can leave one trailing footfall. Turn toward the sound twice in four seconds or approach it by 1.5 blocks to discover it. Discovery ends the mimic silently (9 in 13) or makes it wait 2.5–5 seconds before resuming (4 in 13). Neither outcome triggers a retreat or sprint.
+Before synchronization, a stop or a confirmed look makes the mimic pause for 1–2.5 seconds. A stop can leave one trailing footfall. To count as a look, keep the last footstep within about 32° of your aim with a clear line of sight from your eyes. The server checks Minecraft's visual block shapes. Turning away or losing sight resets an unfinished look.
+
+A steady look takes six consecutive ticks (0.30 seconds at 20 TPS). Turn at least 30° toward the sound in one tick and settle on it within two ticks to reduce that to three ticks (0.15 seconds). The server measures both yaw and pitch. Holding the same look counts once, even if a wall briefly blocks the view.
+
+Look away and confirm a second look within four seconds of the first, or move 1.5 blocks closer with a clear line of sight, to discover the mimic. Discovery ends the mimic silently (9 in 13) or makes it wait 2.5–5 seconds before resuming (4 in 13). Neither outcome triggers a retreat or sprint.
 
 If you are already still when synchronization completes, walk and stop again. After a genuine stop, the mimic takes one extra step 2–5 ticks later, closing to one block behind you. At a ledge it tries a nearer spot, the previous sound location or the ground under you. Two or three ticks after that, only you hear a sculk shriek from the same spot. It places no block and summons nothing. Moving again before that last footfall delays the ending until the next stop. The event stays active while it waits. Use `/horror stop` to cancel it.
 
