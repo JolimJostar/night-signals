@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.45` | 26.3 | [0.4.45](night-signals-26.3-0.4.45.jar) | Fix mirrored Level 0 layouts and add `/horror backrooms next` for exploration |
 | `v0.4.44` | 26.3 | [0.4.44](night-signals-26.3-0.4.44.jar) | Retry watcher commands every five seconds and explain failed placements in private chat |
 | `v0.4.43` | 26.3 | [0.4.43](night-signals-26.3-0.4.43.jar) | Remove the window preview and its command |
 | `v0.4.42` | 26.3 | [0.4.42](night-signals-26.3-0.4.42.jar) | Add Level 0 with a 50/50 room pool, manual entry and saved return points |

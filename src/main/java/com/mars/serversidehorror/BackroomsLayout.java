@@ -1,6 +1,7 @@
 package com.mars.serversidehorror;
 
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -10,11 +11,11 @@ import java.util.List;
 /** 3x3 chunks per shell. Adjacent shells always share the same four-block openings. */
 final class BackroomsLayout {
     static final int SIDE = 48, TILE = 23;
-    private final net.minecraft.world.level.levelgen.PositionalRandomFactory randoms;
+    private final long seed;
     private final List<String> pool;
 
     BackroomsLayout(long seed, boolean extras) {
-        randoms = RandomSource.create(seed).forkPositional();
+        this.seed = seed;
         var base = read("/night-signals-level-zero.txt");
         if (base.size() != 8) throw new IllegalStateException("Expected eight base Level 0 layouts");
         var slots = new ArrayList<>(base);
@@ -71,8 +72,9 @@ final class BackroomsLayout {
     }
 
     Room room(int rx, int rz) {
-        // Per-room RNG keeps rotations and base choices stable across chunk order and config changes.
-        var random = randoms.at(rx, 0, rz);
+        // The positional block hash aliases opposite room coordinates. Preserve both signed
+        // coordinates before the RNG mixes the seed, so (-x, -z) has its own independent draw.
+        var random = new XoroshiroRandomSource(seed ^ ChunkPos.pack(rx, rz));
         var pieces = new Piece[4];
         for (int i = 0; i < pieces.length; ++i) {
             // Keep the same 32 draws in base-only mode. Fold the extra slots back onto the eight originals.

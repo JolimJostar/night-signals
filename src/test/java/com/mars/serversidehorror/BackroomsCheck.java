@@ -28,6 +28,14 @@ public final class BackroomsCheck {
     private static void layouts() {
         var base = new BackroomsLayout(87654, false);
         var mixed = new BackroomsLayout(87654, true);
+        var repeated = new BackroomsLayout(87654, true);
+        var rooms = new HashSet<java.util.List<BackroomsLayout.Piece>>();
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            var plan = java.util.List.of(mixed.room(x, z).pieces());
+            check(rooms.add(plan), "duplicate room at " + x + "," + z);
+            check(plan.equals(java.util.List.of(repeated.room(x, z).pieces())), "unstable room");
+        }
+        System.out.println("NIGHTCHECK OK Level 0 all 81 plans distinct and reproducible around entry");
         var plain = new HashSet<String>();
         var pieces = new HashSet<BackroomsLayout.Piece>();
         for (int i = 0; i < 64; ++i)
@@ -130,10 +138,26 @@ public final class BackroomsCheck {
         var data = world.getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         try {
             var origin = new BackroomsReturns.Origin(a);
-            check(command(a, " leave") == 0 && command(a, " spawn") == 0, "exit outside Level 0");
+            check(command(a, " leave") == 0 && command(a, " spawn") == 0 && command(a, " next") == 0,
+                    "Level 0 subcommands from outside");
             check(command(a, "") == 1 && a.level() == level && b.level() == world, "private entry");
             check(command(a, "") == 0 && data.get(a).equals(origin), "repeat entry overwrote origin");
             check(command(b, "") == 1 && b.level() == level, "second entry");
+            var entry = b.blockPosition();
+            var next = entry.east(16 * BackroomsLayout.SIDE);
+            level.getChunkAt(next);
+            var doorway = level.getBlockState(next);
+            try {
+                level.setBlock(next, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                check(command(a, " next") == 0 && a.blockPosition().equals(entry), "blocked next doorway");
+            } finally {
+                level.setBlock(next, doorway, Block.UPDATE_NONE);
+            }
+            check(command(a, " next") == 1 && a.blockPosition().equals(next), "skip starting area");
+            check(command(a, " next") == 1 && a.blockPosition().equals(next.east(BackroomsLayout.SIDE)),
+                    "advance to adjacent room");
+            check(b.blockPosition().equals(entry) && data.get(a).equals(origin), "next changed visitor or origin");
+            System.out.println("NIGHTCHECK OK Level 0 next skips entrance, respects blocks and keeps the return point");
             var json = BackroomsReturns.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
             var saved = BackroomsReturns.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
             check(saved.get(a).equals(origin) && saved.get(b).equals(data.get(b)), "return persistence");

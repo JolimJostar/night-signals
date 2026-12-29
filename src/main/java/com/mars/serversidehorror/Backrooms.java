@@ -44,8 +44,31 @@ public final class Backrooms {
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         return literal("backrooms")
                 .executes(c -> travel(c.getSource().getPlayerOrException(), false))
+                .then(literal("next").executes(c -> nextRoom(c.getSource().getPlayerOrException())))
                 .then(literal("leave").executes(c -> travel(c.getSource().getPlayerOrException(), true)))
                 .then(literal("spawn").executes(c -> escape(c.getSource().getPlayerOrException())));
+    }
+
+    private static int nextRoom(ServerPlayer player) {
+        var level = player.level();
+        if (!level.dimension().equals(LEVEL) || !(level.getChunkSource().getGenerator() instanceof BackroomsGenerator))
+            return fail(player, "Enter Level 0 with /horror backrooms first.");
+        if (!ready(player)) return fail(player, "Stand up and dismount before travelling.");
+
+        // Skip the entrance's already generated surroundings once, then explore adjacent rooms.
+        int side = BackroomsLayout.SIDE;
+        int x = Math.floorDiv(player.getBlockX(), side);
+        int z = Math.floorDiv(player.getBlockZ(), side);
+        int next = Math.abs(x) < 16 && Math.abs(z) < 16 ? 16 : x + 1;
+        var target = new Vec3(next * side + 8.5, level.getMinY() + 2, z * side + 1.5);
+        if (!clear(level, target, false)) return fail(player, "The next doorway is blocked or outside the border.");
+        if (!move(player, level, target, 0, 0)) return fail(player, "Teleport failed.");
+        player.sendSystemMessage(Component.literal("Level 0 · room " + next + ", " + z + " · /horror backrooms leave to return"));
+        return 1;
+    }
+
+    private static boolean ready(ServerPlayer player) {
+        return player.isAlive() && !player.isSleeping() && !player.isPassenger() && !player.isVehicle();
     }
 
     private static int escape(ServerPlayer player) {
@@ -68,9 +91,8 @@ public final class Backrooms {
     private static int travel(ServerPlayer player, boolean leaving) {
         var server = player.level().getServer();
         if (player.level().dimension().equals(LEVEL) != leaving)
-            return fail(player, leaving ? "You are outside Level 0." : "Already in Level 0. Use /horror backrooms leave.");
-        if (!player.isAlive() || player.isSleeping() || player.isPassenger() || player.isVehicle())
-            return fail(player, "Stand up and dismount before travelling.");
+            return fail(player, leaving ? "You are outside Level 0." : "Already in Level 0. Use /horror backrooms next or /horror backrooms leave.");
+        if (!ready(player)) return fail(player, "Stand up and dismount before travelling.");
 
         var data = server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         var previous = new BackroomsReturns.Origin(player);
@@ -94,7 +116,7 @@ public final class Backrooms {
             return fail(player, leaving ? "Return point blocked. Use /horror backrooms spawn." : "Level 0 entrance blocked.");
         if (!move(player, destination, target, yaw, pitch)) return fail(player, "Teleport failed.");
         data.set(player, leaving ? null : previous);
-        player.sendSystemMessage(Component.literal(leaving ? "Returned from Level 0." : "Level 0 · /horror backrooms leave to return"));
+        player.sendSystemMessage(Component.literal(leaving ? "Returned from Level 0." : "Level 0 · /horror backrooms next to explore · /horror backrooms leave to return"));
         return 1;
     }
 
