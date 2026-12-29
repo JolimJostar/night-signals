@@ -267,8 +267,8 @@ final class ConfigReference {
             case "escalation.maxWaitTicks" -> "Wait limit after the delay, including queued follower time";
             case "escalation.previewDelayTicks" -> "Delay before the jumpscare in /horror escalation";
             case "privacy.recordChat" -> "Save ordinary public player chat by speaker, including repeated lines";
-            case "privacy.replayChat" -> "Allow an automatic visitor to reuse only that player's recorded chat";
-            case "privacy.historyLimit" -> "Newest lines per player on capture and replay. Older settings above 50 count as 50";
+            case "privacy.replayChat" -> "Ignored for compatibility. All TAB mimics use shared dialogue";
+            case "privacy.historyLimit" -> "Newest recorded lines per player. Older settings above 50 count as 50";
             case "privacy.rememberLocations" -> "Save the last known bed, personal respawn point and last logout position";
             case "privacy.rememberLogins" -> "Count joins by server weekday and hour and summarize session length";
             case "privacy.rememberSkins" -> "Remember joining players' profiles";
@@ -306,7 +306,7 @@ final class ConfigReference {
             case "announceLeave" -> "Show the departure message";
             case "fallbackNames" -> "Manual fallback when no offline player is eligible";
             case "entries" -> "Each object has a name and a messages array. An empty array gives a silent visit";
-            case "replayOneIn" -> "Chance to use an opted-in real message on an automatic visit. Zero disables it";
+            case "replayOneIn" -> "Ignored for compatibility. Visitors never sample recorded chat";
             case "manualDelayTicks" -> id == VISITOR ? "Manual speech delay. Zero randomizes within the visit"
                     : "Delay for a manual door test";
             case "minDelayTicks", "maxDelayTicks" -> "Automatic delay after closing a door";

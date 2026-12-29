@@ -47,8 +47,8 @@ public final class PlayerMemoryCheck {
             var type = ChatType.bind(ChatType.CHAT, player);
             var line = PlayerChatMessage.unsigned(id, "repeat");
             list.broadcastChatMessage(line, player, type);
-            require(memory.messages(id).equals(List.of("repeat")) && !CommonClass.replayEnabled(),
-                    "record ordinary public chat by default without replay");
+            require(memory.messages(id).equals(List.of("repeat")),
+                    "record ordinary public chat by default");
             PlayerMemory.clearMessages(server);
             config.set("privacy.recordChat", false).apply();
             list.broadcastChatMessage(line, player, type);

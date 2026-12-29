@@ -91,7 +91,7 @@ public final class ModuleCheck {
             var players = server.getPlayerList().getPlayers();
             var other = players.stream().filter(p -> p != viewer).findFirst().orElseThrow();
             int index = players.indexOf(other);
-            for (String mode : List.of("unknown", "allowed", "solo", "group", "reset", "optOut", "muted", "scripted", "short")) {
+            for (String mode : List.of("unknown", "recorded", "solo", "group", "reset", "optOut", "muted", "scripted", "short")) {
                 PlayerEvents.stop(viewer);
                 packets.clear();
                 boolean script = mode.equals("scripted") || mode.equals("short");
@@ -130,9 +130,7 @@ public final class ModuleCheck {
                 var lines = packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
                         .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
                 var expected = switch (mode) {
-                    case "allowed" -> List.of("Приветик!");
-                    case "group" -> List.of("Всем привет!");
-                    case "unknown", "reset", "optOut", "solo" -> List.of("здесь");
+                    case "unknown", "recorded", "reset", "optOut", "solo", "group" -> List.of("здесь");
                     case "scripted" -> List.of("scripted");
                     default -> List.of();
                 };
@@ -148,7 +146,7 @@ public final class ModuleCheck {
             PlayerEvents.stop(viewer);
             packets.clear();
         }
-        System.out.println("NIGHTCHECK OK independent visitor timers, muted, revoked, reset and bounded replay");
+        System.out.println("NIGHTCHECK OK shared TAB dialogue even with legacy replay enabled, independent script and reset");
     }
 
     private static void vetoes(CommandSourceStack op) throws Exception {

@@ -30,7 +30,7 @@ public final class Text {
 
         List<String> forAudience(boolean multiple) { return multiple ? group : single; }
 
-        // Only unlabelled lines (old files and recorded speech) need a best-effort language check.
+        // Only unlabelled lines (old files and custom scripts) need a best-effort language check.
         static boolean fits(String line, boolean multiple) {
             return !(multiple ? SINGLE : GROUP).matcher(line).find();
         }

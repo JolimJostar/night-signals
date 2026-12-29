@@ -168,17 +168,12 @@
           "default": true,
           "description": "Save ordinary public player chat by speaker, including repeated lines"
         },
-        "replayChat": {
-          "type": "boolean",
-          "default": false,
-          "description": "Allow an automatic visitor to reuse only that player's recorded chat"
-        },
         "historyLimit": {
           "type": "integer",
           "minimum": 1,
           "maximum": 4096,
           "default": 50,
-          "description": "Newest lines per player on capture and replay. Older settings above 50 count as 50"
+          "description": "Newest recorded lines per player. Older settings above 50 count as 50"
         },
         "rememberLocations": {
           "type": "boolean",
@@ -209,6 +204,11 @@
           "type": "boolean",
           "default": true,
           "description": "Read stored profiles for appearances and names"
+        },
+        "replayChat": {
+          "type": "boolean",
+          "default": false,
+          "description": "Ignored for compatibility. All TAB mimics use shared dialogue"
         }
       },
       "additionalProperties": false
@@ -623,8 +623,8 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 2147483647,
-                  "default": 2,
-                  "description": "Chance to use an opted-in real message on an automatic visit. Zero disables it"
+                  "default": 0,
+                  "description": "Ignored for compatibility. Visitors never sample recorded chat"
                 }
               },
               "additionalProperties": false

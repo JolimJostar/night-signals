@@ -61,14 +61,15 @@ final class Settings {
         }
     }
 
-    record Privacy(boolean recordChat, boolean replayChat, int historyLimit, boolean rememberLocations,
+    record Privacy(boolean recordChat, int historyLimit, boolean rememberLocations,
                    boolean rememberLogins, boolean rememberSkins,
                    boolean readPlayerFiles, boolean resolveTextures, boolean useRememberedSkins) {
         Privacy(ConfigReader r) {
-            this(r.flag("recordChat", true), r.flag("replayChat", false), r.integer("historyLimit", 50, 1, 4096),
+            this(r.flag("recordChat", true), r.integer("historyLimit", 50, 1, 4096),
                     r.flag("rememberLocations", true), r.flag("rememberLogins", true),
                     r.flag("rememberSkins", true), r.flag("readPlayerFiles", true), r.flag("resolveTextures", true),
                     r.flag("useRememberedSkins", true));
+            r.flag("replayChat", false); // Accept old config files without enabling chat replay.
         }
     }
 

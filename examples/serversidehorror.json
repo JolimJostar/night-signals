@@ -30,14 +30,14 @@
   },
   "privacy": {
     "recordChat": true,
-    "replayChat": false,
     "historyLimit": 50,
     "rememberLocations": true,
     "rememberLogins": true,
     "rememberSkins": true,
     "readPlayerFiles": true,
     "resolveTextures": true,
-    "useRememberedSkins": true
+    "useRememberedSkins": true,
+    "replayChat": false
   },
   "limits": {
     "scanBlocksPerTick": 8192,
@@ -112,7 +112,7 @@
         "chat": true,
         "announceJoin": true,
         "announceLeave": true,
-        "replayOneIn": 2
+        "replayOneIn": 0
       }
     },
     "visitor": {

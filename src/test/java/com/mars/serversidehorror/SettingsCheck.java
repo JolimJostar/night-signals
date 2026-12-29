@@ -121,9 +121,9 @@ final class SettingsCheck {
         try (var config = new TestSettings()) {
             config.set("graceDays", 3).apply();
             require(!Settings.current().graceOver(72000) && Settings.current().graceOver(72001), "legacy grace boundary");
-            require(CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "record public chat by default without replay");
+            require(CommonClass.historyEnabled(), "record public chat by default");
             config.set("privacy.recordChat", false).apply();
-            require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "explicit recording opt-out");
+            require(!CommonClass.historyEnabled(), "explicit recording opt-out");
             config.set("privacy.recordChat", true).set("enabled", false).apply();
             require(!CommonClass.historyEnabled(), "master switch prevents chat recording");
         }
@@ -141,16 +141,16 @@ final class SettingsCheck {
         try (var config = new TestSettings()) {
             System.clearProperty(key);
             Settings.install(ConfigFile.parse("{\"grace_period\":3}").settings());
-            require(CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "legacy defaults record without replay");
+            require(CommonClass.historyEnabled(), "legacy defaults record");
             System.setProperty(key, "true");
-            require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "legacy JVM veto");
+            require(!CommonClass.historyEnabled(), "legacy JVM veto");
             System.setProperty(key, "false");
-            require(CommonClass.historyEnabled() && CommonClass.replayEnabled(), "legacy JVM opt-in");
+            require(CommonClass.historyEnabled(), "legacy JVM opt-in");
             config.set("privacy.recordChat", false).set("privacy.replayChat", true).apply();
-            require(!CommonClass.historyEnabled() && CommonClass.replayEnabled(), "v2 privacy settings stay independent");
+            require(!CommonClass.historyEnabled(), "retired replay option cannot turn recording on");
             System.setProperty(key, "true");
             config.set("privacy.recordChat", true).apply();
-            require(!CommonClass.historyEnabled() && !CommonClass.replayEnabled(), "process-level veto");
+            require(!CommonClass.historyEnabled(), "process-level veto");
         } finally {
             if (previous == null) System.clearProperty(key);
             else System.setProperty(key, previous);

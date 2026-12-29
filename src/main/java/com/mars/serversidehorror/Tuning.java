@@ -198,7 +198,7 @@ interface Tuning {
 
     record Join(EventId source, List<Guest> entries, List<String> fallbackNames, Range lifetime, int maxVisitors,
                 Range messageDelay, int manualDelayTicks,
-                boolean chat, boolean announceJoin, boolean announceLeave, int replayOneIn) implements Tuning {
+                boolean chat, boolean announceJoin, boolean announceLeave) implements Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
             return source == VISITOR && entries.isEmpty() ? "No scripted visitors configured." : null;
         }
@@ -209,8 +209,8 @@ interface Tuning {
                     new Range(r, "LifetimeTicks", 600, 59999, 2, 72000),
                     r.integer("maxVisitors", 16, 1, 128), new Range(r, "MessageTicks", 1, 72000, 1, 72000),
                     id == VISITOR ? r.ticks("manualDelayTicks", 60) : 0,
-                    r.flag("chat", true), r.flag("announceJoin", true), r.flag("announceLeave", true),
-                    id == TAB_JOIN ? r.odds("replayOneIn", 2) : 0);
+                    r.flag("chat", true), r.flag("announceJoin", true), r.flag("announceLeave", true));
+            if (id == TAB_JOIN) r.odds("replayOneIn", 0); // Legacy setting, ignored.
         }
     }
 

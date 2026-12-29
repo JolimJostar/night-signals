@@ -26,17 +26,12 @@ public final class CommonClass {
         } else Constants.LOG.error("Night Signals events disabled. Check {}. {}", file, result.error());
     }
 
-    private static boolean history(boolean configured) {
+    public static boolean historyEnabled() {
         var settings = Settings.current();
-        if (!settings.enabled) return false;
+        if (!settings.enabled || !settings.privacy.recordChat()) return false;
         String override = System.getProperty("nightsignals.disableChatHistory");
-        // Flat configs inherit the separate defaults unless the old JVM switch explicitly sets both.
-        if (settings.legacy && override != null) return "false".equalsIgnoreCase(override);
-        return configured && (override == null || "false".equalsIgnoreCase(override));
+        return override == null || "false".equalsIgnoreCase(override);
     }
-
-    public static boolean historyEnabled() { return history(Settings.current().privacy.recordChat()); }
-    static boolean replayEnabled() { return history(Settings.current().privacy.replayChat()); }
 
     public static void removeFromNoTags(Scoreboard scoreboard, String name){
         PlayerTeam team = scoreboard.getPlayersTeam(name);

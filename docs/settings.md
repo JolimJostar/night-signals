@@ -39,14 +39,14 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `escalation.maxWaitTicks` | `1200` | integer 1 to 72000 | Wait limit after the delay, including queued follower time |
 | `escalation.previewDelayTicks` | `240` | integer 0 to 72000 | Delay before the jumpscare in /horror escalation |
 | `privacy.recordChat` | `true` | boolean | Save ordinary public player chat by speaker, including repeated lines |
-| `privacy.replayChat` | `false` | boolean | Allow an automatic visitor to reuse only that player's recorded chat |
-| `privacy.historyLimit` | `50` | integer 1 to 4096 | Newest lines per player on capture and replay. Older settings above 50 count as 50 |
+| `privacy.historyLimit` | `50` | integer 1 to 4096 | Newest recorded lines per player. Older settings above 50 count as 50 |
 | `privacy.rememberLocations` | `true` | boolean | Save the last known bed, personal respawn point and last logout position |
 | `privacy.rememberLogins` | `true` | boolean | Count joins by server weekday and hour and summarize session length |
 | `privacy.rememberSkins` | `true` | boolean | Remember joining players' profiles |
 | `privacy.readPlayerFiles` | `true` | boolean | Allow offline player file lookups for names and equipment |
 | `privacy.resolveTextures` | `true` | boolean | Allow asynchronous remote profile lookup for unknown skins |
 | `privacy.useRememberedSkins` | `true` | boolean | Read stored profiles for appearances and names |
+| `privacy.replayChat` | `false` | boolean | Ignored for compatibility. All TAB mimics use shared dialogue |
 | `limits.scanBlocksPerTick` | `8192` | integer 256 to 131072 | Shared budget for resumable terrain scans per viewer per tick |
 | `limits.scanBlocksPerServerTick` | `65536` | integer 256 to 1048576 | Server budget shared across those viewers |
 | `limits.scanRaysPerTick` | `256` | integer 6 to 65536 | Visibility tests during resumable scans per viewer per tick. The budget applies across all active searches |
@@ -130,7 +130,7 @@ Use `events.tab_join.tuning` for these settings.
 | `chat` | `true` | boolean | Allow this visitor to speak |
 | `announceJoin` | `true` | boolean | Show the arrival message |
 | `announceLeave` | `true` | boolean | Show the departure message |
-| `replayOneIn` | `2` | integer 0 to 2147483647 | Chance to use an opted-in real message on an automatic visit. Zero disables it |
+| `replayOneIn` | `0` | integer 0 to 2147483647 | Ignored for compatibility. Visitors never sample recorded chat |
 
 ## visitor
 
