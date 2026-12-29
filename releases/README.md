@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.2` | 26.3 | [0.5.2](night-signals-26.3-0.5.2.jar) | The Stare, Following Gaze with a Watcher, a dedicated test command, player memory and localized visitor dialogue |
 | `v0.5.1` | 26.3 | [0.5.1](night-signals-26.3-0.5.1.jar) | [Protect player builds](../README.md#protecting-player-builds) by retiring destructive events, filtering traps and placing rooms only in air |
 | `v0.5.0` | 26.3 | [0.5.0](night-signals-26.3-0.5.0.jar) | [Independent event controls](../docs/configuration.md), flat config compatibility, bounded terrain jobs, saved-data loading fix, private session cleanup and [AI implementation guide](../docs/event-development.md) |
 | `v0.4.53` | 26.3 | [0.4.53](night-signals-26.3-0.4.53.jar) | Use [Vanilla Backrooms room data](../docs/backrooms.md) for all six levels and the boiler floor, with exits from older saves |
