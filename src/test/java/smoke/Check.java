@@ -15,6 +15,7 @@ import org.geysermc.geyser.api.GeyserApi.Session;
 import com.mars.serversidehorror.Jumpscares;
 import com.mars.serversidehorror.Footsteps;
 import com.mars.serversidehorror.PlayerEvents;
+import com.mars.serversidehorror.WatcherCheck;
 import com.mars.serversidehorror.ServersideHorrorConfig;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -199,6 +200,7 @@ public final class Check {
             BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
         var second = op.withEntity(other);
+        WatcherCheck.trunks(p,at,true);
         received.clear();
         sounds.clear();
         run(op,"watcher");
@@ -256,6 +258,8 @@ public final class Check {
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
         run(second,"watcher");
+        // The original hiding spot can be destroyed before the player looks back.
+        WatcherCheck.trunks(p,at,false);
         var watcher=received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
                 .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
         float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.getX(), watcher.getZ()-p.getZ()));
@@ -285,7 +289,11 @@ public final class Check {
         verify(PlayerEvents.of(other).watcherCount()==0, "open field retreat ends when the viewer turns away");
         p.snapTo(at,0,0);
         other.snapTo(at,0,0);
-        com.mars.serversidehorror.WatcherCheck.run(other,at,received);
+        WatcherCheck.run(other,at,received);
+        var dispatcher=op.getServer().getCommands().getDispatcher();
+        verify(dispatcher.execute("horror watcher",op)==0 && dispatcher.execute("spawnFakePlayer",op)==0
+                && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
+                "watcher commands report no cover without creating a watcher");
         boolean before = ServersideHorrorConfig.random_fake_joiner_enable;
         int chance = ServersideHorrorConfig.random_fake_joiner_chance;
         try {
@@ -424,9 +432,11 @@ public final class Check {
             run(op,"jumpscare pool 2 4 7");
             run(op,"jumpscare pool all");
             run(op,"jumpscare pool default");
+            WatcherCheck.trunks(p,at,true);
             run(op,"watcher");
             run(op,"starer Alex");
             run(op,"copy");
+            WatcherCheck.trunks(p,at,false);
             run(op,"join Echo");
             run(op,"visitor");
             verify(PlayerEvents.of(p).watcherCount()==3 && PlayerEvents.of(p).visitors().size()==2,"watchers and visitors");

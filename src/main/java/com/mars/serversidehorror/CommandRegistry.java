@@ -29,6 +29,19 @@ public class CommandRegistry {
                 : java.util.List.of(source.getPlayer());
     }
 
+    private static int spawnWatchers(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                     String name, int radius, boolean hidden) {
+        int placed = 0;
+        for (var player : targets) if (spawnFakePlayer(player,name,radius,hidden,false)) placed++;
+        if (placed == 0) {
+            source.sendFailure(Component.literal("No suitable watcher spawn with nearby cover."));
+            return 0;
+        }
+        String result = "Spawned a watcher for " + placed + " of " + targets.size() + " players.";
+        source.sendSuccess(() -> Component.literal(result), true);
+        return placed;
+    }
+
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
 
         dispatcher.register(
@@ -107,9 +120,7 @@ public class CommandRegistry {
                                                             String fakesName = StringArgumentType.getString(ctx, "fakesName");
                                                             int radius = IntegerArgumentType.getInteger(ctx, "radius");
                                                             boolean hideNametag = BoolArgumentType.getBool(ctx, "hideNametag");
-                                                            targets.forEach(target -> spawnFakePlayer(target, fakesName, radius, hideNametag));
-                                                            ctx.getSource().sendSuccess(() -> Component.literal("Spawned fake player " + fakesName), true);
-                                                            return 1;
+                                                            return spawnWatchers(ctx.getSource(), targets, fakesName, radius, hideNametag);
                                                         }))))));
 
         dispatcher.register(
@@ -117,9 +128,7 @@ public class CommandRegistry {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(ctx -> {
                             Collection<ServerPlayer> targets = ctx.getSource().getServer().getPlayerList().getPlayers();
-                            targets.forEach(target -> spawnFakePlayer(target, "MarsThePlanet_", 40, true));
-                            ctx.getSource().sendSuccess(() -> Component.literal("Spawned Herobrine near players"), true);
-                            return 1;
+                            return spawnWatchers(ctx.getSource(), targets, "MarsThePlanet_", 40, true);
                         }));
 
         dispatcher.register(

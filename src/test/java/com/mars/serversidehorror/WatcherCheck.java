@@ -25,6 +25,42 @@ public final class WatcherCheck {
                 .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
     }
 
+    // Scattered trunks in the otherwise empty GameTest arena.
+    public static void trunks(ServerPlayer player,BlockPos at,boolean present) {
+        var state=(present ? Blocks.OAK_LOG : Blocks.AIR).defaultBlockState();
+        for(int x:new int[]{-12,-9,-5,0,5,9,12}) {
+            int z=(int)Math.round(Math.sqrt(144-x*x));
+            for(int side:new int[]{-1,1}) for(int y=0;y<3;y++)
+                player.level().setBlock(at.offset(x,y,z*side),state,Block.UPDATE_NONE);
+        }
+    }
+
+    private static void placement(ServerPlayer player,BlockPos at,List<Packet<?>> packets) {
+        var level=player.level();
+        player.snapTo(at,0,0);
+        packets.clear();
+        spawnFakePlayer(player,"Observer",40,true);
+        spawnFakePlayer(player,"Observer",14,true,true);
+        check(packets.isEmpty() && PlayerEvents.of(player).watcherCount()==0,"skip exposed spawns");
+        var path=new WatcherPath(player);
+        var start=at.south(8);
+        var obstacle=start.south();
+        try {
+            for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
+            check(!Double.isFinite(path.coverCost(start)) && Watcher.find(player,14,true).isEmpty(),"glass cannot hide a watcher");
+            for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
+            check(path.coverCost(start)<=5,"short route around a trunk");
+            check(!Double.isFinite(path.coverCost(start.north(4))),"distant hiding place is insufficient");
+            for(int x=-7;x<=7;x++) for(int y=0;y<3;y++)
+                level.setBlock(obstacle.offset(x,y,0),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            check(!Double.isFinite(path.coverCost(start)),"wall without a reachable corner");
+        } finally {
+            for(int x=-7;x<=7;x++) for(int y=0;y<3;y++)
+                level.setBlock(obstacle.offset(x,y,0),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+        }
+        System.out.println("NIGHTCHECK OK watcher spawn rejects open fields, glass, distant and unreachable cover");
+    }
+
     public static void run(ServerPlayer player,BlockPos at,List<Packet<?>> packets) {
         var saved=random;
         var level=player.level();
@@ -32,9 +68,16 @@ public final class WatcherCheck {
         var previous=level.getBlockState(cover);
         try {
             random=RandomSource.create(423);
+            placement(player,at,packets);
+            trunks(player,at,true);
+            var path=new WatcherPath(player);
             for (int trial=0;trial<64;trial++) {
                 player.snapTo(at,trial*37,trial%3*50-50);
                 var pos=Watcher.find(player,40,false).orElseThrow();
+                check(path.coverCost(pos)<=5,"reachable nearby cover for every spawn");
+                var route=new java.util.ArrayDeque<BlockPos>();
+                check(path.plan(pos,route) && route.size()<=5 &&
+                        path.concealed(Vec3.atBottomCenterOf(route.getLast())),"escape ends behind cover");
                 var delta=Vec3.atBottomCenterOf(pos).subtract(player.position());
                 var forward=Vec3.directionFromRotation(0,player.getYRot());
                 check(forward.dot(delta)<0 && player.getLookAngle().dot(delta)<=0.01,
@@ -54,6 +97,7 @@ public final class WatcherCheck {
             System.out.println("NIGHTCHECK OK 64 watcher bearings, loaded terrain, cover and no unsupported fallback");
 
             var fake=spawn(player,packets);
+            trunks(player,at,false);
             Vec3 start=player.position(), end=new Vec3(fake.getX(),fake.getY(),fake.getZ());
             Vec3 dir=end.subtract(start).normalize();
             Vec3 side=new Vec3(dir.z,0,-dir.x);
@@ -96,6 +140,7 @@ public final class WatcherCheck {
             System.out.println("NIGHTCHECK OK watcher tracking, stationary packet budget and close approach");
 
             player.snapTo(at,0,0);
+            trunks(player,at,true);
             var durations=new HashSet<Integer>();
             for (int trial=0;trial<6;trial++) {
                 spawn(player,packets);
@@ -109,8 +154,10 @@ public final class WatcherCheck {
             }
             check(durations.size()>1,"random lifetime");
             System.out.println("NIGHTCHECK OK unseen watcher timeout 30-60 seconds");
+            trunks(player,at,false);
             escape(player,at,packets);
         } finally {
+            trunks(player,at,false);
             random=saved;
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             PlayerEvents.stop(player);

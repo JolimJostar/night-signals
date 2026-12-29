@@ -107,9 +107,7 @@ public final class Escalation {
     }
 
     private boolean watch(String name, boolean hidden) {
-        int before=state.watcherCount();
-        spawnFakePlayer(player,name,40,hidden);
-        return state.watcherCount()>before;
+        return spawnFakePlayer(player,name,40,hidden,false);
     }
 
     private boolean follow(Event event) {

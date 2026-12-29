@@ -109,15 +109,15 @@ public class CommonClass {
         spawnFakePlayer(target, name, radius, hideNameTag, false);
     }
 
-    static void spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag, boolean manual) {
+    static boolean spawnFakePlayer(ServerPlayer target, String name, int radius, boolean hideNameTag, boolean manual) {
 
         MinecraftServer server = target.level().getServer();
-        if (server == null) return;
+        if (server == null) return false;
 
         ServerLevel level = target.level();
-        if (name == null || name.isBlank() || name.length() > 16) return;
+        if (name == null || name.isBlank() || name.length() > 16) return false;
         Optional<BlockPos> spawnOpt = Watcher.find(target,radius,manual);
-        if (spawnOpt.isEmpty()) return;
+        if (spawnOpt.isEmpty()) return false;
         GameProfile profile = fakeProfile(server, name);
         // Name-based teams must never hide a real player or another watcher.
         if (hideNameTag) profile = new GameProfile(profile.id(),
@@ -162,6 +162,7 @@ public class CommonClass {
 
         byte headYawPacked = (byte) Mth.floor(fake.getYHeadRot() * 256.0F / 360.0F);
         target.connection.send(new ClientboundRotateHeadPacket(fake, headYawPacked));
+        return true;
     }
 
     public static void breakTorches(ServerPlayer target, int minRange, int maxRange){

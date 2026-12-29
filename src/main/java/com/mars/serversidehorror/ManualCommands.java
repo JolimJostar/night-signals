@@ -133,9 +133,8 @@ public final class ManualCommands {
                     case "copy" -> p.getScoreboardName();
                     default -> name != null ? name : pick(starer_list,"Visitor");
                 };
-                int before = PlayerEvents.of(p).watcherCount();
-                spawnFakePlayer(p,id,14,event.equals("watcher"),true);
-                if (PlayerEvents.of(p).watcherCount()==before) return message(p,"No visible spawn point. Try an open area.",false);
+                if (!spawnFakePlayer(p,id,14,event.equals("watcher"),true))
+                    return message(p,"No visible spot with a short escape route. Try near a tree or a wall corner.",false);
             }
             case "join", "visitor" -> {
                 boolean ok;

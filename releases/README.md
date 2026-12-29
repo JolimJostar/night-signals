@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.26` | 26.3 | [0.4.26](night-signals-26.3-0.4.26.jar) | Require a short escape route to solid cover before spawning a watcher |
 | `v0.4.25` | 26.3 | [0.4.25](night-signals-26.3-0.4.25.jar) | Make watchers flee behind cover before disappearing |
 | `v0.4.24` | 26.3 | [0.4.24](night-signals-26.3-0.4.24.jar) | Widen the watcher gaze threshold from 7 to 15 degrees |
 | `v0.4.23` | 26.3 | [0.4.23](night-signals-26.3-0.4.23.jar) | Place watchers out of view near cover and add head tracking, focused gaze, approach and timeout behavior |
