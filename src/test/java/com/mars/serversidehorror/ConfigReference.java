@@ -200,10 +200,10 @@ final class ConfigReference {
             case STEPS -> "Play a walk, a sprint or both";
             case MIMIC -> "Echo the viewer's real step rhythm";
             case LEAVES -> "Removed to preserve foliage and the blocks it supports";
-            case SIGN -> "Place a sign with configured text";
-            case HEAD -> "Place a head from a name list or an explicit name";
-            case SELF_HEAD -> "Place the viewer's own head";
-            case RANDOM_HEAD -> "Place a head from known player files";
+            case SIGN -> "Show a private sign with configured text";
+            case HEAD -> "Show a private head from a name list or an explicit name";
+            case SELF_HEAD -> "Show the viewer their own head privately";
+            case RANDOM_HEAD -> "Show a private head from known player files";
             case SPLASH -> "Play a private splash at an open water surface";
             case LEGACY_SOUND -> "Play a sound from a list with /playScarySound";
             case BEDROCK -> "Move to an Overworld bedrock platform";
@@ -426,6 +426,9 @@ final class ConfigReference {
             case "maxCandidates" -> "Limit candidate location checks per placement";
             case "perTick" -> "Maximum leaf removals per tick";
             case "maxBlocks" -> "Maximum leaves removed by one job";
+            case "bedTexts" -> "Only within three blocks of the viewer’s last verified bed";
+            case "homeTexts" -> "Only near that bed under a roof with a nearby door";
+            case "logoutTexts" -> "Only within three blocks of the viewer’s last logout";
             case "texts" -> "Signs use one string per sign, with newline escapes separating lines";
             case "names" -> "Player names for the head pool";
             case "depth" -> "Water surface search depth below the viewer";

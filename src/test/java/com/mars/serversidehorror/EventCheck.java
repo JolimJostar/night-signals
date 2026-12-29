@@ -293,7 +293,7 @@ public final class EventCheck {
         try (var config = new TestSettings()) {
             config.only().set("escalation.graceSeconds",2).set("events.jumpscare.followUp",true).apply();
             Jumpscares.setPool(p,"7");
-            events.escalation.started(SIGN);
+            events.escalation.started(TAB_JOIN);
             int t=0;
             while(!events.queued(JUMPSCARE) && t<501) { events.tick(); t++; }
             require(t>=240 && t<=500,"exactly one enabled follow-up after 12-25 seconds");

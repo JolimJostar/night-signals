@@ -269,18 +269,30 @@ interface Tuning {
         }
     }
 
-    record Decoration(EventId source, Range radius, int manualDistance, List<String> entries) implements Tuning {
+    record SignPools(List<String> bed, List<String> home, List<String> logout) {
+        SignPools(ConfigReader r) {
+            this(read(r, "bedTexts"), read(r, "homeTexts"), read(r, "logoutTexts"));
+        }
+        private static List<String> read(ConfigReader r, String key) {
+            return r.strings(key, List.of(), s -> !s.isBlank(), "expected a sign text");
+        }
+        boolean empty() { return bed.isEmpty() && home.isEmpty() && logout.isEmpty(); }
+    }
+
+    record Decoration(EventId source, Range radius, int manualDistance, List<String> entries,
+                      SignPools context) implements Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
-            return source == SIGN && entries.isEmpty() ? "No sign texts configured." : null;
+            return source == SIGN && entries.isEmpty() && context.empty() ? "No sign texts configured." : null;
         }
         Decoration(EventId id, ConfigReader r) {
-            this(id, id.automatic() ? new Range(r, "Radius", 10, 30, 0, 128) : null,
+            this(id, !id.automatic() ? null : id == SIGN ? new Range(r, "Radius", 10, 30, 0, 128)
+                            : new Range(r, "Radius", 4, 14, 0, 128),
                     id.supportsManual() ? r.integer("manualDistance", 4, 1, 16) : 0,
                     switch (id) {
                         case SIGN -> r.strings("texts", ConfigLists.SIGNS, s -> true, "expected a sign text");
                         case HEAD -> r.matching("names", ConfigLists.HEADS, ConfigReader.NAME, "expected a player name");
                         default -> List.of();
-                    });
+                    }, id == SIGN ? new SignPools(r) : null);
         }
     }
 

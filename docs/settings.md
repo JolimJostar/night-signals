@@ -473,9 +473,9 @@ Older settings are accepted for compatibility. No setting can restore this effec
 
 ## sign
 
-Place a sign with configured text.
+Show a private sign with configured text.
 
-Fields under `events.sign` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.sign` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.sign.tuning` for these settings.
 
@@ -485,19 +485,22 @@ Use `events.sign.tuning` for these settings.
 | `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
 | `manualDistance` | `4` | integer 1 to 16 | Preferred placement distance ahead of the viewer |
 | `texts` | 25 entries | up to 4096 items from text | Signs use one string per sign, with newline escapes separating lines |
+| `bedTexts` | `[]` | up to 4096 items from text | Only within three blocks of the viewer’s last verified bed |
+| `homeTexts` | `[]` | up to 4096 items from text | Only near that bed under a roof with a nearby door |
+| `logoutTexts` | `[]` | up to 4096 items from text | Only within three blocks of the viewer’s last logout |
 
 ## head
 
-Place a head from a name list or an explicit name.
+Show a private head from a name list or an explicit name.
 
-Fields under `events.head` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.head` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.head.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `minRadius` | `10` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
+| `minRadius` | `4` | integer 0 to 128 | Automatic search radius in blocks |
+| `maxRadius` | `14` | integer 0 to 128 | Automatic search radius in blocks |
 | `manualDistance` | `4` | integer 1 to 16 | Preferred placement distance ahead of the viewer |
 | `names` | 7 entries | up to 4096 items from text | Player names for the head pool |
 
@@ -520,16 +523,16 @@ Use `events.splash.tuning` for these settings.
 
 ## random_head
 
-Place a head from known player files.
+Show a private head from known player files.
 
-Fields under `events.random_head` include `enabled`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.random_head` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.random_head.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `minRadius` | `10` | integer 0 to 128 | Automatic search radius in blocks |
-| `maxRadius` | `30` | integer 0 to 128 | Automatic search radius in blocks |
+| `minRadius` | `4` | integer 0 to 128 | Automatic search radius in blocks |
+| `maxRadius` | `14` | integer 0 to 128 | Automatic search radius in blocks |
 
 ## stare
 
@@ -682,7 +685,7 @@ Use `events.copy.tuning` for these settings.
 
 ## self_head
 
-Place the viewer's own head.
+Show the viewer their own head privately.
 
 Fields under `events.self_head` include `enabled`, `manual`, `dimensions`, `excludedDimensions`.
 

@@ -139,6 +139,14 @@ public final class EventCatalog {
         if (mimic != null) mimic.stepped();
     }
 
+    public static boolean touchDecoration(ServerPlayer player, BlockPos pos) {
+        return Decorations.touch(player, pos);
+    }
+
+    public static boolean dismissDecoration(ServerPlayer player, BlockPos pos) {
+        return Decorations.dismiss(player, pos);
+    }
+
     public static void dugAt(ServerPlayer player, BlockPos pos) {
         var mining = PhantomMining.KEY.find(player);
         if (mining != null) mining.dugAt(pos);

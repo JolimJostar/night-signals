@@ -4,6 +4,11 @@ import java.util.HashSet;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -14,7 +19,174 @@ import static com.mars.serversidehorror.EventId.*;
 import static com.mars.serversidehorror.EventOutcome.Phase.*;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
-final class EditCheck {
+public final class EditCheck {
+    private static ClientboundBlockUpdatePacket lastBlock(List<Packet<?>> packets) {
+        return packets.stream().filter(ClientboundBlockUpdatePacket.class::isInstance)
+                .map(ClientboundBlockUpdatePacket.class::cast).reduce((a,b) -> b).orElseThrow();
+    }
+
+    private static String lastData(List<Packet<?>> packets) {
+        return packets.stream().filter(ClientboundBlockEntityDataPacket.class::isInstance)
+                .map(ClientboundBlockEntityDataPacket.class::cast).reduce((a,b) -> b).orElseThrow().getTag().toString();
+    }
+
+    public static void illusions(CommandSourceStack op, ServerPlayer other, ServerPlayer player, BlockPos at,
+                                 List<Packet<?>> packets) throws Exception {
+        var level = player.level();
+        var dispatcher = op.getServer().getCommands().getDispatcher();
+        var source = op.withEntity(player);
+        var wall = at.south(2);
+        var target = at.south(4);
+        var before = new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        var storage = level.getServer().overworld().getDataStorage();
+        var memory = PlayerMemory.of(level.getServer());
+        var a = player.position();
+        var b = other.position();
+        try (var config = new TestSettings()) {
+            PlayerEvents.stopAll();
+            storage.set(PlayerMemory.TYPE, new PlayerMemory());
+            for (var p : List.of(target,wall,wall.above(),at.east(2).south(2),at.east(2).south(2).above(),
+                    at.west(6), at.west(6).above(3), at.west(6).east(2))) {
+                before.put(p, level.getBlockState(p));
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            }
+            config.only("sign","head").set("privacy.resolveTextures", false).set("capabilities.worldEdits", false)
+                    .set("events.sign.tuning.texts", List.of("Строка 1\nСтрока 2")).apply();
+            var legacy = ConfigLists.SIGNS.stream().map(x -> x.replace("’", "вЂ™")).toList();
+            require(Decorations.signText(legacy, legacy.get(9)).contains("Тебе здесь")
+                    && Decorations.signText(List.of(legacy.get(9)), legacy.get(9)).equals(legacy.get(9)),
+                    "translate only stock sign pools");
+            player.snapTo(at,0,17);
+            other.snapTo(at,0,17);
+            packets.clear();
+            require(dispatcher.execute("horror sign",op)==1 && dispatcher.execute("horror head Alex",op)==1
+                    && packets.stream().noneMatch(p -> p instanceof ClientboundBlockUpdatePacket
+                    || p instanceof ClientboundBlockEntityDataPacket), "co-located bystander sees nothing");
+            PlayerEvents.stop(other);
+            var runtime = EventRuntime.of(player);
+            var notices = new java.util.ArrayList<EventOutcome>();
+            runtime.observe(notices::add);
+            require(dispatcher.execute("horror sign",source)==1 && lastBlock(packets).getPos().equals(target)
+                    && lastBlock(packets).getBlockState().is(Blocks.OAK_SIGN) && lastData(packets).contains("Строка 2")
+                    && lastData(packets).contains("back_text") && level.isEmptyBlock(target)
+                    && level.getBlockEntity(target)==null,"private double-sided sign, empty world");
+            for(int i=0;i<10;i++) PlayerEvents.tick();
+            require(notices.stream().filter(n -> n.phase()==DISCOVERED && n.id()==SIGN).count()==1
+                    && runtime.has(SIGN),"one sign discovery");
+            player.setYRot(180);
+            for (var p : List.of(wall,wall.above())) level.setBlock(p,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            PlayerEvents.tick();
+            require(runtime.has(SIGN),"sign stays behind cover");
+            player.snapTo(at.east(40),0,0);
+            PlayerEvents.tick();
+            require(!runtime.has(SIGN) && lastBlock(packets).getBlockState().isAir(),"leaving sign area");
+            for (var p : List.of(wall,wall.above())) level.setBlock(p,Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
+            player.snapTo(at,0,18);
+            require(dispatcher.execute("horror head Alex",source)==1 && lastData(packets).contains("Alex")
+                    && level.isEmptyBlock(target),"named skull profile");
+            int first = lastBlock(packets).getBlockState().getValue(SkullBlock.ROTATION);
+            for(int i=0;i<5;i++) PlayerEvents.tick();
+            require(notices.stream().noneMatch(n -> n.phase()==DISCOVERED && n.id()==HEAD),"no early discovery");
+            for(int i=0;i<5;i++) PlayerEvents.tick();
+            require(notices.stream().filter(n -> n.phase()==DISCOVERED && n.id()==HEAD).count()==1
+                    && lastBlock(packets).getBlockState().getValue(SkullBlock.ROTATION)==first,"still while watched through glass");
+            player.setYRot(65);
+            PlayerEvents.tick();
+            require(first != 8 && lastBlock(packets).getBlockState().getValue(SkullBlock.ROTATION)==8,
+                    "turns north toward player after look-away");
+            player.setYRot(0);
+            for (var p : List.of(wall,wall.above())) level.setBlock(p,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            PlayerEvents.tick();
+            require(!runtime.has(HEAD) && lastBlock(packets).getBlockState().isAir(),"cover clears head");
+            for (var p : List.of(wall,wall.above())) level.setBlock(p,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            for (var cmd : List.of("horror myhead","horror sign")) {
+                require(dispatcher.execute(cmd,source)==1,"private break fixture");
+                var box = new net.minecraft.world.phys.AABB(target).inflate(2);
+                var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,box).size();
+                player.gameMode.handleBlockBreakAction(target,ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+                        net.minecraft.core.Direction.UP,level.getMaxY(),1);
+                require(lastBlock(packets).getBlockState().isAir() && !runtime.has(SELF_HEAD) && !runtime.has(SIGN)
+                        && level.isEmptyBlock(target) && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,box).size()==items,
+                        "no loot or world change for " + cmd);
+            }
+            require(dispatcher.execute("horror head Alex",source)==1,"replacement fixture");
+            level.setBlock(target,Blocks.DIAMOND_BLOCK.defaultBlockState(),Block.UPDATE_NONE);
+            PlayerEvents.tick();
+            require(lastBlock(packets).getBlockState().is(Blocks.DIAMOND_BLOCK) && level.getBlockState(target).is(Blocks.DIAMOND_BLOCK)
+                    && !runtime.has(HEAD),"restore real build");
+            level.setBlock(target,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            player.snapTo(at,0,0);
+            require(!DecorationSites.outsideView(player,at.offset(3,0,6),true) && DecorationSites.outsideView(player,at.offset(7,0,2),true),
+                    "conservative 90 degree FOV");
+            var sign = runtime.request(SIGN,NATURAL);
+            for(int i=0;i<100 && sign.queued();i++) PlayerEvents.tick();
+            require(sign.started() && DecorationSites.outsideView(player,lastBlock(packets).getPos(),true)
+                    && runtime.escalation.graceTicks()>0,"open field sign outside view, no follow-up");
+            PlayerEvents.stop(player);
+            require(lastBlock(packets).getBlockState().isAir(),"stop restores air");
+            var head = EventRuntime.of(player).request(HEAD,NATURAL);
+            for(int i=0;i<100 && head.queued();i++) PlayerEvents.tick();
+            require(head.started() && DecorationSites.behind(player,lastBlock(packets).getPos()),"rear head");
+            PlayerEvents.stop(player);
+            var obstacle = at.east(2).south(2);
+            for (var p : List.of(obstacle,obstacle.above())) level.setBlock(p,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            var turn = at.south(4).east(4);
+            ScanBudget.beginTick();
+            var testRun = EventRuntime.of(player).request(HEAD, MANUAL, EventRun::queue);
+            require(DecorationSites.corner(player,turn) && !DecorationSites.exposed(testRun,turn,false,0),"concealed walkable corner");
+            PlayerEvents.stop(player);
+            boolean foundCorner = false;
+            for (int seed = 0; seed < 16 && !foundCorner; seed++) {
+                PlayerEvents.of(player).random = net.minecraft.util.RandomSource.create(seed);
+                var hidden = EventRuntime.of(player).request(EventCatalog.ranged(HEAD,4,6,"Alex"),OPERATOR);
+                for (int i=0;i<10 && hidden.queued();i++) PlayerEvents.tick();
+                require(hidden.started(), "operator head search");
+                var site = lastBlock(packets).getPos();
+                if (DecorationSites.corner(player,site)) {
+                    foundCorner = true;
+                    PlayerEvents.tick();
+                    require(hidden.live(), "unseen corner head waits behind cover");
+                    player.snapTo(at.south(site.getZ()-at.getZ()),0,0);
+                    PlayerEvents.tick();
+                    player.snapTo(at,0,0);
+                    PlayerEvents.tick();
+                    require(!hidden.live(), "corner head clears on losing sight");
+                }
+                PlayerEvents.stop(player);
+            }
+            require(foundCorner,"operator reaches a corner");
+            config.only("sign").set("events.sign.tuning.texts",List.of()).set("events.sign.tuning.logoutTexts",List.of("Здесь"))
+                    .set("events.sign.tuning.minRadius",3).set("events.sign.tuning.maxRadius",9).apply();
+            var bed = at.west(6);
+            player.snapTo(bed,0,0);
+            PlayerMemory.leave(player);
+            player.snapTo(at,0,0);
+            var contextual = EventRuntime.of(player).request(SIGN,NATURAL);
+            for(int i=0;i<30 && contextual.queued();i++) PlayerEvents.tick();
+            require(contextual.started() && lastBlock(packets).getPos().distSqr(bed)<=9 && lastData(packets).contains("Здесь"),
+                    "logout context restricted to original location");
+            PlayerEvents.stop(player);
+            config.set("privacy.rememberLocations",false).apply();
+            require(!EventRuntime.of(player).request(SIGN,NATURAL).accepted(),"no location lookup when disabled");
+            config.set("privacy.rememberLocations",true).apply();
+            var home = new SignContext(SignContext.Kind.HOME,bed,6,List.of("Дом"));
+            level.setBlock(bed,Blocks.BED.red().defaultBlockState(),Block.UPDATE_NONE);
+            require(!home.valid(player),"exposed bed is not a home");
+            level.setBlock(bed.above(3),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            level.setBlock(bed.east(2),Blocks.OAK_DOOR.defaultBlockState(),Block.UPDATE_NONE);
+            require(home.valid(player),"sheltered bed with door " + level.getBlockState(bed)
+                    + " " + level.getBlockState(bed.east(2)) + " " + level.getBlockState(bed.above(3)));
+            System.out.println("NIGHTCHECK OK private signs and skulls, discovery, gaze, cover, no drops, contexts and cleanup");
+        } finally {
+            PlayerEvents.stopAll();
+            before.forEach((p,state) -> level.setBlock(p,state,Block.UPDATE_NONE));
+            storage.set(PlayerMemory.TYPE,memory);
+            player.snapTo(a.x,a.y,a.z,0,0);
+            other.snapTo(b.x,b.y,b.z,0,0);
+            packets.clear();
+        }
+    }
+
     static void run(CommandSourceStack op, BlockPos at) throws Exception {
         var player = op.getPlayerOrException();
         player.snapTo(at, 0, 0);

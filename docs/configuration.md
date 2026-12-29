@@ -188,3 +188,17 @@ Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplic
 2. A missing file creates full defaults. An empty object `{}` also selects defaults. An unreadable, malformed, unsupported or over-4-MiB file disables new activity and stays untouched. Look for the field path or parse error in the server log, validate a correction and restart. Deleting a broken file would restore automatic defaults.
 3. `/horror stop` clears your session. `/horror stop all` clears everyone and releases a clock pause owned by Night Signals. A console `horror stop` is global. These commands do not roll back edits or reset saved design history.
 4. Keep the usual permissions for recovery. `/horror back` uses the manual Overworld return point. `/horror backrooms leave` and `/horror backrooms spawn` handle a normal return and emergency exit. Disabling new entries preserves recovery for players who logged out inside.
+
+## Sign locations
+
+Under `events.sign.tuning`, `texts` is the general list and the source for `/horror sign`. Each string holds up to four lines separated by `\n`. The original complete stock list follows the server language. Custom lists display literal text.
+
+Three separate lists start empty. Automatic and ranged sign searches can use them when `privacy.rememberLocations` is enabled. They only use the target player's own memories in the current dimension.
+
+| List | Required location |
+|---|---|
+| `bedTexts` | Up to three blocks from the last verified bed, still present |
+| `homeTexts` | Up to six blocks from that bed, with solid overhead cover at the bed and sign and a door within six blocks along an unobstructed cardinal direction from the bed |
+| `logoutTexts` | Up to three blocks from the last recorded logout |
+
+With eligible context and general messages, each pool type gets half the attempts. A contextual attempt picks one eligible location type uniformly. It still respects the search radius and the viewer's field of view. If the site fails validation, that message is skipped. An empty general list allows only contextual searches. Previous `startsEscalation` values for signs and heads are ignored.

@@ -264,6 +264,7 @@ public final class Check {
     private static void checkPersonalEvents(CommandSourceStack op, ServerPlayer p, ServerPlayer other,
             BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
+        com.mars.serversidehorror.EditCheck.illusions(op,p,other,at,received);
         com.mars.serversidehorror.SplashCheck.run(op,p,other,at,received,sounds);
         checkTabVisitors(op,p,other,received);
         var second = op.withEntity(other);

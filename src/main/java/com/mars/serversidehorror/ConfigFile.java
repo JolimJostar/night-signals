@@ -44,6 +44,8 @@ final class ConfigFile {
         if (!legacy && input.get("events") instanceof JsonObject events) {
             events.remove("trap");
             events.remove("world_traps");
+            for (var key : List.of("sign", "head", "random_head"))
+                if (events.get(key) instanceof JsonObject rule) rule.remove("startsEscalation");
         }
         var reader = new ConfigReader(legacy ? LegacyConfig.translate(input, notes) : input);
         var settings = new Settings(reader, legacy);

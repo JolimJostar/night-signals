@@ -90,7 +90,7 @@ final class RuntimeCheck {
 
     private static void pacing(ServerPlayer player) {
         try (var config = new TestSettings()) {
-            config.only("sign").set("events.sign.cooldownSeconds", 1).set("events.sign.startsEscalation", false)
+            config.only("sign").set("events.sign.cooldownSeconds", 1)
                     .set("events.sign.personalGrace", false).apply();
             var runtime = EventRuntime.of(player);
             var miss = runtime.request(SIGN, NATURAL, r -> r.fail("no floor"));
@@ -134,18 +134,18 @@ final class RuntimeCheck {
             }
         }
         try (var config = new TestSettings()) {
-            config.only("sign").set("escalation.minDelayTicks", 1).set("escalation.maxDelayTicks", 1)
+            config.only("tab_join").set("escalation.minDelayTicks", 1).set("escalation.maxDelayTicks", 1)
                     .set("escalation.graceSeconds", 1).set("events.mimic.followUp", true)
                     .set("events.mimic.oneIn", 0).set("events.steps.followUp", true)
                     .set("events.steps.followUpWeight", 0).apply();
             var runtime = EventRuntime.of(player);
             var notices = new ArrayList<EventOutcome>();
             runtime.observe(notices::add);
-            runtime.request(SIGN, NATURAL, r -> true);
+            runtime.request(TAB_JOIN, NATURAL, r -> true);
             require(!runtime.escalation.available() && runtime.escalation.graceTicks() == 0, "awaiting follow-up");
             runtime.tick();
             require(runtime.has(MIMIC) && runtime.escalation.graceTicks() == 20, "zero roll can still be a follower");
-            config.set("events.sign.natural", false).apply();
+            config.set("events.tab_join.natural", false).apply();
             for (int i = 0; i < 100; i++) runtime.tick();
             require(notices.stream().filter(n -> n.cause() == FOLLOW_UP && n.phase() == STARTED).count() == 1,
                     "follower cannot open a second pair");
@@ -153,10 +153,10 @@ final class RuntimeCheck {
             PlayerEvents.stop(player);
         }
         try (var config = new TestSettings()) {
-            config.only("sign").set("escalation.minDelayTicks", 1).set("escalation.maxDelayTicks", 1)
+            config.only("tab_join").set("escalation.minDelayTicks", 1).set("escalation.maxDelayTicks", 1)
                     .set("escalation.maxWaitTicks", 2).set("events.jumpscare.followUp", true).apply();
             var runtime = EventRuntime.of(player);
-            runtime.request(SIGN, NATURAL, r -> true);
+            runtime.request(TAB_JOIN, NATURAL, r -> true);
             runtime.tick();
             require(runtime.queued(JUMPSCARE) && runtime.escalation.graceTicks() == 0, "no early grace for queued follower");
             runtime.tick();
