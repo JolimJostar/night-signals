@@ -20,12 +20,12 @@ import static com.mars.serversidehorror.CommonClass.random;
 
 /** A fake player seen by just one viewer. */
 final class Watcher {
-    private static final int COLUMNS = 96, VERTICAL_RANGE = 6;
+    private static final int COLUMNS = 96;
     private static final int FOCUS_TICKS = 6, REACTION_TICKS = 10;
     private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
     private int focus, reaction;
-    static final int MIN_SPAWN=20, SPAWN_RADIUS=40;
+    static final int MIN_SPAWN=20, SPAWN_RADIUS=50, VERTICAL_RANGE=15;
     private static final int FLIGHT_RADIUS=12;
     // Favor entrances just outside the sustained-gaze cone. A lone pillar
     // straight ahead is still usable because the first packet is concealed.
@@ -49,22 +49,35 @@ final class Watcher {
         var here=owner.blockPosition();
         var result=new HashSet<BlockPos>();
         var forward=Vec3.directionFromRotation(0,owner.getYRot());
-        var wall=new BlockPos.MutableBlockPos();
-        int r=Math.min(max,40)+1;
+        var cursor=new BlockPos.MutableBlockPos();
+        int r=Math.min(max,SPAWN_RADIUS)+1;
         for (int x=-r;x<=r;x++) for (int z=-r;z<=r;z++) {
             if (x*x+z*z>(r+1)*(r+1)) continue;
-            wall.setWithOffset(here,x,0,z);
-            if (!level.isLoaded(wall) || !level.getBlockState(wall).isSolidRender()
-                    || !level.getBlockState(wall.above()).isSolidRender()) continue;
-            for (var side:Direction.Plane.HORIZONTAL) {
-                var feet=wall.relative(side);
-                if (!level.isLoaded(feet) || !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above())) continue;
-                var a=wall.relative(side.getClockWise());
-                var b=wall.relative(side.getCounterClockWise());
-                if (clearSide(level,a) || clearSide(level,b)) {
-                    result.add(feet);
-                    result.add(feet.relative(side.getClockWise()));
-                    result.add(feet.relative(side.getCounterClockWise()));
+            // Read each loaded column once. Only test wall edges at floors
+            // with two empty blocks above, including caves and upper ledges.
+            cursor.setWithOffset(here,x,0,z);
+            var chunk=level.getChunkSource().getChunkNow(cursor.getX()>>4,cursor.getZ()>>4);
+            if (chunk==null) continue;
+            int air=0;
+            for (int dy=VERTICAL_RANGE+1;dy>=-VERTICAL_RANGE-1;dy--) {
+                cursor.setY(here.getY()+dy);
+                var floor=chunk.getBlockState(cursor);
+                if (floor.isAir()) { air++; continue; }
+                int gap=air;
+                air=0;
+                if (gap<2 || !floor.isFaceSturdy(level,cursor,Direction.UP)) continue;
+                var feet=cursor.above();
+                for (var side:Direction.Plane.HORIZONTAL) {
+                    var wall=feet.relative(side);
+                    if (!level.isLoaded(wall) || !level.getBlockState(wall).isSolidRender()
+                            || !level.getBlockState(wall.above()).isSolidRender()) continue;
+                    if (clearSide(level,wall.relative(side.getClockWise()))
+                            || clearSide(level,wall.relative(side.getCounterClockWise()))) {
+                        var column=feet.atY(here.getY());
+                        result.add(column);
+                        result.add(column.relative(side.getClockWise()));
+                        result.add(column.relative(side.getCounterClockWise()));
+                    }
                 }
             }
         }
@@ -167,8 +180,7 @@ final class Watcher {
                 if (!nearCover(level,feet)) continue;
                 double score=0.4*atmosphere(level,feet)-0.15*Math.abs(26-range)
                         -angleError(look.dot(sight)/range);
-                candidates.add(new Candidate(feet,score,dy==0 && edges.contains(center)));
-                break;
+                candidates.add(new Candidate(feet,score,edges.contains(center)));
             }
         }
         // Bound pathfinding per spawn. Replan at flight time as the player or

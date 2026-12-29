@@ -382,7 +382,7 @@ public final class Check {
         var dispatcher=op.getServer().getCommands().getDispatcher();
         var second=op.withEntity(other);
         var level=p.level();
-        var pillar=at.south(28);
+        var pillar=at.south(47);
         var near=at.east(16);
         var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
         for(var pos:java.util.List.of(pillar,pillar.above(),near,near.above())) old.put(pos,level.getBlockState(pos));
@@ -424,7 +424,7 @@ public final class Check {
             var added=received.stream().filter(ClientboundAddEntityPacket.class::isInstance).findFirst().orElseThrow();
             verify(watcherMessages(received).equals(java.util.List.of("Watcher spawned."))
                     && received.indexOf(added)<received.indexOf(received.stream().filter(ClientboundSystemChatPacket.class::isInstance).findFirst().orElseThrow())
-                    && PlayerEvents.of(other).watcherCount()==1,"natural range beyond 20, success reported after spawn at tick 500");
+                    && PlayerEvents.of(other).watcherCount()==1,"natural range beyond 40, success reported after spawn at tick 500");
             for(int i=0;i<201;i++) PlayerEvents.tick();
             verify(watcherMessages(received).size()==1 && received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1,
                     "no retry or duplicate notification after success");
@@ -529,7 +529,7 @@ public final class Check {
         try {
             var at=new BlockPos(120,80,120);
             // The edge itself now counts as cover. Keep it beyond the entire spawn search.
-            for (var b:BlockPos.betweenClosed(at.offset(-44,-3,-44),at.offset(44,-1,44)))
+            for (var b:BlockPos.betweenClosed(at.offset(-55,-3,-55),at.offset(55,-1,55)))
                 level.setBlock(b,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);

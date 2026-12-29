@@ -1,6 +1,6 @@
-# Night Signals 0.4.46 · singleplayer and server commands for 26.3
+# Night Signals 0.4.47 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.46.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.47.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -41,9 +41,9 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Aim briefly and click within 30 seconds. Wait for three heavy blows and click again after 2.1 seconds. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |
-| `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–40 block search and a hidden name tag. It favors cover near your crosshair. Each failed check explains why in private chat. It retries every 5 seconds until you see **Watcher spawned.** Move or turn to change the search. Use `/horror stop` to cancel. |
-| `/horror starer` | One immediate attempt at 20–40 blocks with a random skin and visible name. Override it with `/horror starer Alex`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
-| `/horror copy` | One immediate attempt at 20–40 blocks with your current skin, armor and both held items. |
+| `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Watcher spawned.** Move or turn to change the search. Use `/horror stop` to cancel. |
+| `/horror starer` | One immediate attempt at 20–50 blocks with a random skin and visible name. Override it with `/horror starer Alex`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
+| `/horror copy` | One immediate attempt at 20–50 blocks with your current skin, armor and both held items. |
 | `/horror join` | A fake TAB visitor and join message. Defaults to an offline player, falling back to a fictional name. No visitor chat. |
 | `/horror join EchoVale 30` | Show EchoVale in your TAB list for 30 seconds. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
 | `/horror leave EchoVale` | End this fake visit early without affecting other entries. A real player joining under the same name silently replaces their fake entry. |

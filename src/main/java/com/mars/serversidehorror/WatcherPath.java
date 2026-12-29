@@ -43,6 +43,38 @@ final class WatcherPath {
         return passable(p) && supported(p);
     }
 
+    // A one-block step needs space above the lower tile for the rising
+    // body and two clear blocks at the destination. No jump headroom.
+    private boolean canStepUp(BlockPos from,BlockPos upper) {
+        return walkable(upper) && clear(level,from.above(2));
+    }
+
+    // Entrance lanes must work in both directions. A ledge with no
+    // supporting floor one block down remains an escape-only drop.
+    BlockPos neighbor(BlockPos from,int dx,int dz) {
+        var next=from.offset(dx,0,dz);
+        if (dx!=0 && dz!=0) {
+            if (!walkable(from.offset(dx,0,0)) || !walkable(from.offset(0,0,dz))) return null;
+            return walkable(next) ? next : null;
+        }
+        if (!passable(next)) return canStepUp(from,next.above()) ? next.above() : null;
+        if (supported(next)) return next;
+        var lower=next.below();
+        return walkable(lower) && clear(level,next.above()) ? lower : null;
+    }
+
+    // Switch floor height exactly when the leading edge of the footprint
+    // reaches a step, or the trailing edge clears it on the way down.
+    static Vec3 stride(ServerPlayer fake,Vec3 end,double speed) {
+        var feet=fake.position();
+        var delta=end.subtract(feet);
+        double distance=delta.horizontalDistance();
+        if (distance<=speed+1e-7) return end;
+        double threshold=0.5+Math.signum(delta.y)*fake.getBbWidth()/2;
+        double y=distance-speed<threshold ? end.y : feet.y;
+        return new Vec3(feet.x+delta.x*speed/distance,y,feet.z+delta.z*speed/distance);
+    }
+
     boolean loadedTo(BlockPos end) {
         var start=owner.blockPosition();
         return level.hasChunksAt(Math.min(start.getX(),end.getX()),Math.min(start.getZ(),end.getZ()),
@@ -138,8 +170,7 @@ final class WatcherPath {
                     if (!walkable(next)) continue;
                     cost+=1;
                 } else if (!passable(next)) {
-                    if (diagonal || !walkable(next.above()) || !clear(level,pos.above(2))
-                            || !clear(level,pos.above(3)) || !clear(level,next.above(3))) continue;
+                    if (diagonal || !canStepUp(pos,next.above())) continue;
                     next=next.above();
                     cost+=1.5;
                 } else if (!supported(next)) {

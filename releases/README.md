@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.47` | 26.3 | [0.4.47](night-signals-26.3-0.4.47.jar) | Watchers search up to 50 blocks away and 15 above or below, and step up without jumping |
 | `v0.4.46` | 26.3 | [0.4.46](night-signals-26.3-0.4.46.jar) | Watchers favor cover near your crosshair at least 20 blocks away and ignore sprinting |
 | `v0.4.45` | 26.3 | [0.4.45](night-signals-26.3-0.4.45.jar) | Fix mirrored Level 0 layouts and add `/horror backrooms next` for exploration |
 | `v0.4.44` | 26.3 | [0.4.44](night-signals-26.3-0.4.44.jar) | Retry watcher commands every five seconds and explain failed placements in private chat |

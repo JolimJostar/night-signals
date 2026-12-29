@@ -60,13 +60,13 @@ public final class WatcherCheck {
         throw new AssertionError("no step out");
     }
 
-    // Keep the tops above the six-block search range so the yaw-only
+    // Keep the tops above the fifteen-block search range so the yaw-only
     // boundary test always observes a watcher at the player's eye level.
     public static void trunks(ServerPlayer player,BlockPos at,boolean present) {
         var state=(present ? Blocks.OAK_LOG : Blocks.AIR).defaultBlockState();
         for(int x:new int[]{-24,-20,-8,0,8,20,24}) {
             int z=(int)Math.round(Math.sqrt(576-x*x));
-            for(int side:new int[]{-1,1}) for(int y=0;y<8;y++)
+            for(int side:new int[]{-1,1}) for(int y=0;y<17;y++)
                 player.level().setBlock(at.offset(x,y,z*side),state,Block.UPDATE_NONE);
         }
     }
@@ -105,6 +105,7 @@ public final class WatcherCheck {
         try {
             random=RandomSource.create(423);
             placement(player,at,packets);
+            elevation(player,at,packets);
             narrowCover(player,at,packets);
             reveal(player,at,packets);
             retryArrival(player,at,packets);
@@ -141,7 +142,7 @@ public final class WatcherCheck {
             level.setBlock(cover,Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
             check(Watcher.atmosphere(level,at.east(4))>open,"tree preference");
             level.setBlock(cover,previous,Block.UPDATE_NONE);
-            player.snapTo(at.above(16),0,0);
+            player.snapTo(at.above(34),0,0);
             check(Watcher.find(player,40).plan()==null,"no unsupported or forward fallback");
             player.snapTo(at,0,0);
             System.out.println("NIGHTCHECK OK 64 watcher bearings, loaded terrain, cover and no unsupported fallback");
@@ -220,6 +221,100 @@ public final class WatcherCheck {
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             PlayerEvents.stop(player);
             player.snapTo(at,0,0);
+            packets.clear();
+        }
+    }
+
+    private static void elevation(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
+        var level=owner.level();
+        var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        java.util.function.BiConsumer<BlockPos,Block> put=(pos,block)->{
+            old.putIfAbsent(pos,level.getBlockState(pos));
+            level.setBlock(pos,block.defaultBlockState(),Block.UPDATE_NONE);
+        };
+        Runnable restore=()->old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+        var path=new WatcherPath(owner);
+        var ghost=new ServerPlayer(level.getServer(),level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
+                net.minecraft.server.level.ClientInformation.createDefault());
+        try {
+            check(Watcher.SPAWN_RADIUS==50,"default radius 50");
+            // Two sides of an isolated high ledge. Keep the lower test floor
+            // below the search volume when testing a negative difference.
+            for(int dy:new int[]{15,-15,16,-16}) {
+                var base=at.above(20);
+                owner.snapTo(base,0,0);
+                var wall=base.south(46).above(dy);
+                for(int x=-3;x<=3;x++) for(int z=-1;z<=3;z++)
+                    put.accept(wall.offset(x,-1,z),Blocks.STONE);
+                for(int i=0;i<4;i++) put.accept(wall.above(i),Blocks.STONE);
+                var site=Watcher.find(owner,50);
+                if(Math.abs(dy)==15) {
+                    check(site.plan()!=null,"find ledge at "+dy+" "+site.reason());
+                    check(site.plan().stand().getY()==wall.getY() && path.concealed(Vec3.atBottomCenterOf(site.plan().start())),
+                            "ledge route starts concealed at "+dy);
+                    check(Watcher.find(owner,40).plan()==null,"outside former range");
+                } else check(site.plan()==null,"reject ledge at "+dy);
+                restore.run();
+            }
+            System.out.println("NIGHTCHECK OK watcher ledges beyond 40, accepts +/-15 and rejects +/-16");
+
+            owner.snapTo(at,0,0);
+            var hidden=at.south(25);
+            var open=hidden.east();
+            for(int i=0;i<3;i++) put.accept(hidden.north().above(i),Blocks.STONE);
+            put.accept(open,Blocks.STONE);
+            // Two clear blocks over the upper floor, no room for a jump arc.
+            put.accept(open.above(3),Blocks.STONE);
+            put.accept(hidden.above(3),Blocks.STONE);
+            var plan=WatcherReveal.plan(owner,path,open.above(),50,WatcherReveal.Kind.STEP);
+            check(plan!=null && plan.start().equals(hidden),"climb from behind cover");
+            var start=Vec3.atBottomCenterOf(hidden);
+            ghost.absSnapTo(start.x,start.y,start.z);
+            var reveal=new WatcherReveal(owner,plan);
+            put.accept(hidden.above(2),Blocks.STONE);
+            check(path.neighbor(hidden,1,0)==null && reveal.tick(owner,ghost)==WatcherReveal.Result.FLEE
+                    && ghost.position().equals(start),"blocked headroom interrupts ascent");
+            put.accept(hidden.above(2),Blocks.AIR);
+            put.accept(open.above(),Blocks.STONE);
+            check(path.neighbor(hidden,1,0)==null,"no climbing a two-block wall");
+            put.accept(open.above(),Blocks.AIR);
+            var codec=new VecDeltaCodec();
+            codec.setBase(start);
+            for(int i=1;i<=8;i++) {
+                packets.clear();
+                var result=reveal.tick(owner,ghost);
+                check(result==(i==8 ? WatcherReveal.Result.STAND : WatcherReveal.Result.WALKING),"step timing "+i);
+                var packet=packets.stream().filter(ClientboundMoveEntityPacket.PosRot.class::isInstance)
+                        .map(ClientboundMoveEntityPacket.PosRot.class::cast).findFirst().orElseThrow();
+                var pos=packet.getPositionDelta().decode(codec).endPosition();
+                check(packet.isOnGround() && pos.y>=codec.getBase().y && pos.y<=start.y+1
+                        && pos.distanceTo(ghost.position())<0.001 && level.noCollision(ghost,ghost.getBoundingBox()),
+                        "grounded step packet "+i);
+                codec.setBase(pos);
+            }
+            check(ghost.position().equals(Vec3.atBottomCenterOf(open.above())),"finish on raised floor");
+            // Raise the hiding spot instead and require a grounded uphill escape.
+            put.accept(open,Blocks.AIR);
+            put.accept(hidden,Blocks.STONE);
+            put.accept(hidden.south(),Blocks.STONE);
+            put.accept(open.south(),Blocks.STONE);
+            var origin=Vec3.atBottomCenterOf(open);
+            ghost.absSnapTo(origin.x,origin.y,origin.z);
+            var run=new WatcherEscape(owner,ghost);
+            boolean gone=false;
+            for(int i=0;i<16 && !gone;i++) {
+                packets.clear();
+                gone=run.tick();
+                for(var packet:packets) if(packet instanceof ClientboundMoveEntityPacket.PosRot move)
+                    check(move.isOnGround() && ghost.getY()==origin.y+1 && level.noCollision(ghost,ghost.getBoundingBox()),
+                            "grounded escape under ceiling");
+            }
+            check(gone && ghost.getY()==origin.y+1 && path.concealed(ghost.position()),"step up into cover");
+            System.out.println("NIGHTCHECK OK grounded entrance and escape steps, low ceiling, blocked headroom and two-block wall");
+        } finally {
+            restore.run();
+            owner.snapTo(at,0,0);
             packets.clear();
         }
     }

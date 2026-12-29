@@ -36,13 +36,10 @@ final class WatcherEscape {
         codec.setBase(fake.position());
     }
 
-    // Rise before crossing a one-block step. On the way down, keep running
-    // until the whole footprint has cleared the lip, then accelerate each tick.
-    private static final double[] UP = {.42,.753,.999,1.166,1.249,1.252,1.177,1.024,1};
-    private static final double[] UP_X = {.04,.10,.18,.32,.5,.67,.82,.94,1};
+    // Only drops use airborne movement. Uphill steps stay grounded.
     private double fallSpeed;
     private Vec3 takeoff;
-    private int jumpTick;
+    private int dropTick;
 
     private void sprint(boolean value) {
         if (fake.isSprinting()==value) return;
@@ -57,7 +54,7 @@ final class WatcherEscape {
         if (left<1e-7 || route.isEmpty()) return end;
         var target=route.getFirst();
         Vec3 leg=Vec3.atBottomCenterOf(target).subtract(end);
-        // Leave doors, jumps and drops to their own movement checks.
+        // Leave doors, steps and drops to their own movement checks.
         if (leg.y!=0 || leg.lengthSqr()>2 || !path.walkable(target)) return end;
         var next=end.add(leg.normalize().scale(left));
         var box=fake.getBoundingBox().move(next.subtract(fake.position()));
@@ -79,16 +76,18 @@ final class WatcherEscape {
             return;
         }
         Vec3 next;
-        if (takeoff==null && Math.abs(delta.y)>0.5) takeoff=start;
-        if (takeoff!=null && end.y>takeoff.y) {
-            var point=takeoff.lerp(end,UP_X[jumpTick]);
-            next=new Vec3(point.x,takeoff.y+UP[jumpTick],point.z);
-            if (++jumpTick==UP.length) next=end;
-        } else if (takeoff!=null) {
-            double progress=Math.min(1,++jumpTick*SPEED);
+        if (takeoff==null && delta.y<0) takeoff=start;
+        if (takeoff!=null) {
+            double progress=Math.min(1,++dropTick*SPEED);
             var point=takeoff.lerp(end,progress);
             next=new Vec3(point.x,start.y,point.z);
-        } else next=delta.length()<=SPEED+1e-7 ? end : start.add(delta.normalize().scale(SPEED));
+        } else {
+            next=WatcherPath.stride(fake,end,SPEED);
+            if (next.y>start.y && !doors.fits(fake,fake.getBoundingBox().move(0,next.y-start.y,0),doorway)) {
+                blocked();
+                return;
+            }
+        }
         var box=fake.getBoundingBox().move(next.subtract(start));
         if (!doors.fits(fake,box,doorway)) {
             blocked();
@@ -96,23 +95,23 @@ final class WatcherEscape {
         }
         // The planned depth is where the viewer loses sight. Gravity
         // continues past it until the terrain stops us or we disappear.
-        boolean grounded=next.equals(end);
-        if (takeoff!=null && end.y<takeoff.y && next.x==end.x && next.z==end.z) {
+        boolean reached=next.equals(end);
+        if (takeoff!=null && next.x==end.x && next.z==end.z) {
             fallSpeed=(fallSpeed+0.08)*0.98;
             var fall=Entity.collideBoundingBox(fake,new Vec3(0,-fallSpeed,0),
                     fake.getBoundingBox().move(next.subtract(start)),level,java.util.List.of());
-            grounded=fall.y>-fallSpeed;
+            reached=fall.y>-fallSpeed;
             next=next.add(fall);
         }
-        if (grounded) {
+        if (reached) {
             doorway=null;
             route.removeFirst();
             if (!next.equals(end)) route.clear();
             else if (takeoff==null) {
-                next=continueRun(end,SPEED-delta.length());
+                next=continueRun(end,SPEED-delta.horizontalDistance());
                 delta=next.subtract(start);
             }
-            jumpTick=0;
+            dropTick=0;
             fallSpeed=0;
             takeoff=null;
         }
@@ -136,7 +135,7 @@ final class WatcherEscape {
         doorway=null;
         route.clear();
         takeoff=null;
-        jumpTick=0;
+        dropTick=0;
         fallSpeed=0;
         cooldown=5;
         hasCover=false;
