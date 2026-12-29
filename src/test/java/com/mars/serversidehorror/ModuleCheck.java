@@ -70,24 +70,33 @@ public final class ModuleCheck {
         var server = viewer.level().getServer();
         var storage = server.overworld().getDataStorage();
         var profiles = ProfileStore.of(server);
+        var originalMemory = PlayerMemory.of(server);
+        var memory = new PlayerMemory();
+        var speaker = java.util.UUID.randomUUID();
         var data = storage.computeIfAbsent(SavedDataHorror.TYPE);
         var before = List.copyOf(data.getPlayerMessages());
         var source = viewer.createCommandSourceStack().withPermission(
                 net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
         try (var config = new TestSettings()) {
+            storage.set(PlayerMemory.TYPE, memory);
             storage.set(ProfileStore.TYPE, new ProfileStore(List.of(new com.mojang.authlib.GameProfile(
-                    java.util.UUID.randomUUID(), "ReplayProbe"))));
-            config.set("privacy.resolveTextures", false).set("privacy.historyLimit", 1)
+                    speaker, "ReplayProbe"))));
+            config.set("privacy.resolveTextures", false).set("privacy.readPlayerFiles", false).set("privacy.historyLimit", 1)
                     .set("events.tab_join.tuning.replayOneIn", 1)
                     .set("events.tab_join.tuning.minMessageTicks", 3).set("events.tab_join.tuning.maxMessageTicks", 3)
                     .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("TestGuest", List.of("scripted"))))
                     .set("events.visitor.tuning.minMessageTicks", 2).set("events.visitor.tuning.maxMessageTicks", 2);
-            for (String mode : List.of("allowed", "reset", "optOut", "muted", "scripted", "short")) {
+            for (String mode : List.of("unknown", "allowed", "reset", "optOut", "muted", "scripted", "short")) {
                 PlayerEvents.stop(viewer);
                 packets.clear();
                 boolean script = mode.equals("scripted") || mode.equals("short");
                 var id = script ? VISITOR : TAB_JOIN;
-                data.setPlayerMessages(List.of("outside retained window", "newest"));
+                data.setPlayerMessages(List.of("unattributed legacy line"));
+                memory.append(viewer.getUUID(), "different player");
+                if (!mode.equals("unknown")) {
+                    memory.append(speaker, "outside retained window");
+                    memory.append(speaker, "newest");
+                }
                 config.only(id.key).isolate(id).set("privacy.replayChat", !script)
                         .set("capabilities.visitorMessages", true)
                         .set("events.visitor.tuning.minLifetimeTicks", mode.equals("short") ? 2 : 1000)
@@ -99,7 +108,8 @@ public final class ModuleCheck {
                         "speech respects lower bound");
                 switch (mode) {
                     case "reset" -> require(server.getCommands().getDispatcher().execute("resetMessages", source) == 1
-                            && data.getPlayerMessages().isEmpty(), "command cleared saved messages");
+                            && data.getPlayerMessages().isEmpty() && memory.messages(speaker).isEmpty()
+                            && memory.messages(viewer.getUUID()).isEmpty(), "command cleared all saved messages");
                     case "optOut" -> config.set("privacy.replayChat", false).apply();
                     case "muted" -> config.set("capabilities.visitorMessages", false).apply();
                 }
@@ -120,6 +130,7 @@ public final class ModuleCheck {
             require(data.getPlayerMessages().equals(List.of("replacement")), "chat retention cap on new writes");
         } finally {
             data.setPlayerMessages(before);
+            storage.set(PlayerMemory.TYPE, originalMemory);
             storage.set(ProfileStore.TYPE, profiles);
             PlayerEvents.stop(viewer);
             packets.clear();

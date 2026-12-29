@@ -267,9 +267,11 @@ final class ConfigReference {
             case "escalation.minDelayTicks", "escalation.maxDelayTicks" -> "Delay before looking for a follower";
             case "escalation.maxWaitTicks" -> "Wait limit after the delay, including queued follower time";
             case "escalation.previewDelayTicks" -> "Delay before the jumpscare in /horror escalation";
-            case "privacy.recordChat" -> "Save real player messages for the mod";
-            case "privacy.replayChat" -> "Allow known-name visitors to reuse saved chat";
-            case "privacy.historyLimit" -> "Newest distinct messages eligible for replay and retained on new writes";
+            case "privacy.recordChat" -> "Save ordinary public player chat by speaker, including repeated lines";
+            case "privacy.replayChat" -> "Allow an automatic visitor to reuse only that player's recorded chat";
+            case "privacy.historyLimit" -> "Newest lines per player on capture and replay. Older settings above 50 count as 50";
+            case "privacy.rememberLocations" -> "Save the last known bed, personal respawn point and last logout position";
+            case "privacy.rememberLogins" -> "Count joins by server weekday and hour and summarize session length";
             case "privacy.rememberSkins" -> "Remember joining players' profiles";
             case "privacy.useRememberedSkins" -> "Read stored profiles for appearances and names";
             case "privacy.readPlayerFiles" -> "Allow offline player file lookups for names and equipment";

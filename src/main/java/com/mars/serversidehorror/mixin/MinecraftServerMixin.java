@@ -6,10 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.dimension.LevelStem;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.network.chat.ChatType;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.storage.SavedDataStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -37,14 +34,4 @@ public abstract class MinecraftServerMixin{
         PlayerEvents.tick();
     }
 
-    @Inject(at = @At("HEAD"), method = "logChatMessage")
-    private void logChatMessage(Component content, ChatType.Bound boundChatType, String header, CallbackInfo ci) {
-        if (!CommonClass.historyEnabled()) return;
-        try{
-            SavedDataStorage storage = ((MinecraftServer)(Object) this).overworld().getDataStorage();
-            SavedDataHorror savedData = storage.computeIfAbsent(SavedDataHorror.TYPE);
-            savedData.addMessage(content.getString());
-        }
-        catch (IllegalStateException error) { Constants.LOG.warn("Chat history unavailable", error); }
-    }
 }

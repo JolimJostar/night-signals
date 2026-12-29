@@ -31,7 +31,9 @@
   "privacy": {
     "recordChat": false,
     "replayChat": false,
-    "historyLimit": 256,
+    "historyLimit": 50,
+    "rememberLocations": true,
+    "rememberLogins": true,
     "rememberSkins": true,
     "readPlayerFiles": true,
     "resolveTextures": true,

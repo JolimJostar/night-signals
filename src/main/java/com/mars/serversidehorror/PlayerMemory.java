@@ -1,0 +1,181 @@
+package com.mars.serversidehorror;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.ResourceKey;
+
+/** Per-world observations of real players. No live player, level or chunk is retained. */
+public final class PlayerMemory extends SavedData {
+    private static final int MAX_LINES = 50;
+    private static final int HOURS = 7 * 24;
+
+    record Logout(ResourceKey<Level> dimension, Vec3 position, float yaw, float pitch) {
+        static final Codec<Logout> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Logout::dimension),
+                Vec3.CODEC.fieldOf("position").forGetter(Logout::position),
+                Codec.FLOAT.fieldOf("yaw").forGetter(Logout::yaw),
+                Codec.FLOAT.fieldOf("pitch").forGetter(Logout::pitch)
+        ).apply(i, Logout::new));
+    }
+
+    static final class Profile {
+        private static final Codec<Profile> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.listOf().optionalFieldOf("messages", List.of()).forGetter(p -> p.lines),
+                GlobalPos.CODEC.optionalFieldOf("bed").forGetter(p -> p.bed),
+                ServerPlayer.RespawnConfig.CODEC.optionalFieldOf("respawn").forGetter(p -> p.respawn),
+                Logout.CODEC.optionalFieldOf("logout").forGetter(p -> p.logout),
+                Codec.INT_STREAM.fieldOf("joins").forGetter(p -> Arrays.stream(p.joins)),
+                Codec.LONG.fieldOf("sessions").forGetter(p -> p.sessions),
+                Codec.LONG.fieldOf("seconds").forGetter(p -> p.seconds)
+        ).apply(i, Profile::new));
+
+        private final List<String> lines;
+        private Optional<GlobalPos> bed;
+        private Optional<ServerPlayer.RespawnConfig> respawn;
+        private Optional<Logout> logout;
+        private final int[] joins;
+        private long sessions, seconds;
+        // Monotonic process time is meaningful only during this connection, including across respawns.
+        private Long connectedAt;
+
+        private Profile(List<String> lines, Optional<GlobalPos> bed, Optional<ServerPlayer.RespawnConfig> respawn,
+                        Optional<Logout> logout, IntStream joins, long sessions, long seconds) {
+            this.lines = new ArrayList<>(lines.subList(Math.max(0, lines.size() - MAX_LINES), lines.size()));
+            this.bed = bed;
+            this.respawn = respawn;
+            this.logout = logout;
+            this.joins = Arrays.copyOf(joins.limit(HOURS).toArray(), HOURS);
+            this.sessions = sessions;
+            this.seconds = seconds;
+        }
+
+        private Profile() {
+            this(List.of(), Optional.empty(), Optional.empty(), Optional.empty(), IntStream.empty(), 0, 0);
+        }
+
+        Optional<GlobalPos> bed() { return bed; }
+        Optional<ServerPlayer.RespawnConfig> respawn() { return respawn; }
+        Optional<Logout> logout() { return logout; }
+        int joinsAt(LocalDateTime time) { return joins[slot(time)]; }
+        long completedSessions() { return sessions; }
+        long averageSeconds() { return sessions == 0 ? 0 : seconds / sessions; }
+    }
+
+    static final SavedDataType<PlayerMemory> TYPE = ModSavedData.type("player_memory", PlayerMemory::new,
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Profile.CODEC).xmap(PlayerMemory::new, data -> data.players));
+    private final Map<UUID, Profile> players;
+
+    PlayerMemory() { this(Map.of()); }
+    private PlayerMemory(Map<UUID, Profile> saved) { players = new HashMap<>(saved); }
+
+    static PlayerMemory of(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    Profile get(UUID id) { return players.get(id); }
+
+    private Profile edit(UUID id) {
+        setDirty();
+        return players.computeIfAbsent(id, ignored -> new Profile());
+    }
+
+    private static int slot(LocalDateTime time) {
+        return (time.getDayOfWeek().getValue() - 1) * 24 + time.getHour();
+    }
+
+    public static void join(ServerPlayer player) {
+        var settings = Settings.current();
+        if (!settings.enabled) return;
+        if (settings.privacy.rememberLogins())
+            of(player.level().getServer()).login(player.getUUID(), LocalDateTime.now(), System.nanoTime());
+        respawnChanged(player);
+    }
+
+    void login(UUID id, LocalDateTime time, long now) {
+        var profile = edit(id);
+        int index = slot(time);
+        if (profile.joins[index] < Integer.MAX_VALUE) profile.joins[index]++;
+        profile.connectedAt = now;
+    }
+
+    public static void leave(ServerPlayer player) {
+        var settings = Settings.current();
+        if (!settings.enabled) return;
+        if (settings.privacy.rememberLogins())
+            of(player.level().getServer()).finishSession(player.getUUID(), System.nanoTime());
+        if (settings.privacy.rememberLocations()) {
+            respawnChanged(player);
+            of(player.level().getServer()).edit(player.getUUID()).logout = Optional.of(
+                    new Logout(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
+        }
+    }
+
+    void finishSession(UUID id, long now) {
+        var profile = get(id);
+        if (profile == null || profile.connectedAt == null) return;
+        profile.seconds += TimeUnit.NANOSECONDS.toSeconds(Math.max(0, now - profile.connectedAt));
+        profile.sessions++;
+        profile.connectedAt = null;
+        setDirty();
+    }
+
+    public static void respawnChanged(ServerPlayer player) {
+        var settings = Settings.current();
+        if (!settings.enabled || !settings.privacy.rememberLocations()) return;
+        var server = player.level().getServer();
+        var profile = of(server).edit(player.getUUID());
+        var config = player.getRespawnConfig();
+        profile.respawn = Optional.ofNullable(config);
+        // Keep the last verified bed separately when an anchor or /spawnpoint takes over.
+        if (config == null || config.forced()) return;
+        var point = config.respawnData();
+        var level = server.getLevel(point.dimension());
+        if (level != null && level.isLoaded(point.pos()) && level.getBlockState(point.pos()).is(BlockTags.BEDS))
+            profile.bed = Optional.of(point.globalPos());
+    }
+
+    private static int limit() { return Math.min(MAX_LINES, Settings.current().privacy.historyLimit()); }
+
+    public static void publicChat(ServerPlayer sender, PlayerChatMessage message, ChatType.Bound type) {
+        if (!CommonClass.historyEnabled() || !type.chatType().is(ChatType.CHAT) || type.targetName().isPresent()
+                || message.isSystem() || !message.sender().equals(sender.getUUID()) || !message.filterMask().isEmpty()) return;
+        String line = message.signedContent();
+        if (line.isBlank() || line.startsWith("/") || line.length() > 256) return;
+        of(sender.level().getServer()).append(sender.getUUID(), line);
+    }
+
+    void append(UUID id, String line) {
+        var lines = edit(id).lines;
+        lines.add(line);
+        if (lines.size() > limit()) lines.subList(0, lines.size() - limit()).clear();
+    }
+
+    List<String> messages(UUID id) {
+        var profile = get(id);
+        if (profile == null) return List.of();
+        var lines = profile.lines;
+        return List.copyOf(lines.subList(Math.max(0, lines.size() - limit()), lines.size()));
+    }
+
+    static void clearMessages(MinecraftServer server) {
+        var memory = server.overworld().getDataStorage().get(TYPE);
+        if (memory == null) return;
+        for (var profile : memory.players.values()) profile.lines.clear();
+        memory.setDirty();
+    }
+}

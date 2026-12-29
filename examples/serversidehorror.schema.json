@@ -166,19 +166,29 @@
         "recordChat": {
           "type": "boolean",
           "default": false,
-          "description": "Save real player messages for the mod"
+          "description": "Save ordinary public player chat by speaker, including repeated lines"
         },
         "replayChat": {
           "type": "boolean",
           "default": false,
-          "description": "Allow known-name visitors to reuse saved chat"
+          "description": "Allow an automatic visitor to reuse only that player's recorded chat"
         },
         "historyLimit": {
           "type": "integer",
           "minimum": 1,
           "maximum": 4096,
-          "default": 256,
-          "description": "Newest distinct messages eligible for replay and retained on new writes"
+          "default": 50,
+          "description": "Newest lines per player on capture and replay. Older settings above 50 count as 50"
+        },
+        "rememberLocations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save the last known bed, personal respawn point and last logout position"
+        },
+        "rememberLogins": {
+          "type": "boolean",
+          "default": true,
+          "description": "Count joins by server weekday and hour and summarize session length"
         },
         "rememberSkins": {
           "type": "boolean",

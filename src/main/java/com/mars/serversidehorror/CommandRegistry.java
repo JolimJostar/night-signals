@@ -118,6 +118,7 @@ public final class CommandRegistry {
         dispatcher.register(operator("removeFakeJoiner").then(argument("fakesUUID", StringArgumentType.word())
                 .executes(c -> remove(c.getSource(), getString(c, "fakesUUID")))));
         dispatcher.register(operator("resetMessages").executes(c -> {
+            PlayerMemory.clearMessages(c.getSource().getServer());
             c.getSource().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE)
                     .setPlayerMessages(List.of());
             c.getSource().sendSystemMessage(Component.literal("Cleared saved messages."));

@@ -58,7 +58,25 @@ public final class SaveUpgradeCheck {
         var profiles = saves.get(ProfileStore.TYPE);
         SettingsCheck.require(profiles != null && profiles.known("SeedProfile").orElseThrow().id().equals(ID),
                 "old skin data available through the shared store");
-        // Mutate all three objects, flush and reopen via a fresh vanilla disk cache.
+        // Old anonymous lines have no reliable UUID. Start a separate history and reopen all records.
+        var memory = PlayerMemory.of(server);
+        SettingsCheck.require(memory.get(ID) == null, "never attribute old chat to a known player");
+        var when = java.time.LocalDateTime.of(2026, 12, 27, 21, 15);
+        memory.login(ID, when, 0);
+        memory.finishSession(ID, 60_000_000_000L);
+        memory.append(ID, "new public line");
+        var bed = player.blockPosition();
+        var level = player.level();
+        var previous = level.getBlockState(bed);
+        try {
+            level.setBlock(bed, net.minecraft.world.level.block.Blocks.BED.blue().defaultBlockState(),
+                    net.minecraft.world.level.block.Block.UPDATE_NONE);
+            player.setRespawnPosition(new ServerPlayer.RespawnConfig(
+                    net.minecraft.world.level.storage.LevelData.RespawnData.of(level.dimension(), bed, 0, 0), false), false);
+            PlayerMemory.leave(player);
+        } finally {
+            level.setBlock(bed, previous, net.minecraft.world.level.block.Block.UPDATE_NONE);
+        }
         var updated = new SavedDataHorror.ScareCycle(List.of(3, 6, 1), 1);
         data.saveCycle(ID, updated);
         data.setNightStart(314);
@@ -71,6 +89,15 @@ public final class SaveUpgradeCheck {
             var file = files.filter(p -> p.endsWith("serversidehorror/saved_data_horror.dat")).findFirst().orElseThrow();
             try (var reopened = new SavedDataStorage(file.getParent().getParent(), server.getFixerUpper(), server.registryAccess())) {
                 var reloaded = reopened.get(SavedDataHorror.TYPE);
+                var remembered = reopened.get(PlayerMemory.TYPE);
+                var record = remembered.get(ID);
+                SettingsCheck.require(remembered.messages(ID).equals(List.of("new public line"))
+                        && record.joinsAt(when) == 1 && record.averageSeconds() == 60
+                        && record.bed().orElseThrow().pos().equals(bed)
+                        && record.respawn().orElseThrow().equals(player.getRespawnConfig())
+                        && record.logout().orElseThrow().position().equals(player.position()),
+                        "reopen all four player memories after upgrade");
+                System.out.println("NIGHTCHECK OK player memory reopened from disk");
                 SettingsCheck.require(reloaded != null && updated.equals(reloaded.cycle(ID)) && reloaded.nightStart() == 314
                         && reloaded.doorReadyAt(ID) == READY, "persist v2 clock, cycle and old cooldown");
                 SettingsCheck.require(reopened.get(BackroomsReturns.TYPE).get(player) == null, "persist completed return");

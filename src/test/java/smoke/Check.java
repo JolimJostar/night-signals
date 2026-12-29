@@ -731,6 +731,7 @@ public final class Check {
             run(op,"visitor");
             run(source,"stop");
             com.mars.serversidehorror.IsolationCheck.run(p,at.offset(16,36,16));
+            com.mars.serversidehorror.PlayerMemoryCheck.run(p,at.above(3));
             System.out.println("NIGHTCHECK PASS");
         } finally {
             server.getPlayerList().getPlayers().remove(p);

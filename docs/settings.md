@@ -38,9 +38,11 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `escalation.maxDelayTicks` | `500` | integer 0 to 72000 | Delay before looking for a follower |
 | `escalation.maxWaitTicks` | `1200` | integer 1 to 72000 | Wait limit after the delay, including queued follower time |
 | `escalation.previewDelayTicks` | `240` | integer 0 to 72000 | Delay before the jumpscare in /horror escalation |
-| `privacy.recordChat` | `false` | boolean | Save real player messages for the mod |
-| `privacy.replayChat` | `false` | boolean | Allow known-name visitors to reuse saved chat |
-| `privacy.historyLimit` | `256` | integer 1 to 4096 | Newest distinct messages eligible for replay and retained on new writes |
+| `privacy.recordChat` | `false` | boolean | Save ordinary public player chat by speaker, including repeated lines |
+| `privacy.replayChat` | `false` | boolean | Allow an automatic visitor to reuse only that player's recorded chat |
+| `privacy.historyLimit` | `50` | integer 1 to 4096 | Newest lines per player on capture and replay. Older settings above 50 count as 50 |
+| `privacy.rememberLocations` | `true` | boolean | Save the last known bed, personal respawn point and last logout position |
+| `privacy.rememberLogins` | `true` | boolean | Count joins by server weekday and hour and summarize session length |
 | `privacy.rememberSkins` | `true` | boolean | Remember joining players' profiles |
 | `privacy.readPlayerFiles` | `true` | boolean | Allow offline player file lookups for names and equipment |
 | `privacy.resolveTextures` | `true` | boolean | Allow asynchronous remote profile lookup for unknown skins |

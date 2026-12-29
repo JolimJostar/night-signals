@@ -28,7 +28,7 @@ AREAS = {
     "lightning": java("CosmeticLightning", "LightningCheck"),
     "clock": java("NightClock"),
     "visitors": java("Visitors TabJoin ScriptedVisitor"),
-    "profiles": java("Profiles ProfileStore"),
+    "profiles": java("Profiles ProfileStore PlayerMemory", "PlayerMemoryCheck"),
     "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
     "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
                        "mixin/InteractionAccessor", "StuckDoorCheck"),
