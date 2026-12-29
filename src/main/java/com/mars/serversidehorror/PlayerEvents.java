@@ -128,13 +128,9 @@ public final class PlayerEvents {
         sound(owner, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1f, 0.8f);
     }
 
-    void watch(ServerPlayer fake,boolean hide,WatcherReveal.Plan plan,Runnable show) {
+    void watch(ServerPlayer fake,boolean hide,WatcherReveal.Plan plan) {
         var watcher=watch(fake);
-        watcher.reveal=new WatcherReveal(owner,plan,() -> {
-            if (watcher.team!=null)
-                owner.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(watcher.team,true));
-            show.run();
-        });
+        watcher.reveal=new WatcherReveal(owner,plan);
         if (hide) {
             // Send a temporary team only to this viewer. Never edit the server scoreboard.
             var board = new Scoreboard();
@@ -142,11 +138,12 @@ public final class PlayerEvents {
             team.setNameTagVisibility(Team.Visibility.NEVER);
             board.addPlayerToTeam(fake.getScoreboardName(), team);
             watcher.team = team;
+            owner.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,true));
         }
     }
 
     Watcher watch(ServerPlayer fake) {
-        var watcher=new Watcher();
+        var watcher=new Watcher(owner);
         watchers.put(fake,watcher);
         return watcher;
     }
@@ -154,7 +151,6 @@ public final class PlayerEvents {
     public int watcherCount() { return watchers.size(); }
 
     private void removeWatcher(ServerPlayer fake, Watcher watcher) {
-        if (watcher.reveal!=null && !watcher.reveal.sent()) return;
         owner.connection.send(new ClientboundRemoveEntitiesPacket(fake.getId()));
         owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
         if (watcher.team != null)

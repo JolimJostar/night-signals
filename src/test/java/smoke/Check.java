@@ -265,9 +265,9 @@ public final class Check {
         run(second,"mining");
         run(second,"watcher");
         run(second,"visitor");
-        verify(received.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance)
-                && received.stream().filter(ClientboundPlayerInfoUpdatePacket.class::isInstance).count()==1
-                && next.watcherCount()==1,"second player sees only visitor while watcher waits");
+        verify(received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1
+                && received.stream().filter(ClientboundPlayerInfoUpdatePacket.class::isInstance).count()==2
+                && next.watcherCount()==1,"second player sees private watcher and visitor immediately");
         var a = at.east(2);
         var b = at.west(2);
         level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
@@ -296,8 +296,9 @@ public final class Check {
         sounds.clear();
         received.clear();
         for (int i=0;i<80;i++) PlayerEvents.tick();
-        verify(received.stream().filter(ClientboundAddEntityPacket.class::isInstance).count()==1,
-                "only second player's watcher emerges after first stops");
+        verify(received.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance)
+                && received.stream().anyMatch(net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.PosRot.class::isInstance),
+                "only second player's watcher keeps moving after first stops");
         verify(sounds.isEmpty() && !next.mining.active() &&
                 received.stream().filter(ClientboundSoundPacket.class::isInstance)
                         .map(ClientboundSoundPacket.class::cast).filter(pkt->pkt.getSound().value()==SoundEvents.STONE_BREAK).count()==12,
@@ -312,7 +313,7 @@ public final class Check {
                 && PlayerEvents.of(p).watcherCount()==0,"commands reject excluded watcher looks with cover available");
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
-        var watcher=WatcherCheck.standing(other,received,14);
+        var watcher=WatcherCheck.standing(other,received,20);
         WatcherCheck.trunks(p,at,false);
         verify(watcher.y==other.getY(),"level watcher for horizontal gaze boundary");
         float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.x,watcher.z-p.getZ()));

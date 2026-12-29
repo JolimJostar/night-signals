@@ -38,7 +38,7 @@ public class CommandRegistry {
         int placed = 0;
         for (var player : targets) if (spawnFakePlayer(player,name,radius,hidden)) placed++;
         if (placed == 0) {
-            source.sendFailure(Component.literal("No hidden watcher route away from the crosshair. Try a wall corner to one side."));
+            source.sendFailure(Component.literal("No hidden watcher route away from the crosshair. Try a wall corner more than 12 blocks away to one side."));
             return 0;
         }
         String result = "Spawned a watcher for " + placed + " of " + targets.size() + " players.";

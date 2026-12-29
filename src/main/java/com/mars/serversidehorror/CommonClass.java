@@ -143,7 +143,9 @@ public class CommonClass {
         fake.setYRot(yRot);
         fake.setYHeadRot(yRot);
 
-        PlayerEvents.of(target).watch(fake,hideNameTag,spawnOpt.get(),() -> showWatcher(target,fake,appearance));
+        if (!level.noCollision(fake,fake.getBoundingBox())) return false;
+        PlayerEvents.of(target).watch(fake,hideNameTag,spawnOpt.get());
+        showWatcher(target,fake,appearance);
         return true;
     }
 

@@ -26,7 +26,25 @@ final class Watcher {
     private static final double FOCUS_COS = Math.cos(Math.toRadians(15));
     private int remaining = 600 + random.nextInt(601);
     private int focus, reaction;
-    private double lastDistance=Double.NaN;
+    static final int FLIGHT_RADIUS=12;
+    private Vec3 lastOwnerPosition;
+
+    Watcher(ServerPlayer owner) {
+        lastOwnerPosition=owner.position();
+    }
+
+    // Compare the viewer's travel, not the camera or the watcher's own motion.
+    private boolean threatened(ServerPlayer owner,ServerPlayer fake) {
+        Vec3 now=owner.position(), travel=now.subtract(lastOwnerPosition);
+        lastOwnerPosition=now;
+        Vec3 toward=fake.position().subtract(now);
+        if (toward.lengthSqr()<=FLIGHT_RADIUS*FLIGHT_RADIUS) return true;
+        if (!owner.isSprinting() || travel.horizontalDistanceSqr()<1e-4) return false;
+        double dot=travel.x*toward.x+travel.z*toward.z;
+        // Forward sprint including a diagonal approach (45 degrees each side).
+        return dot>0 && 2*dot*dot>=travel.horizontalDistanceSqr()*toward.horizontalDistanceSqr();
+    }
+
     private WatcherEscape escape;
     WatcherReveal reveal;
     PlayerTeam team;
@@ -72,8 +90,8 @@ final class Watcher {
     static Optional<WatcherReveal.Plan> find(ServerPlayer owner, int radius) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
-        if (max < 5) return Optional.empty();
-        double min = Math.min(6,max-1);
+        if (max <= FLIGHT_RADIUS) return Optional.empty();
+        double min = FLIGHT_RADIUS;
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
         Vec3 forward = Vec3.directionFromRotation(0,owner.getYRot());
         var kind=WatcherReveal.roll(random.nextInt(10));
@@ -108,7 +126,7 @@ final class Watcher {
                 Vec3 eyes = Vec3.atBottomCenterOf(feet).add(0,1.62,0);
                 Vec3 sight = eyes.subtract(eye);
                 double range = sight.length();
-                if (range>max || !WatcherReveal.offAim(owner,Vec3.atBottomCenterOf(feet))) continue;
+                if (range<=FLIGHT_RADIUS || range>max || !WatcherReveal.offAim(owner,Vec3.atBottomCenterOf(feet))) continue;
                 if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
                 if (!nearCover(level,feet)) continue;
@@ -161,29 +179,16 @@ final class Watcher {
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
         if (distance>64) return true;
+        if (threatened(owner,fake)) return flee(owner,fake);
         if (reveal!=null) {
             var result=reveal.tick(owner,fake);
-            if (result==WatcherReveal.Result.CANCEL) return true;
-            if (result==WatcherReveal.Result.WAIT) return false;
+            if (result==WatcherReveal.Result.WALKING) return false;
             reveal=null;
-            if (result==WatcherReveal.Result.FLEE) {
-                escape=new WatcherEscape(owner,fake);
-                return escape.tick();
-            }
-            lastDistance=distance;
+            if (result==WatcherReveal.Result.FLEE) return flee(owner,fake);
             track(owner,fake,offset);
             return false;
         }
-        // A full reaction pause lets a sprinter close almost three blocks.
-        // Break the stare early only when the viewer is actually rushing us.
-        if (distance<=6 && owner.isSprinting() && lastDistance-distance>0.15
-                && (distance<=4 || owner.hasLineOfSight(fake))) reaction=1;
-        lastDistance=distance;
-        if (reaction>0) {
-            if (--reaction!=0) return false;
-            escape=new WatcherEscape(owner,fake);
-            return escape.tick();
-        }
+        if (reaction>0) return --reaction==0 && flee(owner,fake);
         if (--remaining<=0) {
             // A collision ray can hit glass or hide only the eyes. Let the
             // escape check the full silhouette for a watcher still in front.
@@ -191,13 +196,18 @@ final class Watcher {
             reaction=REACTION_TICKS;
             return false;
         }
-        if (distance<=4) { reaction=REACTION_TICKS; return false; }
         boolean visible = owner.hasLineOfSight(fake);
         if (visible && owner.getLookAngle().dot(offset) >= FOCUS_COS*distance) {
             if (++focus>=FOCUS_TICKS) reaction=REACTION_TICKS;
         } else focus=0;
         if (visible && remaining%2==0) track(owner,fake,offset);
         return false;
+    }
+
+    private boolean flee(ServerPlayer owner,ServerPlayer fake) {
+        reveal=null;
+        escape=new WatcherEscape(owner,fake);
+        return escape.tick();
     }
 
     private void track(ServerPlayer owner, ServerPlayer fake, Vec3 offset) {

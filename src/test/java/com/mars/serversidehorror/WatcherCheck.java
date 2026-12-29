@@ -31,27 +31,26 @@ public final class WatcherCheck {
             random=RandomSource.create(seed);
             check(spawnFakePlayer(player,null,radius,true),"watcher placed");
         } finally { random=saved; }
-        check(packets.isEmpty() && PlayerEvents.of(player).watcherCount()==1,"observation is private and unseen");
+        var spawn=packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
+                .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
+        var start=new Vec3(spawn.getX(),spawn.getY(),spawn.getZ());
+        check(new WatcherPath(player).concealed(start) && start.distanceTo(player.position())>12,"immediate hidden spawn");
         var codec=new VecDeltaCodec();
-        boolean walking=false;
-        for(int tick=1;tick<=125;tick++) {
+        codec.setBase(start);
+        for(int tick=1;tick<=36;tick++) {
             packets.clear();
             PlayerEvents.tick();
             boolean moved=false;
             for (var packet:packets) {
-                if (packet instanceof ClientboundAddEntityPacket added) {
-                    var pos=new Vec3(added.getX(),added.getY(),added.getZ());
-                    check(tick>=20 && tick<=80 && new WatcherPath(player).concealed(pos),"initial packet hidden after wait");
-                    codec.setBase(pos);
-                }
                 if (packet instanceof ClientboundMoveEntityPacket.PosRot move) {
                     var pos=move.getPositionDelta().decode(codec).endPosition();
                     check(pos.distanceTo(codec.getBase())<=0.126,"walk speed on arrival");
                     codec.setBase(pos);
-                    moved=walking=true;
+                    moved=true;
                 }
             }
-            if (walking && !moved) {
+            if (!moved) {
+                check(tick>1,"walk on first tick");
                 packets.clear();
                 check(PlayerEvents.of(player).watcherCount()==1,"standing watcher");
                 return codec.getBase();
@@ -64,8 +63,8 @@ public final class WatcherCheck {
     // boundary test always observes a watcher at the player's eye level.
     public static void trunks(ServerPlayer player,BlockPos at,boolean present) {
         var state=(present ? Blocks.OAK_LOG : Blocks.AIR).defaultBlockState();
-        for(int x:new int[]{-12,-9,-5,0,5,9,12}) {
-            int z=(int)Math.round(Math.sqrt(144-x*x));
+        for(int x:new int[]{-16,-12,-7,0,7,12,16}) {
+            int z=(int)Math.round(Math.sqrt(256-x*x));
             for(int side:new int[]{-1,1}) for(int y=0;y<8;y++)
                 player.level().setBlock(at.offset(x,y,z*side),state,Block.UPDATE_NONE);
         }
@@ -79,11 +78,11 @@ public final class WatcherCheck {
         spawnFakePlayer(player,"Observer",14,true);
         check(packets.isEmpty() && PlayerEvents.of(player).watcherCount()==0,"skip exposed spawns");
         var path=new WatcherPath(player);
-        var start=at.south(8);
+        var start=at.south(16);
         var obstacle=start.south();
         try {
             for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.GLASS.defaultBlockState(),Block.UPDATE_NONE);
-            check(!Double.isFinite(path.cover(start).cost()) && Watcher.find(player,14).isEmpty(),"glass cannot hide a watcher");
+            check(!Double.isFinite(path.cover(start).cost()) && Watcher.find(player,20).isEmpty(),"glass cannot hide a watcher");
             for(int i=0;i<3;i++) level.setBlock(obstacle.above(i),Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
             check(path.cover(start).cost()<=5,"short route around a trunk");
             check(!Double.isFinite(path.cover(start.north(4)).cost()),"distant hiding place is insufficient");
@@ -123,7 +122,7 @@ public final class WatcherCheck {
                 var delta=Vec3.atBottomCenterOf(pos).subtract(player.position());
                 check(WatcherReveal.offAim(player,Vec3.atBottomCenterOf(pos)) &&
                         WatcherReveal.offAim(player,Vec3.atBottomCenterOf(plan.start())),"outside aim for all headings");
-                check(delta.length()>=6 && delta.length()<=40 && level.isLoaded(pos),"loaded, in range");
+                check(delta.length()>12 && delta.length()<=40 && level.isLoaded(pos),"loaded, in range");
             }
             player.snapTo(at,0,0);
             var open=Watcher.atmosphere(level,at.east(4));
@@ -173,12 +172,10 @@ public final class WatcherCheck {
             packets.clear();
             for (int i=0;i<12;i++) PlayerEvents.tick();
             check(packets.isEmpty(),"no repeated rotations while still");
-            var near=end.subtract(dir.scale(3.9));
+            var near=end.subtract(dir.scale(11.9));
             player.snapTo(near.x,near.y,near.z,0,0);
-            for(int i=0;i<10;i++) PlayerEvents.tick();
-            check(PlayerEvents.of(player).watcherCount()==1,"approach keeps exit delay");
             PlayerEvents.tick();
-            check(PlayerEvents.of(player).watcherCount()==1,"proximity triggers flight");
+            check(packets.stream().anyMatch(ClientboundMoveEntityPacket.PosRot.class::isInstance),"immediate proximity flight");
             player.setYRot((float)Math.toDegrees(Math.atan2(dir.x,-dir.z)));
             for(int i=0;i<40;i++) PlayerEvents.tick();
             check(PlayerEvents.of(player).watcherCount()==0
@@ -227,9 +224,10 @@ public final class WatcherCheck {
         try {
             owner.setSprinting(true);
             for(boolean diagonal:new boolean[]{false,true}) {
-                var start=Vec3.atBottomCenterOf(diagonal ? at.south(5).east(5) : at.south(7));
+                owner.snapTo(at,0,0);
+                var start=Vec3.atBottomCenterOf(diagonal ? at.south(12).east(12) : at.south(17));
                 var chase=start.subtract(origin).normalize();
-                var watcher=new Watcher();
+                var watcher=new Watcher(owner);
                 ghost.absSnapTo(start.x,start.y,start.z);
                 var codec=new VecDeltaCodec();
                 codec.setBase(start);
@@ -245,7 +243,7 @@ public final class WatcherCheck {
                     double gap=ghost.position().distanceTo(pos);
                     check(gap>5.6,"sprinting viewer never reaches watcher, gap "+gap);
                     if(steps.isEmpty()) {
-                        check(moves==0 && gap>6,"no pauses or delayed flight during a rush");
+                        check(tick==0 && gap>12,"no pauses or delayed flight during a rush");
                         continue;
                     }
                     check(steps.size()==1,"one movement per chase tick");
@@ -265,12 +263,25 @@ public final class WatcherCheck {
                 check(moves==40,"two seconds of continuous escape");
             }
             owner.snapTo(at,0,0);
-            var waiting=new Watcher();
-            ghost.absSnapTo(origin.x,origin.y,origin.z+5);
+            var waiting=new Watcher(owner);
+            ghost.absSnapTo(origin.x,origin.y,origin.z+18);
             for(int i=0;i<8;i++) {
-                owner.snapTo(origin.x,origin.y,origin.z-i*0.28,0,0);
-                check(!waiting.expired(owner,ghost) && ghost.getZ()==origin.z+5,"running away does not trigger pursuit");
+                owner.snapTo(origin.x+i*0.28,origin.y,origin.z,0,0);
+                check(!waiting.expired(owner,ghost) && ghost.getZ()==origin.z+18,"sideways sprint with camera facing watcher");
             }
+            owner.snapTo(origin.x+2,origin.y,origin.z-0.28,0,0);
+            check(!waiting.expired(owner,ghost) && ghost.getZ()==origin.z+18,"sprint away during gaze pause");
+            owner.snapTo(origin.x+2,origin.y,origin.z,180,0);
+            check(!waiting.expired(owner,ghost) && ghost.getZ()>origin.z+18,"direct sprint overrides gaze pause");
+            owner.setSprinting(false);
+            owner.snapTo(at,180,0);
+            ghost.absSnapTo(origin.x,origin.y,origin.z+14);
+            var boundary=new Watcher(owner);
+            owner.snapTo(origin.x,origin.y,origin.z+1.99,180,0);
+            check(!boundary.expired(owner,ghost) && ghost.getZ()==origin.z+14,"walking outside 12 blocks");
+            owner.snapTo(origin.x,origin.y,origin.z+2,180,0);
+            check(!boundary.expired(owner,ghost) && ghost.getZ()>origin.z+14,"exactly 12 blocks even facing away");
+            System.out.println("NIGHTCHECK OK watcher immediate flight at 12, directed sprint beyond 12, sideways and away controls");
             System.out.println("NIGHTCHECK OK watcher outruns sprint on straight and diagonal routes through replanning");
         } finally {
             owner.setSprinting(wasSprinting);
@@ -289,8 +300,8 @@ public final class WatcherCheck {
             check(!events.tryWatcher(Escalation.WatchRoll.WATCHER) && events.available(),"no escalation in open field");
             trunks(owner,at,true);
             for (int i=0;i<79;i++) check(!events.rollWatcher(),"no early automatic retry");
-            check(events.rollWatcher() && PlayerEvents.of(owner).watcherCount()==1 && packets.isEmpty(),
-                    "retry waits for hidden site and starts observation");
+            check(events.rollWatcher() && PlayerEvents.of(owner).watcherCount()==1
+                    && packets.stream().anyMatch(ClientboundAddEntityPacket.class::isInstance),"retry spawns immediately");
             System.out.println("NIGHTCHECK OK automatic watcher retries when cover becomes available");
         } finally {
             ServersideHorrorConfig.herobrine_starer_enable=enabled;
@@ -303,7 +314,8 @@ public final class WatcherCheck {
     private static void reveal(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
         var level=owner.level();
         var path=new WatcherPath(owner);
-        var stand=at.south(11);
+        var stand=at.south(17);
+        boolean sprinting=owner.isSprinting();
         var old=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
         var ghost=new ServerPlayer(level.getServer(),level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
@@ -314,40 +326,31 @@ public final class WatcherCheck {
             check(java.util.Arrays.equals(weights,new int[]{5,3,2}),"50/30/20 arrival weights");
             owner.snapTo(at,55,0);
             for(int x:new int[]{-2,2}) for(int y=0;y<2;y++) {
-                var p=at.offset(x,y,10);
+                var p=at.offset(x,y,16);
                 old.put(p,level.getBlockState(p));
                 level.setBlock(p,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             }
             for(var kind:WatcherReveal.Kind.values()) {
-                var plan=WatcherReveal.plan(owner,path,stand,14,kind);
+                var plan=WatcherReveal.plan(owner,path,stand,20,kind);
                 check(plan!=null && plan.kind()==kind,"find two-pillar route "+kind);
                 var start=Vec3.atBottomCenterOf(plan.start());
                 ghost.absSnapTo(start.x,start.y,start.z);
-                var watcher=new Watcher();
-                int[] count={0};
-                watcher.reveal=new WatcherReveal(owner,plan,()->{
-                    check(path.concealed(ghost.position()),"spawn behind pillar");
-                    count[0]++;
-                });
+                var watcher=new Watcher(owner);
+                watcher.reveal=new WatcherReveal(owner,plan);
+                check(path.concealed(ghost.position()),"spawn behind pillar");
                 boolean seen=false,removed=false;
-                int startTick=0;
                 for(int tick=1;tick<=150;tick++) {
                     packets.clear();
                     var previous=ghost.position();
                     removed=watcher.expired(owner,ghost);
-                    if(count[0]==0) {
-                        check(tick<80 && !removed && packets.isEmpty(),"no early packet");
-                        continue;
-                    }
-                    if(startTick==0) startTick=tick;
-                    check(count[0]==1 && startTick>=20 && startTick<=80,"1-4 second wait");
+                    if(tick==1) check(previous.distanceTo(ghost.position())>0.124,"first tick walk "+kind);
                     check(WatcherReveal.offAim(owner,ghost.position()) && level.noCollision(ghost,ghost.getBoundingBox()),
                             "arrival stays clear and peripheral");
                     check(previous.distanceTo(ghost.position())<=0.126,"natural walk to reveal");
                     if(!path.concealed(ghost.position())) seen=true;
                     if(removed || kind!=WatcherReveal.Kind.PASS && watcher.reveal==null) break;
                 }
-                check(seen && count[0]==1,"visible interval "+kind);
+                check(seen,"visible interval "+kind);
                 if(kind==WatcherReveal.Kind.PASS) {
                     check(removed && !plan.start().equals(plan.end()) && path.concealed(ghost.position())
                             && ghost.blockPosition().equals(plan.end()),"cross to different cover then disappear");
@@ -358,39 +361,43 @@ public final class WatcherCheck {
                             || path.blocked(ghost.getEyePosition().add(0.29,0,0)),"one side concealed when peeking");
                 }
             }
-            for(boolean rush:new boolean[]{false,true}) {
+            for (int scenario=0;scenario<4;scenario++) {
                 owner.snapTo(at,55,0);
-                var plan=WatcherReveal.plan(owner,path,stand,14,WatcherReveal.Kind.PASS);
+                var plan=WatcherReveal.plan(owner,path,stand,20,WatcherReveal.Kind.PASS);
                 var start=Vec3.atBottomCenterOf(plan.start());
                 ghost.absSnapTo(start.x,start.y,start.z);
-                var entry=new WatcherReveal(owner,plan,()->{});
-                for(int i=0;i<112 && !owner.hasLineOfSight(ghost);i++)
-                    check(entry.tick(owner,ghost)==WatcherReveal.Result.WAIT,"crossing starts normally");
+                ghost.setSprinting(false);
+                var watcher=new Watcher(owner);
+                watcher.reveal=new WatcherReveal(owner,plan);
+                for(int i=0;i<32 && !owner.hasLineOfSight(ghost);i++)
+                    check(!watcher.expired(owner,ghost),"crossing starts normally");
                 check(owner.hasLineOfSight(ghost),"player sees crossing");
                 var now=ghost.position();
-                if (rush) owner.snapTo(at.south(3),55,0);
-                else owner.snapTo(at,0,0);
-                var result=entry.tick(owner,ghost);
-                check(result==(rush ? WatcherReveal.Result.FLEE : WatcherReveal.Result.STAND)
-                        && ghost.position().equals(now),"stop crossing when rushed or aimed at");
-            }
-            for(int scenario=0;scenario<4;scenario++) {
-                owner.snapTo(at,55,0);
-                packets.clear();
-                check(spawnFakePlayer(owner,null,14,false),"start named starer");
-                for(int i=0;i<10;i++) PlayerEvents.tick();
-                check(packets.isEmpty(),"no name tag or skin during wait");
-                switch(scenario) {
+                switch (scenario) {
                     case 0 -> owner.snapTo(at,0,0);
-                    case 1 -> owner.snapTo(at.south(3),55,0);
-                    case 2 -> PlayerEvents.stop(owner);
-                    case 3 -> old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
+                    case 1 -> owner.snapTo(at.south(6),55,0);
+                    case 2 -> {
+                        owner.setSprinting(true);
+                        owner.snapTo(owner.getX(),owner.getY(),owner.getZ()+0.28,55,0);
+                    }
+                    case 3 -> owner.snapTo(at.south(2),55,0);
                 }
-                for(int i=0;i<82;i++) PlayerEvents.tick();
-                check(PlayerEvents.of(owner).watcherCount()==0 && packets.isEmpty(),"quiet cancellation "+scenario);
+                check(!watcher.expired(owner,ghost),"no disappearance mid-walk");
+                owner.setSprinting(false);
+                if (scenario==0) check(ghost.position().equals(now) && watcher.reveal==null,"stop when aimed at");
+                else if (scenario==3) check(watcher.reveal!=null && !ghost.isSprinting(),"walk outside radius");
+                else check(ghost.isSprinting() && watcher.reveal==null,"immediate flight during crossing "+scenario);
             }
-            System.out.println("NIGHTCHECK OK hidden observation, peripheral step, pass, peek, turn, approach, stop and lost cover");
+            owner.snapTo(at,55,0);
+            packets.clear();
+            check(!spawnFakePlayer(owner,null,12,false) && packets.isEmpty(),"no spawn inside flight radius");
+            check(spawnFakePlayer(owner,null,20,false) && packets.stream().anyMatch(ClientboundAddEntityPacket.class::isInstance),
+                    "immediate named starer");
+            PlayerEvents.stop(owner);
+            check(packets.stream().anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),"stop before first step");
+            System.out.println("NIGHTCHECK OK immediate peripheral step, pass, peek, turn, walking, sprint, proximity and stop");
         } finally {
+            owner.setSprinting(sprinting);
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             PlayerEvents.stop(owner);
             owner.snapTo(at,0,0);
@@ -406,7 +413,7 @@ public final class WatcherCheck {
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
                 net.minecraft.server.level.ClientInformation.createDefault());
         try {
-            var pillar=at.south(12);
+            var pillar=at.south(16);
             var start=pillar.north();
             var pit=start.east();
             owner.snapTo(at,0,0);
@@ -436,15 +443,15 @@ public final class WatcherCheck {
             for(boolean preview:new boolean[]{true,false}) {
                 owner.snapTo(at,preview ? 55 : 180,0);
                 for(int trial=0;trial<12;trial++) {
-                    var spot=Watcher.find(owner,preview?14:40).orElseThrow().stand();
+                    var spot=Watcher.find(owner,preview?20:40).orElseThrow().stand();
                     var escape=path.cover(spot);
                     check(!escape.drop() && escape.cost()<=5 && spot.getY()==at.getY(),"spawn by pillar instead of pit");
                 }
             }
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             // The only cover is one column, viewed from different angles.
-            for(int x=0;x<=12;x++) {
-                int z=(int)Math.round(Math.sqrt(144-x*x));
+            for(int x=0;x<=16;x++) {
+                int z=(int)Math.round(Math.sqrt(256-x*x));
                 var wall=at.offset(x,0,z);
                 for(var pos:List.of(wall,wall.above())) {
                     old.put(pos,level.getBlockState(pos));
@@ -453,14 +460,14 @@ public final class WatcherCheck {
                 float yaw=(float)Math.toDegrees(Math.atan2(-x,z));
                 for(boolean preview:new boolean[]{true,false}) {
                     owner.snapTo(at,yaw,0);
-                    check(Watcher.find(owner,preview?14:40).isEmpty(),"no reveal under crosshair");
+                    check(Watcher.find(owner,preview?20:40).isEmpty(),"no reveal under crosshair");
                     owner.snapTo(at,preview ? yaw+60 : yaw+180,0);
-                    var spot=Watcher.find(owner,preview?14:40);
+                    var spot=Watcher.find(owner,preview?20:40);
                     check(spot.isPresent() && spot.get().start().getY()==at.getY(),"single pillar at "+x+","+z+" preview="+preview);
                 }
                 old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             }
-            System.out.println("NIGHTCHECK OK two-block pillar at 13 angles, brief concealment and priority over pit");
+            System.out.println("NIGHTCHECK OK two-block pillar at 17 angles, brief concealment and priority over pit");
         } finally {
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
             packets.clear();
@@ -582,7 +589,7 @@ public final class WatcherCheck {
                 if(material==Blocks.LAVA) {
                     owner.snapTo(at,180,0);
                     for(boolean preview:new boolean[]{true,false}) {
-                        check(Watcher.find(owner,preview?14:40).isEmpty(),"no walk out of bottomless pit");
+                        check(Watcher.find(owner,preview?20:40).isEmpty(),"no walk out of bottomless pit");
                     }
                     owner.snapTo(at,0,0);
                 }
@@ -647,8 +654,8 @@ public final class WatcherCheck {
 
     private static void escape(ServerPlayer owner,BlockPos at,List<Packet<?>> packets) {
         var level=owner.level();
-        var start=at.south(8);
-        var wall=at.south(9).east(2);
+        var start=at.south(16);
+        var wall=at.south(17).east(2);
         var ghost=new ServerPlayer(level.getServer(),level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Observer"),
                 net.minecraft.server.level.ClientInformation.createDefault());
@@ -667,7 +674,7 @@ public final class WatcherCheck {
                 var top=block==Blocks.GLASS ? Blocks.GLASS : Blocks.AIR;
                 level.setBlock(low.above(),top.defaultBlockState(),Block.UPDATE_NONE);
                 if (block==Blocks.GLASS) {
-                    var waiting=new Watcher();
+                    var waiting=new Watcher(owner);
                     int ticks=0;
                     while (ghost.position().equals(origin) && ticks++<1210)
                         check(!waiting.expired(owner,ghost),"timeout cannot remove a watcher behind glass");
