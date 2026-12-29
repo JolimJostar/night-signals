@@ -106,6 +106,31 @@ public final class Check {
         verify(dust.isEmpty(),"stop cancels Bedrock burst");
     }
 
+    private static void checkMining(ServerPlayer p, java.util.List<ClientboundSoundPacket> sounds) {
+        var original=random;
+        try {
+            random=net.minecraft.util.RandomSource.create(0L);
+            int shortest=18;
+            for (int attempt=0;attempt<64;attempt++) {
+                sounds.clear();
+                fakeMining(p);
+                int count=PlayerEvents.of(p).mining.size();
+                shortest=Math.min(shortest,count);
+                if (count<2 || count>18 || count%2!=0)
+                    throw new AssertionError("random mining queued "+count+" blocks on attempt "+attempt);
+                for (int tick=0;tick<12;tick++) PlayerEvents.tick();
+                if (sounds.size()!=2 || sounds.get(1).getY()!=sounds.get(0).getY()+1)
+                    throw new AssertionError("missing first mining pair");
+                PlayerEvents.stop(p);
+            }
+            verify(shortest==2,"64 random mining paths play their first pair, including one-column paths");
+        } finally {
+            random=original;
+            PlayerEvents.stop(p);
+            sounds.clear();
+        }
+    }
+
     private static void checkFootsteps(CommandSourceStack op, ServerPlayer p, BlockPos at,
                                        java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
@@ -352,6 +377,7 @@ public final class Check {
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             run(op,"help");
+            checkMining(p,sounds);
             checkFootsteps(op,p,at,sounds);
             run(op,"steps");
             run(op,"mining");

@@ -226,11 +226,14 @@ public class CommonClass {
         Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
         BlockPos.MutableBlockPos pos = validPos.get(safeRandomRange(validPos.size())).mutable();
         var queue = PlayerEvents.of(target).mining;
-        for (int i = 0; i < safeRandomRange(10); i++) {
+        // Always queue the first pair, then roll for each additional column.
+        int length = 0;
+        do {
             pos.move(dir);
             queue.add(pos);
             queue.add(pos.above());
-        }
+            length++;
+        } while (length < safeRandomRange(10));
     }
 
     public static boolean fakeSteps(ServerPlayer target) {

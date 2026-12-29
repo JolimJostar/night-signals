@@ -1,6 +1,6 @@
-# Night Signals 0.4.11 for Minecraft Java 26.3
+# Night Signals 0.4.12 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.11.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.12.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -11,6 +11,10 @@ Each player gets separate rolls for personal events, including fake visitors. On
 Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, lightning, traps and generated structures remain part of the shared world.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
+
+## Phantom mining
+
+Once random mining finds a valid starting block, it queues one to nine pairs of block-breaking sounds. Each pair represents a two-block-high section of tunnel. The manual command `/horror mining` still uses a fixed path behind you. No blocks are removed.
 
 ## Footsteps
 
