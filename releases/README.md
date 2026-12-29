@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.9` | 26.3 | [0.5.9](night-signals-26.3-0.5.9.jar) | Restrict six private signs to a verified home entrance or interior within 20 blocks of the current personal spawn |
 | `v0.5.8` | 26.3 | [0.5.8](night-signals-26.3-0.5.8.jar) | Silent visits, optional speech, goodbyes and five private visitor sequences |
 | `v0.5.7` | 26.3 | [0.5.7](night-signals-26.3-0.5.7.jar) | 16 reviewed signs with private bed and logout messages and live names for groups of two or three |
 | `v0.5.6` | 26.3 | [0.5.6](night-signals-26.3-0.5.6.jar) | Private signs and player heads, separate spawn rules, optional location-specific texts and discovery without follow-ups |

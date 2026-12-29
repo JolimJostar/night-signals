@@ -1,6 +1,6 @@
-# Night Signals 0.5.8 for Minecraft Java 26.3
+# Night Signals 0.5.9 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.8.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.9.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -51,7 +51,7 @@ Each player’s pending events clear on death, disconnect or dimension change. C
 - Automatic signs choose a clear approach 10–30 blocks away. They appear behind cover or outside an estimated 90° view, with room for the board’s edges. Read either side. Looking away or building a wall leaves the sign in place.
 - Automatic heads choose a spot behind you or around a walkable corner, 4–14 blocks away by default. Once you discover one, it turns toward you while outside your view and freezes when you look back. A head waiting around a corner gets a chance to appear. After first exposure, full cover removes it. Glass and a simple turn away leave it visible.
 - Look within 15° of the board or head for six ticks within 16 blocks to register one discovery. Neither event starts a follow-up. Leaving the area clears the vision beyond the larger of 32 blocks and the search radius plus eight.
-- [Sign messages](docs/configuration.md#sign-locations) include 14 general choices, one of them deliberately blank. Two more appear only near your remembered bed or last logout spot. A group sign lists everyone online when there are exactly two or three players. It is still visible only to you.
+- [Sign messages](docs/configuration.md#sign-locations) include eight general choices, one deliberately blank. Two more require a remembered bed or logout spot. Six require a sheltered route from your active personal spawn to an exterior door within 20 blocks. Two of those require an open entrance. This checks the location only. Opening a door or loading a chunk does not trigger a sign. A group sign lists everyone online when there are exactly two or three players. It is still visible only to you.
 
 **The Stare** is available in development builds with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
 
