@@ -259,14 +259,25 @@ public final class Check {
         var watcher=received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
                 .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
         float yaw=(float)Math.toDegrees(Math.atan2(p.getX()-watcher.getX(), watcher.getZ()-p.getZ()));
-        p.setYHeadRot(yaw);
-        other.setYHeadRot(yaw+180);
-        for (int i=0;i<12;i++) PlayerEvents.tick();
+        p.setYRot(yaw);
+        other.setYRot(yaw+180);
+        for (int i=0;i<18;i++) PlayerEvents.tick();
         verify(PlayerEvents.of(other).watcherCount()==1, "another player's gaze cannot dismiss your watcher");
-        other.setYHeadRot(yaw);
-        for (int i=0;i<12;i++) PlayerEvents.tick();
+        other.setYRot(yaw);
+        for (int i=0;i<5;i++) PlayerEvents.tick();
+        other.setYRot(yaw+20);
+        for (int i=0;i<16;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(other).watcherCount()==1, "brief gaze and peripheral sight keep the watcher");
+        other.setYRot(yaw);
+        for (int i=0;i<6;i++) PlayerEvents.tick();
+        other.setYRot(yaw+90);
+        for (int i=0;i<9;i++) PlayerEvents.tick();
+        verify(PlayerEvents.of(other).watcherCount()==1, "watcher keeps ten-tick exit after six-tick focus");
+        PlayerEvents.tick();
         verify(PlayerEvents.of(other).watcherCount()==0, "watcher responds to its own viewer");
-        p.setYHeadRot(0);
+        p.snapTo(at,0,0);
+        other.snapTo(at,0,0);
+        com.mars.serversidehorror.WatcherCheck.run(other,at,received);
         boolean before = ServersideHorrorConfig.random_fake_joiner_enable;
         int chance = ServersideHorrorConfig.random_fake_joiner_chance;
         try {

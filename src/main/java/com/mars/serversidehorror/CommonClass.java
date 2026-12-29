@@ -116,6 +116,8 @@ public class CommonClass {
 
         ServerLevel level = target.level();
         if (name == null || name.isBlank() || name.length() > 16) return;
+        Optional<BlockPos> spawnOpt = Watcher.find(target,radius,manual);
+        if (spawnOpt.isEmpty()) return;
         GameProfile profile = fakeProfile(server, name);
         // Name-based teams must never hide a real player or another watcher.
         if (hideNameTag) profile = new GameProfile(profile.id(),
@@ -123,9 +125,6 @@ public class CommonClass {
         ServerPlayer fake = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
 
-        // pick spawn
-        Optional<BlockPos> spawnOpt = findValidSpawnPos(level, fake, target, radius, true, manual);
-        if (spawnOpt.isEmpty()) return;
         BlockPos p = spawnOpt.get();
         double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;
 
@@ -492,43 +491,6 @@ public class CommonClass {
         }
 
         return torches;
-    }
-
-    private static Optional<BlockPos> findValidSpawnPos(ServerLevel level, ServerPlayer fake, ServerPlayer target, int radius, boolean lineOfSight, boolean manual) {
-        List<BlockPos> valid = new ArrayList<>();
-
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    BlockPos candidate = target.getOnPos().offset(dx, dy, dz);
-                    if(!level.isEmptyBlock(candidate)) continue;
-                    if(!level.isEmptyBlock(candidate.above())) continue;
-                    if(!level.getBlockState(candidate.below()).canOcclude()) continue;
-                    if(target.getOnPos().equals(candidate)) continue;
-                    if(target.getOnPos().east().equals(candidate)) continue;
-                    if(target.getOnPos().north().equals(candidate)) continue;
-                    if(target.getOnPos().south().equals(candidate)) continue;
-                    if(target.getOnPos().west().equals(candidate)) continue;
-                    fake.setPos(candidate.getX(), candidate.getY(), candidate.getZ());
-                    if(lineOfSight != fake.hasLineOfSight(target)) continue;
-
-                    valid.add(candidate);
-                }
-            }
-        }
-
-        if (valid.isEmpty()) return Optional.empty();
-        if (manual) {
-            // Prefer the edge of the player's forward view at a useful distance.
-            Vec3 dir = target.getLookAngle();
-            Vec3 eyes = target.getEyePosition();
-            return valid.stream().min(Comparator.comparingDouble(pos -> {
-                Vec3 delta = Vec3.atCenterOf(pos).add(0, 1, 0).subtract(eyes);
-                return Math.abs(10 - delta.length()) + 24 * Math.abs(0.87 - delta.normalize().dot(dir));
-            }));
-        }
-        // picks a random one from the valid spots
-        return Optional.of(valid.get(safeRandomRange(valid.size())));
     }
 
     static Optional<BlockPos> findPlacement(ServerLevel level, BlockPos around, StructureTemplate template, StructurePlaceSettings settings, int radiusBlocks, ServerPlayer player) {

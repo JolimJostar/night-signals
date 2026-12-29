@@ -1,0 +1,122 @@
+package com.mars.serversidehorror;
+
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundRotateHeadPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+
+import static com.mars.serversidehorror.CommonClass.random;
+
+/** A stationary fake player seen by just one viewer. */
+final class Watcher {
+    private static final int COLUMNS = 96, VERTICAL_RANGE = 6;
+    private static final int FOCUS_TICKS = 6, VANISH_TICKS = 10;
+    private static final double FOCUS_COS = Math.cos(Math.toRadians(7));
+    private int remaining = 600 + random.nextInt(601);
+    private int focus, vanish;
+    PlayerTeam team;
+
+    // Sample a fan of bearings at several distances instead of scanning a cube.
+    // A failed search skips this attempt. Never fall back to the forward view.
+    static Optional<BlockPos> find(ServerPlayer owner, int radius, boolean preview) {
+        ServerLevel level = owner.level();
+        int max = Math.min(radius,64);
+        if (max < 5) return Optional.empty();
+        double min = Math.min(preview ? 6 : 10,max-1);
+        Vec3 origin = owner.position(), eye = owner.getEyePosition();
+        Vec3 forward = Vec3.directionFromRotation(0,owner.getYRot());
+        Vec3 aim = owner.getLookAngle();
+        BlockPos best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (int i=0;i<COLUMNS;i++) {
+            // Sample both sides, including straight back for narrow tunnels.
+            double angle = i%12==0 ? 180 : preview ? 40+random.nextDouble()*85 : 104+random.nextDouble()*76;
+            double bearing = Math.toRadians(owner.getYRot()+(i%2==0 ? angle : -angle));
+            double distance = min+(max-min)*((i/12)+random.nextDouble())/8;
+            BlockPos center = BlockPos.containing(origin.x-Math.sin(bearing)*distance,origin.y,
+                    origin.z+Math.cos(bearing)*distance);
+            Vec3 delta = Vec3.atBottomCenterOf(center).subtract(origin);
+            double horizontal = delta.horizontalDistance();
+            if (horizontal < min || horizontal > max) continue;
+            double direction = forward.dot(delta)/horizontal;
+            if (direction > (preview ? 0.82 : -0.17)) continue;
+            // Include the sight ray and adjacent cover in the loaded-area check.
+            BlockPos here = owner.blockPosition();
+            if (!level.hasChunksAt(Math.min(here.getX(),center.getX())-1,Math.min(here.getZ(),center.getZ())-1,
+                    Math.max(here.getX(),center.getX())+1,Math.max(here.getZ(),center.getZ())+1)) continue;
+            for (int j=0;j<=2*VERTICAL_RANGE;j++) {
+                int dy = (j+1)/2 * (j%2==0 ? 1 : -1);
+                BlockPos feet = center.above(dy);
+                if (!level.getWorldBorder().isWithinBounds(feet) || !level.isEmptyBlock(feet)
+                        || !level.isEmptyBlock(feet.above())
+                        || !level.getBlockState(feet.below()).isFaceSturdy(level,feet.below(),Direction.UP)) continue;
+                Vec3 eyes = Vec3.atBottomCenterOf(feet).add(0,1.62,0);
+                Vec3 sight = eyes.subtract(eye);
+                double range = sight.length();
+                if (range>max || aim.dot(sight)/range > (preview ? 0.82 : 0)) continue;
+                if (level.clip(new ClipContext(eye,eyes,ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE,owner)).getType()!=HitResult.Type.MISS) continue;
+                double score = preview
+                        ? -Math.abs(10-range)-18*Math.abs(direction-0.68)
+                        : atmosphere(level,feet)-0.28*Math.abs(18-range)-4*Math.abs(direction+0.5);
+                score += random.nextDouble()*(preview ? 1 : 3);
+                if (score>bestScore) { best=feet; bestScore=score; }
+                break;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    static double atmosphere(ServerLevel level, BlockPos feet) {
+        int light = level.getMaxLocalRawBrightness(feet.above());
+        double score = (15-light)*0.4;
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var neighbor = level.getBlockState(feet.above().relative(side));
+            if (neighbor.is(BlockTags.LOGS) || neighbor.is(BlockTags.LEAVES)) return score+6;
+            if (neighbor.isSolidRender()) score = (15-light)*0.4+4;
+        }
+        return score;
+    }
+
+    boolean expired(ServerPlayer owner, ServerPlayer fake) {
+        if (--remaining<=0) return true;
+        if (vanish>0) return --vanish==0;
+        Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
+        double distance = offset.length();
+        if (distance<=4) { vanish=VANISH_TICKS; return false; }
+        if (distance>64 || !owner.level().isLoaded(fake.blockPosition())) return true;
+        boolean visible = owner.hasLineOfSight(fake);
+        if (visible && owner.getLookAngle().dot(offset) >= FOCUS_COS*distance) {
+            if (++focus>=FOCUS_TICKS) vanish=VANISH_TICKS;
+        } else focus=0;
+        if (visible && remaining%2==0) track(owner,fake,offset);
+        return false;
+    }
+
+    private void track(ServerPlayer owner, ServerPlayer fake, Vec3 offset) {
+        float yaw = (float)Math.toDegrees(Math.atan2(offset.x,-offset.z));
+        float pitch = (float)Math.toDegrees(Math.atan2(offset.y,offset.horizontalDistance()));
+        float head = Mth.approachDegrees(fake.getYHeadRot(),yaw,15);
+        float tilt = Mth.approach(fake.getXRot(),pitch,10);
+        // Turn the shoulders only when needed to stay within a natural neck angle.
+        float twist = Mth.wrapDegrees(head-fake.getYRot());
+        float body = fake.getYRot()+twist-Mth.clamp(twist,-60f,60f);
+        byte bodyByte = Mth.packDegrees(body), tiltByte = Mth.packDegrees(tilt), headByte = Mth.packDegrees(head);
+        if (bodyByte!=Mth.packDegrees(fake.getYRot()) || tiltByte!=Mth.packDegrees(fake.getXRot()))
+            owner.connection.send(new ClientboundMoveEntityPacket.Rot(fake.getId(),bodyByte,tiltByte,true));
+        if (headByte!=Mth.packDegrees(fake.getYHeadRot()))
+            owner.connection.send(new ClientboundRotateHeadPacket(fake,headByte));
+        fake.setYRot(body);
+        fake.setXRot(tilt);
+        fake.setYHeadRot(head);
+    }
+}

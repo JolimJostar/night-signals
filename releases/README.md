@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.23` | 26.3 | [0.4.23](night-signals-26.3-0.4.23.jar) | Place watchers out of view near cover and add head tracking, focused gaze, approach and timeout behavior |
 | `v0.4.22` | 26.3 | [0.4.22](night-signals-26.3-0.4.22.jar) | Pause phantom mining reliably while facing the hidden miner |
 | `v0.4.21` | 26.3 | [0.4.21](night-signals-26.3-0.4.21.jar) | Check mimic line of sight, sustained observation and camera turn speed |
 | `v0.4.20` | 26.3 | [0.4.20](night-signals-26.3-0.4.20.jar) | Bring the mimic closer as it learns your rhythm, ending one block behind you |

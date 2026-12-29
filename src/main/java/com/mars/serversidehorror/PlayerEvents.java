@@ -120,11 +120,6 @@ public final class PlayerEvents {
         sound(owner, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1f, 0.8f);
     }
 
-    private static final class Watcher {
-        int ticks = 24000;
-        PlayerTeam team;
-    }
-
     void watch(ServerPlayer fake, boolean hide) {
         Watcher watcher = new Watcher();
         if (hide) {
@@ -146,12 +141,6 @@ public final class PlayerEvents {
         owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
         if (watcher.team != null)
             owner.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(watcher.team));
-    }
-
-    private boolean lookingAt(ServerPlayer fake) {
-        var delta = fake.getEyePosition().subtract(owner.getEyePosition());
-        return owner.getViewVector(1).normalize().dot(delta.normalize()) > 1 - 1.5 / delta.length()
-                && owner.hasLineOfSight(fake);
     }
 
     private static final class Visitor {
@@ -212,12 +201,9 @@ public final class PlayerEvents {
         mimic.tick();
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();
-            if (--watcher.ticks <= 0) {
-                removeWatcher(entry.getKey(), watcher);
-                return true;
-            }
-            if (watcher.ticks > 10 && lookingAt(entry.getKey())) watcher.ticks = 10;
-            return false;
+            if (!watcher.expired(owner,entry.getKey())) return false;
+            removeWatcher(entry.getKey(),watcher);
+            return true;
         });
         visitors.entrySet().removeIf(entry -> {
             var visitor = entry.getValue();
