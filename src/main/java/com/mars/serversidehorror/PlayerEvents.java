@@ -28,6 +28,8 @@ public final class PlayerEvents {
     private final ServerPlayer owner;
     private final ServerLevel level;
     public final BlockQueue mining = new BlockQueue(), breaking = new BlockQueue(), replacing = new BlockQueue();
+    private BlockPos miningBlock;
+    private int miningAge;
     public boolean lightning, jumpscare;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
     private final Map<ServerPlayer, Visitor> visitors = new HashMap<>();
@@ -186,13 +188,36 @@ public final class PlayerEvents {
         }
     }
 
+    private void tickMining() {
+        // Two swings and a break fit inside the queue's existing 11-tick interval.
+        mining.tick(pos -> {
+            miningBlock = pos;
+            miningAge = 0;
+        });
+        if (miningBlock == null) return;
+        int age = miningAge++;
+        if (age != 0 && age != 4 && age != 8) return;
+        BlockPos pos = miningBlock;
+        if (age == 8) miningBlock = null;
+        if (!level.isLoaded(pos)) return;
+        var type = level.getBlockState(pos).getSoundType();
+        if (age == 8) {
+            sound(owner, pos, type.getBreakSound(), SoundSource.BLOCKS, 1, 1);
+        } else {
+            var hit = type.getHitSound();
+            // Geyser 2.12.2 has no mapping for block.fungus.hit.
+            if (hit == SoundEvents.FUNGUS_HIT && GeyserPlayers.isBedrock(owner.getUUID()))
+                hit = SoundEvents.WART_BLOCK_HIT;
+            // Match the mining hits played by the 26.3 client.
+            sound(owner, pos, hit, SoundSource.BLOCKS,
+                    (type.getVolume() + 1f) / 8f, type.getPitch() * 0.5f);
+        }
+    }
+
     private void advance() {
         breaking.tick(pos -> torch(pos, false));
         replacing.tick(pos -> torch(pos, true));
-        mining.tick(pos -> {
-            if (level.isLoaded(pos))
-                sound(owner, pos, level.getBlockState(pos).getSoundType().getBreakSound(), SoundSource.BLOCKS, 1, 1);
-        });
+        tickMining();
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();
             if (--watcher.ticks <= 0) {

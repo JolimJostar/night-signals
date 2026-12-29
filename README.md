@@ -1,6 +1,6 @@
-# Night Signals 0.4.12 for Minecraft Java 26.3
+# Night Signals 0.4.13 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.12.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.13.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -14,7 +14,9 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 ## Phantom mining
 
-Once random mining finds a valid starting block, it queues one to nine pairs of block-breaking sounds. Each pair represents a two-block-high section of tunnel. The manual command `/horror mining` still uses a fixed path behind you. No blocks are removed.
+Each block gets two pickaxe strikes and a break, spaced 0.2 seconds apart at 20 TPS. The sounds match the material at that position. For Bedrock players, fungus uses the Nether wart block hit because Geyser lacks a fungus hit mapping. The next block starts 0.55 seconds after the previous one started.
+
+Once random mining finds a valid starting block, it queues one to nine pairs of blocks. Each pair represents a two-block-high section of tunnel. The manual command `/horror mining` still uses a fixed path behind you. No blocks are removed.
 
 ## Footsteps
 

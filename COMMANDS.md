@@ -1,6 +1,6 @@
-# Night Signals 0.4.12 · singleplayer and server commands for 26.3
+# Night Signals 0.4.13 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.12.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.13.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -31,7 +31,7 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 |---|---|
 | `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
 | `/horror steps` | Seven walking steps approach from behind on flat ground. After 5–10 seconds, six sprinting steps follow your turns. [Footstep behavior](README.md#footsteps) |
-| `/horror mining` | A sequence of nearby block-breaking sounds. |
+| `/horror mining` | Two pickaxe strikes followed by a break for each block behind you. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |
 | `/horror watcher` | A silent, nameless watcher. Try an open area. |
 | `/horror starer` | A watcher from the configured list. You can specify a name, e.g. `/horror starer Alex`. |

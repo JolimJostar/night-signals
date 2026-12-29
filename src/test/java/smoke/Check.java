@@ -118,12 +118,46 @@ public final class Check {
                 shortest=Math.min(shortest,count);
                 if (count<2 || count>18 || count%2!=0)
                     throw new AssertionError("random mining queued "+count+" blocks on attempt "+attempt);
-                for (int tick=0;tick<12;tick++) PlayerEvents.tick();
-                if (sounds.size()!=2 || sounds.get(1).getY()!=sounds.get(0).getY()+1)
+                for (int tick=0;tick<22;tick++) {
+                    int before=sounds.size();
+                    PlayerEvents.tick();
+                    int age=tick%11;
+                    boolean strike=age==0 || age==4;
+                    if (sounds.size()!=before+(strike || age==8 ? 1 : 0))
+                        throw new AssertionError("mining cadence at tick "+tick);
+                    if (sounds.size()==before) continue;
+                    var pkt=sounds.getLast();
+                    var pos=BlockPos.containing(pkt.getX(),pkt.getY(),pkt.getZ());
+                    var type=p.level().getBlockState(pos).getSoundType();
+                    if (pkt.getSource()!=SoundSource.BLOCKS ||
+                            !pkt.getSound().value().equals(strike ? type.getHitSound() : type.getBreakSound()) ||
+                            pkt.getVolume()!=(strike ? (type.getVolume()+1f)/8f : 1f) ||
+                            pkt.getPitch()!=(strike ? type.getPitch()*0.5f : 1f))
+                        throw new AssertionError("mining sound at tick "+tick);
+                }
+                if (sounds.size()!=6 || sounds.get(3).getY()!=sounds.get(0).getY()+1)
                     throw new AssertionError("missing first mining pair");
                 PlayerEvents.stop(p);
             }
-            verify(shortest==2,"64 random mining paths play their first pair, including one-column paths");
+            verify(shortest==2,"64 random mining paths play two hits and a break per block, including one-column paths");
+            var pos=p.blockPosition().above(3);
+            var previous=p.level().getBlockState(pos);
+            try {
+                p.level().setBlock(pos,Blocks.CRIMSON_FUNGUS.defaultBlockState(),Block.UPDATE_NONE);
+                for (boolean bedrock : new boolean[]{false,true}) {
+                    Session.bedrock=bedrock ? p.getUUID() : null;
+                    sounds.clear();
+                    PlayerEvents.of(p).mining.add(pos);
+                    for (int tick=0;tick<11;tick++) PlayerEvents.tick();
+                    var hit=bedrock ? SoundEvents.WART_BLOCK_HIT : SoundEvents.FUNGUS_HIT;
+                    verify(sounds.size()==3 && sounds.get(0).getSound().value()==hit &&
+                            sounds.get(1).getSound().value()==hit && sounds.get(2).getSound().value()==SoundEvents.FUNGUS_BREAK,
+                            (bedrock ? "Bedrock" : "Java")+" fungus mining hits and break");
+                }
+            } finally {
+                Session.bedrock=null;
+                p.level().setBlock(pos,previous,Block.UPDATE_NONE);
+            }
         } finally {
             random=original;
             PlayerEvents.stop(p);
@@ -232,7 +266,8 @@ public final class Check {
         run(op,"jumpscare 1");
         run(op,"mining");
         PlayerEvents.tick();
-        verify(sounds.size()==4 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==1f
+        verify(sounds.size()==4 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==0.25f
+                && sounds.getLast().getSound().value().equals(Blocks.STONE.defaultBlockState().getSoundType().getHitSound())
                 && received.isEmpty(), "watcher, visitor, ambient sound, jumpscare and mining are private");
         var first = PlayerEvents.of(p);
         var next = PlayerEvents.of(other);
@@ -264,7 +299,12 @@ public final class Check {
         verify(next.jumpscare && next.lightning && next.watcherCount()==1 && next.visitors().size()==1
                 && next.mining.size()==6 && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
                 "stopping one player preserves the other's pending scares, watchers and visitors");
-        for (int i=0;i<60;i++) PlayerEvents.tick();
+        // Discard the torch sound and the first swing already heard by each player.
+        sounds.clear();
+        received.clear();
+        for (int i=0;i<80;i++) PlayerEvents.tick();
+        verify(sounds.isEmpty() && received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==7*3-1,
+                "stopping mid-swing cancels only the owner's pending hits and breaks");
         verify(received.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()==1,
                 "only the remaining visitor sends a delayed message");
         run(second,"stop");
