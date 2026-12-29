@@ -195,6 +195,11 @@ public final class PlayerEvents {
         return visitors.size() > before;
     }
 
+    public static void stepped(ServerPlayer player) {
+        var state = sessions.get(player);
+        if (state != null && state.level == player.level()) state.mimic.stepped();
+    }
+
     public static void dugAt(ServerPlayer player, BlockPos pos) {
         var events = sessions.get(player);
         if (events != null) events.mining.dugAt(pos);

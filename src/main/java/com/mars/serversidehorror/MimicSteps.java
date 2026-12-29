@@ -3,87 +3,185 @@ package com.mars.serversidehorror;
 import java.util.ArrayDeque;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
-/** Separate from the walk/sprint event. Keep a steady lag per walk and react independently to stops. */
+import static com.mars.serversidehorror.CommonClass.random;
+
+/** A private copy of the player's server-side STEP rhythm. No simulated travelling entity. */
 final class MimicSteps {
+    enum Phase { IDLE, DELAYED, LEARNING, CLOSE, MATCHED, LAST_STEP, SHRIEK }
     private record Echo(int due, BlockPos column) {}
     private final ServerPlayer player;
     private final ArrayDeque<Echo> pending = new ArrayDeque<>();
+    private Phase phase = Phase.IDLE;
+    private int age, closeAt, matchAt, lag, stillTicks, quietUntil, due;
+    private boolean step, looking;
     private Vec3 last;
-    private int age, duration, lag, stillTicks;
-    private BlockPos lastStride;
-    private double travel;
+    private double farthest;
+    private BlockPos stride, heard;
+    private int heardAt, firstLook;
 
     MimicSteps(ServerPlayer player) { this.player = player; }
-    boolean active() { return age < duration; }
+    boolean active() { return phase != Phase.IDLE; }
+    Phase phase() { return phase; }
 
     boolean start() {
         if (active() || Footsteps.busy(player)) return false;
+        phase = Phase.DELAYED;
+        age = quietUntil = stillTicks = 0;
+        closeAt = 600 + 300 + random.nextInt(101);
+        matchAt = closeAt + 200 + random.nextInt(101);
         last = player.position();
-        age = 0;
-        duration = 900 + CommonClass.random.nextInt(301);
-        resetWalk();
+        heard = stride = null;
+        firstLook = -1;
+        step = looking = false;
+        pending.clear();
         return true;
     }
 
-    private void resetWalk() {
+    // Multiple movement packets in the same server tick represent one beat.
+    void stepped() { if (active()) step = true; }
+
+    private void end() {
+        phase = Phase.IDLE;
         pending.clear();
-        lastStride = null;
-        stillTicks = 0;
-        travel = 0;
+        step = false;
+    }
+
+    private void copy(Vec3 delta) {
+        if (stride == null) {
+            lag = 7 + random.nextInt(6);
+            pending.clear();
+        }
+        double d = delta.horizontalDistance();
+        stride = BlockPos.containing(last.x-3*delta.x/d, last.y, last.z-3*delta.z/d);
+        // Replay the actual intervals. Reduce both the lag and the mistakes as it learns.
+        double remaining = Math.clamp((closeAt-age)/(double)(closeAt-600),0,1);
+        int delay = phase == Phase.MATCHED ? 0 : 1 + (int)Math.round((lag-1)*remaining);
+        if (remaining > 0) {
+            double roll = random.nextDouble();
+            if (roll < .02*remaining) return;
+            if (roll < .06*remaining) delay = Math.max(1,delay + (random.nextBoolean() ? 2 : -2));
+        }
+        int when = age + delay;
+        if (!pending.isEmpty()) when = Math.max(when,pending.getLast().due+1);
+        pending.addLast(new Echo(when,stride));
+    }
+
+    private boolean footfall(BlockPos column) {
+        var floor = Footsteps.ground(player,column);
+        if (floor == null) return false;
+        var type = player.level().getBlockState(floor).getSoundType();
+        heard = floor.above();
+        heardAt = age;
+        Vec3 toward = Vec3.atCenterOf(heard).subtract(last);
+        farthest = toward.horizontalDistance();
+        looking = player.getLookAngle().dot(toward.normalize()) > .85;
+        PlayerEvents.sound(player,heard,type.getStepSound(),SoundSource.BLOCKS,
+                type.getVolume()*1.35f,type.getPitch());
+        return true;
+    }
+
+    private void freeze() {
+        quietUntil = age + 40 + random.nextInt(61);
+        pending.clear();
+        stride = null;
+    }
+
+    private void investigate() {
+        if (heard == null || age-heardAt > 160) return;
+        Vec3 source = Vec3.atCenterOf(heard);
+        Vec3 toward = source.subtract(last);
+        boolean facing = player.getLookAngle().dot(toward.normalize()) > .85;
+        boolean turned = facing && !looking;
+        looking = facing;
+        // The player can keep walking away after a delayed footfall, then double back.
+        double distance = toward.horizontalDistance();
+        farthest = Math.max(farthest,distance);
+        double approach = farthest-distance;
+        if (approach >= 1.5 || (turned && firstLook >= 0 && age-firstLook <= 160)) {
+            // Keep the original 45:20 weighting of the two remaining outcomes.
+            if (random.nextInt(13) < 9) { end(); return; }
+            freeze();
+            quietUntil = age + 100 + random.nextInt(101);
+            heard = null;
+            firstLook = -1;
+            looking = false;
+        } else if (turned) {
+            firstLook = age;
+            freeze();
+        }
+    }
+
+    private void stopped() {
+        if (stride == null) return;
+        int when = age - stillTicks + 4 + random.nextInt(7);
+        if (phase == Phase.MATCHED) {
+            pending.clear();
+            phase = Phase.LAST_STEP;
+            due = when;
+        } else {
+            BlockPos tail = stride;
+            freeze();
+            pending.add(new Echo(when,tail));
+        }
     }
 
     void tick() {
         if (!active()) return;
-        var pos = player.position();
-        var delta = pos.subtract(last);
+        Vec3 pos = player.position(), delta = pos.subtract(last);
         last = pos;
-        if (delta.lengthSqr() > 9) {
-            pending.clear();
-            age = duration;
+        if (delta.lengthSqr() > 9) { end(); return; }
+        boolean beat = step;
+        step = false;
+        if (phase == Phase.SHRIEK) {
+            if (age++ >= due) {
+                PlayerEvents.sound(player,heard,SoundEvents.SCULK_SHRIEKER_SHRIEK,SoundSource.AMBIENT,1f,1f);
+                end();
+            }
             return;
         }
         boolean grounded = player.onGround() && !player.isPassenger() && !player.isInWater()
                 && !player.isSteppingCarefully() && !player.isSpectator() && !player.getAbilities().flying;
-        double distance = delta.horizontalDistance();
-        if (grounded && distance > 0) {
-            stillTicks = 0;
-            travel += distance;
-            if (travel >= 1.65) {
-                travel %= 1.65;
-                if (lastStride == null) {
-                    // A new walk supersedes any remaining stop sound.
-                    pending.clear();
-                    lag = 4 + CommonClass.random.nextInt(9);
+        boolean moving = delta.horizontalDistanceSqr() > 1e-8;
+        if (phase == Phase.LAST_STEP) {
+            if (!grounded || moving) {
+                phase = Phase.MATCHED;
+            } else {
+                if (age >= due) {
+                    // If the offset is over a chasm, use the remembered surface, then the player's.
+                    if (footfall(stride) || (heard != null && footfall(heard)) || footfall(player.blockPosition())) {
+                        phase = Phase.SHRIEK;
+                        due = age + 5;
+                    } else end();
                 }
-                lastStride = BlockPos.containing(pos.x-3*delta.x/distance,pos.y,pos.z-3*delta.z/distance);
-                pending.addLast(new Echo(age+lag,lastStride));
+                age++;
+                return;
             }
-        } else if (!grounded) {
-            // Let already scheduled sounds finish without inventing a step when jumping or sneaking.
-            lastStride = null;
+        }
+        if (age == 600) phase = Phase.LEARNING;
+        if (age == closeAt) phase = Phase.CLOSE;
+        if (age == matchAt) {
+            phase = Phase.MATCHED;
+            // An existing pause must not count as the stop after synchronization.
+            if (!moving) stride = null;
+        }
+        if (phase != Phase.MATCHED) investigate();
+        if (!active()) return;
+        if (!grounded) {
+            stride = null;
             stillTicks = 0;
-            travel = 0;
-        } else if (++stillTicks == 2) {
-            // Ignore single-tick movement gaps. Count the delay from the last moving tick.
-            if (lastStride != null) {
-                int stopLag = 4 + CommonClass.random.nextInt(7);
-                pending.clear();
-                pending.addLast(new Echo(age-stillTicks+stopLag,lastStride));
-                lastStride = null;
-            }
-            travel = 0;
+        } else if (moving) {
+            stillTicks = 0;
+            if (beat && age >= quietUntil) copy(delta);
+        } else if (++stillTicks == 3) {
+            // Ignore brief gaps in movement packets.
+            stopped();
         }
-        // Hold a due echo during the one-tick stop check so it cannot double the last footfall.
-        while (stillTicks != 1 && !pending.isEmpty() && pending.getFirst().due <= age) {
-            var floor = Footsteps.ground(player,pending.removeFirst().column);
-            if (floor == null) continue;
-            var type = player.level().getBlockState(floor).getSoundType();
-            PlayerEvents.sound(player,floor.above(),type.getStepSound(),SoundSource.BLOCKS,
-                    type.getVolume()*1.35f,type.getPitch());
-        }
-        if (++age == duration) resetWalk();
+        if ((stillTicks == 0 || stillTicks >= 3) && !pending.isEmpty() && pending.getFirst().due <= age)
+            footfall(pending.removeFirst().column);
+        age++;
     }
 }

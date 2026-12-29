@@ -1,6 +1,10 @@
 package com.mars.serversidehorror;
 
 import java.util.List;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.gameevent.GameEvent;
+import static com.mars.serversidehorror.MimicSteps.Phase.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
@@ -45,69 +49,138 @@ public final class EventCheck {
         System.out.println("NIGHTCHECK OK 128 walks, at least 4 steps and 2 within 8 blocks");
     }
 
+    private static void move(ServerPlayer p, MimicSteps echo, boolean step) {
+        p.snapTo(p.getX(),p.getY(),p.getZ()+0.2,0,0);
+        p.setOnGround(true);
+        if (step) p.level().gameEvent(GameEvent.STEP,p.position(),GameEvent.Context.of(p));
+        echo.tick();
+    }
+
     private static void mimic(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds) {
-        sounds.clear();
         var echo=PlayerEvents.of(p).mimic;
-        var starts=new java.util.HashSet<Integer>();
-        var stops=new java.util.HashSet<Integer>();
         var durations=new java.util.HashSet<Integer>();
+        var stops=new java.util.HashSet<Integer>();
         for (int trial=0;trial<64;trial++) {
             sounds.clear();
+            p.snapTo(at,0,0);
+            p.setOnGround(true);
             require(echo.start() && !echo.start(),"one mimic sequence");
-            for(int t=0;t<20;t++) echo.tick();
-            require(sounds.isEmpty(),"no footsteps while idle");
-            int elapsed=20;
-            for(int walk=0;walk<2;walk++) {
-                sounds.clear();
-                int lag=0;
-                // Walk out and back within the same encounter. Strides land on ticks 7, 14, 20, 27.
-                for(int i=1;i<=27;i++) {
-                    double z=at.getZ()+0.5+(walk==0 ? i : 27-i)*0.25;
-                    p.snapTo(at.getX()+0.5,at.getY(),z,0,0);
-                    p.setOnGround(true);
-                    echo.tick();
-                    elapsed++;
-                    if (lag==0 && !sounds.isEmpty()) {
-                        lag=i-7;
-                        require(lag>=4 && lag<=12,"start delay");
-                        starts.add(lag);
-                        require(walk==0 ? sounds.getFirst().getZ()<z : sounds.getFirst().getZ()>z,
-                                "echo behind direction of movement");
-                    }
-                    if (lag!=0) {
-                        int expected=1+(i>=14+lag ? 1 : 0)+(i>=20+lag ? 1 : 0);
-                        require(sounds.size()==expected,"steady lag while moving");
-                    }
-                }
-                require(lag!=0,"audible walk");
-                sounds.clear();
-                int finalStep=0;
-                for (int i=1;i<=20;i++) {
-                    echo.tick();
-                    elapsed++;
-                    if (finalStep==0 && !sounds.isEmpty()) finalStep=i;
-                }
-                require(sounds.size()==1 && finalStep>=4 && finalStep<=10,"one delayed final step");
-                stops.add(finalStep);
+            for(int t=0;t<600;t++) {
+                if(t<25) move(p,echo,false); else echo.tick();
             }
+            require(echo.phase()==DELAYED && sounds.isEmpty(),"no distance-only steps in first 30s");
+            int learning=0, close=0;
+            do { echo.tick(); learning++; } while(echo.phase()==LEARNING && learning<=401);
+            require(echo.phase()==CLOSE && learning-1>=300 && learning-1<=400,"15-20s improvement");
+            int[] beats={2,9,14,23,31};
+            do {
+                close++;
+                if (close<=35) {
+                    int tick=close;
+                    move(p,echo,java.util.Arrays.stream(beats).anyMatch(x->x==tick));
+                    require(sounds.size()==java.util.Arrays.stream(beats).filter(x->x<tick).count(),
+                            "one tick behind irregular server steps");
+                } else echo.tick();
+            } while(echo.phase()==CLOSE && close<=301);
+            require(echo.phase()==MATCHED && close>=200 && close<=300,"10-15s near sync");
+            durations.add(learning+close);
             sounds.clear();
-            while (echo.active() && elapsed<=1200) { echo.tick(); elapsed++; }
-            require(!echo.active() && elapsed>=900 && elapsed<=1200,"45 to 60 seconds");
-            durations.add(elapsed);
-            require(sounds.isEmpty() && !Footsteps.busy(p),"no sound while idle or sprint ending");
+            for(int t=0;t<200;t++) echo.tick();
+            require(sounds.isEmpty() && echo.phase()==MATCHED,"idle across phase boundary waits for a new stop");
+            for(int i=1;i<=26;i++) {
+                move(p,echo,i==3 || i==14 || i==21);
+                int expected=(i>=3?1:0)+(i>=14?1:0)+(i>=21?1:0);
+                require(sounds.size()==expected,"matched native step timing");
+            }
+            require(sounds.getLast().getZ()<p.getZ(),"fixed offset behind movement");
+            sounds.clear();
+            if (trial%2==0) {
+                for(int i=0;i<3;i++) echo.tick();
+                require(echo.phase()==LAST_STEP,"stop confirmed");
+                for(int i=0;i<12;i++) move(p,echo,i==1 || i==8);
+                require(sounds.size()==2 && echo.phase()==MATCHED,"resuming cancels pending finale");
+                sounds.clear();
+            }
+            int tail=0;
+            for(int i=1;i<=25;i++) {
+                echo.tick();
+                if (tail==0 && !sounds.isEmpty()) tail=i;
+                if (tail!=0) require(sounds.size()==(i<tail+5 ? 1 : 2),"one step then one shriek five ticks later");
+            }
+            require(!echo.active() && tail>=4 && tail<=10 && sounds.size()==2 && !Footsteps.busy(p),
+                    "bounded ending with no rush");
+            stops.add(tail);
+            var foot=sounds.getFirst();
+            var scare=sounds.getLast();
+            require(foot.getSource()==SoundSource.BLOCKS && scare.getSource()==SoundSource.AMBIENT
+                    && scare.getSound().value().equals(SoundEvents.SCULK_SHRIEKER_SHRIEK)
+                    && foot.getX()==scare.getX() && foot.getZ()==scare.getZ(),"private cue at last step");
         }
-        require(starts.size()==9 && stops.size()==7 && durations.size()>1,"randomized mimic timings");
-        require(echo.start(),"new mimic after timeout");
-        p.snapTo(at.south(2),0,0);
-        p.setOnGround(true);
-        echo.tick();
+        require(stops.size()==7 && durations.size()>1,"independently varying timings");
+        // Use the same stride spacing throughout the learning period and compare both ends.
+        p.snapTo(at,0,0);
+        sounds.clear();
+        echo.start();
+        for(int i=0;i<600;i++) echo.tick();
+        int earlySum=0, lateSum=0, earlyCount=0, lateCount=0;
+        for(int i=0;i<300;i++) {
+            int before=sounds.size();
+            p.snapTo(p.getX(),p.getY(),p.getZ()+0.04,0,0);
+            p.setOnGround(true);
+            if (i%16==0) p.level().gameEvent(GameEvent.STEP,p.position(),GameEvent.Context.of(p));
+            echo.tick();
+            if (sounds.size()>before && i<96) { earlySum+=i%16; earlyCount++; }
+            if (sounds.size()>before && i>=208) { lateSum+=i%16; lateCount++; }
+        }
+        require(earlyCount>=4 && lateCount>=4 && earlySum*lateCount>lateSum*earlyCount,
+                "delay improves during continuous movement");
+        PlayerEvents.stop(p);
+        echo=PlayerEvents.of(p).mimic;
+        int vanished=0, hidden=0;
+        for(int trial=0;trial<40;trial++) {
+            p.snapTo(at,0,0);
+            sounds.clear();
+            require(echo.start(),"start discovery test");
+            for(int i=0;i<34;i++) {
+                move(p,echo,i==0 || i==9 || i==17);
+                if(i<5) require(sounds.isEmpty(),"noticeable early delay");
+            }
+            require(!sounds.isEmpty(),"initial following");
+            sounds.clear();
+            p.setYRot(180);
+            echo.tick();
+            require(echo.active() && sounds.isEmpty(),"first turn freezes");
+            p.setYRot(0);
+            echo.tick();
+            if (trial%2==0) {
+                p.setYRot(180);
+            } else {
+                p.snapTo(p.getX(),p.getY(),p.getZ()-1.8,0,0);
+                p.setOnGround(true);
+            }
+            echo.tick();
+            if (echo.active()) {
+                hidden++;
+                for(int i=0;i<99;i++) move(p,echo,i%7==0);
+                require(sounds.isEmpty(),"discovery silence for at least five seconds");
+                for(int i=0;i<108;i++) echo.tick();
+                p.snapTo(at,0,0);
+                // Returning more than three blocks in one tick must cancel even a quiet mimic.
+                echo.tick();
+            } else vanished++;
+            require(!echo.active() && sounds.isEmpty() && !Footsteps.busy(p),"no discovery rush or retreat");
+        }
+        require(vanished>0 && hidden>0,"both discovery outcomes");
+        p.snapTo(at,0,0);
+        echo.start();
+        move(p,echo,true);
         p.snapTo(at.north(4),0,0);
         echo.tick();
         for(int i=0;i<20;i++) echo.tick();
         require(!echo.active() && sounds.isEmpty(),"teleport clears pending steps");
         PlayerEvents.stop(p);
         p.snapTo(at,0,0);
-        System.out.println("NIGHTCHECK OK 64 mimics, 128 walks, 45-60s, all start/stop delays, cadence and cancellation");
+        System.out.println("NIGHTCHECK OK 64 mimic finales, native step sync, all stop delays and both discovery outcomes");
     }
 
     private static void chain(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,

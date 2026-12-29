@@ -1,6 +1,6 @@
-# Night Signals 0.4.17 for Minecraft Java 26.3
+# Night Signals 0.4.18 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.17.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.18.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -42,7 +42,20 @@ Both phases search from two blocks above foot level down to six below, skipping 
 
 ### Mimic footsteps
 
-Use `/horror mimic` to start a 45–60 second window. Time keeps passing while you stand still. Every 1.65 blocks of grounded movement produces a footstep three blocks behind the recorded movement direction. Each walk or sprint picks a fresh delay of 4–12 ticks (0.2–0.6 seconds at 20 TPS) after the first stride and keeps the same rhythm as you move. When you stop after at least one stride, the mimic replaces any pending steps with one last footfall 4–10 ticks after your last movement. A new stride or the end of the event cancels that pending sound. The mimic has no sprint ending. Configure it separately with `mimic_steps_enable` and `mimic_steps_chance`. On older configurations it initially follows the walking event's enable setting.
+Run `/horror mimic` and walk or sprint. The server listens for your Minecraft STEP events and copies the time between them. Each echo uses the ground three blocks behind your recorded direction of travel. Sneaking, flying, riding, swimming and airborne movement produce no new echoes. Client sound mods and network latency can affect the rhythm you hear.
+
+| Time at 20 TPS | Behavior |
+|---|---|
+| First 30 seconds | Each new walk starts 7–12 ticks late. A step can be mistimed (4%) or missed (2%). |
+| Next 15–20 seconds | The delay shrinks toward one tick. Mistakes gradually disappear. |
+| Next 10–15 seconds | The mimic follows one server tick behind you. |
+| After 55–65 seconds | The mimic copies your steps on the same server tick until you stop. |
+
+Before synchronization, a stop or a glance back makes the mimic cautious for 2–5 seconds. A stop can leave one trailing footfall. Turn toward the sound twice in eight seconds or approach it by 1.5 blocks to discover it. Discovery ends the mimic silently (9 in 13) or makes it wait 5–10 seconds before resuming (4 in 13). Neither outcome triggers a retreat or sprint.
+
+If you are already still when synchronization completes, walk and stop again. After a genuine stop, the mimic takes one extra step 4–10 ticks later. Five ticks after that, only you hear a sculk shriek from the same spot. It places no block and summons nothing. Moving again before that last footfall delays the ending until the next stop. The event stays active while it waits. Use `/horror stop` to cancel it.
+
+Configure automatic encounters with `mimic_steps_enable` and `mimic_steps_chance`. On older configurations the mimic initially follows the walking event's enable setting.
 
 ## Jumpscare rotation
 
