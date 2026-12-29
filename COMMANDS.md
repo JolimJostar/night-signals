@@ -1,6 +1,6 @@
-# Night Signals 0.4.38 · singleplayer and server commands for 26.3
+# Night Signals 0.4.39 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.38.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.39.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -44,7 +44,7 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 | `/horror join EchoVale 30` | Show EchoVale in your TAB list for 30 seconds. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
 | `/horror leave EchoVale` | End this fake visit early without affecting other entries. A real player joining under the same name silently replaces their fake entry. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
-| `/horror lightning` | Show a harmless bolt at your feet. Nearby players can see and hear it. Only you can see the optional watcher. Under cover the command fails without queuing a strike. |
+| `/horror lightning` | Show a harmless bolt at your feet. Nearby players can see and hear it. There is no watcher or follow-up. Under cover the command fails without queuing a strike. |
 | `/horror night` | Pauses the shared Overworld clock at midnight for everyone. Ends naturally or with `/horror stop all`. |
 | `/horror stop` | Clears your active scares, pending follow-up and personal grace period. Long night continues. From the server console without a player, this clears all effects. |
 | `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |

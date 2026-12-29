@@ -1,6 +1,6 @@
-# Night Signals 0.4.38 for Minecraft Java 26.3
+# Night Signals 0.4.39 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.38.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.39.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -10,7 +10,7 @@ Each player gets separate rolls for personal events, including fake visitors. On
 
 Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, traps and generated structures remain part of the shared world.
 
-**Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. Only you can see the watcher that may appear with it. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
+**Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The flash and thunder are the whole event. Lightning never summons a watcher or schedules a follow-up. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
 
@@ -68,13 +68,13 @@ The watcher will run off a cliff or into lava if the edge hides it. It ignores h
 
 The watcher checks the route again when it starts running. If you moved or someone removed its cover, it can run into open ground and keep searching. If cornered, it waits. When there is no route to cover, turning your back gives it a chance to disappear. An unnoticed watcher times out after 30–60 seconds or when you leave the area.
 
-For testing, face about 55° away from a pillar or a wall corner 15–18 blocks away, run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns, torch events and lightning events use the same visibility checks.
+For testing, face about 55° away from a pillar or a wall corner 15–18 blocks away, run `/horror watcher`, `/horror starer` or `/horror copy`. Two separated pillars with a clear path behind them allow a crossing. Commands, natural spawns and torch events use the same visibility checks.
 
 ## Escalation
 
-An automatic event schedules one different, enabled personal effect 12–25 seconds later. It waits for active footsteps, mining and torch queues to finish. Possible follow-ups include footsteps, a mimic, mining, a sound, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
+Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include footsteps, a mimic, mining, a sound, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
 
-The follow-up starts a five-minute break from new personal rolls. Set `escalation_enable` and `escalation_grace_seconds` to change this behavior. The original event odds and initial world-age check remain in place. To add an automatic event, register its successful start in [Escalation.java](src/main/java/com/mars/serversidehorror/Escalation.java). Add it to the follow-up list only if it is private and safe to trigger in that role.
+The follow-up starts a five-minute break from new personal rolls. Automatic lightning skips the follow-up and starts this break immediately. Set `escalation_enable` and `escalation_grace_seconds` to change this behavior. The original event odds and initial world-age check remain in place. To add an automatic event, register its successful start in [Escalation.java](src/main/java/com/mars/serversidehorror/Escalation.java). Add it to the follow-up list only if it is private and safe to trigger in that role.
 
 Use `/horror escalation` to preview the walk and sprint followed by a jumpscare after at least 12 seconds. Stop moving and face an open area for the reveal. Other `/horror` tests run separately. Use `/horror stop` to clear your sequence and personal break.
 

@@ -81,6 +81,7 @@ public final class LightningCheck {
         var oldRoof = level.getBlockState(roof);
         var oldRandom = random;
         int oldChance = random_lightning_chance, oldGrace = grace_period;
+        int oldBreak = escalation_grace_seconds;
         boolean oldEnabled = random_lightning_enable, oldChain = escalation_enable;
         float hp = target.getHealth(), otherHp = other.getHealth();
         var copper = Blocks.COPPER_BLOCK.weathering().oxidized().defaultBlockState();
@@ -110,16 +111,15 @@ public final class LightningCheck {
             var bolt = bolts(own).getFirst();
             verify(bolt.getX()==target.getX() && bolt.getY()==target.getY() && bolt.getZ()==target.getZ()
                     && level.getEntity(bolt.getId())==null && seen.equals(List.of(bolt))
-                    && own.stream().noneMatch(ClientboundSoundPacket.class::isInstance)
-                    && PlayerEvents.of(target).watcherCount()==1 && PlayerEvents.of(other).watcherCount()==0,
-                    "shared exact coordinates, no world bolt or duplicate sound, private watcher");
+                    && own.equals(List.of(bolt)) && PlayerEvents.of(target).events.available()
+                    && PlayerEvents.of(target).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
+                    "only the shared bolt at exact coordinates, no watcher even with cover");
             PlayerEvents.stop(target);
             verify(removed(own,bolt.getId()) && seen.size()==1,"independent cleanup on stop");
             for (int i=0;i<40;i++) PlayerEvents.tick();
             verify(seen.size()==2 && removed(seen,bolt.getId()) && level.getBlockState(floor)==copper
                     && level.isEmptyBlock(at) && target.getHealth()==hp && other.getHealth()==otherHp,
                     "observer cleanup, unchanged copper, air and health");
-            WatcherCheck.trunks(target,at,false);
             seen.clear();
             own.clear();
             // Two commands can overlap. The first removal must leave the newer bolt alone.
@@ -145,6 +145,7 @@ public final class LightningCheck {
             grace_period = -1;
             escalation_enable = random_lightning_enable = true;
             random_lightning_chance = 1;
+            escalation_grace_seconds = 26;
             var state = PlayerEvents.of(target);
             state.events.tick();
             state.events.tick();
@@ -156,13 +157,30 @@ public final class LightningCheck {
                     && bolts(own).size()==1 && bolts(own).getFirst().getId()!=bolt.getId()
                     && level.getEntities(EntityTypes.LIGHTNING_BOLT, b -> true).isEmpty() && seen.isEmpty()
                     && level.getBlockState(floor)==rod && state.watcherCount()==0,
-                    "open sky starts only target escalation, untracked viewer excluded, rod unchanged");
+                    "open sky starts only the target break, untracked viewer excluded, rod unchanged");
+            // Go beyond the maximum 500-tick follow-up delay, but stop before new rolls.
+            for (int tick=1;tick<=520;tick++) {
+                state.events.tick();
+                PlayerEvents.tick();
+                if (state.events.available() != (tick==520))
+                    throw new AssertionError("Incorrect lightning grace at tick "+tick);
+            }
+            verify(own.size()==2 && removed(own,bolts(own).getFirst().getId()) && seen.isEmpty()
+                    && !state.events.awaitingScare() && state.watcherCount()==0,
+                    "automatic strike ends without a watcher or follow-up");
+            own.clear();
+            verify(dispatcher.execute("hitPlayerLightning @s",command)==1,"operator strike queued outdoors");
+            own.clear();
+            state.events.tick();
+            verify(own.size()==1 && bolts(own).size()==1 && !state.lightning && state.watcherCount()==0,
+                    "operator strike sends only the bolt");
         } finally {
             random = oldRandom;
             random_lightning_chance = oldChance;
             grace_period = oldGrace;
             random_lightning_enable = oldEnabled;
             escalation_enable = oldChain;
+            escalation_grace_seconds = oldBreak;
             WatcherCheck.trunks(target,at,false);
             level.setBlock(roof,oldRoof,Block.UPDATE_NONE);
             level.setBlock(floor,oldFloor,Block.UPDATE_NONE);
