@@ -18,16 +18,17 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.IntStream;
+import java.util.stream.Collectors;
 
 /** Palette and per-cell reveal times are shared with the preview gallery. */
 public final class Jumpscares {
     private record Cell(double x, double y, int c, int t, double r, double z) {}
-    private record Design(String name, int w, int h, double width, List<Cell> points) {}
+    private record Design(int id, String name, int w, int h, double width, List<Cell> points) {}
     private static final Design[] DESIGNS = load();
-    private static final List<Integer> ALL = IntStream.rangeClosed(1, DESIGNS.length).boxed().toList();
-    // Split mask, Bloodshot, Splinter, The Swarm and The Seam. Keep the gallery IDs stable.
-    private static final List<Integer> DEFAULTS = List.of(1, 3, 4, 6, 7);
+    // Command IDs are also used by saved cycles. They outlive changes to the array order.
+    private static final List<Integer> DEFAULTS = Arrays.stream(DESIGNS).map(Design::id).toList();
+    private static final Map<String,Integer> NUMBERS = DEFAULTS.stream()
+            .collect(Collectors.toUnmodifiableMap(String::valueOf, id -> id));
     private static final Map<UUID, Rotation> pools = new HashMap<>();
     private static final Map<UUID, Burst> active = new HashMap<>();
 
@@ -40,7 +41,8 @@ public final class Jumpscares {
         }
     }
 
-    public static int count() { return DESIGNS.length; }
+    public static int count() { return DEFAULTS.size(); }
+    static List<Integer> ids() { return DEFAULTS; }
 
     public static final class Rotation {
         private List<Integer> choices = DEFAULTS;
@@ -51,7 +53,7 @@ public final class Jumpscares {
         public Rotation() { this(SavedDataHorror.ScareCycle.EMPTY); }
 
         public Rotation(SavedDataHorror.ScareCycle saved) {
-            previous = saved.previous();
+            previous = DEFAULTS.contains(saved.previous()) ? saved.previous() : 0;
             seen.addAll(saved.seen());
             seen.retainAll(DEFAULTS);
             if (seen.size() == DEFAULTS.size()) seen.clear();
@@ -73,7 +75,8 @@ public final class Jumpscares {
 
         // A numbered command also counts, including the very first scare of a cycle.
         public int shown(int id) {
-            if (DEFAULTS.contains(id) && seen.add(id) && seen.size() == DEFAULTS.size()) seen.clear();
+            if (!DEFAULTS.contains(id)) return 0;
+            if (seen.add(id) && seen.size() == DEFAULTS.size()) seen.clear();
             if (!choices.equals(DEFAULTS) && choices.contains(id) && customSeen.add(id)
                     && customSeen.size() == choices.size()) customSeen.clear();
             previous = id;
@@ -82,11 +85,11 @@ public final class Jumpscares {
 
         public boolean set(String input) {
             var ids = new LinkedHashSet<Integer>();
-            if (input.trim().equalsIgnoreCase("default")) ids.addAll(DEFAULTS);
-            else if (input.trim().equalsIgnoreCase("all")) ids.addAll(ALL);
+            if (input.trim().equalsIgnoreCase("default") || input.trim().equalsIgnoreCase("all")) ids.addAll(DEFAULTS);
             else for (String token : input.trim().split("[,\\s]+")) {
-                if (!token.matches("[1-8]")) return false;
-                ids.add(Integer.parseInt(token));
+                Integer id = NUMBERS.get(token);
+                if (id == null) return false;
+                ids.add(id);
             }
             if (ids.isEmpty()) return false;
             if (ids.size() == choices.size() && ids.containsAll(choices)) return true;
@@ -107,7 +110,7 @@ public final class Jumpscares {
     public static int setPool(ServerPlayer player, String input) {
         var pool = rotation(player);
         if (!pool.set(input)) {
-            player.sendSystemMessage(Component.literal("Choose numbers from 1 to 8, default, or all. Try /horror jumpscare pool 1 3 4 6 7"));
+            player.sendSystemMessage(Component.literal("Choose from " + DEFAULTS + ", default, or all. Try /horror jumpscare pool 1 4 7"));
             return 0;
         }
         PlayerEvents.of(player).events.redraw();
@@ -142,7 +145,7 @@ public final class Jumpscares {
             if (++stable < 6 || retry-- > 0 || active.containsKey(player.getUUID())) return false;
             retry = 9;
             if (design == 0) design = rotation(player).draw();
-            var burst = new Burst(player, design-1);
+            var burst = new Burst(player, design);
             if (!burst.clearView()) return false;
             return show(player,design) == 1;
         }
@@ -151,12 +154,12 @@ public final class Jumpscares {
     }
 
     public static int show(ServerPlayer player, int number) {
-        if (player.isRemoved() || player.connection == null || number < 0 || number > count()) return 0;
+        if (player.isRemoved() || player.connection == null || (number != 0 && !DEFAULTS.contains(number))) return 0;
         PlayerEvents.of(player).events.redraw();
         var pool = rotation(player);
         number = number == 0 ? pool.next() : pool.shown(number);
         playCue(player);
-        var burst = new Burst(player, number - 1);
+        var burst = new Burst(player, number);
         active.remove(player.getUUID());
         if (!burst.advance()) active.put(player.getUUID(), burst);
         history(player).saveCycle(player.getUUID(), pool.snapshot());
@@ -245,13 +248,15 @@ public final class Jumpscares {
         for (int i = 0; i < n; i++) frame.add(dots.get((2 * i + 1) * dots.size() / (2 * n)));
     }
 
-    private static Pattern[] patterns(boolean bedrock) {
-        return IntStream.range(0, DESIGNS.length)
-                .mapToObj(i -> compile(DESIGNS[i], i == 0, bedrock)).toArray(Pattern[]::new);
+    private static Map<Integer,Pattern> patterns(boolean bedrock) {
+        var patterns = new HashMap<Integer,Pattern>();
+        for (var design : DESIGNS)
+            patterns.put(design.id, compile(design, design.id == 1, bedrock));
+        return Map.copyOf(patterns);
     }
 
-    private static final class JavaPatterns { static final Pattern[] ALL = patterns(false); }
-    private static final class BedrockPatterns { static final Pattern[] ALL = patterns(true); }
+    private static final class JavaPatterns { static final Map<Integer,Pattern> ALL = patterns(false); }
+    private static final class BedrockPatterns { static final Map<Integer,Pattern> ALL = patterns(true); }
 
     private static final class Burst {
         final ServerPlayer player;
@@ -260,11 +265,11 @@ public final class Jumpscares {
         final boolean bedrock;
         int age;
 
-        Burst(ServerPlayer player, int index) {
+        Burst(ServerPlayer player, int id) {
             this.player = player;
             this.level = player.level();
             this.bedrock = GeyserPlayers.isBedrock(player.getUUID());
-            this.pattern = (bedrock ? BedrockPatterns.ALL : JavaPatterns.ALL)[index];
+            this.pattern = (bedrock ? BedrockPatterns.ALL : JavaPatterns.ALL).get(id);
         }
 
         boolean clearView() {

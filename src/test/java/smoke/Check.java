@@ -52,8 +52,18 @@ public final class Check {
     private static void checkBursts(CommandSourceStack op, ServerPlayer player,
                                     java.util.List<ClientboundLevelParticlesPacket> dust,
                                     java.util.List<ClientboundSoundPacket> sounds) throws Exception {
-        int[] javaCounts = {38,1243,464,1396,2505,261,1604,2377};
-        for (int id=1; id<=8; id++) {
+        var javaCounts = java.util.Map.of(1,38, 3,464, 4,1396, 6,261, 7,1604);
+        var dispatcher=op.getServer().getCommands().getDispatcher();
+        var commands=dispatcher.getRoot().getChild("horror").getChild("jumpscare");
+        verify(Jumpscares.count()==5 && commands.getChildren().size()==6, "five designs and pool command");
+        dust.clear();
+        sounds.clear();
+        for (int id : new int[]{2,5,8}) {
+            verify(commands.getChild(Integer.toString(id))==null && Jumpscares.show(player,id)==0
+                    && dispatcher.execute("horror jumpscare pool 1 "+id,op)==0
+                    && dust.isEmpty() && sounds.isEmpty(), "removed design unavailable "+id);
+        }
+        for (int id : new int[]{1,3,4,6,7}) {
             int original=0, optimized=0, peak=0;
             boolean[] timing=new boolean[8];
             for (boolean bedrock : new boolean[]{false,true}) {
@@ -87,7 +97,7 @@ public final class Check {
                             || pkt.getX()!=sounds.getFirst().getX() || pkt.getY()!=sounds.getFirst().getY()
                             || pkt.getZ()!=sounds.getFirst().getZ()))
                     throw new AssertionError("jumpscare sound layers for design "+id);
-                if (!bedrock && packets!=javaCounts[id-1]) throw new AssertionError("Java packet count "+packets);
+                if (!bedrock && packets!=javaCounts.get(id)) throw new AssertionError("Java packet count "+packets);
             }
             verify(peak<=192 && optimized>0 && optimized<original && (id!=1 || optimized>38),
                     "design "+id+" Java particles "+original+" Bedrock events "+optimized+" peak "+peak);
@@ -514,10 +524,12 @@ public final class Check {
         a.shown(1);
         a.set("7 6 4 3 1");
         a.shown(3);
-        a.set("2 5");
-        a.shown(2);
-        a.set("5 2");
-        verify(a.next()==5, "reordering a custom pool keeps its progress");
+        a.set("1 3");
+        a.shown(1);
+        a.set("3 1");
+        verify(a.next()==3, "reordering a custom pool keeps its progress");
+        var legacy=new Jumpscares.Rotation(new SavedDataHorror.ScareCycle(java.util.List.of(1,2,3,4,5,6),8));
+        verify(legacy.snapshot().previous()==0 && legacy.next()==7, "old saves retain progress on surviving designs");
         a.set("default");
         a.shown(7);
         a.shown(4);
@@ -593,16 +605,17 @@ public final class Check {
                 if (!seen.equals(java.util.Set.of(1,3,4,6,7))) throw new AssertionError("wrong default pool " + seen);
             }
             verify(true, "100 shuffled rounds with masks 1, 3, 4, 6, 7 and no adjacent repeats");
-            verify(bag.set("2 4 7 4") && !bag.set("2 9"), "pool validation");
+            verify(bag.set("3 4 7 4") && !bag.set("3 9") && !bag.set("3 2"), "pool validation");
             for (int j=0; j<100; j++) {
                 int id=bag.next();
-                if (id==previous || !java.util.Set.of(2,4,7).contains(id)) throw new AssertionError("pool");
+                if (id==previous || !java.util.Set.of(3,4,7).contains(id)) throw new AssertionError("pool");
                 previous=id;
             }
             verify(bag.set("all"), "full gallery override");
+            for(int i=0; i<5 && !bag.snapshot().seen().isEmpty();i++) bag.next();
             var all = new java.util.HashSet<Integer>();
-            for (int i=0;i<8;i++) all.add(bag.next());
-            verify(all.size()==8, "all designs available");
+            for (int i=0;i<5;i++) all.add(bag.next());
+            verify(all.equals(java.util.Set.of(1,3,4,6,7)), "all selects exactly the five remaining designs");
             verify(bag.set("default"), "restore favorites");
             // The custom selections may have already used part of the default cycle.
             for(int i=0; i<5 && !bag.snapshot().seen().isEmpty();i++) bag.next();
@@ -611,7 +624,7 @@ public final class Check {
             verify(preferred.equals(java.util.Set.of(1,3,4,6,7)), "restored default pool");
             run(op,"jumpscare");
             checkBursts(op, p, dust, sounds);
-            run(op,"jumpscare pool 2 4 7");
+            run(op,"jumpscare pool 3 4 7");
             run(op,"jumpscare pool all");
             run(op,"jumpscare pool default");
             WatcherCheck.trunks(p,at,true);
