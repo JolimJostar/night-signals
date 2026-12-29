@@ -251,6 +251,7 @@ public final class Check {
     private static void checkPersonalEvents(CommandSourceStack op, ServerPlayer p, ServerPlayer other,
             BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
+        com.mars.serversidehorror.SplashCheck.run(op,p,other,at,received,sounds);
         checkTabVisitors(op,p,other,received);
         var second = op.withEntity(other);
         WatcherCheck.trunks(p,at,true);
@@ -258,13 +259,12 @@ public final class Check {
         sounds.clear();
         run(op,"watcher");
         run(op,"visitor");
-        run(op,"sound");
         run(op,"jumpscare 1");
         run(op,"mining");
         PlayerEvents.tick();
-        verify(sounds.size()==4 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==0.25f
+        verify(sounds.size()==3 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==0.25f
                 && sounds.getLast().getSound().value().equals(Blocks.STONE.defaultBlockState().getSoundType().getHitSound())
-                && received.isEmpty(), "watcher, visitor, ambient sound, jumpscare and mining are private");
+                && received.isEmpty(), "watcher, visitor, jumpscare and mining are private");
         var first = PlayerEvents.of(p);
         var next = PlayerEvents.of(other);
         run(second,"mining");
@@ -541,7 +541,6 @@ public final class Check {
             run(op,"steps");
             run(op,"mining");
             verify(Footsteps.busy(p) && PlayerEvents.of(p).mining.active(),"footsteps and mining queued");
-            run(op,"sound");
             checkCycles();
             var bag = new Jumpscares.Rotation();
             int previous = -1;

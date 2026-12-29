@@ -10,10 +10,10 @@ import static com.mars.serversidehorror.ServersideHorrorConfig.*;
  * Register new natural events in roll() and report successful starts via started().
  * Only effects in FOLLOW_UPS may be selected as a second event. */
 public final class Escalation {
-    enum Event { VISITOR, WATCHER, JUMP, STEPS, MIMIC, MINING, SOUND, TORCHES, LIGHTNING,
+    enum Event { VISITOR, WATCHER, JUMP, STEPS, MIMIC, MINING, SPLASH, TORCHES, LIGHTNING,
         TRAP, LEAVES, SIGN, HEAD, JOIN, FIRE, LONG_NIGHT }
     private static final Event[] FOLLOW_UPS = {Event.STEPS,Event.MIMIC,Event.MINING,
-            Event.SOUND,Event.WATCHER,Event.JUMP};
+            Event.WATCHER,Event.JUMP};
     private final ServerPlayer player;
     private final PlayerEvents state;
     private Event first;
@@ -47,8 +47,8 @@ public final class Escalation {
     void started(Event event) {
         deferred=null;
         if (!escalation_enable || !available()) return;
-        // Lightning is a complete encounter. Start the normal break immediately.
-        if (event == Event.LIGHTNING) {
+        // Standalone encounters start the normal break immediately.
+        if (event == Event.LIGHTNING || event == Event.SPLASH) {
             quiet();
             return;
         }
@@ -68,7 +68,9 @@ public final class Escalation {
                 || state.breaking.size()>0 || state.replacing.size()>0;
     }
 
-    boolean canStartDoor() {
+    boolean canStartDoor() { return idle(); }
+
+    private boolean idle() {
         return available() && !busy() && !state.haunts.active() && !state.stuck.active() && !state.lightning && state.watcherCount()==0;
     }
 
@@ -146,7 +148,6 @@ public final class Escalation {
             case STEPS -> fake_steps_enable && fakeSteps(player);
             case MIMIC -> mimic_steps_enable && state.mimic.start();
             case MINING -> fake_mining_enable && fakeMining(player);
-            case SOUND -> scary_sound_enable && playScarySound(player,16);
             case WATCHER -> herobrine_starer_enable && watch(true);
             case JUMP -> {
                 if (jumpscare_enable) queueScare(true);
@@ -221,8 +222,8 @@ public final class Escalation {
                 && placeHead(player,heads_from_list_list.get(safeRandomRange(heads_from_list_list.size())),30,10)) {
             started(Event.HEAD); return;
         }
-        if (scary_sound_enable && chanceOneIn(scary_sound_chance) && playScarySound(player,16)) {
-            started(Event.SOUND); return;
+        if (scary_sound_enable && chanceOneIn(scary_sound_chance) && idle() && WaterSplash.play(player)) {
+            started(Event.SPLASH); return;
         }
         if (random_heads_enable && chanceOneIn(random_heads_chance)) {
             var names=getSeenPlayers(player.level().getServer());
