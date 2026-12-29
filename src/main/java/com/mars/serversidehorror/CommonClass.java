@@ -19,6 +19,7 @@ public final class CommonClass {
     public static void init() {
         var file = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("serversidehorror.json");
         var result = ConfigFile.load(file);
+        Text.load(file.resolveSibling(Text.FILE));
         if (result.error() == null) {
             Constants.LOG.info("Night Signals loaded {} from {}", ConfigFile.status(), file);
             for (var note : result.notes()) Constants.LOG.info("{}", note);

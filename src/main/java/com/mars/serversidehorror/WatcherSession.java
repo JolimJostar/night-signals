@@ -40,7 +40,8 @@ final class WatcherSession extends SessionPart {
         if (WatcherAppearance.excluded(name) || options.excludes(name))
             return run.fail("That skin is disabled for watchers and starers.");
         if (radius < options.minDistance() || radius > 64 || name != null && (name.isBlank() || name.length() > 16))
-            return run.fail("Use a radius of " + options.minDistance() + " to 64 and a name of 1 to 16 characters.");
+            return run.fail(Text.pick("Use a radius of " + options.minDistance() + " to 64 and a name of 1 to 16 characters.",
+                    "Укажите радиус от " + options.minDistance() + " до 64 и имя длиной от 1 до 16 символов."));
         if (!WatcherReveal.enabled(mode, options)) return run.fail("Reveal disabled.");
         var part = KEY.of(run.player);
         var slot = new Slot(run.id, run.manual());
@@ -91,7 +92,7 @@ final class WatcherSession extends SessionPart {
             if (source == null) return;
             var sender = source.getPlayer();
             String prefix = sender == owner ? "" : "[" + owner.getScoreboardName() + "] ";
-            var line = Component.literal(prefix + text).withStyle(color);
+            var line = Component.literal(prefix + Text.tr(text)).withStyle(color);
             if (sender != null) sender.sendSystemMessage(line);
             else source.sendSystemMessage(line);
         }
@@ -124,9 +125,10 @@ final class WatcherSession extends SessionPart {
                 return false;
             }
             delay = run.manual() ? options.manualRetryTicks() : options.retryTicks();
-            String interval = delay % 20 == 0 ? delay / 20 + " seconds" : delay + " ticks";
-            String reveal = mode == null ? "" : " (" + mode.command() + ")";
-            reply("Watcher waiting" + reveal + ". " + result.message() + " Retrying in " + interval + ".", ChatFormatting.YELLOW);
+            String interval = delay % 20 == 0 ? delay / 20 + Text.pick(" seconds", " сек.") : delay + Text.pick(" ticks", " такт.");
+            String reveal = mode == null ? "" : " · " + Text.tr(mode.command());
+            reply(Text.pick("Watcher waiting", "Наблюдатель ожидает") + reveal + ". " + Text.tr(result.message())
+                    + Text.pick(" Retrying in ", " Повтор через ") + interval + (Text.ru() ? "" : "."), ChatFormatting.YELLOW);
             return true;
         }
 

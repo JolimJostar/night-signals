@@ -126,6 +126,8 @@ public final class EventCatalog {
         if (mining != null) mining.dugAt(pos);
     }
 
+    public static void publicMessage(ServerPlayer sender) { Visitors.publicMessage(sender); }
+
     public static void realJoin(String name) { Visitors.realJoin(name); }
 
     public static void disconnected(ServerPlayer player) {

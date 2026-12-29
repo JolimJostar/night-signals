@@ -47,7 +47,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Aim briefly and click within 30 seconds. Wait for three heavy blows and click again after 2.1 seconds. |
 | `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only you hear [one splash](README.md#water-splash). No watcher or follow-up. |
-| `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Watcher spawned.** Retries check further candidates. Move or turn to restart near your aim. The success message names the reveal. |
+| `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Наблюдатель появился.** (English **Watcher spawned.**) Retries check further candidates. Move or turn to restart near your aim. The success message names the reveal. |
 | `/horror watcher step` | Walk out of hiding and stand watching. |
 | `/horror watcher pass` | Cross between two hiding places. With only one usable hiding place the request waits for a crossing. |
 | `/horror watcher peek` | Show the eyes with one side of the head, shoulder and torso still hidden. |
@@ -56,8 +56,8 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror watcher cancel` | Cancel your pending request. This leaves active watchers and other events alone. |
 | `/horror starer` | One immediate attempt at 20–50 blocks with a random skin and visible name. Choose a name with `/horror starer Alex` and optionally a reveal with `/horror starer Alex peek`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
 | `/horror copy` | One immediate attempt at 20–50 blocks with your current skin, armor and both held items. Append a mode, for example `/horror copy step`. |
-| `/horror join` | A fake TAB visitor and join message. Defaults to an offline player, falling back to a fictional name. No visitor chat. |
-| `/horror join EchoVale 30` | Show EchoVale in your TAB list for 30 seconds. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
+| `/horror join` | A fake TAB visitor and join message. Defaults to an offline player, falling back to a fictional name. The visitor greets you, asks one daytime question or requests sleep at night, and reacts to public chat. Edit [visitor dialogue](docs/configuration.md#visitor-dialogue) to change the lines. |
+| `/horror join EchoVale 30` | Test a private 30-second visit from EchoVale. Say something in public chat to hear a reaction. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
 | `/horror leave EchoVale` | End this fake visit early without affecting other entries. A real player joining under the same name silently replaces their fake entry. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
 | `/horror stare` | In development builds, freeze at least three nearby mobs within 32 blocks for 6–12 seconds, even in combat. All players see the same mobs. Following Gaze has a 10% chance. |

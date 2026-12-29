@@ -32,7 +32,9 @@ public final class MobStare extends SessionPart {
         var nearby = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(radius),
                 mob -> mob.distanceToSqr(player) <= radius * radius && eligible(mob) && !owners.containsKey(mob));
         if (nearby.size() < options.minMobs())
-            return run.fail("The Stare needs at least " + options.minMobs() + " available mobs within " + radius + " blocks.");
+            return run.fail(Text.pick(
+                    "The Stare needs at least " + options.minMobs() + " available mobs within " + radius + " blocks.",
+                    "Для события «Взгляд» не хватает мобов. Минимум в радиусе " + radius + " блоков: " + options.minMobs() + "."));
 
         stare.run = run;
         stare.remaining = options.duration().roll(run.random::nextInt);

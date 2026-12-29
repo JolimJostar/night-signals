@@ -22,6 +22,6 @@ final class SmallTrap {
                 options.maxCandidates(), null, !preview, options.entities());
         if (pos == null)
             return run.fail("No suitable flat, clear surface nearby.");
-        return run.success("Trap " + number + " placed at " + pos.toShortString());
+        return run.success(Text.pick("Trap " + number + " placed at ", "Ловушка №" + number + " установлена в точке ") + pos.toShortString());
     }
 }

@@ -130,7 +130,7 @@ final class Watcher {
     static Site find(ServerPlayer owner, int radius, WatcherReveal.Kind requested, Search search, WatcherOptions options) {
         ServerLevel level = owner.level();
         int max = Math.min(radius,64);
-        if (max < options.minDistance()) return Site.rejected("The search radius must be at least "+options.minDistance()+" blocks.");
+        if (max < options.minDistance()) return Site.rejected(Text.pick("The search radius must be at least "+options.minDistance()+" blocks.", "Минимальный радиус поиска в блоках: " + options.minDistance() + "."));
         Vec3 origin = owner.position(), eye = owner.getEyePosition();
         Vec3 look=owner.getLookAngle();
         var random = PlayerEvents.random(owner);
@@ -251,10 +251,12 @@ final class Watcher {
             return Site.rejected("No clear view of the eyes with one shoulder and torso still hidden.");
         if (!candidates.isEmpty()) return Site.rejected("No clear walk from full cover with a short escape route. Try a wider corner.");
         if (obscured) return Site.rejected("The view of the cover edge is blocked. Move where you can see the edge.");
-        if (close) return Site.rejected("Nearby cover is too close. Move at least "+options.minDistance()+" blocks away.");
+        if (close) return Site.rejected(Text.pick("Nearby cover is too close. Move at least "+options.minDistance()+" blocks away.",
+                    "Укрытие слишком близко. Отойдите хотя бы на " + options.minDistance() + " блоков."));
         if (!loaded) return Site.rejected("No loaded terrain in range. Move toward loaded ground.");
         if (!standingRoom) return Site.rejected("No solid floor with two clear blocks above it in range.");
-        return Site.rejected("No usable opaque cover found within "+max+" blocks. Try a two-block pillar or wall corner.");
+        return Site.rejected(Text.pick("No usable opaque cover found within "+max+" blocks. Try a two-block pillar or wall corner.",
+                    "В радиусе " + max + " блоков нет непрозрачного укрытия. Найдите столб высотой два блока или угол стены."));
     }
 
     static double atmosphere(ServerLevel level, BlockPos feet) {

@@ -43,7 +43,8 @@ final class HauntedDoor extends SessionPart {
         var hit = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(range + 1)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         if (hit.getType() != HitResult.Type.BLOCK || !remember(run, hit.getBlockPos()))
-            return run.fail("Aim at a closed, unpowered hand-operated door within " + range + " blocks.");
+            return run.fail(Text.pick("Aim at a closed, unpowered hand-operated door within " + range + " blocks.",
+                    "Наведите прицел на закрытую дверь с ручным открыванием без сигнала редстоуна в пределах " + range + " блоков."));
         return run.success("The real door will open if you stay nearby.");
     }
 

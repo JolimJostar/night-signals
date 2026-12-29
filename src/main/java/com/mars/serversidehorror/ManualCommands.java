@@ -31,6 +31,19 @@ public final class ManualCommands {
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: explain [event ID], back, stop (personal), stop all (server-wide)""";
 
+    private static final String HELP_RU = """
+            Night Signals · /horror <событие>
+            Наблюдатель · watcher [step|pass|peek|door|random|cancel]
+            Одна попытка · starer [имя [режим]], copy [режим]
+            Странности · chest (крышка сундука), reopen (открыть дверь), stare (взгляд мобов)
+            Список TAB · join [имя] [секунды], leave <имя>, visitor
+            Звуки и эффекты · door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
+            Скример · jumpscare [1|3|4|6|7]. Выбор набора · jumpscare pool
+            Изменения мира · sign, head, myhead
+            Опасности · trap [1-3], dungeon, bedrock
+            Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
+            Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";
+
     private static boolean canUse(CommandSourceStack source) {
         if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source)) return true;
         MinecraftServer server = source.getServer();
@@ -111,7 +124,7 @@ public final class ManualCommands {
     }
 
     private static int help(CommandSourceStack s) {
-        s.sendSystemMessage(Component.literal(HELP));
+        s.sendSystemMessage(Component.literal(Text.pick(HELP, HELP_RU)));
         return 1;
     }
 
@@ -119,10 +132,10 @@ public final class ManualCommands {
         if (all) {
             PlayerEvents.stopAll();
             NightClock.release(source.getServer().overworld());
-            source.sendSystemMessage(Component.literal("Cleared all active scares and released long night. World edits remain."));
+            source.sendSystemMessage(Text.component("Cleared all active scares and released long night. World edits remain."));
         } else {
             PlayerEvents.stop(source.getPlayer());
-            source.sendSystemMessage(Component.literal("Cleared your scares. Use /horror stop all to end a shared long night."));
+            source.sendSystemMessage(Text.component("Cleared your scares. Use /horror stop all to end a shared long night."));
         }
         return 1;
     }

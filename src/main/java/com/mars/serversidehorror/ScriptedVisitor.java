@@ -8,7 +8,8 @@ final class ScriptedVisitor {
         var guest = options.entries().get(run.random.nextInt(options.entries().size()));
         var lines = guest.messages();
         String text = !options.chat() || lines.isEmpty() ? null : lines.get(run.random.nextInt(lines.size()));
-        return Visitors.KEY.of(run.player).enter(run, guest.name(), text == null ? null : () -> text,
+        return Visitors.KEY.of(run.player).enter(run, guest.name(), null, text == null ? null :
+                ConfigLists.VISITORS.contains(guest) ? Text.tr(text) : text,
                 run.manual() ? options.manualDelayTicks() : 0, 0);
     }
 }

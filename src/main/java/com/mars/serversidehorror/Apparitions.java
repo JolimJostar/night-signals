@@ -62,7 +62,7 @@ final class Apparitions {
         session.watch(run, fake, hideNameTag, site.plan(), search);
         showWatcher(target,fake,appearance);
         run.start();
-        return new WatcherResult(true,"Watcher spawned. Using "+site.plan().kind().command()+".");
+        return new WatcherResult(true,Text.pick("Watcher spawned. Using ", "Наблюдатель появился. Режим: ") + Text.tr(site.plan().kind().command()) + ".");
     }
 
     private static void showWatcher(ServerPlayer target,ServerPlayer fake,WatcherAppearance.Sample appearance) {

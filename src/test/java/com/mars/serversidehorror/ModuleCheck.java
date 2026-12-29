@@ -71,6 +71,7 @@ public final class ModuleCheck {
         var storage = server.overworld().getDataStorage();
         var profiles = ProfileStore.of(server);
         var originalMemory = PlayerMemory.of(server);
+        var language = Text.language();
         var memory = new PlayerMemory();
         var speaker = java.util.UUID.randomUUID();
         var data = storage.computeIfAbsent(SavedDataHorror.TYPE);
@@ -78,6 +79,7 @@ public final class ModuleCheck {
         var source = viewer.createCommandSourceStack().withPermission(
                 net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
         try (var config = new TestSettings()) {
+            Text.install(Text.parse("{\"ru\":{\"greetings\":[\"здесь\"]}}"));
             storage.set(PlayerMemory.TYPE, memory);
             storage.set(ProfileStore.TYPE, new ProfileStore(List.of(new com.mojang.authlib.GameProfile(
                     speaker, "ReplayProbe"))));
@@ -95,7 +97,7 @@ public final class ModuleCheck {
                 memory.append(viewer.getUUID(), "different player");
                 if (!mode.equals("unknown")) {
                     memory.append(speaker, "outside retained window");
-                    memory.append(speaker, "newest");
+                    memory.append(speaker, "Приветик!");
                 }
                 config.only(id.key).isolate(id).set("privacy.replayChat", !script)
                         .set("capabilities.visitorMessages", true)
@@ -120,7 +122,8 @@ public final class ModuleCheck {
                 var lines = packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
                         .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
                 var expected = switch (mode) {
-                    case "allowed" -> List.of("newest");
+                    case "allowed" -> List.of("Приветик!");
+                    case "unknown", "reset", "optOut" -> List.of("здесь");
                     case "scripted" -> List.of("scripted");
                     default -> List.of();
                 };
@@ -130,6 +133,7 @@ public final class ModuleCheck {
             require(data.getPlayerMessages().equals(List.of("replacement")), "chat retention cap on new writes");
         } finally {
             data.setPlayerMessages(before);
+            Text.install(language);
             storage.set(PlayerMemory.TYPE, originalMemory);
             storage.set(ProfileStore.TYPE, profiles);
             PlayerEvents.stop(viewer);

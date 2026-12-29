@@ -132,16 +132,16 @@ public final class Jumpscares extends SessionPart {
     static int setPool(ServerPlayer player, String input) {
         var blocked = EventPolicy.blocked(player, EventId.JUMPSCARE, EventCause.MANUAL);
         if (blocked != null || !options().customPool()) {
-            player.sendSystemMessage(Component.literal(blocked != null ? blocked : "Custom pools disabled."));
+            player.sendSystemMessage(Text.component(blocked != null ? blocked : "Custom pools disabled."));
             return 0;
         }
         var pool = rotation(player);
         if (!pool.set(input)) {
-            player.sendSystemMessage(Component.literal("Choose from " + pool.allowed + ", default, or all."));
+            player.sendSystemMessage(Component.literal(Text.pick("Choose from " + pool.allowed + ", default, or all.", "Выберите " + pool.allowed + ", default или all.")));
             return 0;
         }
         KEY.of(player).design = 0;
-        player.sendSystemMessage(Component.literal("Your jumpscares for this session: " + pool.choices));
+        player.sendSystemMessage(Component.literal(Text.pick("Your jumpscares for this session: ", "Ваши скримеры на этот сеанс: ") + pool.choices));
         return 1;
     }
 

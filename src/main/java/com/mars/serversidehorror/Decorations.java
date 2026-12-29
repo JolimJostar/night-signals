@@ -53,7 +53,7 @@ final class Decorations extends TerrainJob {
         for (var at : BlockPos.withinBoxByManhattanDistance(center, 3, 2, 3)) {
             if (at.distSqr(player.blockPosition()) < 4 || !canPlace(player.level(), at)) continue;
             int rotation = Math.floorMod(Math.round(player.getYRot() / 22.5f) + 8, 16);
-            if (place(run, at.immutable(), content, rotation)) return run.success("Placed at " + at.toShortString());
+            if (place(run, at.immutable(), content, rotation)) return run.success(Text.pick("Placed at ", "Размещено в точке ") + at.toShortString());
         }
         return run.fail("No clear floor nearby.");
     }
@@ -117,6 +117,7 @@ final class Decorations extends TerrainJob {
         var previous = level.getBlockState(pos);
         if (!previous.isAir() || !level.setBlock(pos, state, Placement.FLAGS)) return false;
         if (sign && level.getBlockEntity(pos) instanceof SignBlockEntity entity) {
+            if (ConfigLists.SIGNS.equals(run.id.options(Tuning.Decoration.class).entries())) text = Text.tr(text);
             var lines = text.split("\\R", 5);
             var front = entity.getText(SignTextSlot.FRONT).asMutable();
             for (int i = 0; i < 4; i++) front.setLine(i, Component.literal(i < lines.length ? lines[i] : ""));

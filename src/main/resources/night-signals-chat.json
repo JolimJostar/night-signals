@@ -1,0 +1,15 @@
+{
+  "language": "ru",
+  "ru": {
+    "greetings": ["привет", "ку", "всем привет", "я тут"],
+    "questions": ["вы где?", "чем занимаетесь?", "кто в шахте?"],
+    "sleep": ["го спать", "поспи пж", "ложитесь пж", "давайте скипнем ночь"],
+    "reactions": ["ахах", "пон", "лол"]
+  },
+  "en": {
+    "greetings": ["hey", "yo", "hi everyone", "im here"],
+    "questions": ["where are you guys?", "anyone at base?", "what are you up to?", "who's mining?"],
+    "sleep": ["lets sleep", "sleep?", "beds pls", "can we skip the night"],
+    "reactions": ["lol", "oh ok", "wow", "gotcha", "hmm"]
+  }
+}
