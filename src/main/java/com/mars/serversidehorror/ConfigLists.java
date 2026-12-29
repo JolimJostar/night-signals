@@ -4,7 +4,30 @@ import java.util.List;
 
 /** Defaults shared by the generated examples, documentation and runtime. */
 final class ConfigLists {
+    static final String GROUP_SIGN = "There were {player count}\n{player names}\n{player names}\n{player names}";
+    static final String COMPANY_SIGN = "\nI thought you\nwere alone,\n{player}";
+    static final String ALONE_SIGN = "\n{player}\nOnly you remain";
+    static final String TELL_SIGN = "Tell\n{player},\nI waited";
     static final List<String> SIGNS = List.of(
+            " \n \n \n ",
+            "\nThe door was open\n ",
+            "\nI’m inside\n ",
+            "\nDon’t run away",
+            "\nI’m still here",
+            "\nI like it\nhere",
+            "\nYou left the\ndoor open",
+            "\nWelcome back",
+            "Last time\nyou paid more\nattention",
+            GROUP_SIGN,
+            COMPANY_SIGN,
+            ALONE_SIGN,
+            TELL_SIGN,
+            "\nYou came back.\nI waited.");
+    static final List<String> BED_SIGNS = List.of("\nWhy did you move\nthe bed?");
+    static final List<String> LOGOUT_SIGNS = List.of("\nYou vanished here");
+
+    // Read-only signature of the full, pre-0.5.7 default list.
+    static final List<String> OLD_DEFAULT_SIGNS = List.of(
             "GG\n \n \n ",
             " \nBehind you\n \n ",
             " \nBAF\n \n ",

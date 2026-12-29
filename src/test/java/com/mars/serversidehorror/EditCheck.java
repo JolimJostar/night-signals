@@ -30,6 +30,32 @@ public final class EditCheck {
                 .map(ClientboundBlockEntityDataPacket.class::cast).reduce((a,b) -> b).orElseThrow().getTag().toString();
     }
 
+    private static void signMessages(ServerPlayer viewer) {
+        var random = net.minecraft.util.RandomSource.create(17);
+        for (var pool : List.of(ConfigLists.SIGNS, ConfigLists.BED_SIGNS, ConfigLists.LOGOUT_SIGNS))
+            for (String line : pool)
+                require(line.isBlank() || !line.equals(Text.tr(line)), "Russian text for " + line);
+        require(SignMessages.render(ConfigLists.GROUP_SIGN, List.of("A"), random) == null
+                && SignMessages.render(ConfigLists.GROUP_SIGN, List.of("A","B","C","D"), random) == null,
+                "group sign suppressed for one or four");
+        require(SignMessages.render(ConfigLists.GROUP_SIGN, List.of("A",".B"), random).equals("Вас было 2\nA\n.B\n")
+                && SignMessages.render(ConfigLists.GROUP_SIGN, List.of("A","B","C"), random).equals("Вас было 3\nA\nB\nC"),
+                "one row per online player, no duplicate or placeholder");
+        require(SignMessages.render(ConfigLists.COMPANY_SIGN, List.of("A","B"), random).endsWith("\nA")
+                && SignMessages.render(ConfigLists.ALONE_SIGN, List.of("A"), random).startsWith("\nA\n")
+                && SignMessages.render(ConfigLists.TELL_SIGN, List.of("A","B"), random).contains("\nB,\n")
+                && SignMessages.render(ConfigLists.TELL_SIGN, List.of("A"), random) == null,
+                "address viewer or name another player");
+        require(SignMessages.row("ABCDEFGHIJKLMNOP,",true).getStyle().getFont().equals(
+                new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.parse("minecraft:uniform"))),
+                "fit long names in one row");
+        var run = EventRuntime.of(viewer).request(SIGN, MANUAL, EventRun::queue);
+        require(SignMessages.pick(run, ConfigLists.BED_SIGNS).contains("кровать?")
+                && SignMessages.pick(run, ConfigLists.LOGOUT_SIGNS).contains("Ты исчез здесь")
+                && SignMessages.pick(run, List.of("{player}")).equals("{player}"),"specific locations, literal custom messages");
+        PlayerEvents.stop(viewer);
+    }
+
     public static void illusions(CommandSourceStack op, ServerPlayer other, ServerPlayer player, BlockPos at,
                                  List<Packet<?>> packets) throws Exception {
         var level = player.level();
@@ -52,13 +78,27 @@ public final class EditCheck {
             }
             config.only("sign","head").set("privacy.resolveTextures", false).set("capabilities.worldEdits", false)
                     .set("events.sign.tuning.texts", List.of("Строка 1\nСтрока 2")).apply();
-            var legacy = ConfigLists.SIGNS.stream().map(x -> x.replace("’", "вЂ™")).toList();
-            require(Decorations.signText(legacy, legacy.get(9)).contains("Тебе здесь")
-                    && Decorations.signText(List.of(legacy.get(9)), legacy.get(9)).equals(legacy.get(9)),
-                    "translate only stock sign pools");
+            signMessages(player);
             player.snapTo(at,0,17);
             other.snapTo(at,0,17);
             packets.clear();
+            try (var stock = new TestSettings()) {
+                stock.only().apply();
+                PlayerEvents.of(player).random = net.minecraft.util.RandomSource.create(37);
+                boolean group = false;
+                for (int i = 0; i < 100 && !group; i++) {
+                    require(dispatcher.execute("horror sign",source) == 1, "stock sign");
+                    var tag = lastData(packets);
+                    require(!tag.contains("{player") && !tag.contains("Ты исчез здесь") && !tag.contains("кровать?"),
+                            "no raw tokens or context-only text in general signs");
+                    group = tag.contains("Вас было 2") && tag.contains(player.getScoreboardName())
+                            && tag.contains(other.getScoreboardName());
+                    require(Decorations.dismiss(player,target), "dismiss each sign");
+                }
+                require(group, "group sign with both connected names");
+                PlayerEvents.stop(player);
+                packets.clear();
+            }
             require(dispatcher.execute("horror sign",op)==1 && dispatcher.execute("horror head Alex",op)==1
                     && packets.stream().noneMatch(p -> p instanceof ClientboundBlockUpdatePacket
                     || p instanceof ClientboundBlockEntityDataPacket), "co-located bystander sees nothing");

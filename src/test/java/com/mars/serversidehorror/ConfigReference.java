@@ -426,10 +426,10 @@ final class ConfigReference {
             case "maxCandidates" -> "Limit candidate location checks per placement";
             case "perTick" -> "Maximum leaf removals per tick";
             case "maxBlocks" -> "Maximum leaves removed by one job";
-            case "bedTexts" -> "Only within three blocks of the viewer’s last verified bed";
+            case "bedTexts" -> "Within three blocks of the viewer’s last verified bed. Defaults to the bed question";
             case "homeTexts" -> "Only near that bed under a roof with a nearby door";
-            case "logoutTexts" -> "Only within three blocks of the viewer’s last logout";
-            case "texts" -> "Signs use one string per sign, with newline escapes separating lines";
+            case "logoutTexts" -> "Within three blocks of the viewer’s last logout. Defaults to the disappearance message";
+            case "texts" -> "General messages, one per entry. Stock messages use the server language and live player names";
             case "names" -> "Player names for the head pool";
             case "depth" -> "Water surface search depth below the viewer";
             case "behind" -> "Restrict the splash to the rear half of the shoreline";

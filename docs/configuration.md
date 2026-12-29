@@ -191,14 +191,18 @@ Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplic
 
 ## Sign locations
 
-Under `events.sign.tuning`, `texts` is the general list and the source for `/horror sign`. Each string holds up to four lines separated by `\n`. The original complete stock list follows the server language. Custom lists display literal text.
+Under `events.sign.tuning`, `texts` is the general list and the source for `/horror sign`. Each string holds up to four lines separated by `\n`. The complete stock list follows the server language. The 14 general entries include a blank four-line sign. Long stock lines use the built-in uniform font to keep all the words on the intended row.
 
-Three separate lists start empty. Automatic and ranged sign searches can use them when `privacy.rememberLocations` is enabled. They only use the target player's own memories in the current dimension.
+The viewer is included in the current online count. The group sign is available only for two or three real players. It lists the viewer first, then the other players on separate lines. For two people the fourth line stays blank. The audience is checked when the sign appears, even if the search took several ticks. Private TAB visitors and offline players never count. The “I thought you were alone” sign addresses the viewer with company. “Only you remain” addresses a solo viewer. “Tell … I waited” names a different online player.
+
+The full old 25-message default upgrades in memory in both flat and v2 files, including the old Windows encoding variant. An edited general list stays literal and does not inherit new location messages. Empty lists stay empty. Explicit custom location messages are preserved.
+
+The bed question and logout message have independent lists. The home list starts empty. Automatic and ranged sign searches can use these lists when `privacy.rememberLocations` is enabled. They only use the target player's own memories in the current dimension.
 
 | List | Required location |
 |---|---|
-| `bedTexts` | Up to three blocks from the last verified bed, still present |
+| `bedTexts` | The bed question appears within three blocks of the last verified bed, still present |
 | `homeTexts` | Up to six blocks from that bed, with solid overhead cover at the bed and sign and a door within six blocks along an unobstructed cardinal direction from the bed |
-| `logoutTexts` | Up to three blocks from the last recorded logout |
+| `logoutTexts` | The disappearance message appears within three blocks of the last recorded logout |
 
 With eligible context and general messages, each pool type gets half the attempts. A contextual attempt picks one eligible location type uniformly. It still respects the search radius and the viewer's field of view. If the site fails validation, that message is skipped. An empty general list allows only contextual searches. Previous `startsEscalation` values for signs and heads are ignored.

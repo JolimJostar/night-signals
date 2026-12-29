@@ -120,6 +120,33 @@ final class ConfigCheck {
         require(count >= 4, "missing config examples in " + file);
     }
 
+    private static void signLibrary(ConfigFile.Parsed defaults) {
+        var signs = (Tuning.Decoration)defaults.settings().rule(SIGN).tuning();
+        require(signs.entries().size() == 14 && signs.entries().getFirst().isBlank()
+                && signs.context().bed().size() == 1 && signs.context().home().isEmpty()
+                && signs.context().logout().size() == 1, "14 general signs and two specific locations");
+        var prior = defaults.resolved().deepCopy();
+        var options = prior.getAsJsonObject("events").getAsJsonObject("sign").getAsJsonObject("tuning");
+        for (String key : List.of("bedTexts", "logoutTexts")) options.add(key, new com.google.gson.JsonArray());
+        for (String apostrophe : List.of("’", "вЂ™")) {
+            var original = ConfigLists.OLD_DEFAULT_SIGNS.stream().map(x -> x.replace("’", apostrophe)).toList();
+            options.add("texts", ConfigReader.JSON.toJsonTree(original));
+            require(ConfigFile.parse(prior.toString()).resolved().equals(defaults.resolved()), "upgrade full 0.5.6 list");
+            var flat = ConfigFile.parse("{\"random_signs_texts\":" + ConfigReader.JSON.toJson(original) + "}");
+            require(flat.settings().rule(SIGN).tuning().equals(signs), "upgrade full flat list");
+        }
+        var custom = new java.util.ArrayList<>(ConfigLists.OLD_DEFAULT_SIGNS);
+        custom.set(0, "my custom sign");
+        for (var texts : List.of(custom, List.<String>of())) {
+            var parsed = ConfigFile.parse("{\"schemaVersion\":2,\"events\":{\"sign\":{\"tuning\":{\"texts\":"
+                    + ConfigReader.JSON.toJson(texts) + "}}}}");
+            var rule = (Tuning.Decoration)parsed.settings().rule(SIGN).tuning();
+            require(rule.entries().equals(texts) && rule.context().empty(), "preserve custom and muted lists");
+        }
+        options.add("texts", ConfigReader.JSON.toJsonTree(ConfigLists.SIGNS));
+        require(ConfigFile.parse(prior.toString()).resolved().equals(prior),"explicit location opt-out");
+    }
+
     private static void soundLibrary(ConfigFile.Parsed defaults, Path old) throws IOException {
         var kept = List.of("minecraft:block.bell.resonate", "minecraft:block.bell.use",
                 "minecraft:entity.splash_potion.break");
@@ -151,6 +178,7 @@ final class ConfigCheck {
                 coverage.switches, coverage.numbers, coverage.lists);
         var old = examples.resolve("legacy/serversidehorror.json");
         soundLibrary(defaults, old);
+        signLibrary(defaults);
         var oldPacing = ConfigFile.parse("""
                 {"schemaVersion":2,"events":{"sign":{"startsEscalation":true},"head":{"startsEscalation":true},
                 "random_head":{"startsEscalation":true}}}

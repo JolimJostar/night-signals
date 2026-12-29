@@ -29,7 +29,7 @@ interface Tuning {
             case SPLASH -> new Splash(r);
             case BREAK_TORCHES, REPLACE_TORCHES -> new Torches(id, r);
             case LEAVES -> new Leaves(r);
-            case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> new Decoration(id, r);
+            case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> Decoration.read(id, r);
             case FIRE -> new Fire(r);
             case DUNGEON -> new Dungeon(r);
             case BEDROCK -> new Bedrock(r);
@@ -270,11 +270,17 @@ interface Tuning {
     }
 
     record SignPools(List<String> bed, List<String> home, List<String> logout) {
-        SignPools(ConfigReader r) {
-            this(read(r, "bedTexts"), read(r, "homeTexts"), read(r, "logoutTexts"));
+        SignPools(ConfigReader r, boolean stock, boolean upgrade) {
+            this(read(r, "bedTexts", stock ? ConfigLists.BED_SIGNS : List.of(), upgrade),
+                    read(r, "homeTexts", List.of(), false),
+                    read(r, "logoutTexts", stock ? ConfigLists.LOGOUT_SIGNS : List.of(), upgrade));
         }
-        private static List<String> read(ConfigReader r, String key) {
-            return r.strings(key, List.of(), s -> !s.isBlank(), "expected a sign text");
+        private static List<String> read(ConfigReader r, String key, List<String> fallback, boolean upgrade) {
+            var texts = r.strings(key, fallback, s -> !s.isBlank(), "expected a sign text");
+            // 0.5.6 exported empty context lists with the original 25 signs.
+            if (!upgrade || !texts.isEmpty()) return texts;
+            r.resolved.add(key, ConfigReader.JSON.toJsonTree(fallback));
+            return fallback;
         }
         boolean empty() { return bed.isEmpty() && home.isEmpty() && logout.isEmpty(); }
     }
@@ -284,15 +290,24 @@ interface Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
             return source == SIGN && entries.isEmpty() && context.empty() ? "No sign texts configured." : null;
         }
-        Decoration(EventId id, ConfigReader r) {
-            this(id, !id.automatic() ? null : id == SIGN ? new Range(r, "Radius", 10, 30, 0, 128)
-                            : new Range(r, "Radius", 4, 14, 0, 128),
-                    id.supportsManual() ? r.integer("manualDistance", 4, 1, 16) : 0,
-                    switch (id) {
-                        case SIGN -> r.strings("texts", ConfigLists.SIGNS, s -> true, "expected a sign text");
-                        case HEAD -> r.matching("names", ConfigLists.HEADS, ConfigReader.NAME, "expected a player name");
-                        default -> List.of();
-                    }, id == SIGN ? new SignPools(r) : null);
+        static Decoration read(EventId id, ConfigReader r) {
+            var range = !id.automatic() ? null : id == SIGN ? new Range(r, "Radius", 10, 30, 0, 128)
+                    : new Range(r, "Radius", 4, 14, 0, 128);
+            int distance = id.supportsManual() ? r.integer("manualDistance", 4, 1, 16) : 0;
+            if (id != SIGN) {
+                List<String> names = id == HEAD
+                        ? r.matching("names", ConfigLists.HEADS, ConfigReader.NAME, "expected a player name") : List.of();
+                return new Decoration(id, range, distance, names, null);
+            }
+            var texts = r.strings("texts", ConfigLists.SIGNS, s -> true, "expected a sign text");
+            // Recognize the exact stock list, including Windows-1251 misreadings of UTF-8 apostrophes.
+            boolean upgrade = texts.size() == ConfigLists.OLD_DEFAULT_SIGNS.size()
+                    && ConfigLists.OLD_DEFAULT_SIGNS.equals(texts.stream().map(x -> x.replace("вЂ™", "’")).toList());
+            if (upgrade) {
+                texts = ConfigLists.SIGNS;
+                r.resolved.add("texts", ConfigReader.JSON.toJsonTree(texts));
+            }
+            return new Decoration(id, range, distance, texts, new SignPools(r, texts.equals(ConfigLists.SIGNS), upgrade));
         }
     }
 
