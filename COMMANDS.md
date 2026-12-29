@@ -1,6 +1,6 @@
-# Night Signals 0.4.37 · singleplayer and server commands for 26.3
+# Night Signals 0.4.38 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.37.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.38.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -30,6 +30,7 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 | Command | What happens |
 |---|---|
 | `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
+| `/horror chest` | Stand within six blocks with an unused ordinary chest behind you. Turn quickly to see its private lid close after 1.5 seconds. |
 | `/horror steps` | Seven walking steps approach from behind on flat ground. After 5–10 seconds, six sprinting steps follow your turns. [Footstep behavior](README.md#footsteps) |
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror escalation` | Preview steps followed by a jumpscare after at least 12 seconds. Hold still and look into open space. |
@@ -57,6 +58,7 @@ Try these in a disposable world. Fire, traps and falls can kill you. Edits persi
 | `/horror sign` | Places a message sign on a nearby clear floor. |
 | `/horror head` | Places a configured player head. Optionally specify a name. |
 | `/horror myhead` | Places your player head. |
+| `/horror reopen` | Aim at a closed, unpowered hand-operated door within 12 blocks. Stay nearby for two seconds. It opens for everyone and stays open. |
 | `/horror torches` | Breaks up to 12 normal torches within 10 blocks horizontally and 6 vertically. |
 | `/horror redstone` | Converts nearby torches to redstone torches, which may power circuits. |
 | `/horror leaves` | Removes natural leaves in a cube extending 12 blocks each way. |

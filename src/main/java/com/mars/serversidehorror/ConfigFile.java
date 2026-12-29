@@ -35,6 +35,10 @@ final class ConfigFile {
                 ServersideHorrorConfig.mimic_steps_enable = ServersideHorrorConfig.fake_steps_enable;
             if (existing && !config.has("stuck_door_enable"))
                 ServersideHorrorConfig.stuck_door_enable = ServersideHorrorConfig.fake_steps_enable;
+            if (existing && !config.has("haunted_doors_enable"))
+                ServersideHorrorConfig.haunted_doors_enable = ServersideHorrorConfig.fake_steps_enable;
+            if (existing && !config.has("haunted_chests_enable"))
+                ServersideHorrorConfig.haunted_chests_enable = ServersideHorrorConfig.fake_steps_enable;
             if (!existing) {
                 Files.createDirectories(file.getParent());
                 Files.writeString(file, JSON.toJson(config));

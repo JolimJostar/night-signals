@@ -10,6 +10,7 @@
     "PlayerAccessor",
     "PlayerListMixin",
     "ServerLevelMixin",
+    "LevelChunkMixin",
     "ServerPlayerMixin",
     "MiningActionMixin",
     "CombatAccessor",

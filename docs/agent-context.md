@@ -22,6 +22,7 @@ Use `python tools/agents.py areas` for exact paths. The table identifies where t
 |---|---|---|---|
 | Watchers | `Watcher`, `WatcherReveal`, `WatcherPath`, `WatcherEscape`, `WatcherDoors`, `WatcherAppearance` | Short route to full opaque cover required at spawn. Replan on flight. Owner-only movement, head tracking, approach and gaze. Never place a real player entity. | `WatcherCheck`, `AppearanceCheck` and `smoke/Check` |
 | Mining | `PhantomMining`, `MiningActionMixin` | Concealed, plausible tunnel toward player. Stop on sustained observation, even through a wall. Tool-based timings. No excavation. The ending torch is a private block illusion. | `MiningCheck` |
+| Hauntings | `Hauntings`, `LevelChunkMixin`, `ServerLevelMixin` | Write both real door halves before unload save. Recheck player closures within earshot. Private chest lids respect real openers. | `HauntingCheck` |
 | Walking and sprint | `Footsteps` | Independent queues. Terrain search, audible approach and delayed sprint. Keep separate from mimic. | `EventCheck` and `smoke/Check` |
 | Mimic | `MimicSteps` | Learn actual STEP cadence, close in, account for camera speed and visibility, then use a trailing step and private shriek. | `EventCheck` |
 | Jumpscares | `Jumpscares`, `GeyserPlayers`, `night-signals-masks.json` | Wait for steady movement, aim and space. Preserve Java contours and forced particles. Local Geyser uses a bounded pattern and Java fallback. | `smoke/Check` and the test Geyser stub |

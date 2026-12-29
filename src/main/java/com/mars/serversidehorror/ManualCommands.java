@@ -27,13 +27,14 @@ public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
             Watchers: watcher, starer [name], copy
+            Hauntings: chest (private lid), reopen (real door)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
             Controls: back, stop (personal), stop all (server-wide)""";
-    private static final List<String> EVENTS = List.of("watcher","starer","copy","join","visitor",
+    private static final List<String> EVENTS = List.of("chest","reopen","watcher","starer","copy","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
@@ -141,6 +142,18 @@ public final class ManualCommands {
         ServerLevel level = p.level();
         switch (event) {
             case "jumpscare" -> particleJumpScare(p);
+            case "reopen" -> {
+                if (!(p.pick(12,1f,false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                        || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK
+                        || !PlayerEvents.of(p).haunts.remember(hit.getBlockPos(),true))
+                    return message(p,"Aim at a closed, unpowered hand-operated door within 12 blocks.",false);
+                return message(p,"The real door will open in two seconds if you stay nearby.",true);
+            }
+            case "chest" -> {
+                if (!PlayerEvents.of(p).haunts.startChest(true))
+                    return message(p,"Stand with an unused, unblocked chest behind you within six blocks.",false);
+                return 1;
+            }
             case "sound" -> {
                 if (!playScarySound(p, 5)) return message(p,"Add a sound to scary_sound_list first.",false);
             }

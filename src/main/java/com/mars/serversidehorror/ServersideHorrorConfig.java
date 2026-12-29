@@ -24,6 +24,12 @@ public class ServersideHorrorConfig {
     public static int long_night_chance = 75;
     public static boolean long_night_enable = true;
 
+    public static boolean haunted_doors_enable = true;
+    public static int door_unload_chance = 500;
+    public static int door_reopen_chance = 250;
+    public static boolean haunted_chests_enable = true;
+    public static int haunted_chest_chance = 72000;
+
     public static int break_torches_chance = 720000;
     public static boolean break_torches_enable = true;
 

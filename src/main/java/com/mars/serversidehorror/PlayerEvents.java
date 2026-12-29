@@ -36,6 +36,7 @@ public final class PlayerEvents {
     final CosmeticLightning bolts = new CosmeticLightning();
     final MimicSteps mimic;
     final WatcherDoors doors;
+    final Hauntings haunts;
     final StuckDoor stuck;
     public final Escalation events;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
@@ -46,6 +47,7 @@ public final class PlayerEvents {
         mining = new PhantomMining(player);
         mimic = new MimicSteps(player);
         doors = new WatcherDoors(player);
+        haunts = new Hauntings(player,this);
         stuck = new StuckDoor(player);
         events = new Escalation(player,this);
         level = player.level();
@@ -71,6 +73,7 @@ public final class PlayerEvents {
         if (events != null && player.connection != null && !player.hasDisconnected()) {
             events.mining.clearTorch();
             events.doors.clear();
+            events.haunts.clear();
             events.bolts.clear(player);
             events.watchers.forEach(events::removeWatcher);
             events.visitors.keySet().forEach(events::leave);
@@ -242,6 +245,17 @@ public final class PlayerEvents {
         return session.stuck.use(session,lower);
     }
 
+    public static void doorChanged(ServerLevel level,BlockPos pos) {
+        for (var session : sessions.values())
+            if (session.level==level) session.haunts.changed(pos);
+    }
+
+    public static void closedDoor(ServerPlayer player,BlockPos pos) {
+        if (haunted_doors_enable && player.level().isLoaded(pos)
+                && player.level().getBlockState(pos).getBlock() instanceof DoorBlock)
+            of(player).haunts.remember(pos,false);
+    }
+
     public static void stepped(ServerPlayer player) {
         var state = sessions.get(player);
         if (state != null && state.level == player.level()) state.mimic.stepped();
@@ -259,6 +273,7 @@ public final class PlayerEvents {
         mimic.tick();
         stuck.tick();
         doors.tick();
+        haunts.tick();
         bolts.tick(owner);
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();

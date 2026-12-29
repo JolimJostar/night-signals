@@ -346,6 +346,7 @@ public final class Check {
         sounds.clear();
         WatcherCheck.run(other,at,received);
         verify(sounds.isEmpty(),"nearby player hears no watcher doors");
+        com.mars.serversidehorror.HauntingCheck.run(op,other,p,at,received,sounds);
         var dispatcher=op.getServer().getCommands().getDispatcher();
         verify(dispatcher.execute("horror watcher",op)==0 && dispatcher.execute("spawnFakePlayer",op)==0
                 && PlayerEvents.of(p).watcherCount()==0 && PlayerEvents.of(other).watcherCount()==0,
@@ -412,9 +413,9 @@ public final class Check {
         for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
-        verify(root.getChildren().size()==28 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
+        verify(root.getChildren().size()==30 && !root.canUse(source.withPermission(LevelBasedPermissionSet.ALL))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "28 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "30 commands and permissions");
         var data=new SavedDataHorror();
         data.addMessage("hello");
         data.addMessage("hello");

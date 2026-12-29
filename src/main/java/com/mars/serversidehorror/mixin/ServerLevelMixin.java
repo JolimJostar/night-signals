@@ -3,6 +3,7 @@ package com.mars.serversidehorror.mixin;
 import com.mars.serversidehorror.CommonClass;
 import com.mars.serversidehorror.NightClock;
 import com.mars.serversidehorror.PlayerEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -21,6 +22,12 @@ public abstract class ServerLevelMixin {
     private void nightSignalsStep(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context, CallbackInfo ci) {
         if (event == GameEvent.STEP && context.sourceEntity() instanceof ServerPlayer player)
             PlayerEvents.stepped(player);
+        if (event==GameEvent.BLOCK_OPEN || event==GameEvent.BLOCK_CLOSE || event==GameEvent.BLOCK_DESTROY) {
+            var at=BlockPos.containing(pos);
+            PlayerEvents.doorChanged((ServerLevel)(Object)this,at);
+            if (event==GameEvent.BLOCK_CLOSE && context.sourceEntity() instanceof ServerPlayer player)
+                PlayerEvents.closedDoor(player,at);
+        }
     }
 
     @Inject(at = @At("HEAD"), method = "tick")

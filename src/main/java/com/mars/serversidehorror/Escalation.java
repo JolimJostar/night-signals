@@ -64,7 +64,7 @@ public final class Escalation {
     }
 
     boolean canStartDoor() {
-        return available() && !busy() && !state.lightning && state.watcherCount()==0;
+        return available() && !busy() && !state.haunts.active() && !state.stuck.active() && !state.lightning && state.watcherCount()==0;
     }
 
     // The pounding is the whole sequence. Never roll a random follow-up for it.
@@ -96,7 +96,7 @@ public final class Escalation {
     }
 
     public void tick() {
-        if (state.stuck.active()) return;
+        if (state.stuck.active() || state.haunts.active()) return;
         if (grace>0) { grace--; return; }
         if (pending!=null) {
             if (pending.tryShow(player)) {
@@ -175,6 +175,8 @@ public final class Escalation {
     }
 
     private void roll() {
+        // Only reserve a candidate. The lid starts personal grace when it really opens.
+        if (haunted_chests_enable && chanceOneIn(haunted_chest_chance)) state.haunts.startChest(false);
         if (state.rollVisitors()) { started(Event.VISITOR); return; }
         if (rollWatcher()) return;
         if (jumpscare_enable && chanceOneIn(jumpscare_chance)) { queueScare(false); return; }

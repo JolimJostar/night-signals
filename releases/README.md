@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.38` | 26.3 | [0.4.38](night-signals-26.3-0.4.38.jar) | Rare real door openings on unload or within earshot, plus private chest lids behind the player |
 | `v0.4.37` | 26.3 | [0.4.37](night-signals-26.3-0.4.37.jar) | Share a harmless lightning strike with nearby players and keep the watcher private |
 | `v0.4.36` | 26.3 | [0.4.36](night-signals-26.3-0.4.36.jar) | Watchers emerge immediately and flee when you sprint toward them or come within 12 blocks |
 | `v0.4.35` | 26.3 | [0.4.35](night-signals-26.3-0.4.35.jar) | Opaque doors occasionally stick for one player through three heavy blows |
