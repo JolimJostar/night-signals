@@ -1,6 +1,6 @@
-# Night Signals 0.4.34 · singleplayer and server commands for 26.3
+# Night Signals 0.4.35 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.34.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.35.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -34,6 +34,7 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror escalation` | Preview steps followed by a jumpscare after at least 12 seconds. Hold still and look into open space. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
+| `/horror door` | Try a closed, unpowered [opaque door](README.md#stuck-doors) within 30 seconds while out of combat. Wait for three heavy blows and click again after 2.1 seconds. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |
 | `/horror watcher` | A silent [watcher](README.md#watchers) with a random player’s skin, armor and held items. Its name tag is hidden. Wait 1–4 seconds with a pillar or wall corner about ten blocks away, roughly 55 degrees to one side. Only you see and hear the watcher use a door. |
 | `/horror starer` | The same random selection with a visible name. Override it with `/horror starer Alex`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |

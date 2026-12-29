@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.35` | 26.3 | [0.4.35](night-signals-26.3-0.4.35.jar) | Opaque doors occasionally stick for one player through three heavy blows |
 | `v0.4.34` | 26.3 | [0.4.34](night-signals-26.3-0.4.34.jar) | Time private TAB visits, dismiss visitors by name and clear fake entries on real joins |
 | `v0.4.33` | 26.3 | [0.4.33](night-signals-26.3-0.4.33.jar) | Watchers step, pass or peek from concealment outside the crosshair |
 | `v0.4.32` | 26.3 | [0.4.32](night-signals-26.3-0.4.32.jar) | Exclude Herobrine and the legacy Herobrine profile from watcher and starer appearances |

@@ -1,6 +1,6 @@
-# Night Signals 0.4.34 for Minecraft Java 26.3
+# Night Signals 0.4.35 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.34.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.35.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -11,6 +11,14 @@ Each player gets separate rolls for personal events, including fake visitors. On
 Torch changes and mining sequences have separate queues and timers for each player. Each player's pending events clear on death, disconnect or dimension change. Real block edits, fire, lightning, traps and generated structures remain part of the shared world.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
+
+## Stuck doors
+
+After world grace, opening a closed, unpowered spruce, birch, dark oak, mangrove, pale oak, crimson or warped door has a 1 in 200 chance to fail. Combat and other active scares suppress the roll. Both leaves of a double door must qualify.
+
+Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. Vanilla clients can briefly show the door opening before the server corrects it. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
+
+Use `/horror door` to try the next eligible door within 30 seconds. This skips random odds, grace and cooldown. The automatic event uses `stuck_door_enable` (default true), `stuck_door_chance` (one in 200 eligible attempts) and `stuck_door_cooldown_seconds` (1800 per player, saved with the world). Older configs missing the enable flag inherit `fake_steps_enable` to preserve manual-only setups.
 
 ## Fake joins in TAB
 
@@ -124,7 +132,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 27 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
+Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 28 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
 
 ## Dedicated server
 

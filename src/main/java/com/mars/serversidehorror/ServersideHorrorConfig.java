@@ -11,6 +11,10 @@ public class ServersideHorrorConfig {
     public static int herobrine_starer_chance = 120000;
     public static boolean herobrine_starer_enable = true;
 
+    public static boolean stuck_door_enable = true;
+    public static int stuck_door_chance = 200;
+    public static int stuck_door_cooldown_seconds = 1800;
+
     public static int fake_joiner_chance = 720000;
     public static boolean fake_joiner_enable = true;
 

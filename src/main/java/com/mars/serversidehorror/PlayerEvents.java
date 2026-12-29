@@ -12,6 +12,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
@@ -32,6 +35,7 @@ public final class PlayerEvents {
     public boolean lightning;
     final MimicSteps mimic;
     final WatcherDoors doors;
+    final StuckDoor stuck;
     public final Escalation events;
     private final Map<ServerPlayer, Watcher> watchers = new HashMap<>();
     private final Map<ServerPlayer, Visitor> visitors = new HashMap<>();
@@ -41,6 +45,7 @@ public final class PlayerEvents {
         mining = new PhantomMining(player);
         mimic = new MimicSteps(player);
         doors = new WatcherDoors(player);
+        stuck = new StuckDoor(player);
         events = new Escalation(player,this);
         level = player.level();
     }
@@ -225,6 +230,20 @@ public final class PlayerEvents {
         return visitors.size() > before;
     }
 
+    public static boolean blockDoor(ServerPlayer player,BlockPos pos,BlockState state) {
+        if (state.getValue(DoorBlock.OPEN) || !((DoorBlock)state.getBlock()).type().canOpenByHand()) return false;
+        var lower=state.getValue(DoorBlock.HALF)==DoubleBlockHalf.LOWER ? pos : pos.below();
+        // Give a second player a normal opening even with the chance forced to 100%.
+        for (var session : sessions.values()) {
+            if (session.owner!=player && session.level==player.level() && session.stuck.holds(lower)) {
+                session.stuck.cancel();
+                return false;
+            }
+        }
+        var session=of(player);
+        return session.stuck.use(session,lower);
+    }
+
     public static void stepped(ServerPlayer player) {
         var state = sessions.get(player);
         if (state != null && state.level == player.level()) state.mimic.stepped();
@@ -240,6 +259,7 @@ public final class PlayerEvents {
         replacing.tick(pos -> torch(pos, true));
         mining.tick();
         mimic.tick();
+        stuck.tick();
         doors.tick();
         watchers.entrySet().removeIf(entry -> {
             var watcher = entry.getValue();

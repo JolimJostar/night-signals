@@ -25,7 +25,9 @@ public final class SavedDataHorror extends SavedData {
             Codec.STRING.listOf().optionalFieldOf("player_messages", List.of()).forGetter(SavedDataHorror::getPlayerMessages),
             Codec.BOOL.optionalFieldOf("long_night", false).forGetter(SavedDataHorror::getLongNight),
             Codec.unboundedMap(Codec.STRING, ScareCycle.CODEC).optionalFieldOf("jumpscare_cycles", Map.of())
-                    .forGetter(data -> data.cycles)
+                    .forGetter(data -> data.cycles),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("door_ready_at", Map.of())
+                    .forGetter(data -> data.doors)
     ).apply(instance, SavedDataHorror::new));
     public static final SavedDataType<SavedDataHorror> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Constants.MOD_ID, Constants.SAVED_DATA_HORROR),
@@ -33,13 +35,21 @@ public final class SavedDataHorror extends SavedData {
 
     private final List<String> messages;
     private final Map<String, ScareCycle> cycles;
+    private final Map<String, Long> doors;
     private boolean longNight;
 
-    public SavedDataHorror() { this(List.of(), false, Map.of()); }
-    private SavedDataHorror(List<String> messages, boolean longNight, Map<String, ScareCycle> cycles) {
+    public SavedDataHorror() { this(List.of(), false, Map.of(), Map.of()); }
+    private SavedDataHorror(List<String> messages, boolean longNight, Map<String, ScareCycle> cycles, Map<String,Long> doors) {
         this.messages = new ArrayList<>(messages);
         this.longNight = longNight;
         this.cycles = new HashMap<>(cycles);
+        this.doors = new HashMap<>(doors);
+    }
+    long doorReadyAt(UUID player) { return doors.getOrDefault(player.toString(),0L); }
+    void setDoorReadyAt(UUID player,long time) {
+        if (time<=0) doors.remove(player.toString());
+        else doors.put(player.toString(),time);
+        setDirty();
     }
     public ScareCycle cycle(UUID player) {
         return cycles.getOrDefault(player.toString(), ScareCycle.EMPTY);

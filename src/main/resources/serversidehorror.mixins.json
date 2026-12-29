@@ -12,6 +12,8 @@
     "ServerLevelMixin",
     "ServerPlayerMixin",
     "MiningActionMixin",
+    "CombatAccessor",
+    "DoorBlockMixin",
     "StructureMixin",
     "CommandsMixin",
     "ServerPacksSourceMixin"

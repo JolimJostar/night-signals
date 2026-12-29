@@ -28,13 +28,13 @@ public final class ManualCommands {
             Night Signals · /horror <event>
             Watchers: watcher, starer [name], copy
             TAB: join [name] [seconds], leave <name>, visitor
-            Sound & vision: steps, mimic, escalation, mining, sound, jumpscare, night
+            Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], lightning, fire, dungeon, bedrock
             Controls: back, stop (personal), stop all (server-wide)""";
     private static final List<String> EVENTS = List.of("watcher","starer","copy","join","visitor",
-            "steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
+            "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
 
@@ -143,6 +143,10 @@ public final class ManualCommands {
             case "jumpscare" -> particleJumpScare(p);
             case "sound" -> {
                 if (!playScarySound(p, 5)) return message(p,"Add a sound to scary_sound_list first.",false);
+            }
+            case "door" -> {
+                if (!PlayerEvents.of(p).stuck.arm()) return message(p,"A door is already stuck.",false);
+                return message(p,"Try opening a closed, unpowered spruce or dark oak door within 30 seconds.",true);
             }
             case "mimic" -> {
                 if (!PlayerEvents.of(p).mimic.start()) return message(p,"Footsteps already active.",false);

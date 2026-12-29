@@ -63,6 +63,16 @@ public final class Escalation {
                 || state.breaking.size()>0 || state.replacing.size()>0;
     }
 
+    boolean canStartDoor() {
+        return available() && !busy() && !state.lightning && state.watcherCount()==0;
+    }
+
+    // The pounding is the whole sequence. Never roll a random follow-up for it.
+    void doorStarted() {
+        deferred=null;
+        if (escalation_enable) quiet();
+    }
+
     boolean preview() {
         if (busy() || !available() || !Footsteps.start(player,true)) return false;
         first = Event.STEPS;
@@ -86,6 +96,7 @@ public final class Escalation {
     }
 
     public void tick() {
+        if (state.stuck.active()) return;
         if (grace>0) { grace--; return; }
         if (pending!=null) {
             if (pending.tryShow(player)) {
