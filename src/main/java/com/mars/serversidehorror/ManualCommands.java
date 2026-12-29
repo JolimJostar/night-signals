@@ -11,7 +11,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,14 +30,14 @@ public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
             Watchers: watcher, starer [name], copy
-            Hauntings: chest (private lid), reopen (real door)
+            Hauntings: chest (private lid), reopen (real door), window (private cracks)
             TAB: join [name] [seconds], leave <name>, visitor
             Sound & vision: door, steps, mimic, escalation, mining, sound, jumpscare, lightning, night
             Jumpscare: shuffle 1, 3, 4, 6, 7 by default. Use jumpscare 1-8 to pick a design.
             World edits: sign, head, myhead, torches, redstone, leaves
             Hazards: trap [1-4], fire, dungeon, bedrock
             Controls: back, stop (personal), stop all (server-wide)""";
-    private static final List<String> EVENTS = List.of("chest","reopen","watcher","starer","copy","join","visitor",
+    private static final List<String> EVENTS = List.of("window","chest","reopen","watcher","starer","copy","join","visitor",
             "door","steps","mimic","escalation","mining","sound","jumpscare","night","sign","head","myhead",
             "torches","redstone","leaves","trap","lightning","fire","dungeon","bedrock","back");
     private static final Map<UUID, Vec3> returnPositions = new HashMap<>();
@@ -135,6 +138,12 @@ public final class ManualCommands {
         return message(p,"No such fake visitor in your TAB list.",false);
     }
 
+    private static BlockHitResult aim(ServerPlayer player,int range) {
+        var eye=player.getEyePosition();
+        return player.level().clip(new ClipContext(eye,eye.add(player.getLookAngle().scale(range)),
+                ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,player));
+    }
+
     private static int trigger(ServerPlayer p, String event, String name) {
         if (name != null && !name.matches("[A-Za-z0-9_]{1,16}"))
             return message(p,"Use a 1–16 character player name.",false);
@@ -142,11 +151,20 @@ public final class ManualCommands {
         ServerLevel level = p.level();
         switch (event) {
             case "jumpscare" -> particleJumpScare(p);
+            case "window" -> {
+                var haunts=PlayerEvents.of(p).haunts;
+                if (haunts.active()) return message(p,"A chest or window is already active.",false);
+                var hit=aim(p,12);
+                if (hit.getType()!=HitResult.Type.BLOCK
+                        || !haunts.window.start(hit.getBlockPos()))
+                    return message(p,"Aim at a glass block or pane within 12 blocks.",false);
+                return 1;
+            }
             case "reopen" -> {
-                if (!(p.pick(12,1f,false) instanceof net.minecraft.world.phys.BlockHitResult hit)
-                        || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK
+                var hit=aim(p,Hauntings.DOOR_RANGE+1);
+                if (hit.getType()!=HitResult.Type.BLOCK
                         || !PlayerEvents.of(p).haunts.remember(hit.getBlockPos(),true))
-                    return message(p,"Aim at a closed, unpowered hand-operated door within 12 blocks.",false);
+                    return message(p,"Aim at a closed, unpowered hand-operated door within 24 blocks.",false);
                 return message(p,"The real door will open in two seconds if you stay nearby.",true);
             }
             case "chest" -> {

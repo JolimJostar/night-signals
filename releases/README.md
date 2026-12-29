@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.4.41` | 26.3 | [0.4.41](night-signals-26.3-0.4.41.jar) | Hear doors reopen up to 24 blocks away and preview cracking glass without particles |
 | `v0.4.40` | 26.3 | [0.4.40](night-signals-26.3-0.4.40.jar) | Catch stuck-door clicks before the client swings the door open |
 | `v0.4.39` | 26.3 | [0.4.39](night-signals-26.3-0.4.39.jar) | Make lightning a standalone flash and thunder with no watcher or follow-up |
 | `v0.4.38` | 26.3 | [0.4.38](night-signals-26.3-0.4.38.jar) | Rare real door openings on unload or within earshot, plus private chest lids behind the player |

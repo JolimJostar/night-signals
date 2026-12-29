@@ -1,6 +1,6 @@
-# Night Signals 0.4.40 for Minecraft Java 26.3
+# Night Signals 0.4.41 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.40.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install only [the mod JAR](releases/night-signals-26.3-0.4.41.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Multiplayer events
 
@@ -26,11 +26,15 @@ Use `/horror door`, stand a block or two away and aim briefly at an eligible doo
 
 A hand-operated door can open on its own and **stay open for everyone**. Closed iron doors and powered or incomplete doors are excluded. This is a real opening. Mobs can get through. A watcher passing through a door still uses its separate private animation.
 
-- When you close a door, it has a 1 in 250 chance to reopen 12–40 seconds later. Stay within 12 blocks to hear it. Leaving that range, using the door again or closing another eligible door cancels the earlier opportunity.
+- When you close a door, it has a 1 in 250 chance to reopen 12–40 seconds later. Stay within 24 blocks to hear it. Leaving that range, using the door again or closing another eligible door cancels the earlier opportunity.
 - A chunk leaving server memory gets one independent 1 in 500 roll. On success, at most one eligible door is saved open. You may discover it when you return. Walking out of view alone does not unload a chunk.
 - An ordinary single or double chest behind you can briefly open. A 1 in 72,000 roll per eligible tick starts a five-second wait. Stay within six blocks and keep the lid clear. Both halves must be behind you at the start and when the lid opens. Turn quickly to catch it before it shuts 1.5 seconds later. Only you see and hear it. Nobody accesses the inventory, changes its real open count or activates redstone.
 
 Natural hauntings respect world age. Nearby openings use your personal break without scheduling a follow-up. The unload roll is shared. Use `haunted_doors_enable`, `door_reopen_chance`, `door_unload_chance`, `haunted_chests_enable` and `haunted_chest_chance` to adjust them. Each chance is a denominator. Zero disables that roll. Older configs missing the new switches inherit `fake_steps_enable`.
+
+## Window preview
+
+Aim at a glass block or pane within 12 blocks and run `/horror window`. For about three seconds you hear intermittent hits as cracks spread across the glass. At the sound of shattering, the cracks disappear and the glass stays intact. Only you see and hear it. The preview uses vanilla mining progress without particles. It runs only on command. Use `/horror stop` to interrupt it.
 
 ## Fake joins in TAB
 
@@ -144,7 +148,7 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 30 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
+Place the JAR in the Fabric instance's mods folder, disable older Night Signals and Server-Side Horror builds, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can use all 31 subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission check.
 
 ## Dedicated server
 
