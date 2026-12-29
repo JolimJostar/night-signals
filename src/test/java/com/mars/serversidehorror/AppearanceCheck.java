@@ -60,7 +60,7 @@ public final class AppearanceCheck {
             for(var name:List.of("Herobrine",".HEROBRINE","marstheplanet_",".MarsThePlanet_")) {
                 check(saved.choose(viewer,name).isEmpty(),"named appearance rejected "+name);
                 for(boolean hide:List.of(true,false))
-                    check(!CommonClass.spawnFakePlayer(viewer,name,14,hide),"no excluded watcher or starer");
+                    check(!CommonClass.spawnFakePlayer(viewer,name,20,hide),"no excluded watcher or starer");
             }
             check(packets.isEmpty() && PlayerEvents.of(viewer).watcherCount()==0,"no excluded spawn or profile packets");
             check(!WatcherAppearance.excluded("HerobrineFan"),"similar names remain eligible");
@@ -69,7 +69,7 @@ public final class AppearanceCheck {
             try {
                 viewer.setItemSlot(OFFHAND,new ItemStack(Items.TORCH));
                 packets.clear();
-                check(CommonClass.spawnFakePlayer(other,null,14,true),"spawn for adjacent player");
+                check(CommonClass.spawnFakePlayer(other,null,20,true),"spawn for adjacent player");
                 for (int tick=0;tick<82;tick++) PlayerEvents.tick();
                 check(packets.isEmpty(),"co-located viewer receives no packets for another watcher");
             } finally {
@@ -82,9 +82,7 @@ public final class AppearanceCheck {
             check(Math.floorMod(sample.profile().id().hashCode(),18)==Math.floorMod(other.getUUID().hashCode(),18),
                     "default Java skin");
             packets.clear();
-            check(CommonClass.spawnFakePlayer(viewer,null,14,true),"random watcher");
-            check(packets.isEmpty(),"skin and gear hidden during observation");
-            for (int tick=0;tick<80 && packets.isEmpty();tick++) PlayerEvents.tick();
+            check(CommonClass.spawnFakePlayer(viewer,null,20,true),"random watcher");
             var spawn=packets.stream().filter(ClientboundAddEntityPacket.class::isInstance)
                     .map(ClientboundAddEntityPacket.class::cast).findFirst().orElseThrow();
             var equipped=packets.stream().filter(ClientboundSetEquipmentPacket.class::isInstance)

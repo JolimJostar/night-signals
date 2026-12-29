@@ -9,10 +9,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** Per-viewer observation and walking. No client entity exists while waiting. */
+/** Per-viewer walk from a concealed starting position. */
 final class WatcherReveal {
     enum Kind { STEP, PASS, PEEK }
-    enum Result { WAIT, STAND, FLEE, CANCEL }
+    enum Result { WALKING, STAND, FLEE }
     record Plan(BlockPos start,BlockPos stand,BlockPos end,Kind kind) {}
     private static final double WALK=2.5/20;
     private static final double AIM=Math.toRadians(35);
@@ -34,6 +34,14 @@ final class WatcherReveal {
         return true;
     }
 
+    // Keep the entire path outside the flight radius, including the midpoint
+    // of a diagonal segment that grazes the boundary.
+    private static boolean tooClose(Vec3 owner,Vec3 from,Vec3 to) {
+        var leg=to.subtract(from);
+        double t=Mth.clamp(owner.subtract(from).dot(leg)/leg.lengthSqr(),0.0,1.0);
+        return from.lerp(to,t).distanceToSqr(owner)<=Watcher.FLIGHT_RADIUS*Watcher.FLIGHT_RADIUS;
+    }
+
     // Trace reversible, supported, level lanes out from a visible waypoint.
     // A deep pit can still be an exit, but cannot be walked out of.
     static Plan plan(ServerPlayer owner,WatcherPath path,BlockPos stand,int max,Kind kind) {
@@ -49,7 +57,7 @@ final class WatcherReveal {
                 var point=Vec3.atBottomCenterOf(next);
                 if (point.distanceToSqr(center)>MAX_LEG*MAX_LEG || !path.walkable(next) || !path.loadedTo(next)
                         || !offAim(owner,point) || point.distanceTo(owner.position())>Math.min(64,max+MAX_LEG)
-                        || point.distanceTo(owner.position())<5) break;
+                        || tooClose(owner.position(),center,point)) break;
                 if (dx!=0 && dz!=0 && (!path.walkable(last.offset(dx,0,0))
                         || !path.walkable(last.offset(0,0,dz)))) break;
                 if (path.concealed(point)) {
@@ -76,56 +84,16 @@ final class WatcherReveal {
     private final Plan plan;
     private final WatcherPath path;
     private final VecDeltaCodec codec=new VecDeltaCodec();
-    private final Runnable show;
-    private final double initialDistance;
-    private int delay;
-    private boolean passing, sent;
+    private boolean passing;
 
-    WatcherReveal(ServerPlayer owner,Plan plan,Runnable show) {
+    WatcherReveal(ServerPlayer owner,Plan plan) {
         this.plan=plan;
-        this.show=show;
         path=new WatcherPath(owner);
-        var start=Vec3.atBottomCenterOf(plan.start);
-        codec.setBase(start);
-        initialDistance=start.distanceTo(owner.position());
-        delay=20+CommonClass.random.nextInt(61);
-    }
-
-    boolean sent() { return sent; }
-
-    private boolean safe(ServerPlayer owner,BlockPos point) {
-        return path.walkable(point) && path.loadedTo(point) && offAim(owner,Vec3.atBottomCenterOf(point));
-    }
-
-    // Recheck intermediate cells before sending the first packet. A wall
-    // or a missing floor can invalidate either lane during the delay.
-    private boolean lane(ServerPlayer owner,BlockPos from,BlockPos to) {
-        int dx=Integer.compare(to.getX(),from.getX()), dz=Integer.compare(to.getZ(),from.getZ());
-        for (var pos=from;!pos.equals(to);pos=pos.offset(dx,0,dz)) {
-            if (!safe(owner,pos)) return false;
-            if (dx!=0 && dz!=0 && (!path.walkable(pos.offset(dx,0,0))
-                    || !path.walkable(pos.offset(0,0,dz)))) return false;
-        }
-        return safe(owner,to);
+        codec.setBase(Vec3.atBottomCenterOf(plan.start));
     }
 
     Result tick(ServerPlayer owner,ServerPlayer fake) {
         var feet=fake.position();
-        double distance=feet.distanceTo(owner.position());
-        boolean closing=Vec3.atBottomCenterOf(plan.start).distanceTo(owner.position())<initialDistance-1.5;
-        if (!sent) {
-            if (closing || distance<=4 || !path.loadedTo(plan.start) || !path.walkable(plan.start)
-                    || !path.concealed(feet) || !owner.level().noCollision(fake,fake.getBoundingBox())) return Result.CANCEL;
-            if (--delay>0) return Result.WAIT;
-            if (!lane(owner,plan.start,plan.stand) || !lane(owner,plan.stand,plan.end)
-                    || path.blocked(Vec3.atBottomCenterOf(plan.stand).add(0,1.62,0))
-                    || plan.kind==Kind.PASS && !path.concealed(Vec3.atBottomCenterOf(plan.end))) return Result.CANCEL;
-            show.run();
-            sent=true;
-            return Result.WAIT;
-        }
-        if (closing || distance<=4 || owner.isSprinting() && distance<=6 && distance<initialDistance-0.2)
-            return Result.FLEE;
         if (!path.loadedTo(plan.stand) || !path.loadedTo(plan.end)
                 || plan.kind==Kind.PASS && !path.concealed(Vec3.atBottomCenterOf(plan.end)))
             return Result.FLEE;
@@ -143,11 +111,11 @@ final class WatcherReveal {
         // Stop on the first clear eye ray. At 1/8 block per tick the far
         // shoulder is still behind the edge as the face comes into view.
         if (plan.kind==Kind.PEEK && owner.hasLineOfSight(fake)) return Result.STAND;
-        if (!reached) return Result.WAIT;
+        if (!reached) return Result.WALKING;
         if (plan.kind!=Kind.PASS) return Result.STAND;
         if (passing) return Result.FLEE;
         passing=true;
-        return Result.WAIT;
+        return Result.WALKING;
     }
 
     private void move(ServerPlayer owner,ServerPlayer fake,Vec3 next,Vec3 delta) {
