@@ -131,6 +131,8 @@ public final class ChatCheck {
             config.set("events.visitor.tuning.chat", false).apply();
             checkAudience(source, other, packets, () -> manager.setTotalTicks(clock, 14000));
             commands.execute("horror stop", source);
+            manager.setTotalTicks(clock, 6000);
+            checkLearning(source, other, packets, config, () -> manager.setTotalTicks(clock, 14000));
             config.set("events.tab_join.tuning.chat", false).apply();
             packets.clear();
             commands.execute("horror join Cedar 30", source);
@@ -144,6 +146,52 @@ public final class ChatCheck {
             packets.clear();
         }
         System.out.println("NIGHTCHECK OK Russian and English, custom greetings, questions, sleep, public reactions and cleanup");
+    }
+
+    private static void checkLearning(CommandSourceStack source, ServerPlayer other, List<Packet<?>> packets,
+                                      TestSettings config, Runnable sunset) throws Exception {
+        var server = source.getServer();
+        var players = server.getPlayerList();
+        var storage = server.overworld().getDataStorage();
+        var original = PlayerMemory.of(server);
+        var memory = new PlayerMemory();
+        var viewer = source.getPlayerOrException();
+        var commands = server.getCommands().getDispatcher();
+        var type = ChatType.bind(ChatType.CHAT, other);
+        try {
+            storage.set(PlayerMemory.TYPE, memory);
+            config.set("privacy.recordChat", true).set("events.tab_join.tuning.learnedOneIn", 1).apply();
+            Text.install(Text.parse("""
+                    {"ru":{"greetings":["общий привет"],"questions":["общий вопрос"],"reactions":["ответ"]}}
+                    """));
+            for (String text : List.of("Всем привет!", "ты где?", "вы где", "ложитесь пж", "hello", "hey everyone"))
+                players.broadcastChatMessage(PlayerChatMessage.unsigned(other.getUUID(), text), other, type);
+            packets.clear();
+            require(commands.execute("horror join Maple 30", source) == 1, "unrelated mimic learns public chat");
+            ticks(60);
+            require(speech(packets).equals(List.of("Всем привет!")), "learned group greeting in server language");
+            players.broadcastChatMessage(PlayerChatMessage.unsigned(other.getUUID(), "кайф"), other, type);
+            ticks(140);
+            require(speech(packets).equals(List.of("Всем привет!", "ответ", "вы где")),
+                    "reaction avoids echo, group question without question mark");
+            players.broadcastChatMessage(PlayerChatMessage.unsigned(other.getUUID(), "новость"), other, type);
+            ticks(40);
+            sunset.run();
+            ticks(40);
+            require(speech(packets).equals(List.of("Всем привет!", "ответ", "вы где", "кайф", "ложитесь пж"))
+                    && memory.messages(other.getUUID()).size() == 8 && memory.messages(viewer.getUUID()).isEmpty(),
+                    "later learned reaction and sleep request, no feedback loop");
+            commands.execute("horror stop", source);
+            packets.clear();
+            config.set("events.tab_join.tuning.learnedOneIn", 0).apply();
+            commands.execute("horror join Cedar 30", source);
+            ticks(60);
+            require(speech(packets).equals(List.of("общий привет")), "configured-only dialogue");
+            System.out.println("NIGHTCHECK OK new public messages shared across mimic names in all four categories");
+        } finally {
+            PlayerEvents.stop(viewer);
+            storage.set(PlayerMemory.TYPE, original);
+        }
     }
 
     private static void checkAudience(CommandSourceStack source, ServerPlayer other, List<Packet<?>> packets,

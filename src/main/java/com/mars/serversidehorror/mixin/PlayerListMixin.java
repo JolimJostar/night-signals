@@ -23,7 +23,7 @@ public abstract class PlayerListMixin {
     @Inject(method = "broadcastChatMessage(Lnet/minecraft/network/chat/PlayerChatMessage;"
             + "Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/ChatType$Bound;)V", at = @At("TAIL"))
     private void nightSignalsChat(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound type, CallbackInfo ci) {
-        if (PlayerMemory.publicChat(sender, message, type)) EventCatalog.publicMessage(sender);
+        if (PlayerMemory.publicChat(sender, message, type)) EventCatalog.publicMessage(sender, message.signedContent());
     }
 
     @Inject(method = "remove", at = @At("HEAD"))

@@ -22,6 +22,39 @@ import net.minecraft.world.level.storage.LevelData;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
 public final class PlayerMemoryCheck {
+    private static void checkLearning(TestSettings config, UUID id, UUID second) {
+        var random = net.minecraft.util.RandomSource.create(10);
+        var greeting = SharedChat.Kind.GREETING;
+        var memory = new PlayerMemory();
+        memory.append(id, "привет");
+        var codec = PlayerMemory.TYPE.codec();
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        var old = codec.encodeStart(ops, memory).getOrThrow().getAsJsonObject();
+        old.getAsJsonObject(id.toString()).remove("shared_count");
+        memory = codec.parse(ops, old).getOrThrow();
+        require(memory.messages(id).equals(List.of("привет"))
+                && memory.shared().pick(greeting, true, 0, random) == null, "older history is never backfilled");
+        memory.append(id, "здарооова");
+        memory = codec.parse(ops, codec.encodeStart(ops, memory).getOrThrow()).getOrThrow();
+        require("здарооова".equals(memory.shared().pick(greeting, false, 0, random)),
+                "newly recorded chat survives reopening");
+        memory.append(second, "здарооова");
+        config.set("privacy.historyLimit", 1).apply();
+        memory.append(id, "other");
+        require("здарооова".equals(memory.shared().pick(greeting, false, 0, random)),
+                "same phrase from another player survives eviction");
+        memory.append(second, "other");
+        require(memory.shared().pick(greeting, false, 0, random) == null, "last copy expires");
+        config.set("privacy.historyLimit", 50).apply();
+        require(memory.shared().pick(greeting, false, 0, random) == null, "no expired copies after expanding limit");
+        for (String text : List.of("xaero-waypoint:house:10:12:15", "/msg me hi", "где база 100 70?",
+                "где пароль?", "https://example.org?", "ладно я походу спать", "под кроватью", "привет\nвсем"))
+            require(SharedChat.classify(text) == null, "ineligible for shared chat " + text);
+        require(SharedChat.classify("you guys here?") == SharedChat.Kind.QUESTION
+                && SharedChat.classify("everyone sleep pls") == SharedChat.Kind.SLEEP
+                && SharedChat.classify("када успели") == SharedChat.Kind.QUESTION, "bilingual category checks");
+    }
+
     public static void run(ServerPlayer other, BlockPos pos) {
         var level = other.level();
         var server = level.getServer();
@@ -41,6 +74,7 @@ public final class PlayerMemoryCheck {
         try (var config = new TestSettings()) {
             store.set(PlayerMemory.TYPE, memory);
             config.only().set("privacy.rememberSkins", false).apply();
+            checkLearning(config, id, other.getUUID());
             list.placeNewPlayer(connection, player, CommonListenerCookie.createInitial(profile, false));
             var record = memory.get(id);
             require(record != null && record.logout().isEmpty(), "real join initializes memory without logout");

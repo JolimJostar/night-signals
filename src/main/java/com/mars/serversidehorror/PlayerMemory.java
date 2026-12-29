@@ -36,6 +36,7 @@ public final class PlayerMemory extends SavedData {
     static final class Profile {
         private static final Codec<Profile> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.listOf().optionalFieldOf("messages", List.of()).forGetter(p -> p.lines),
+                Codec.INT.optionalFieldOf("shared_count", 0).forGetter(p -> p.sharedCount),
                 GlobalPos.CODEC.optionalFieldOf("bed").forGetter(p -> p.bed),
                 ServerPlayer.RespawnConfig.CODEC.optionalFieldOf("respawn").forGetter(p -> p.respawn),
                 Logout.CODEC.optionalFieldOf("logout").forGetter(p -> p.logout),
@@ -45,6 +46,8 @@ public final class PlayerMemory extends SavedData {
         ).apply(i, Profile::new));
 
         private final List<String> lines;
+        // Only this suffix came through the live chat hook since learning was introduced.
+        private int sharedCount;
         private Optional<GlobalPos> bed;
         private Optional<ServerPlayer.RespawnConfig> respawn;
         private Optional<Logout> logout;
@@ -53,9 +56,10 @@ public final class PlayerMemory extends SavedData {
         // Monotonic process time is meaningful only during this connection, including across respawns.
         private Long connectedAt;
 
-        private Profile(List<String> lines, Optional<GlobalPos> bed, Optional<ServerPlayer.RespawnConfig> respawn,
+        private Profile(List<String> lines, int sharedCount, Optional<GlobalPos> bed, Optional<ServerPlayer.RespawnConfig> respawn,
                         Optional<Logout> logout, IntStream joins, long sessions, long seconds) {
             this.lines = new ArrayList<>(lines.subList(Math.max(0, lines.size() - MAX_LINES), lines.size()));
+            this.sharedCount = Math.clamp(sharedCount, 0, this.lines.size());
             this.bed = bed;
             this.respawn = respawn;
             this.logout = logout;
@@ -65,7 +69,7 @@ public final class PlayerMemory extends SavedData {
         }
 
         private Profile() {
-            this(List.of(), Optional.empty(), Optional.empty(), Optional.empty(), IntStream.empty(), 0, 0);
+            this(List.of(), 0, Optional.empty(), Optional.empty(), Optional.empty(), IntStream.empty(), 0, 0);
         }
 
         Optional<GlobalPos> bed() { return bed; }
@@ -79,6 +83,8 @@ public final class PlayerMemory extends SavedData {
     static final SavedDataType<PlayerMemory> TYPE = ModSavedData.type("player_memory", PlayerMemory::new,
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Profile.CODEC).xmap(PlayerMemory::new, data -> data.players));
     private final Map<UUID, Profile> players;
+    private SharedChat shared;
+    private int indexedLimit;
 
     PlayerMemory() { this(Map.of()); }
     private PlayerMemory(Map<UUID, Profile> saved) { players = new HashMap<>(saved); }
@@ -155,15 +161,38 @@ public final class PlayerMemory extends SavedData {
         if (!Settings.current().enabled || !type.chatType().is(ChatType.CHAT) || type.targetName().isPresent()
                 || message.isSystem() || !message.sender().equals(sender.getUUID()) || !message.filterMask().isEmpty()) return false;
         String line = message.signedContent();
-        if (line.isBlank() || line.startsWith("/") || line.length() > 256) return false;
+        if (line.isBlank() || line.stripLeading().startsWith("/") || line.length() > 256) return false;
         if (CommonClass.historyEnabled()) of(sender.level().getServer()).append(sender.getUUID(), line);
         return true;
     }
 
     void append(UUID id, String line) {
-        var lines = edit(id).lines;
+        var profile = edit(id);
+        var lines = profile.lines;
+        int max = limit();
+        if (indexedLimit != max) shared = null;
+        if (shared != null) {
+            if (profile.sharedCount >= max) shared.remove(lines.get(lines.size() - max));
+            shared.add(line);
+        }
         lines.add(line);
-        if (lines.size() > limit()) lines.subList(0, lines.size() - limit()).clear();
+        if (lines.size() > max) lines.subList(0, lines.size() - max).clear();
+        profile.sharedCount = Math.min(max, profile.sharedCount + 1);
+    }
+
+    // Rebuild once after loading or changing the retention limit. New messages update the index in place.
+    SharedChat shared() {
+        int max = limit();
+        if (shared == null || indexedLimit != max) {
+            indexedLimit = max;
+            shared = new SharedChat();
+            for (var profile : players.values()) {
+                int end = profile.lines.size();
+                for (int i = end - Math.min(max, profile.sharedCount); i < end; i++)
+                    shared.add(profile.lines.get(i));
+            }
+        }
+        return shared;
     }
 
     List<String> messages(UUID id) {
@@ -176,7 +205,11 @@ public final class PlayerMemory extends SavedData {
     static void clearMessages(MinecraftServer server) {
         var memory = server.overworld().getDataStorage().get(TYPE);
         if (memory == null) return;
-        for (var profile : memory.players.values()) profile.lines.clear();
+        for (var profile : memory.players.values()) {
+            profile.lines.clear();
+            profile.sharedCount = 0;
+        }
+        memory.shared = null;
         memory.setDirty();
     }
 }

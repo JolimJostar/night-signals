@@ -1,6 +1,6 @@
-# Night Signals 0.5.4 for Minecraft Java 26.3
+# Night Signals 0.5.5 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.4.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.5.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -82,7 +82,7 @@ Use `/horror join EchoVale 30` to show a yellow join message and a private playe
 
 TAB visitors greet after about three seconds. Seven seconds later they ask a daytime question or ask players to sleep if it is night. A guest who stays until nightfall can also ask for sleep once. A public message from any real player can prompt a private reaction about two seconds later. A burst of messages gets at most one response per viewer every six seconds. No one else sees your guest's lines.
 
-Add your own phrases to the [four lists](docs/configuration.md#visitor-dialogue) in the chat file. Every TAB mimic draws from those shared lists, including automatic visits. The language, occasion and visible audience determine which list it uses. The separate `/horror visitor` command still uses its configured character and script.
+Add your own phrases to the [four lists](docs/configuration.md#visitor-dialogue) in the chat file. Every TAB mimic can also learn from new public chat in this world. By default, each line has a 50% chance to try a learned phrase that fits the language, occasion and visible audience. If there is no match, the mimic uses your configured list. Use `events.tab_join.tuning.learnedOneIn` to change this chance. The separate `/horror visitor` command still uses its configured character and script.
 
 A name already online or already visiting you cannot join a second time. A real login silently clears that name's fake entries before the real join. Names may start with a Bedrock dot and must fit the 16-character Java profile limit.
 
@@ -226,12 +226,12 @@ Run `horror help` from the server console or `/horror help` as an in-game operat
 
 Night Signals saves four kinds of information by player UUID in the world's `serversidehorror/player_memory.dat` saved data. There is no continuous movement sampling.
 
-- **Public chat recording is on by default.** Tell players that Night Signals keeps each player's newest 50 public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. Set `privacy.recordChat` to `false` to stop recording. Existing files with an explicit `false` keep that setting. Visitors never read recorded messages, even if old settings enable replay. Older anonymous history stays in its original save. Use `/resetMessages` to clear both histories.
+- **Public chat recording is on by default.** Tell players that Night Signals keeps each player's newest 50 public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. Set `privacy.recordChat` to `false` to stop recording. Existing files with an explicit `false` keep that setting. Tell players that any mimic can repeat eligible lines regardless of who wrote them. Only public chat recorded since 0.5.5 is eligible. Earlier history stays separate. Turning recording off also stops use of learned phrases. Use `/resetMessages` to clear recorded chat and the shared pool.
 - **Bed and respawn** track the last verified bed separately from the current personal respawn setting. Clearing that setting leaves the bed memory intact. The mod checks only loaded terrain and never assumes a remembered bed still exists.
 - **Login habits** count joins by weekday and hour in the server's local time and summarize completed session lengths. The save contains no individual login timeline.
 - **Last logout** stores one dimension, exact position and facing, replaced on the next disconnect.
 
-The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. The JVM setting `-Dnightsignals.disableChatHistory=true` disables recording. See [migration and validation](docs/configuration.md#migration-and-validation). Minecraft's normal logs and configured fictional lines are separate.
+The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. The JVM setting `-Dnightsignals.disableChatHistory=true` disables recording and use of learned lines. See [migration and validation](docs/configuration.md#migration-and-validation). Minecraft's normal logs and configured fictional lines are separate.
 
 ## Build and test
 

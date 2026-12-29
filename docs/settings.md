@@ -130,7 +130,8 @@ Use `events.tab_join.tuning` for these settings.
 | `chat` | `true` | boolean | Allow this visitor to speak |
 | `announceJoin` | `true` | boolean | Show the arrival message |
 | `announceLeave` | `true` | boolean | Show the departure message |
-| `replayOneIn` | `0` | integer 0 to 2147483647 | Ignored for compatibility. Visitors never sample recorded chat |
+| `learnedOneIn` | `2` | integer 0 to 2147483647 | One in N chance to try shared public chat before the configured list. Zero uses only configured lines |
+| `replayOneIn` | `0` | integer 0 to 2147483647 | Ignored for compatibility. Use learnedOneIn for the shared pool |
 
 ## visitor
 

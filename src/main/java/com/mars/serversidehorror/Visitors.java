@@ -98,13 +98,13 @@ final class Visitors extends SessionPart {
     }
 
     // One private reply per viewer, even when several visitors are in their player list.
-    static void publicMessage(ServerPlayer sender) {
+    static void publicMessage(ServerPlayer sender, int trigger) {
         if (!Settings.current().enabled || !Settings.current().capabilities.visitorMessages()) return;
         KEY.each(part -> {
             if (part.reactionCooldown > 0 || part.owner.level().getServer() != sender.level().getServer()) return;
             for (var visit : part.visits.values()) {
                 if (visit.conversation == null || !visit.run.id.options(Tuning.Join.class).chat()) continue;
-                visit.conversation.react();
+                visit.conversation.react(trigger);
                 part.reactionCooldown = 120;
                 break;
             }

@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.5` | 26.3 | [0.5.5](night-signals-26.3-0.5.5.jar) | TAB mimics learn shared dialogue from new public chat with bounded retention and no speaker matching |
 | `v0.5.4` | 26.3 | [0.5.4](night-signals-26.3-0.5.4.jar) | All TAB mimics use shared dialogue and never quote player history |
 | `v0.5.3` | 26.3 | [0.5.3](night-signals-26.3-0.5.3.jar) | Removes all trap placement, commands and generation. Keeps two bell sounds and potion breaking in the default operator library |
 | `v0.5.2` | 26.3 | [0.5.2](night-signals-26.3-0.5.2.jar) | The Stare, Following Gaze with a Watcher, a dedicated test command, player memory and localized visitor dialogue |

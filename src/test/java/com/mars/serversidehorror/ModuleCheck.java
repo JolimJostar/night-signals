@@ -84,7 +84,7 @@ public final class ModuleCheck {
             storage.set(ProfileStore.TYPE, new ProfileStore(List.of(new com.mojang.authlib.GameProfile(
                     speaker, "ReplayProbe"))));
             config.set("privacy.resolveTextures", false).set("privacy.readPlayerFiles", false).set("privacy.historyLimit", 1)
-                    .set("events.tab_join.tuning.replayOneIn", 1)
+                    .set("events.tab_join.tuning.replayOneIn", 1).set("events.tab_join.tuning.learnedOneIn", 1)
                     .set("events.tab_join.tuning.minMessageTicks", 3).set("events.tab_join.tuning.maxMessageTicks", 3)
                     .set("events.visitor.tuning.entries", List.of(new Tuning.Guest("TestGuest", List.of("scripted"))))
                     .set("events.visitor.tuning.minMessageTicks", 2).set("events.visitor.tuning.maxMessageTicks", 2);
@@ -97,12 +97,12 @@ public final class ModuleCheck {
                 boolean script = mode.equals("scripted") || mode.equals("short");
                 var id = script ? VISITOR : TAB_JOIN;
                 data.setPlayerMessages(List.of("unattributed legacy line"));
-                memory.append(viewer.getUUID(), "different player");
+                PlayerMemory.clearMessages(server);
                 if (!mode.equals("unknown")) {
                     memory.append(speaker, "outside retained window");
-                    memory.append(speaker, mode.equals("solo") || mode.equals("group") ? "Всем привет!" : "Приветик!");
+                    memory.append(other.getUUID(), mode.equals("solo") || mode.equals("group") ? "Всем привет!" : "Приветик!");
                 }
-                config.only(id.key).isolate(id).set("privacy.replayChat", !script)
+                config.only(id.key).isolate(id).set("privacy.replayChat", false).set("privacy.recordChat", true)
                         .set("capabilities.visitorMessages", true)
                         .set("events.visitor.tuning.minLifetimeTicks", mode.equals("short") ? 2 : 1000)
                         .set("events.visitor.tuning.maxLifetimeTicks", mode.equals("short") ? 2 : 1000).apply();
@@ -114,8 +114,8 @@ public final class ModuleCheck {
                 switch (mode) {
                     case "reset" -> require(server.getCommands().getDispatcher().execute("resetMessages", source) == 1
                             && data.getPlayerMessages().isEmpty() && memory.messages(speaker).isEmpty()
-                            && memory.messages(viewer.getUUID()).isEmpty(), "command cleared all saved messages");
-                    case "optOut" -> config.set("privacy.replayChat", false).apply();
+                            && memory.messages(other.getUUID()).isEmpty(), "command cleared all saved messages");
+                    case "optOut" -> config.set("privacy.recordChat", false).apply();
                     case "muted" -> config.set("capabilities.visitorMessages", false).apply();
                 }
                 PlayerEvents.tick();
@@ -130,7 +130,9 @@ public final class ModuleCheck {
                 var lines = packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
                         .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
                 var expected = switch (mode) {
-                    case "unknown", "recorded", "reset", "optOut", "solo", "group" -> List.of("здесь");
+                    case "unknown", "reset", "optOut", "solo" -> List.of("здесь");
+                    case "recorded" -> List.of("Приветик!");
+                    case "group" -> List.of("Всем привет!");
                     case "scripted" -> List.of("scripted");
                     default -> List.of();
                 };
@@ -146,7 +148,7 @@ public final class ModuleCheck {
             PlayerEvents.stop(viewer);
             packets.clear();
         }
-        System.out.println("NIGHTCHECK OK shared TAB dialogue even with legacy replay enabled, independent script and reset");
+        System.out.println("NIGHTCHECK OK shared TAB dialogue across authors, audience, opt-out, independent script and reset");
     }
 
     private static void vetoes(CommandSourceStack op) throws Exception {

@@ -306,7 +306,8 @@ final class ConfigReference {
             case "announceLeave" -> "Show the departure message";
             case "fallbackNames" -> "Manual fallback when no offline player is eligible";
             case "entries" -> "Each object has a name and a messages array. An empty array gives a silent visit";
-            case "replayOneIn" -> "Ignored for compatibility. Visitors never sample recorded chat";
+            case "replayOneIn" -> "Ignored for compatibility. Use learnedOneIn for the shared pool";
+            case "learnedOneIn" -> "One in N chance to try shared public chat before the configured list. Zero uses only configured lines";
             case "manualDelayTicks" -> id == VISITOR ? "Manual speech delay. Zero randomizes within the visit"
                     : "Delay for a manual door test";
             case "minDelayTicks", "maxDelayTicks" -> "Automatic delay after closing a door";

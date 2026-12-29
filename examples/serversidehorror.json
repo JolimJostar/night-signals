@@ -112,6 +112,7 @@
         "chat": true,
         "announceJoin": true,
         "announceLeave": true,
+        "learnedOneIn": 2,
         "replayOneIn": 0
       }
     },

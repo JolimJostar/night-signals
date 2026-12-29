@@ -23,14 +23,14 @@ public final class Text {
     record Pool(List<String> single, List<String> group) {
         static final Pool EMPTY = new Pool(List.of(), List.of());
         private static final Pattern SINGLE = Pattern.compile(
-                "(?iU)\\b(ты|тебя|тебе|тобой|твой|твоя|твоё|твои|занимаешься|поспи|ложись|давай|yourself)\\b");
+                "(?iU)\\b(ты|тебя|тебе|тобой|твой|твоя|твоё|твои|занимаешься|делаешь|спишь|будешь|поспи|ложись|давай|yourself)\\b");
         private static final Pattern GROUP = Pattern.compile(
-                "(?iU)\\b(вы|вас|вам|вами|ваш|ваша|ваше|ваши|всем|ребята|занимаетесь|поспите|ложитесь|давайте"
+                "(?iU)\\b(вы|вас|вам|вами|ваш|ваша|ваше|ваши|всем|ребята|занимаетесь|делаете|спите|будете|поспите|ложитесь|давайте"
                 + "|guys|everyone|everybody|anyone|you all|y'all|yourselves)\\b");
 
         List<String> forAudience(boolean multiple) { return multiple ? group : single; }
 
-        // Only unlabelled lines (old files and custom scripts) need a best-effort language check.
+        // Only unlabelled lines (old files, learned lines and custom scripts) need a best-effort language check.
         static boolean fits(String line, boolean multiple) {
             return !(multiple ? SINGLE : GROUP).matcher(line).find();
         }

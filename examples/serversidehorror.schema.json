@@ -619,12 +619,19 @@
                   "default": true,
                   "description": "Show the departure message"
                 },
+                "learnedOneIn": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647,
+                  "default": 2,
+                  "description": "One in N chance to try shared public chat before the configured list. Zero uses only configured lines"
+                },
                 "replayOneIn": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 2147483647,
                   "default": 0,
-                  "description": "Ignored for compatibility. Visitors never sample recorded chat"
+                  "description": "Ignored for compatibility. Use learnedOneIn for the shared pool"
                 }
               },
               "additionalProperties": false

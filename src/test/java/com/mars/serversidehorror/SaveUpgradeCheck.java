@@ -64,7 +64,7 @@ public final class SaveUpgradeCheck {
         var when = java.time.LocalDateTime.of(2026, 12, 27, 21, 15);
         memory.login(ID, when, 0);
         memory.finishSession(ID, 60_000_000_000L);
-        memory.append(ID, "new public line");
+        memory.append(ID, "приветик");
         var bed = player.blockPosition();
         var level = player.level();
         var previous = level.getBlockState(bed);
@@ -91,7 +91,8 @@ public final class SaveUpgradeCheck {
                 var reloaded = reopened.get(SavedDataHorror.TYPE);
                 var remembered = reopened.get(PlayerMemory.TYPE);
                 var record = remembered.get(ID);
-                SettingsCheck.require(remembered.messages(ID).equals(List.of("new public line"))
+                SettingsCheck.require(remembered.messages(ID).equals(List.of("приветик"))
+                        && "приветик".equals(remembered.shared().pick(SharedChat.Kind.GREETING, false, 0, player.getRandom()))
                         && record.joinsAt(when) == 1 && record.averageSeconds() == 60
                         && record.bed().orElseThrow().pos().equals(bed)
                         && record.respawn().orElseThrow().equals(player.getRespawnConfig())
