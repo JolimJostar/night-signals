@@ -209,20 +209,12 @@ final class ConfigReader {
     }
 
     List<Integer> selection(String name, List<Integer> allowed) {
-        return selection(name, allowed, allowed);
-    }
-
-    // Validate older lists intact, then drop retired choices even when supplied explicitly.
-    List<Integer> selection(String name, List<Integer> allowed, List<Integer> active) {
-        var values = integers(name, active, 0, Integer.MAX_VALUE, allowed.size());
+        var values = integers(name, allowed, 0, Integer.MAX_VALUE, allowed.size());
         properties.getAsJsonObject(name).addProperty("uniqueItems", true);
         properties.getAsJsonObject(name).getAsJsonObject("items").add("enum", JSON.toJsonTree(allowed));
         require(name, allowed.containsAll(values) && values.size() == new HashSet<>(values).size(),
                 "expected distinct IDs from " + allowed);
-        if (active.containsAll(values)) return values;
-        var retained = values.stream().filter(active::contains).toList();
-        resolved.add(name, JSON.toJsonTree(retained));
-        return retained;
+        return values;
     }
 
     List<Integer> weights(String name, Integer... fallback) {

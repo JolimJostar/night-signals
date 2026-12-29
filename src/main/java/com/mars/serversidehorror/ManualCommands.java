@@ -27,7 +27,7 @@ public final class ManualCommands {
             Sound & vision: door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: shuffle or choose jumpscare [1|3|4|6|7]. Customize with jumpscare pool.
             World edits: sign, head, myhead
-            Hazards: trap [1-3], dungeon, bedrock
+            Hazards: dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: explain [event ID], back, stop (personal), stop all (server-wide)""";
 
@@ -40,7 +40,7 @@ public final class ManualCommands {
             Звуки и эффекты · door, steps, mimic, escalation, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [1|3|4|6|7]. Выбор набора · jumpscare pool
             Изменения мира · sign, head, myhead
-            Опасности · trap [1-3], dungeon, bedrock
+            Опасности · dungeon, bedrock
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
             Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";
 
@@ -102,9 +102,6 @@ public final class ManualCommands {
                         .executes(c -> Jumpscares.setPool(c.getSource().getPlayerOrException(),
                                 StringArgumentType.getString(c, "designs")))));
             }
-            case TRAP -> node.then(argument("number", IntegerArgumentType.integer(1, 4)).executes(c ->
-                    self(c.getSource().getPlayerOrException(), EventCatalog.trap(
-                            IntegerArgumentType.getInteger(c, "number")))));
             case TAB_JOIN -> node.then(argument("name", StringArgumentType.word()).executes(c ->
                     self(c.getSource().getPlayerOrException(), EventCatalog.join(
                             StringArgumentType.getString(c, "name"), 0)))

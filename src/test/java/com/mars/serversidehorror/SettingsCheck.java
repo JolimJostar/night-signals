@@ -107,7 +107,7 @@ final class SettingsCheck {
                         case "natural" -> !cause.manual();
                         case "escalation.enabled" -> cause == FOLLOW_UP;
                         case "capabilities.worldEdits" -> id.edits();
-                        case "capabilities.hazards" -> id.family == Family.HAZARDS || id == WORLD_TRAPS;
+                        case "capabilities.hazards" -> id.family == Family.HAZARDS;
                         case "capabilities.travel" -> id.travels();
                         case "capabilities.sharedTime" -> id == LONG_NIGHT;
                         case "capabilities.structures" -> id.trigger == Trigger.GENERATION;
@@ -161,7 +161,6 @@ final class SettingsCheck {
     }
 
     private static void structures(ServerLevel level, BlockPos at) {
-        var trap = Identifier.parse("serversidehorror:traps/trap_7");
         var village = Identifier.parse("serversidehorror:village_old_plains");
         var dimension = level.dimension().identifier();
         var pos = at.east(5);
@@ -170,24 +169,16 @@ final class SettingsCheck {
         var adjacent = level.getBlockState(neighbor);
         WorldRules.age(level.getGameTime());
         try (var config = new TestSettings()) {
-            config.isolate(WORLD_TRAPS).set("graceDays", -1).set("events.world_traps.tuning.templates",
-                    java.util.stream.IntStream.rangeClosed(1, 17).boxed().toList()).apply();
-            for (int n = 1; n <= 17; n++) {
-                var id = Identifier.parse("serversidehorror:traps/trap_" + n);
-                boolean safe = n == 1 || n == 7 || n == 16;
-                require(WorldRules.generate(id, dimension) == safe && WorldRules.locate(level, id.toString()) == safe,
-                        "generated trap protection " + n);
+            config.isolate(OLD_VILLAGES).set("graceDays", -1).apply();
+            for (var pool : List.of("traps", "small_traps")) {
+                int count = pool.equals("traps") ? 17 : 4;
+                for (int n = 1; n <= count; n++) {
+                    var id = Identifier.parse("serversidehorror:" + pool + "/trap_" + n);
+                    require(!WorldRules.generate(id, dimension) && !WorldRules.locate(level, id.toString()),
+                            "removed trap ID " + id);
+                }
             }
-            config.set("events.world_traps.tuning.templates", List.of(1)).apply();
-            require(!WorldRules.generate(trap, dimension) && !WorldRules.locate(level, trap.toString()), "trap filter");
-            config.isolate(TRAP).set("events.trap.tuning.templates", List.of(1,2,3,4)).apply();
-            for (int n = 1; n <= 4; n++) {
-                var id = Identifier.parse("serversidehorror:small_traps/trap_" + n);
-                require(WorldRules.generate(id, dimension) == (n < 4) && WorldRules.locate(level, id.toString()) == (n < 4),
-                        "small trap protection " + n);
-            }
-            config.isolate(OLD_VILLAGES).apply();
-            require(WorldRules.generate(village, dimension), "village independent of trap list");
+            require(WorldRules.generate(village, dimension), "village still available");
             config.set("events.old_villages.enabled", false).apply();
             require(!WorldRules.generate(village, dimension) && !WorldRules.locate(level, village.toString()), "village disabled");
             config.isolate(STRUCTURE_MARKERS).set("enabled", false).apply();

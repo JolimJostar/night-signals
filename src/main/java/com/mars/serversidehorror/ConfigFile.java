@@ -40,6 +40,11 @@ final class ConfigFile {
         }
         boolean legacy = !input.has("schemaVersion") && !input.isEmpty();
         var notes = new ArrayList<String>();
+        // Drop removed sections before strict validation. Never rewrite the original file.
+        if (!legacy && input.get("events") instanceof JsonObject events) {
+            events.remove("trap");
+            events.remove("world_traps");
+        }
         var reader = new ConfigReader(legacy ? LegacyConfig.translate(input, notes) : input);
         var settings = new Settings(reader, legacy);
         var required = new JsonArray();

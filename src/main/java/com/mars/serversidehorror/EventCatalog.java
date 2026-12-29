@@ -42,7 +42,6 @@ public final class EventCatalog {
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case MIMIC -> MimicSteps::request;
-            case TRAP -> SmallTrap::request;
             case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> Decorations::request;
             case SPLASH -> WaterSplash::request;
             case BEDROCK -> BedrockPlatform::request;
@@ -53,7 +52,7 @@ public final class EventCatalog {
             case PREVIEW -> run -> EventRuntime.of(run.player).escalation.preview(run);
             case BACKROOMS -> Backrooms::request;
             case LEGACY_SOUND -> SoundList::request;
-            case DOOR_UNLOAD, OLD_VILLAGES, WORLD_TRAPS ->
+            case DOOR_UNLOAD, OLD_VILLAGES ->
                     run -> run.fail("Only available from a world hook.");
         };
     }
@@ -100,7 +99,6 @@ public final class EventCatalog {
     }
 
     static Binding scare(int design) { return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design)); }
-    static Binding trap(int number) { return new Binding(TRAP, run -> SmallTrap.request(run, number)); }
     static Binding join(String name, int seconds) { return new Binding(TAB_JOIN, run -> TabJoin.named(run, name, seconds)); }
     static Binding head(String name) { return new Binding(HEAD, run -> Decorations.request(run, name)); }
 

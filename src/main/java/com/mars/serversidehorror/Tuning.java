@@ -2,7 +2,6 @@ package com.mars.serversidehorror;
 
 import java.util.List;
 import java.util.function.IntUnaryOperator;
-import java.util.stream.IntStream;
 
 import static com.mars.serversidehorror.EventId.*;
 
@@ -31,14 +30,12 @@ interface Tuning {
             case BREAK_TORCHES, REPLACE_TORCHES -> new Torches(id, r);
             case LEAVES -> new Leaves(r);
             case SIGN, HEAD, SELF_HEAD, RANDOM_HEAD -> new Decoration(id, r);
-            case TRAP -> new Trap(r);
             case FIRE -> new Fire(r);
             case DUNGEON -> new Dungeon(r);
             case BEDROCK -> new Bedrock(r);
             case LEGACY_SOUND -> new Sounds(r);
             case LONG_NIGHT -> new Night(r);
             case BACKROOMS -> new Travel(r);
-            case WORLD_TRAPS -> new Structures(r);
             case STRUCTURE_MARKERS -> new Markers(r);
             case PREVIEW, OLD_VILLAGES -> throw new AssertionError();
         };
@@ -286,17 +283,6 @@ interface Tuning {
         }
     }
 
-    record Trap(List<Integer> templates, int radius, int manualRadius, boolean entities, int maxCandidates) implements Tuning {
-        @Override public String unavailable(Settings.Capabilities caps) {
-            return templates.isEmpty() ? "No small traps enabled." : null;
-        }
-        Trap(ConfigReader r) {
-            this(r.selection("templates", List.of(1, 2, 3, 4), List.of(1, 2, 3)), r.integer("radius", 80, 1, 128),
-                    r.integer("manualRadius", 12, 1, 128), r.flag("entities", true),
-                    r.integer("maxCandidates", 2048, 1, 8192));
-        }
-    }
-
     record Fire(int radius, float volume, float pitch) implements Tuning {
         Fire(ConfigReader r) { this(r.integer("radius", 8, 1, 32), r.volume("volume", 1), r.pitch("pitch", 1)); }
     }
@@ -341,15 +327,6 @@ interface Tuning {
         Travel(ConfigReader r) {
             this(r.selection("levels", List.of(0, 1, 2, 3, 4, 5)),
                     r.flag("boiler", true), r.flag("next", true), r.flag("room", true));
-        }
-    }
-
-    record Structures(List<Integer> templates) implements Tuning {
-        @Override public String unavailable(Settings.Capabilities caps) {
-            return templates.isEmpty() ? "No generated trap templates enabled." : null;
-        }
-        Structures(ConfigReader r) {
-            this(r.selection("templates", IntStream.rangeClosed(1, 17).boxed().toList(), List.of(1, 7, 16)));
         }
     }
 

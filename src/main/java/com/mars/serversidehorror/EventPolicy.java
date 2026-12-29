@@ -37,7 +37,7 @@ final class EventPolicy {
         if (!rule.in(dimension)) return "Dimension excluded.";
         var caps = settings.capabilities;
         if (id.edits() && !caps.worldEdits()) return "World edits disabled.";
-        if ((id.family == Family.HAZARDS || id == WORLD_TRAPS) && !caps.hazards()) return "Hazards disabled.";
+        if (id.family == Family.HAZARDS && !caps.hazards()) return "Hazards disabled.";
         if (id.travels() && !caps.travel()) return "Travel disabled.";
         if (id.scope == Scope.CLOCK && !caps.sharedTime()) return "Shared time disabled.";
         if (id.scope == Scope.WORLDGEN && !caps.structures()) return "Structures disabled.";

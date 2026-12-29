@@ -71,7 +71,7 @@ The operator command `/spawnFakePlayer` requests a watcher for every online play
 
 ## World edits and hazards
 
-Try these in a disposable world. Traps and falls can kill you. Edits persist when you save.
+Try these in a disposable world. Falls can kill you. Edits persist when you save.
 
 | Command | What happens |
 |---|---|
@@ -79,12 +79,11 @@ Try these in a disposable world. Traps and falls can kill you. Edits persist whe
 | `/horror head` | Places a configured player head. Optionally specify a name. |
 | `/horror myhead` | Places your player head. |
 | `/horror reopen` | Aim at a closed, unpowered hand-operated door within 24 blocks. Stay nearby for two seconds. It opens for everyone and stays open. |
-| `/horror trap` | Places a random small trap on a clear, flat surface and reports coordinates. Choose `/horror trap 1` (door cage), `2` (cake cage) or `3` (cauldrons). |
 | `/horror dungeon` | Looks for a 5×5×5 empty volume with an extra block of air on all sides at the configured floor height (default Y=-59). Builds a room and moves you inside only if it fits. Overworld only. |
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
 | `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-**Removed to protect player builds.** `/horror torches`, `/horror redstone`, `/horror leaves`, `/horror fire` and `/horror trap 4` return zero without changing the world. The same applies to `/breakTorches`, `/replaceTorches`, `/removeLeaves` and `/startRandomFire`. Old settings cannot restore these effects. See the [full list of changes](README.md#protecting-player-builds).
+**Removed to protect player builds.** `/horror torches`, `/horror redstone`, `/horror leaves` and `/horror fire` return zero without changing the world. The same applies to `/breakTorches`, `/replaceTorches`, `/removeLeaves` and `/startRandomFire`. Old settings cannot restore these effects. See the [full list of changes](README.md#protecting-player-builds).
 
 The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. The `/placeSign` and `/placeHead` commands take maximum then minimum radius. Searches can take several ticks and skip newly occupied sites. See the [event directory](docs/events.md) for each operator command's rule.
 

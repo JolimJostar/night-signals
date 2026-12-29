@@ -38,7 +38,8 @@ def commands():
              and (columns := line.split("|"))[5].strip().startswith("`")}
     controls = (JAVA / "CommandRegistry.java").read_text(encoding="utf-8")
     roots.update(re.findall(r'operator\("(\w+)"\)', controls))
-    require(len(roots) >= 18, f"Missing legacy command metadata. Found {sorted(roots)}")
+    require("setupNewTrap" not in roots, "Trap command must remain removed")
+    require(len(roots) >= 17, f"Missing legacy command metadata. Found {sorted(roots)}")
     return roots
 
 
@@ -62,14 +63,21 @@ def verify(jar, expected, roots, fixture):
     command_code = disassemble(jar, "CommandRegistry")
     literals = set(re.findall(r"// String (\w+)$", command_code, re.MULTILINE))
     aliases = roots & literals
-    require(len(aliases) == 18, f"Expected 18 original commands in {jar.name}, found {sorted(aliases)}")
-    count = 0
+    require("setupNewTrap" in literals, f"Missing historical trap command in {jar.name}")
+    require(len(aliases) == 17, f"Expected 17 retained commands in {jar.name}, found {sorted(aliases)}")
+    count = removed = 0
     with ZipFile(jar) as archive:
         for name in archive.namelist():
             if name.startswith("data/") and name.endswith(".json"):
-                local = (SOURCE / "resources" / name).read_text(encoding="utf-8")
+                path = SOURCE / "resources" / name
+                if name.startswith("data/serversidehorror/") and "trap" in name:
+                    require(not path.exists(), f"Removed trap resource restored: {name}")
+                    removed += 1
+                    continue
+                local = path.read_text(encoding="utf-8")
                 require(json.loads(archive.read(name)) == json.loads(local), f"Changed reference data {name}")
                 count += 1
+    require(removed == 52, f"Expected 52 retired trap definitions in {jar.name}")
     require(count > 0, "Missing worldgen data")
     print(f"REFERENCE PASS {jar.name} - {len(checked)} keys, {scalars} scalar defaults, "
           f"{len(aliases)} commands and {count} data files")

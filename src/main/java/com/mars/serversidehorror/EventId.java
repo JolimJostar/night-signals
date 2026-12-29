@@ -27,7 +27,6 @@ enum EventId {
     MINING         (TICK,      SOUNDS,    PRIVATE, BOTH,     "mining",   "fake_mining",        500_000, "fakeMining"),
     STEPS          (TICK,      MOVEMENT,  PRIVATE, BOTH,     "steps",    "fake_steps",         500_000, "fakeSteps"),
     MIMIC          (TICK,      MOVEMENT,  PRIVATE, BOTH,     "mimic",    "mimic_steps",        720_000),
-    TRAP           (TICK,      HAZARDS,   EDIT,    OPENER,   "trap",     "setting_up_new_traps",1_500_000, "setupNewTrap"),
     LEAVES         (TICK,      TERRAIN,   EDIT,    OPENER,   "leaves",   "removing_leaves",  2_000_000, "removeLeaves"),
     SIGN           (TICK,      DECOR,     EDIT,    OPENER,   "sign",     "random_signs",       500_000, "placeSign"),
     HEAD           (TICK,      DECOR,     EDIT,    OPENER,   "head",     "heads_from_list",    800_000, "placeHead"),
@@ -49,7 +48,6 @@ enum EventId {
     PREVIEW        (COMMAND,   SCARES,    PRIVATE, ISOLATED, "escalation", null, 0),
     BACKROOMS      (COMMAND,   TRAVEL,    TRIP,    ISOLATED, "backrooms",  null, 0),
     OLD_VILLAGES   (GENERATION,STRUCTURES,WORLDGEN,ISOLATED, null,       "old_villages", 0),
-    WORLD_TRAPS    (GENERATION,STRUCTURES,WORLDGEN,ISOLATED, null,       "traps", 0),
     STRUCTURE_MARKERS(GENERATION,STRUCTURES,WORLDGEN,ISOLATED, null,     null, 0);
 
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, TORCHES, HAZARDS,

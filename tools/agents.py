@@ -37,7 +37,7 @@ AREAS = {
                        "mixin/InteractionAccessor", "StuckDoorCheck"),
     "edits": java("Decorations", "EditCheck"),
     "scans": java("ScanBudget BlockSearch TerrainJob"),
-    "hazards": java("BedrockPlatform DungeonEntry SmallTrap ManualTravel TravelSafety Placement"),
+    "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
     "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns VanillaBackrooms",
                       "BackroomsCheck") + ["docs/backrooms.md", "tools/vanilla_backrooms.py"],
     "worldgen": java("WorldRules mixin/StructureMixin mixin/LocateCommandMixin "

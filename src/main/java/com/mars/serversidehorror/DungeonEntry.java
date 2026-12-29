@@ -13,7 +13,7 @@ final class DungeonEntry {
                 Identifier.fromNamespaceAndPath(Constants.MOD_ID, "rejoin_dungeon"));
         if (template.isEmpty()) return run.fail("Missing dungeon template.");
         var pos = Placement.place(run, template.get(), options.radius(), options.maxCandidates(),
-                options.floorY(), false, options.entities());
+                options.floorY(), options.entities());
         if (pos == null)
             return run.fail("No empty dungeon site with an air gap nearby.");
         return ManualTravel.land(run, pos.getX() + 2.5, pos.getY() + 1, pos.getZ() + 2.5);

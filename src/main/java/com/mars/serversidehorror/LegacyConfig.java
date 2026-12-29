@@ -40,7 +40,6 @@ final class LegacyConfig {
             events.add(id.key, rule);
             // Wake fires historically ignored world age, including grace_period.
             if (id == FIRE) rule.addProperty("worldGrace", false);
-            if (id == WORLD_TRAPS) rule.addProperty("worldGrace", flag("grace_period_applies_to_traps", true));
             if (id == STUCK_DOOR) rule.addProperty("cooldownSeconds", seconds("stuck_door_cooldown_seconds", 1800));
             if (id.legacy != null) {
                 boolean fallback = switch (id) {
@@ -88,6 +87,8 @@ final class LegacyConfig {
         // These keys were already inert in 0.4.53. Never activate retired content.
         if (flat.has("starer_list")) notes.add("Legacy starer_list is retired and remains ignored.");
         if (flat.has("backrooms_extra_layouts")) notes.add("Legacy backrooms_extra_layouts is retired and remains ignored.");
+        consumed.addAll(List.of("grace_period_applies_to_traps", "setting_up_new_traps_enable",
+                "setting_up_new_traps_chance", "traps_enable"));
         consumed.add("starer_list");
         consumed.add("backrooms_extra_layouts");
         if (flat.keySet().stream().noneMatch(consumed::contains))

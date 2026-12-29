@@ -542,15 +542,26 @@ public final class Check {
         var manager=server.getStructureTemplateManager();
         var templates=manager.listTemplates().filter(k->k.getNamespace().equals("serversidehorror")).distinct().toList();
         var structs=server.registryAccess().lookupOrThrow(Registries.STRUCTURE).keySet().stream().filter(k->k.getNamespace().equals("serversidehorror")).toList();
-        verify(templates.size()==46 && structs.size()==23,templates.size()+" templates and "+structs.size()+" structures");
+        verify(templates.size()==17 && structs.size()==2,templates.size()+" templates and "+structs.size()+" structures");
         for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
-        verify(root.getChildren().size()==33 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
+        verify(root.getChild("trap")==null && root.getChild("explain").getChild("trap")==null
+                && root.getChild("explain").getChild("world_traps")==null
+                && server.getCommands().getDispatcher().getRoot().getChild("setupNewTrap")==null,
+                "trap commands and event IDs removed");
+        verify(templates.stream().noneMatch(k->k.getPath().contains("trap"))
+                && structs.stream().noneMatch(k->k.getPath().contains("trap"))
+                && server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).keySet().stream()
+                    .noneMatch(k->k.toString().equals("serversidehorror:traps"))
+                && server.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).keySet().stream()
+                    .noneMatch(k->k.getNamespace().equals("serversidehorror") && k.getPath().contains("trap")),
+                "trap templates, structures, pools and set removed");
+        verify(root.getChildren().size()==32 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "33 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "32 commands and permissions");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");
@@ -654,8 +665,6 @@ public final class Check {
             run(op,"sign");
             run(op,"myhead");
             run(op,"head Alex");
-            for(int n=1;n<=3;n++) run(op,"trap "+n);
-            verify(server.getCommands().getDispatcher().execute("horror trap 4",op)==0, "explosive trap removed");
             run(op,"lightning");
             var origin=p.position();
             var dispatcher=server.getCommands().getDispatcher();

@@ -47,7 +47,7 @@ class Boundaries(unittest.TestCase):
     def test_deny_sibling_dependencies(self):
         for source, target in (("PhantomMining", "Footsteps"), ("Decorations", "WatcherSession$Pending"),
                                ("StuckDoor", "HauntedDoor"), ("TabJoin", "ScriptedVisitor"),
-                               ("ChestLid", "StuckDoor"), ("SmallTrap", "DungeonEntry"),
+                               ("ChestLid", "StuckDoor"), ("BedrockPlatform", "DungeonEntry"),
                                ("StepAudio$Sprint", "MimicSteps"), ("EventRuntime", "Jumpscares")):
             self.assertTrue(violation(source, target), (source, target))
 
