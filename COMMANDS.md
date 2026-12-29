@@ -1,6 +1,6 @@
-# Night Signals 0.4.18 · singleplayer and server commands for 26.3
+# Night Signals 0.4.19 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.18.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.4.19.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
 
@@ -31,7 +31,7 @@ Use `/horror jumpscare pool 2 4 7` to choose a personal rotation. Replace the nu
 |---|---|
 | `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
 | `/horror steps` | Seven walking steps approach from behind on flat ground. After 5–10 seconds, six sprinting steps follow your turns. [Footstep behavior](README.md#footsteps) |
-| `/horror mimic` | Walk for at least 65 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) matching your rhythm, one extra step and a private shriek. |
+| `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) matching your rhythm, one extra step and a private shriek. |
 | `/horror escalation` | Preview steps followed by a jumpscare after at least 12 seconds. Hold still and look into open space. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |
 | `/horror sound` | A random ambient scare within five blocks on each axis. |

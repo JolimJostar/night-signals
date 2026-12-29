@@ -12,11 +12,14 @@ import static com.mars.serversidehorror.CommonClass.random;
 /** A private copy of the player's server-side STEP rhythm. No simulated travelling entity. */
 final class MimicSteps {
     enum Phase { IDLE, DELAYED, LEARNING, CLOSE, MATCHED, LAST_STEP, SHRIEK }
+    private static final int DELAYED_TICKS = 300;
+    private static final int INVESTIGATION_TICKS = 80;
+    private static final int STOP_TICKS = 2;
     private record Echo(int due, BlockPos column) {}
     private final ServerPlayer player;
     private final ArrayDeque<Echo> pending = new ArrayDeque<>();
     private Phase phase = Phase.IDLE;
-    private int age, closeAt, matchAt, lag, stillTicks, quietUntil, due;
+    private int age, closeAt, matchAt, lagHalfTicks, carry, stillTicks, quietUntil, due;
     private boolean step, looking;
     private Vec3 last;
     private double farthest;
@@ -30,9 +33,9 @@ final class MimicSteps {
     boolean start() {
         if (active() || Footsteps.busy(player)) return false;
         phase = Phase.DELAYED;
-        age = quietUntil = stillTicks = 0;
-        closeAt = 600 + 300 + random.nextInt(101);
-        matchAt = closeAt + 200 + random.nextInt(101);
+        age = quietUntil = stillTicks = carry = 0;
+        closeAt = DELAYED_TICKS + 150 + random.nextInt(51);
+        matchAt = closeAt + 100 + random.nextInt(51);
         last = player.position();
         heard = stride = null;
         firstLook = -1;
@@ -52,20 +55,22 @@ final class MimicSteps {
 
     private void copy(Vec3 delta) {
         if (stride == null) {
-            lag = 7 + random.nextInt(6);
+            lagHalfTicks = 7 + random.nextInt(6);
             pending.clear();
         }
         double d = delta.horizontalDistance();
         stride = BlockPos.containing(last.x-3*delta.x/d, last.y, last.z-3*delta.z/d);
         // Replay the actual intervals. Reduce both the lag and the mistakes as it learns.
-        double remaining = Math.clamp((closeAt-age)/(double)(closeAt-600),0,1);
-        int delay = phase == Phase.MATCHED ? 0 : 1 + (int)Math.round((lag-1)*remaining);
+        double remaining = Math.clamp((closeAt-age)/(double)(closeAt-DELAYED_TICKS),0,1);
+        int halfTicks = phase == Phase.MATCHED ? 0 : 1 + (int)Math.round((lagHalfTicks-1)*remaining);
         if (remaining > 0) {
             double roll = random.nextDouble();
             if (roll < .02*remaining) return;
-            if (roll < .06*remaining) delay = Math.max(1,delay + (random.nextBoolean() ? 2 : -2));
+            if (roll < .06*remaining) halfTicks = Math.max(1,halfTicks + (random.nextBoolean() ? 2 : -2));
         }
-        int when = age + delay;
+        // Carry half ticks across steps, so near-sync alternates between zero and one tick.
+        int when = age + (halfTicks + carry) / 2;
+        carry = (halfTicks + carry) % 2;
         if (!pending.isEmpty()) when = Math.max(when,pending.getLast().due+1);
         pending.addLast(new Echo(when,stride));
     }
@@ -85,13 +90,13 @@ final class MimicSteps {
     }
 
     private void freeze() {
-        quietUntil = age + 40 + random.nextInt(61);
+        quietUntil = age + 20 + random.nextInt(31);
         pending.clear();
         stride = null;
     }
 
     private void investigate() {
-        if (heard == null || age-heardAt > 160) return;
+        if (heard == null || age-heardAt > INVESTIGATION_TICKS) return;
         Vec3 source = Vec3.atCenterOf(heard);
         Vec3 toward = source.subtract(last);
         boolean facing = player.getLookAngle().dot(toward.normalize()) > .85;
@@ -101,11 +106,11 @@ final class MimicSteps {
         double distance = toward.horizontalDistance();
         farthest = Math.max(farthest,distance);
         double approach = farthest-distance;
-        if (approach >= 1.5 || (turned && firstLook >= 0 && age-firstLook <= 160)) {
+        if (approach >= 1.5 || (turned && firstLook >= 0 && age-firstLook <= INVESTIGATION_TICKS)) {
             // Keep the original 45:20 weighting of the two remaining outcomes.
             if (random.nextInt(13) < 9) { end(); return; }
             freeze();
-            quietUntil = age + 100 + random.nextInt(101);
+            quietUntil = age + 50 + random.nextInt(51);
             heard = null;
             firstLook = -1;
             looking = false;
@@ -117,16 +122,25 @@ final class MimicSteps {
 
     private void stopped() {
         if (stride == null) return;
-        int when = age - stillTicks + 4 + random.nextInt(7);
+        int when = age - stillTicks + 2 + random.nextInt(4);
         if (phase == Phase.MATCHED) {
             pending.clear();
             phase = Phase.LAST_STEP;
             due = when;
+            if (age >= due) lastStep();
         } else {
             BlockPos tail = stride;
             freeze();
             pending.add(new Echo(when,tail));
         }
+    }
+
+    private void lastStep() {
+        // If the offset is over a chasm, use the remembered surface, then the player's.
+        if (footfall(stride) || (heard != null && footfall(heard)) || footfall(player.blockPosition())) {
+            phase = Phase.SHRIEK;
+            due = age + 2 + random.nextInt(2); // 2.5 ticks on average
+        } else end();
     }
 
     void tick() {
@@ -150,18 +164,12 @@ final class MimicSteps {
             if (!grounded || moving) {
                 phase = Phase.MATCHED;
             } else {
-                if (age >= due) {
-                    // If the offset is over a chasm, use the remembered surface, then the player's.
-                    if (footfall(stride) || (heard != null && footfall(heard)) || footfall(player.blockPosition())) {
-                        phase = Phase.SHRIEK;
-                        due = age + 5;
-                    } else end();
-                }
+                if (age >= due) lastStep();
                 age++;
                 return;
             }
         }
-        if (age == 600) phase = Phase.LEARNING;
+        if (age == DELAYED_TICKS) phase = Phase.LEARNING;
         if (age == closeAt) phase = Phase.CLOSE;
         if (age == matchAt) {
             phase = Phase.MATCHED;
@@ -176,11 +184,11 @@ final class MimicSteps {
         } else if (moving) {
             stillTicks = 0;
             if (beat && age >= quietUntil) copy(delta);
-        } else if (++stillTicks == 3) {
+        } else if (++stillTicks == STOP_TICKS) {
             // Ignore brief gaps in movement packets.
             stopped();
         }
-        if ((stillTicks == 0 || stillTicks >= 3) && !pending.isEmpty() && pending.getFirst().due <= age)
+        if ((stillTicks == 0 || stillTicks >= STOP_TICKS) && !pending.isEmpty() && pending.getFirst().due <= age)
             footfall(pending.removeFirst().column);
         age++;
     }

@@ -60,29 +60,32 @@ public final class EventCheck {
         var echo=PlayerEvents.of(p).mimic;
         var durations=new java.util.HashSet<Integer>();
         var stops=new java.util.HashSet<Integer>();
+        var shrieks=new java.util.HashSet<Integer>();
+        int cancellations=0;
         for (int trial=0;trial<64;trial++) {
             sounds.clear();
             p.snapTo(at,0,0);
             p.setOnGround(true);
             require(echo.start() && !echo.start(),"one mimic sequence");
-            for(int t=0;t<600;t++) {
+            for(int t=0;t<300;t++) {
                 if(t<25) move(p,echo,false); else echo.tick();
             }
-            require(echo.phase()==DELAYED && sounds.isEmpty(),"no distance-only steps in first 30s");
+            require(echo.phase()==DELAYED && sounds.isEmpty(),"no distance-only steps in first 15s");
             int learning=0, close=0;
-            do { echo.tick(); learning++; } while(echo.phase()==LEARNING && learning<=401);
-            require(echo.phase()==CLOSE && learning-1>=300 && learning-1<=400,"15-20s improvement");
+            do { echo.tick(); learning++; } while(echo.phase()==LEARNING && learning<=201);
+            require(echo.phase()==CLOSE && learning-1>=150 && learning-1<=200,"7.5-10s improvement");
             int[] beats={2,9,14,23,31};
             do {
                 close++;
                 if (close<=35) {
                     int tick=close;
                     move(p,echo,java.util.Arrays.stream(beats).anyMatch(x->x==tick));
-                    require(sounds.size()==java.util.Arrays.stream(beats).filter(x->x<tick).count(),
-                            "one tick behind irregular server steps");
+                    int expected=0;
+                    for (int i=0;i<beats.length;i++) if (tick>=beats[i]+i%2) expected++;
+                    require(sounds.size()==expected,"half-tick average behind irregular server steps");
                 } else echo.tick();
-            } while(echo.phase()==CLOSE && close<=301);
-            require(echo.phase()==MATCHED && close>=200 && close<=300,"10-15s near sync");
+            } while(echo.phase()==CLOSE && close<=151);
+            require(echo.phase()==MATCHED && close>=100 && close<=150,"5-7.5s near sync");
             durations.add(learning+close);
             sounds.clear();
             for(int t=0;t<200;t++) echo.tick();
@@ -95,19 +98,24 @@ public final class EventCheck {
             require(sounds.getLast().getZ()<p.getZ(),"fixed offset behind movement");
             sounds.clear();
             if (trial%2==0) {
-                for(int i=0;i<3;i++) echo.tick();
-                require(echo.phase()==LAST_STEP,"stop confirmed");
-                for(int i=0;i<12;i++) move(p,echo,i==1 || i==8);
-                require(sounds.size()==2 && echo.phase()==MATCHED,"resuming cancels pending finale");
-                sounds.clear();
+                echo.tick();
+                echo.tick();
+                if (echo.phase()==LAST_STEP) {
+                    for(int i=0;i<12;i++) move(p,echo,i==1 || i==8);
+                    require(sounds.size()==2 && echo.phase()==MATCHED,"resuming cancels pending finale");
+                    sounds.clear();
+                    cancellations++;
+                } else require(echo.phase()==SHRIEK && sounds.size()==1,"two-tick stop fires on confirmation");
             }
-            int tail=0;
-            for(int i=1;i<=25;i++) {
+            int tail=sounds.isEmpty()?0:2, shriek=0;
+            for(int i=tail+1;i<=25;i++) {
                 echo.tick();
                 if (tail==0 && !sounds.isEmpty()) tail=i;
-                if (tail!=0) require(sounds.size()==(i<tail+5 ? 1 : 2),"one step then one shriek five ticks later");
+                if (shriek==0 && sounds.size()==2) shriek=i;
             }
-            require(!echo.active() && tail>=4 && tail<=10 && sounds.size()==2 && !Footsteps.busy(p),
+            require(shriek-tail>=2 && shriek-tail<=3,"shriek follows by two or three ticks");
+            shrieks.add(shriek-tail);
+            require(!echo.active() && tail>=2 && tail<=5 && sounds.size()==2 && !Footsteps.busy(p),
                     "bounded ending with no rush");
             stops.add(tail);
             var foot=sounds.getFirst();
@@ -116,21 +124,21 @@ public final class EventCheck {
                     && scare.getSound().value().equals(SoundEvents.SCULK_SHRIEKER_SHRIEK)
                     && foot.getX()==scare.getX() && foot.getZ()==scare.getZ(),"private cue at last step");
         }
-        require(stops.size()==7 && durations.size()>1,"independently varying timings");
+        require(stops.size()==4 && shrieks.size()==2 && cancellations>0 && durations.size()>1,"independently varying timings");
         // Use the same stride spacing throughout the learning period and compare both ends.
         p.snapTo(at,0,0);
         sounds.clear();
         echo.start();
-        for(int i=0;i<600;i++) echo.tick();
+        for(int i=0;i<300;i++) echo.tick();
         int earlySum=0, lateSum=0, earlyCount=0, lateCount=0;
-        for(int i=0;i<300;i++) {
+        for(int i=0;i<150;i++) {
             int before=sounds.size();
             p.snapTo(p.getX(),p.getY(),p.getZ()+0.04,0,0);
             p.setOnGround(true);
-            if (i%16==0) p.level().gameEvent(GameEvent.STEP,p.position(),GameEvent.Context.of(p));
+            if (i%8==0) p.level().gameEvent(GameEvent.STEP,p.position(),GameEvent.Context.of(p));
             echo.tick();
-            if (sounds.size()>before && i<96) { earlySum+=i%16; earlyCount++; }
-            if (sounds.size()>before && i>=208) { lateSum+=i%16; lateCount++; }
+            if (sounds.size()>before && i<48) { earlySum+=i%8; earlyCount++; }
+            if (sounds.size()>before && i>=104) { lateSum+=i%8; lateCount++; }
         }
         require(earlyCount>=4 && lateCount>=4 && earlySum*lateCount>lateSum*earlyCount,
                 "delay improves during continuous movement");
@@ -143,7 +151,7 @@ public final class EventCheck {
             require(echo.start(),"start discovery test");
             for(int i=0;i<34;i++) {
                 move(p,echo,i==0 || i==9 || i==17);
-                if(i<5) require(sounds.isEmpty(),"noticeable early delay");
+                if(i<2) require(sounds.isEmpty(),"noticeable early delay");
             }
             require(!sounds.isEmpty(),"initial following");
             sounds.clear();
@@ -161,9 +169,9 @@ public final class EventCheck {
             echo.tick();
             if (echo.active()) {
                 hidden++;
-                for(int i=0;i<99;i++) move(p,echo,i%7==0);
-                require(sounds.isEmpty(),"discovery silence for at least five seconds");
-                for(int i=0;i<108;i++) echo.tick();
+                for(int i=0;i<49;i++) move(p,echo,i%7==0);
+                require(sounds.isEmpty(),"discovery silence for at least 2.5 seconds");
+                for(int i=0;i<55;i++) echo.tick();
                 p.snapTo(at,0,0);
                 // Returning more than three blocks in one tick must cancel even a quiet mimic.
                 echo.tick();
