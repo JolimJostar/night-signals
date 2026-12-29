@@ -25,6 +25,7 @@ public final class EventCheck {
         var saved=random;
         try {
             random=RandomSource.create(19);
+            StuckDoorCheck.run(p,at,sounds);
             walks(p,at,sounds);
             mimic(p,at,sounds);
             chain(p,at,sounds,dust);
