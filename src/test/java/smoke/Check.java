@@ -144,12 +144,15 @@ public final class Check {
                     if (sounds.isEmpty()) continue;
                     if (sounds.size()!=1) throw new AssertionError("multiple steps in one tick");
                     var pkt=sounds.getFirst();
-                    if (pkt.getSource()==SoundSource.BLOCKS) {
-                        if (firstRun>=0 || tick!=lastWalk+8 && tick!=0) throw new AssertionError("walk cadence");
+                    if (pkt.getSource()!=SoundSource.BLOCKS)
+                        throw new AssertionError("Both phases must use Blocks for Presence Footsteps compatibility");
+                    // Distinguish phases by the gap, independently of sound channel.
+                    if (firstRun<0 && (lastWalk<0 || tick-lastWalk<100)) {
+                        if (tick!=lastWalk+8 && tick!=0) throw new AssertionError("walk cadence");
                         lastWalk=tick;
                     } else {
                         if (firstRun<0) firstRun=tick;
-                        if (pkt.getSource()!=SoundSource.PLAYERS || pkt.getVolume()!=1.35f ||
+                        if (pkt.getVolume()!=1.35f ||
                                 pkt.getPitch()<.94f || pkt.getPitch()>1.06f ||
                                 tick-firstRun!=new int[]{0,4,7,11,14,18}[strides])
                             throw new AssertionError("sprint sound or timing");

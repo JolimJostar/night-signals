@@ -77,8 +77,10 @@ public final class Footsteps {
     private void play(BlockPos floor, double x, double z, boolean sprint) {
         var sound = level.getBlockState(floor).getSoundType();
         float pitch = sound.getPitch() * (sprint ? 0.94f + random.nextFloat() * 0.12f : 1f);
+        // Presence Footsteps filters player-channel steps when they match the floor.
+        // Both phases are phantom sounds, with no player entity to generate replacements.
         PlayerEvents.sound(player, x, floor.getY() + 1, z, sound.getStepSound(),
-                sprint ? SoundSource.PLAYERS : SoundSource.BLOCKS, sound.getVolume() * 1.35f, pitch);
+                SoundSource.BLOCKS, sound.getVolume() * 1.35f, pitch);
     }
 
     private boolean advance() {
