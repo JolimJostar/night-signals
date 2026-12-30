@@ -159,8 +159,11 @@ def test(files, temp, smoke, api=None, profile="", content=None):
     if content is not None and path.read_bytes() != content:
         raise SystemExit(f"GameTest rewrote the {profile} config")
     if content is None:
-        expected = (ROOT / "examples/serversidehorror.json").read_text(encoding="utf-8")
-        if path.read_text(encoding="utf-8") != expected:
+        # Resolve the public example before comparing the full first-run file, including compatibility keys.
+        from tools import test_config
+        expected = temp / "resolved-example.json"
+        test_config.run(["--export", ROOT / "examples/serversidehorror.json", expected], files)
+        if path.read_text(encoding="utf-8") != expected.read_text(encoding="utf-8"):
             raise SystemExit("Generated server config differs from the checked-in example")
 
 

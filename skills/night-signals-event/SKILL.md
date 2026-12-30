@@ -10,10 +10,10 @@ Read [AGENTS.md](../../AGENTS.md), [project context](../../docs/agent-context.md
 ## Trace one effect
 
 - Reproduce the behavior. Identify the stable ID, trigger, family, recipient, lifetime, first committed effect and all public command spellings in the [directory](../../docs/events.md).
-- Trace the real path through `EventRuntime.request`, `EventPolicy` and `EventCatalog`. Preserve source permissions and physical requirements. The natural roll, manual test and follow-up have different gates. World hooks use the shared policy directly.
-- Give each event its own state. Share small services such as `PrivateSound`, `StepAudio` or `BlockSearch`. Never call a sibling, look up its rules or dispatch recursively. Keep sequencing in the director.
+- Trace the real path through `EventRuntime.request`, `EventPolicy` and `EventCatalog`. Preserve source permissions and physical requirements. Check the natural and manual routes separately. Following Gaze also has a Watcher-specific gate. World hooks use the shared policy directly.
+- Give each event its own state. Share small services such as `PrivateSound`, `StepAudio` or `BlockSearch`. Never call a sibling, look up its rules or dispatch recursively. Keep visitor timing in `VisitorChain` and the Following Gaze cue in `EventPacing`.
 - Use `EventRun` for acceptance, progress and one terminal outcome. Observe value-only `EventOutcome` notices. Check session identity before using a deferred notice. Bound pending work and revalidate before writing. Use `SessionKey` with an owner and level for lasting effects. Restore temporary packets on stop, death, transfer or disconnect where appropriate. Never undo completed world edits.
-- Put typed settings in `Tuning` and `Settings`. Keep old aliases in `LegacyConfig`. Update `ConfigReference` and run `python tools/test_config.py --generate`. Verify the presets, schema and docs change together. Keep recovery commands available while disabled.
+- Put typed settings in `Tuning` and `Settings`. Keep old aliases in `LegacyConfig`. Update `ConfigReference` and run `python tools/test_config.py --generate`. List only playable events and usable controls in the generated guides and presets. Verify that the presets round-trip through the reader and the schema still accepts existing files. Keep recovery commands available while disabled.
 - Add classes to `tools/check_modules.py` and `tools/agents.py`. Confirm real 26.3 signatures against the extracted pinned server using `javap`. Keep test doubles and Geyser stubs out of production.
 
 ## Prove the behavior

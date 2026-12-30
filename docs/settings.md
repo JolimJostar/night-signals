@@ -43,13 +43,11 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `privacy.readPlayerFiles` | `true` | boolean | Allow offline player file lookups for names and equipment |
 | `privacy.resolveTextures` | `true` | boolean | Allow asynchronous remote profile lookup for unknown skins |
 | `privacy.useRememberedSkins` | `true` | boolean | Read stored profiles for appearances and names |
-| `privacy.replayChat` | `false` | boolean | Ignored for compatibility. All TAB mimics use shared dialogue |
 | `limits.scanBlocksPerTick` | `8192` | integer 256 to 131072 | Shared budget for resumable terrain scans per viewer per tick |
 | `limits.scanBlocksPerServerTick` | `65536` | integer 256 to 1048576 | Server budget shared across those viewers |
 | `limits.scanRaysPerTick` | `256` | integer 6 to 65536 | Visibility tests during resumable scans per viewer per tick. The budget applies across all active searches |
 | `limits.scanRaysPerServerTick` | `2048` | integer 6 to 262144 | Shared server limit on visibility tests during resumable scans |
 | `limits.maxRadius` | `128` | integer 1 to 256 | Reject overlarge terrain searches, including operator arguments |
-| `limits.maxQueuedEdits` | `256` | integer 1 to 4096 | Retired torch queue limit, ignored |
 | `limits.watcherSearchesPerTick` | `4` | integer 1 to 64 | Server budget for scheduled watcher searches and retries |
 | `limits.scanTimeoutTicks` | `7200` | integer 1 to 72000 | Deadline for a resumable terrain search |
 | `families.watchers` | `true` | boolean | Enable all members of the watchers family |
@@ -58,9 +56,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `families.movement` | `true` | boolean | Enable all members of the movement family |
 | `families.scares` | `true` | boolean | Enable all members of the scares family |
 | `families.sounds` | `true` | boolean | Enable all members of the sounds family |
-| `families.torches` | `true` | boolean | Retired family, ignored |
 | `families.hazards` | `true` | boolean | Enable all members of the hazards family |
-| `families.terrain` | `true` | boolean | Retired family, ignored |
 | `families.weather` | `true` | boolean | Enable all members of the weather family |
 | `families.time` | `true` | boolean | Enable all members of the time family |
 | `families.travel` | `true` | boolean | Enable all members of the travel family |
@@ -69,7 +65,6 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 
 Under `events.<id>`, use only the fields listed for that ID below.
 Dimension arrays accept namespaced identifiers such as `minecraft:overworld`.
-Retired events stay unavailable with any combination of switches. See the [event directory](events.md).
 
 | Key | Accepted | Meaning |
 | --- | --- | --- |
@@ -135,7 +130,6 @@ Use `events.tab_join.tuning` for these settings.
 | `maxReactionTicks` | `160` | integer 1 to 72000 | Delay in ticks between public chat and a reply |
 | `minGoodbyeTicks` | `40` | integer 1 to 72000 | Lead time in ticks before departure |
 | `maxGoodbyeTicks` | `160` | integer 1 to 72000 | Lead time in ticks before departure |
-| `replayOneIn` | `0` | integer 0 to 2147483647 | Ignored for compatibility. Use learnedOneIn for the shared pool |
 
 ## visitor
 
@@ -314,18 +308,6 @@ Use `events.jumpscare.tuning` for these settings.
 | `maxMovement` | `0.03` | number 0.0 to 1.0 | Maximum eye displacement during the steady-view wait |
 | `minLookAlignment` | `0.99985` | number 0.0 to 1.0 | Minimum look direction dot product for a steady view. One requires exact aim |
 
-## break_torches
-
-Removed to preserve standing and wall torches.
-
-Older settings are accepted for compatibility. No setting can restore this effect.
-
-## replace_torches
-
-Removed to prevent torch conversion and redstone activation.
-
-Older settings are accepted for compatibility. No setting can restore this effect.
-
 ## lightning
 
 Show a cosmetic strike without a world entity.
@@ -476,12 +458,6 @@ Use `events.mimic.tuning` for these settings.
 | `snapSettleTicks` | `2` | integer 0 to 1200 | Time to finish aiming after a quick turn |
 | `shriekPitch` | `1.0` | number 0.5 to 2.0 | Pitch of the final shriek |
 
-## leaves
-
-Removed to preserve foliage and the blocks it supports.
-
-Older settings are accepted for compatibility. No setting can restore this effect.
-
 ## splash
 
 Play a private splash at an open water surface.
@@ -596,12 +572,6 @@ Use `events.dungeon.tuning` for these settings.
 | `floorY` | `-59` | integer -64 to 315 | Bottom Y of the five-block dungeon. Requires air on all sides |
 | `entities` | `true` | boolean | Include entities stored in the template |
 | `maxCandidates` | `2048` | integer 1 to 8192 | Limit candidate location checks per placement |
-
-## fire
-
-Removed to prevent fire spread.
-
-Older settings are accepted for compatibility. No setting can restore this effect.
 
 ## long_night
 

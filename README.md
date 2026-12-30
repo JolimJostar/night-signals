@@ -4,13 +4,11 @@ Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated 
 
 ## Configure events
 
-[Configuration and migration](docs/configuration.md) · [Event directory](docs/events.md) · [All settings](docs/settings.md) · [Commands](COMMANDS.md) · [Development guide](docs/event-development.md)
+[Configuration and migration](docs/configuration.md) · [Event directory](docs/events.md) · [All settings](docs/settings.md) · [Commands](COMMANDS.md) · [Behavior](BEHAVIOR.md) · [Development guide](docs/event-development.md)
 
 **Existing flat configurations work without conversion.** Night Signals reads `config/serversidehorror.json` on startup. New files use schema version 2. You can start with a [manual-only preset](examples/manual-only/serversidehorror.json) or keep a short file containing only your overrides. A malformed file stays untouched and disables new activity until fixed.
 
 Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specific-players) to select who can trigger automatic scares. With `"eventWhitelist": []`, everyone is eligible. Operators can target any online player with `/horror target Alex steps` and clear that player's session with `/horror target Alex stop`.
-
-Version 0.5.0 fixed a disk-loading error affecting saved mask cycles, door cooldowns, clock ownership, remembered skins, chat history and Backrooms return points. Existing records keep their names and load automatically. The fix cannot restore data an older server already overwrote.
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self and operator routes for mining. Setting `events.mining.enabled` to `false` blocks all three. Setting just `events.mining.natural` to `false` leaves the two command routes available. Family switches and shared capability limits apply to every entry point.
 
@@ -18,23 +16,18 @@ The descriptions below use the shipped defaults. Settings cover individual phase
 
 ## Protecting player builds
 
-**Night Signals never removes or replaces a player-placed block.** Old saves cannot reliably tell who placed a block. Version 0.5.1 treats existing blocks as protected regardless of material or age. The same rule applies to automatic encounters, commands and old configurations.
+**Existing blocks are protected.** Automatic events and commands use the same placement checks. If the site is unsafe, the event skips it.
 
-| Effect | Risk | Decision |
-| --- | --- | --- |
-| `break_torches` and `replace_torches` | A standing or wall torch could disappear or power a circuit | Removed both effects. Light sources stay in place |
-| `leaves` | A persistence flag cannot prove ownership. Removing leaves can also break attachments | Removed all leaf deletion |
-| `fire` | A hidden ignition on waking could spread to a build | Removed real ignition, including the operator command |
-| `structure_markers` | A special input could replace a furnace and the block behind it, disturbing the inventory | Removed the furnace tick hook for all five marker items |
-| `dungeon` | The room used to carve through solid deepslate | Require a 5×5×5 empty site with a one-block air gap around it. Skip the trip if no site fits |
-| Small and generated traps | Earlier releases could place cages, explosives and other hazards | Removed all trap generation, placement commands and templates |
-| `bedrock` | A platform could interfere with a nearby build | Reuse existing bedrock or add one isolated block in air. Keep the landing clear |
-| `bed_sign` | Furniture or a player could occupy the spot | Only add a standing sign in loaded air beyond the foot of an intact respawn bed with a sturdy floor and no player in the way |
-| `door_reopen` and `door_unload` | A delayed update could target a changed door or activate an observer | Change only the open state of a matching intact door. Preserve both halves and suppress neighbor updates |
+| Effect | What changes in the shared world |
+| --- | --- |
+| Dungeon | Builds a 5×5×5 room in empty space with a one-block air gap on every side |
+| Bedrock | Reuses existing bedrock or adds one isolated block in air with a clear landing |
+| Bed sign | Places a real sign beyond the foot of an intact respawn bed, in loaded air with support and no player in the way |
+| Door reopening and chunk unload | Opens an intact door while preserving both halves and suppressing neighbor updates |
 
 Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Travel never clears an obstructed return point.
 
-Previously generated traps remain in place and can still activate. The update does not restore blocks lost before installation. For a world without shared placements or door openings, set `capabilities.worldEdits` to `false`. See [configuration](docs/configuration.md#block-protection) and [retired commands](COMMANDS.md#world-edits-and-hazards).
+Set `capabilities.worldEdits` to `false` to prevent shared placements and door openings. Existing world changes persist. See [block protection](docs/configuration.md#block-protection) and [commands that affect the world](COMMANDS.md#world-edits-and-hazards).
 
 ## Backrooms
 
@@ -48,15 +41,15 @@ Each player gets separate rolls for personal events, including fake visitors. On
 
 Each player’s pending events clear on death, disconnect or dimension change. Constructed destinations remain in the shared world.
 
-**Overworld generation** stays unchanged. Night Signals adds no villages or other structures to new chunks. Existing villages stay in place. The dungeon event still places a template in verified air. Backrooms terrain generates only in its own dimensions.
+**Overworld generation** stays unchanged. The dungeon event places a template in verified air. Backrooms terrain generates only in its own dimensions.
 
-**The Stare** is available in development builds with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
+**The Stare** starts with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
 
 **Following Gaze** happens in 10% of encounters. During the final half of The Stare, up to five seconds, the mobs turn together. Follow their gaze over your shoulder. If there is suitable cover, a private Watcher steps out or peeks around the edge 20–50 blocks away. The mobs track it until they resume normal behavior. The Watcher can stay longer and will flee if you approach or look directly at it. Other players see the mobs turn, but only you see the Watcher.
 
-The group looks at an empty spot if the Watcher is unavailable. The ending stays silent either way. The director makes one attempt, without extending the stare or retrying later. Turn off `pacing.gazeWatcher` to keep the empty ending. The explicit `/horror stare watcher` test still attempts the reveal. Manual tests use the Watcher self-command permissions. Adjust the [stare settings](docs/settings.md#stare) to change the radius, minimum group size, duration or ending chance.
+The group looks at an empty spot if the Watcher is unavailable. The ending stays silent either way. The Watcher gets one attempt during the stare. Turn off `pacing.gazeWatcher` to keep the empty ending. The explicit `/horror stare watcher` test still attempts the reveal. Manual tests use the Watcher self-command permissions. Adjust the [stare settings](docs/settings.md#stare) to change the radius, minimum group size, duration or ending chance.
 
-**Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The flash and thunder are the whole event. Lightning never summons a watcher or schedules a follow-up. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
+**Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
 
@@ -86,7 +79,7 @@ A hand-operated door can open on its own and **stay open for everyone**. Closed 
 - A chunk leaving server memory gets one independent 1 in 500 roll. On success, at most one eligible door is saved open. You may discover it when you return. Walking out of view alone does not unload a chunk.
 - An ordinary single or double chest behind you can briefly open. A 1 in 72,000 roll per eligible tick starts a five-second wait. Stay within six blocks and keep the lid clear. Both halves must be behind you at the start and when the lid opens. Turn quickly to catch it before it shuts 1.5 seconds later. Only you see and hear it. Nobody accesses the inventory, changes its real open count or activates redstone.
 
-Natural hauntings respect world age. Nearby openings use your personal break without scheduling a follow-up. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls. Flat configs retain the old inheritance rules.
+Natural hauntings respect world age. Nearby openings use your personal break. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls. Flat configs retain the old inheritance rules.
 
 ## Fake joins in TAB
 
@@ -104,7 +97,7 @@ A name already online or already visiting you cannot join a second time. A real 
 
 ## Watchers
 
-Each watcher or starer draws a random eligible player from this world. Other players take priority over the viewer, including offline players. If you are the only eligible player, you see your own appearance. The mod excludes the Herobrine and MarsThePlanet_ profiles, including dot-prefixed Bedrock names and manual requests. If nobody qualifies, the event skips that spawn. A watcher hides the name tag. A starer shows it. The old `starer_list` setting no longer chooses appearances. The enabled flags and chances still control their respective rolls.
+Each watcher or starer draws a random eligible player from this world. Other players take priority over the viewer, including offline players. If you are the only eligible player, you see your own appearance. The mod excludes the Herobrine and MarsThePlanet_ profiles, including dot-prefixed Bedrock names and manual requests. If nobody qualifies, the event skips that spawn. A watcher hides the name tag. A starer shows it. Each variant has its own enable switch and odds.
 
 The figure copies a skin, armor and both hands once at spawn. It uses current gear for online players and the selected hotbar slot and equipment from the last player save for offline players. A gear change after spawning has no effect. The figure follows its own gaze and escape behavior. It never copies player actions.
 
@@ -136,11 +129,11 @@ The watcher will run off a cliff or into lava if the edge hides it. It ignores h
 
 The watcher checks the route again when it starts running. If you moved or someone removed its cover, it can run into open ground and keep searching. If cornered, it waits. When there is no route to cover, turning your back gives it a chance to disappear. An unnoticed watcher times out after 30–60 seconds or when you leave the area.
 
-`/horror watcher` checks immediately using the natural 50-block search. It skips the natural spawn chance and grace period and does not schedule a follow-up. If placement fails, it reports the obstacle in private chat and checks again every five seconds (100 server ticks) from your current position and viewing direction. One request stays pending until the watcher spawns, you use `/horror watcher cancel` or `/horror stop`, die, disconnect or change dimensions. Repeating the command keeps the original timer. The green **Наблюдатель появился.** (English **Watcher spawned.**) message follows the actual spawn behind cover and tells you which reveal was chosen.
+`/horror watcher` checks immediately using the natural 50-block search. It skips the natural spawn chance and grace period. If placement fails, it reports the obstacle in private chat and checks again every five seconds (100 server ticks) from your current position and viewing direction. One request stays pending until the watcher spawns, you use `/horror watcher cancel` or `/horror stop`, die, disconnect or change dimensions. Repeating the command keeps the original timer. The green **Наблюдатель появился.** (English **Watcher spawned.**) message follows the actual spawn behind cover and tells you which reveal was chosen.
 
 To compare reveals, build two opaque pillars two blocks high with three empty blocks between them. Leave a flat, clear path behind them. Stand 24 blocks away facing the gap and keep the camera still. Try `/horror watcher step`, `/horror watcher peek` and `/horror watcher pass` separately. The requested mode stays fixed across retries. A forced pass waits for a crossing. A new turn toward the watcher or moving within 12 blocks can still interrupt the walk.
 
-Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Command and natural watcher searches use the same visibility checks. Torch edits no longer create watchers.
+Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Command and natural watcher searches use the same visibility checks.
 
 ## Water splash
 
@@ -148,7 +141,7 @@ Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/
 
 The server looks behind you and to either side for a clear path to an exposed surface 4-10 blocks from your ears. It needs two adjacent water source blocks and space above the splash. An isolated irrigation hole, a frozen surface, a solid wall or a submerged listener rules it out. Without a suitable spot the command explains where to stand and a natural attempt consumes no event.
 
-Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. The old `scary_sound_enable` and `scary_sound_chance` map to this roll. The old `scary_sound_list` maps to the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`. The default list contains bell resonance, bell ringing and potion breaking.
+Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. Use the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`. The default list contains bell resonance, bell ringing and potion breaking.
 
 ## Personal breaks
 
@@ -207,7 +200,7 @@ Automatic scares wait for six steady ticks of both position and camera direction
 
 Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A numbered command always shows the requested design and counts it toward the cycle if it belongs to the pool.
 
-The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Existing worlds begin with a fresh cycle on upgrade from 0.4.3. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. The [command guide](COMMANDS.md#jumpscare-designs) lists all five designs. Their original numbers are preserved for saved games.
+The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. The [command guide](COMMANDS.md#jumpscare-designs) lists all five designs. Their original numbers are preserved for saved games.
 
 Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the server's enabled designs and resume your saved cycle. The server can restrict design IDs, disable custom pools or let Java's Minimal particle setting apply.
 
@@ -265,7 +258,7 @@ python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --pr
 
 The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, Overworld registry checks, the dungeon template and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
 
-Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, restricted Backrooms routes and successful entry with absent or obsolete room archives. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
+Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, restricted Backrooms routes and standalone Backrooms startup. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 
@@ -273,4 +266,4 @@ These tests cannot establish what a connected client sees or hears, Bedrock tran
 
 ## Credits
 
-This port continues the supplied Night Signals 0.2.0 project. It includes work adapted from [Server-Side Horror 5.4 by Mars](https://github.com/Mars-The-Planet/server-side-horror/tree/6d22ba6eb4e4dca272bb03d157e5748237d7d171) under the [MIT license](LICENSE.txt). [BEHAVIOR.md](BEHAVIOR.md) covers the upstream 1.20.1 version. The 26.3 port uses the original Night Signals mask and 17 generated templates.
+This port continues the supplied Night Signals 0.2.0 project. It includes work adapted from [Server-Side Horror 5.4 by Mars](https://github.com/Mars-The-Planet/server-side-horror/tree/6d22ba6eb4e4dca272bb03d157e5748237d7d171) under the [MIT license](LICENSE.txt).
