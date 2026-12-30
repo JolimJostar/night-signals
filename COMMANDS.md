@@ -1,6 +1,6 @@
-# Night Signals 0.5.21 · singleplayer and server commands for 26.3
+# Night Signals 0.5.22 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.21.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.22.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -59,7 +59,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Also works as `/horror target Alex mining`. Checks below raised floors and bypasses daylight. The selected player hears the first hit immediately on the Blocks channel. If there is no concealed tunnel, try solid ground or a hillside. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Use it within 30 seconds. Aim briefly first on Java. Tap directly on Bedrock. Wait for three heavy blows and click again after 2.1 seconds. |
-| `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only you hear [one splash](README.md#water-splash). No watcher or follow-up. |
+| `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only the target hears [one splash](README.md#water-splash) on the Ambient channel in Java or the Players channel through Geyser. No watcher or follow-up. |
 | `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Наблюдатель появился.** (English **Watcher spawned.**) Retries check further candidates. Move or turn to restart near your aim. The success message names the reveal. |
 | `/horror watcher step` | Walk out of hiding and stand watching. |
 | `/horror watcher pass` | Cross between two hiding places. With only one usable hiding place the request waits for a crossing. |

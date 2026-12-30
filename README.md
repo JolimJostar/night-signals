@@ -1,6 +1,6 @@
-# Night Signals 0.5.21 for Minecraft Java 26.3
+# Night Signals 0.5.22 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.21.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.22.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -144,7 +144,7 @@ Use `/horror watcher random` for the normal mix. For one immediate attempt, try 
 
 ## Water splash
 
-Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/horror sound splash` to hear one splash on the Ambient channel. Only you hear it. Nothing spawns, moves or changes in the water.
+Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/horror sound splash` to hear one splash on the Ambient channel in Java or the Players channel through Geyser. Only the target hears it. The generic splash keeps the vanilla player splash recordings while avoiding the movement sound filter in Presence Footsteps. Nothing spawns, moves or changes in the water.
 
 The server looks behind you and to either side for a clear path to an exposed surface 4-10 blocks from your ears. It needs two adjacent water source blocks and space above the splash. An isolated irrigation hole, a frozen surface, a solid wall or a submerged listener rules it out. Without a suitable spot the command explains where to stand and a natural attempt consumes no event.
 
