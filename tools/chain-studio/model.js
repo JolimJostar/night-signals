@@ -95,6 +95,13 @@ const Chain = (() => {
     rule.choices.push(c);
     return c;
   }
+  // Draw from the quiet share only. Other follow-ups keep their exact odds.
+  function setChance(rule,index,value) {
+    if (!Number.isFinite(value)) throw Error('Enter a numeric percentage.');
+    const c = rule.choices[index];
+    c.chance = Math.max(0,Math.min(c.chance + remaining(rule),Math.round(value)));
+    return c.chance;
+  }
   function sample() {
     const d = blank();
     d.name = 'Cave echoes';
@@ -215,6 +222,6 @@ const Chain = (() => {
     return lines.join('\n');
   }
   return {categories,events,perTick,trigger,suggestions,blank,sample,custom,initialize,event,addOutcome,
-    addChoice,rulesFor,remaining,roll,validate,proposal};
+    addChoice,setChance,rulesFor,remaining,roll,validate,proposal};
 })();
 if (typeof module !== 'undefined') module.exports = Chain;

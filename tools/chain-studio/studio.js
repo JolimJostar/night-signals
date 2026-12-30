@@ -191,15 +191,22 @@ function eventButton(id,attrs='') {
   return `<button class="source ${e.color}" data-source="${id}" ${attrs}>${picture(id)}
     <span><strong>${esc(e.name)}</strong><small>${Chain.trigger(id)}</small></span></button>`;
 }
-function followup(c,i,j) {
+function followup(c,i,j,r,quiet) {
   const e = info(c.target);
   const selected = i === row && j === col;
+  const max = c.chance + quiet;
+  const label = esc(e.name + ' chance in ' + r.when);
   return `<div class="choice ${e.color} ${selected ? 'chosen' : ''}">
     <button data-rule="${i}" data-pick="${j}" title="${esc(c.notes || e.description)}">
       ${picture(c.target)}<span><strong>${esc(e.name)}</strong>
-        <small><b>${c.chance}%</b> · ${c.delay ? '+' + c.delay + 's' : 'Immediate'}</small>
+        <small>${c.delay ? '+' + c.delay + 's' : 'Immediate'}</small>
         ${c.condition ? '<small class="conditionText">' + esc(c.condition) + '</small>' : ''}</span>
     </button><button class="icon" data-source="${c.target}" title="Open this event’s outcomes">${icon('arrow',16)}</button>
+    <div class="odds" data-choice="${j}">
+      <input type="range" min="0" max="${max}" value="${c.chance}" aria-label="${label}" aria-valuetext="${c.chance}%">
+      <label class="percent"><input type="number" min="0" max="${max}" value="${c.chance}" inputmode="numeric"
+        aria-label="${label} in percent">%</label>
+    </div>
   </div>`;
 }
 function branch(r,i) {
@@ -208,7 +215,7 @@ function branch(r,i) {
     <button class="outcome-title" data-rule="${i}" title="${esc(r.when)}">
       ${icon('branch',17)}<strong>${esc(r.when)}</strong>${icon('pen',14)}</button>
     <div class="meter" aria-hidden="true">${r.choices.map(c=>`<div class="${info(c.target).color}" style="width:${c.chance}%"></div>`).join('')}</div>
-    ${r.choices.map((c,j)=>followup(c,i,j)).join('')}
+    ${r.choices.map((c,j)=>followup(c,i,j,r,quiet)).join('')}
     <div class="quiet">${icon('moon',16)}End quietly<span class="grow"></span><b>${quiet}%</b></div>
     <button data-add="${i}" class="wide">${icon('plus',16)}Add follow-up</button>
   </section>`;
@@ -350,9 +357,70 @@ function select(i,j) {
   panel('right');
 }
 
+// Keep the controls mounted while dragging, including when the edited choice changes.
+function selectOdds(input) {
+  const control = input.closest('.odds');
+  if (!control) return;
+  const i = +control.closest('[data-drop]').dataset.drop, j = +control.dataset.choice;
+  if (row === i && col === j) return;
+  row = i;
+  col = j;
+  tree.querySelector('.chosen')?.classList.remove('chosen');
+  tree.querySelector('.focused')?.classList.remove('focused');
+  control.closest('.choice').classList.add('chosen');
+  control.closest('.outcome').classList.add('focused');
+  details();
+}
+tree.addEventListener('focusin',e=>selectOdds(e.target));
+
+function adjustChance(input) {
+  const r = outcome();
+  if (!input.dataset.edited) {
+    checkpoint();
+    input.dataset.edited = 'yes';
+  }
+  const requested = Number(input.value);
+  const chance = Chain.setChance(r,col,requested);
+  const quiet = remaining(r);
+  if (requested > +input.max)
+    toast('This outcome has room for up to ' + chance + '%.');
+  const branch = tree.querySelector(`[data-drop="${row}"]`);
+  if (branch) {
+    const bars = branch.querySelectorAll('.meter div');
+    const controls = branch.querySelectorAll('.odds');
+    r.choices.forEach((c,j)=>{
+      bars[j].style.width = c.chance + '%';
+      for (const field of controls[j].querySelectorAll('input')) {
+        field.max = c.chance + quiet;
+        if (field !== input || requested !== chance) field.value = c.chance;
+        if (field.type === 'range') field.setAttribute('aria-valuetext',c.chance + '%');
+      }
+    });
+    branch.querySelector('.quiet b').textContent = quiet + '%';
+  } else graph();
+  const field = inspector.querySelector('[data-field=chance]');
+  if (field !== input || requested !== chance) field.value = chance;
+  $('#balance').textContent = quiet + '% left for a quiet ending';
+  save();
+}
+tree.oninput = e => {
+  if (!e.target.closest('.odds')) return;
+  selectOdds(e.target);
+  adjustChance(e.target);
+};
+tree.addEventListener('change',e=>{
+  if (e.target.closest('.odds')) delete e.target.dataset.edited;
+});
+tree.addEventListener('focusout',e=>{
+  if (!e.target.closest('.odds')) return;
+  delete e.target.dataset.edited;
+  if (link()) e.target.value = link().chance;
+});
+
 inspector.oninput = e => {
   const input = e.target, key = input.dataset.field;
   if (!key) return;
+  if (key === 'chance') return adjustChance(input);
   const item = link() || outcome();
   let value = input.value;
   if (input.type === 'number') value = Math.min(+input.max,Math.max(0,Math.round(Number(value))));
@@ -368,10 +436,6 @@ inspector.oninput = e => {
   item[key] = value;
   if (input.type === 'number' && (Number(input.value) > +input.max || Number(input.value) < 0)) {
     input.value = value;
-    if (key === 'chance') toast('This outcome has room for up to ' + input.max + '%.');
-  }
-  if (key === 'chance') {
-    $('#balance').textContent = remaining(outcome()) + '% left for a quiet ending';
   }
   graph();
   save();
@@ -514,7 +578,7 @@ function roll() {
 }
 function help() {
   dialog('How follow-ups work',`<p>Pick an event in the library. The game keeps its normal trigger and odds. The displayed defaults are for reference.</p>
-    <p>Name the outcomes of that event. For each outcome, add possible follow-ups and assign percentages. A single roll selects at most one. Unused odds, failed conditions and repeated events end quietly.</p>
+    <p>Name the outcomes of that event. Drag a slider or type a percentage on each follow-up card. Other chances stay fixed. A single roll selects at most one. Unused odds, failed conditions and repeated events end quietly.</p>
     <p>Use the arrow beside a follow-up to edit that event’s own outcomes. All incoming links share those rules. Network shows every source in the draft.</p>
     <p>Test roll lets you supply the player’s reaction and availability at each decision. It does not simulate Minecraft terrain or detect real player behavior.</p>
     <p>Drag the background to pan and scroll to zoom. Use Share proposal for a chat brief or JSON backup. These are proposals and require separate implementation.</p>`);
@@ -657,7 +721,7 @@ view.onwheel = e => {
   scale(zoom * Math.exp(-e.deltaY * .001),e.clientX-rect.left,e.clientY-rect.top);
 };
 view.onpointerdown = e => {
-  if (e.target.closest('button') || e.button !== 0) return;
+  if (e.target.closest('button,.odds') || e.button !== 0) return;
   panel('');
   const dx = e.clientX - offsetX, dy = e.clientY - offsetY;
   view.setPointerCapture(e.pointerId);
