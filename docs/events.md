@@ -19,7 +19,8 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`replace_torches`](settings.md#replace_torches) | `torches` | edit | `/horror redstone` | `replaceTorches` | Removed to prevent torch conversion and redstone activation |
 | [`lightning`](settings.md#lightning) | `weather` | tracked | `/horror lightning` | `hitPlayerLightning` | Show a cosmetic strike without a world entity |
 | [`mining`](settings.md#mining) | `sounds` | private | `/horror mining` | `fakeMining` | Simulate a hidden miner, including optional retreat, torch or sprint |
-| [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a walk, a sprint or both |
+| [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a nearby walk along a fixed path |
+| [`sprint`](settings.md#sprint) | `movement` | private | `/horror sprint` | `fakeSprint` | Rush up behind the viewer, following turns and movement |
 | [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | — | Echo the viewer's real step rhythm |
 | [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Removed to preserve foliage and the blocks it supports |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
@@ -64,6 +65,7 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `lightning` | tick | yes | 1800000 | yes | terminal | yes |
 | `mining` | tick | yes | 500000 | yes | opener or follower | yes |
 | `steps` | tick | yes | 500000 | yes | opener or follower | yes |
+| `sprint` | tick | yes | 500000 | yes | opener or follower | yes |
 | `mimic` | tick | yes | 720000 | yes | opener or follower | yes |
 | `splash` | tick | yes | 1000000 | yes | terminal | yes |
 | `stare` | tick | yes | 720000 | yes | terminal | yes |

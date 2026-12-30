@@ -523,25 +523,37 @@
       "excludedDimensions": [],
       "tuning": {
         "intervalTicks": 8,
-        "minPauseTicks": 100,
-        "maxPauseTicks": 200,
         "minLength": 4,
         "maxLength": 9,
         "searchRadius": 10,
         "attempts": 48,
         "manualLength": 7,
-        "walk": true,
         "volume": 1.35,
+        "pitch": 1.0
+      }
+    },
+    "sprint": {
+      "enabled": true,
+      "manual": true,
+      "selfCommand": true,
+      "operatorCommand": true,
+      "natural": true,
+      "oneIn": 500000,
+      "worldGrace": true,
+      "followUp": true,
+      "followUpWeight": 1,
+      "startsEscalation": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "distance": 8,
+        "strides": 6,
+        "blocksPerSecond": 5.612,
+        "volume": 1.5,
         "pitch": 1.0,
-        "sprint": {
-          "enabled": true,
-          "distance": 8,
-          "strides": 6,
-          "blocksPerSecond": 5.612,
-          "volume": 1.5,
-          "pitch": 1.0,
-          "pitchVariation": 0.06
-        }
+        "pitchVariation": 0.06
       }
     },
     "mimic": {

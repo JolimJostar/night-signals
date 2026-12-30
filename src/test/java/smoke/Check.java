@@ -162,47 +162,50 @@ public final class Check {
             level.setBlockAndUpdate(raised,Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(low.above(),Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(low.above(2),Blocks.STONE.defaultBlockState());
+            var dispatcher = server.getCommands().getDispatcher();
             for (boolean manual : new boolean[]{true,false}) {
                 if (manual) run(op,"steps");
                 else verify(fakeSteps(p), "random walk starts");
-                int lastWalk=-1, firstRun=-1, strides=0;
-                for (int tick=0;tick<400 && Footsteps.busy(p);tick++) {
+                int steps=0;
+                for (int tick=0;tick<300;tick++) {
                     sounds.clear();
                     PlayerEvents.tick();
                     if (sounds.isEmpty()) continue;
-                    if (sounds.size()!=1) throw new AssertionError("multiple steps in one tick");
                     var pkt=sounds.getFirst();
-                    if (pkt.getSource()!=SoundSource.BLOCKS)
-                        throw new AssertionError("Both phases must use Blocks for Presence Footsteps compatibility");
-                    // Distinguish phases by the gap, independently of sound channel.
-                    if (firstRun<0 && (lastWalk<0 || tick-lastWalk<100)) {
-                        if (tick!=lastWalk+8 && tick!=0) throw new AssertionError("walk cadence");
-                        if (pkt.getVolume()!=1.35f) throw new AssertionError("walk volume");
-                        lastWalk=tick;
-                    } else {
-                        if (firstRun<0) firstRun=tick;
-                        if (pkt.getVolume()!=1.50f ||
-                                pkt.getPitch()<.94f || pkt.getPitch()>1.06f ||
-                                tick-firstRun!=new int[]{0,4,7,11,14,18}[strides])
-                            throw new AssertionError("sprint sound or timing");
-                        double dx=pkt.getX()-p.getX(), dz=pkt.getZ()-p.getZ();
-                        if (strides==0 ? dx!=0 || dz!=-8 : dx!=8-strides || dz!=0)
-                            throw new AssertionError("sprint did not follow turn and movement "+dx+" "+dz);
-                        if (strides++==0) p.snapTo(at.east(2),90,0);
-                    }
+                    if (sounds.size()!=1 || pkt.getSource()!=SoundSource.BLOCKS
+                            || pkt.getVolume()!=1.35f || tick!=8*steps++)
+                        throw new AssertionError("walk sound or timing");
                 }
-                verify(lastWalk>=0 && (!manual || lastWalk==48) && firstRun-lastWalk>=100 &&
-                        firstRun-lastWalk<=200 && strides==6 && !Footsteps.busy(p),
-                        (manual?"manual":"random")+" walk, "+(firstRun-lastWalk)+" ticks of silence, six sprint steps");
+                verify((manual ? steps==7 : steps>=4 && steps<=9) && !Footsteps.busy(p),
+                        (manual?"manual":"random")+" walk ends without a delayed sprint");
+                if (manual) run(op,"sprint");
+                else verify(dispatcher.execute("fakeSprint @s",op)==1, "targeted sprint starts");
+                verify(dispatcher.execute("horror steps",op)==0 && dispatcher.execute("horror mimic",op)==0,
+                        "active sprint blocks walk and mimic");
+                int strides=0;
+                for (int tick=0;tick<24;tick++) {
+                    sounds.clear();
+                    PlayerEvents.tick();
+                    if (sounds.isEmpty()) continue;
+                    var pkt=sounds.getFirst();
+                    if (sounds.size()!=1 || pkt.getSource()!=SoundSource.BLOCKS || pkt.getVolume()!=1.50f
+                            || pkt.getPitch()<.94f || pkt.getPitch()>1.06f
+                            || tick!=new int[]{0,4,7,11,14,18}[strides])
+                        throw new AssertionError("sprint sound or timing");
+                    double dx=pkt.getX()-p.getX(), dz=pkt.getZ()-p.getZ();
+                    if (strides==0 ? dx!=0 || dz!=-8 : dx!=8-strides || dz!=0)
+                        throw new AssertionError("sprint did not follow turn and movement "+dx+" "+dz);
+                    if (strides++==0) p.snapTo(at.east(2),90,0);
+                }
+                verify(strides==6 && !Footsteps.busy(p), "six sprint steps with no walk");
                 p.snapTo(at,0,0);
             }
-            run(op,"steps");
-            for (int i=0;i<70;i++) PlayerEvents.tick();
-            verify(Footsteps.busy(p),"waiting for sprint");
+            run(op,"sprint");
+            PlayerEvents.tick();
             run(op,"stop");
             sounds.clear();
-            for (int i=0;i<220;i++) PlayerEvents.tick();
-            verify(sounds.isEmpty() && !Footsteps.busy(p),"stop cancels delayed sprint");
+            for (int i=0;i<25;i++) PlayerEvents.tick();
+            verify(sounds.isEmpty(), "stop cancels active sprint");
             verify(received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==2,
                     "no walking or sprint sounds leaked to a nearby player");
             checkPersonalEvents(op,p,other,at,received,sounds);
@@ -580,11 +583,11 @@ public final class Check {
                 && java.util.List.of("placeSign","placeHead").stream()
                     .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
                 "sign and head commands and event IDs removed");
-        verify(root.getChildren().size()==30 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
+        verify(root.getChildren().size()==31 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "30 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "31 commands and permissions");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");

@@ -15,6 +15,7 @@ interface Tuning {
         var r = rule.group("tuning");
         return switch (id) {
             case STEPS -> new Steps(r);
+            case SPRINT -> new Sprint(r, false);
             case MINING -> new Mining(r);
             case MIMIC -> new Mimic(r);
             case WATCHER, STARER, RANDOM_STARER, COPY -> new WatcherOptions(id, r);
@@ -70,27 +71,30 @@ interface Tuning {
     }
 
     record Sprint(boolean enabled, int distance, int strides, double blocksPerSecond,
-                  float volume, float pitch, float pitchVariation) {
+                  float volume, float pitch, float pitchVariation) implements Tuning {
+        @Override public String unavailable(Settings.Capabilities caps) {
+            return allowed(caps) ? null : "Sprinting footsteps disabled.";
+        }
         boolean allowed(Settings.Capabilities caps) { return enabled && caps.sprints() && volume > 0; }
         boolean allowed() { return allowed(Settings.current().capabilities); }
-        Sprint(ConfigReader r) {
-            this(r.flag("enabled", true), r.integer("distance", 8, 1, 24),
+        Sprint(ConfigReader r, boolean nested) {
+            this(!nested || r.flag("enabled", true), r.integer("distance", 8, 1, 24),
                     r.integer("strides", 6, 1, 24), r.decimal("blocksPerSecond", 5.612, 0.25, 20),
                     r.volume("volume", 1.5), r.pitch("pitch", 1), (float)r.decimal("pitchVariation", 0.06, 0, 0.5));
             r.require("strides", strides <= distance, "must not exceed distance");
         }
     }
 
-    record Steps(int intervalTicks, Range pause, Range length, int searchRadius, int attempts,
-                 int manualLength, boolean walk, float volume, float pitch, Sprint sprint) implements Tuning {
+    record Steps(int intervalTicks, Range length, int searchRadius, int attempts,
+                 int manualLength, float volume, float pitch) implements Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
-            return walk && volume > 0 || sprint.allowed(caps) ? null : "Walk and sprint disabled.";
+            return volume > 0 ? null : "Walking footsteps disabled.";
         }
         Steps(ConfigReader r) {
-            this(r.integer("intervalTicks", 8, 1, 1200), new Range(r, "PauseTicks", 100, 200, 0, 72000),
+            this(r.integer("intervalTicks", 8, 1, 1200),
                     new Range(r, "Length", 4, 9, 2, 32), r.integer("searchRadius", 10, 2, 32),
                     r.integer("attempts", 48, 1, 256), r.integer("manualLength", 7, 1, 24),
-                    r.flag("walk", true), r.volume("volume", 1.35), r.pitch("pitch", 1), new Sprint(r.group("sprint")));
+                    r.volume("volume", 1.35), r.pitch("pitch", 1));
         }
     }
 
@@ -120,7 +124,7 @@ interface Tuning {
                     r.integer("retreatSteps", 5, 0, 64), r.integer("retreatIntervalTicks", 8, 1, 1200),
                     r.integer("timeoutTicks", 3600, 1, 72000), r.volume("volume", 1), r.pitch("pitch", 1),
                     new Range(r, "GapTicks", 2, 4, 1, 1200), r.integer("hitIntervalTicks", 4, 1, 1200),
-                    new Sprint(r.group("sprint")), (float)r.decimal("pitchVariation", 0.05, 0, 0.5),
+                    new Sprint(r.group("sprint"), true), (float)r.decimal("pitchVariation", 0.05, 0, 0.5),
                     r.integer("digRange", 6, 0, 16), r.decimal("digAlignment", 0.85, 0, 1),
                     r.integer("retreatDelayTicks", 4, 1, 1200), r.volume("retreatVolume", 1.35),
                     r.volume("torchVolume", 1), r.volume("hitVolume", 1), r.volume("breakVolume", 1));

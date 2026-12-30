@@ -89,7 +89,7 @@ function paintScene(canvas) {
     block(light, a - 3, 26, 3);
     block(light, a + 3, 26, 3);
     block(near, a - 5, 32, 1, 11);
-  } else if (type === 'steps' || type === 'mimic') {
+  } else if (type === 'steps' || type === 'sprint' || type === 'mimic') {
     for (let i = 0; i < 4; i++) {
       const a = x + (i % 2 ? 2 : -4), b = 40 + i * 5;
       block(light, a, b, 2 + Math.floor(i / 2), 3);

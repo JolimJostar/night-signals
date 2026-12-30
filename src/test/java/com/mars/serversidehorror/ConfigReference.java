@@ -202,7 +202,8 @@ final class ConfigReference {
             case LIGHTNING -> "Show a cosmetic strike without a world entity";
             case STARE -> "Nearby mobs silently face you even during combat, then resume together";
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
-            case STEPS -> "Play a walk, a sprint or both";
+            case STEPS -> "Play a nearby walk along a fixed path";
+            case SPRINT -> "Rush up behind the viewer, following turns and movement";
             case MIMIC -> "Echo the viewer's real step rhythm";
             case LEAVES -> "Removed to preserve foliage and the blocks it supports";
             case SPLASH -> "Play a private splash at an open water surface";
@@ -256,7 +257,7 @@ final class ConfigReference {
             case "capabilities.travel" -> "Allow new trips and relocations";
             case "capabilities.sharedTime" -> "Allow changes to the shared clock";
             case "capabilities.privateSounds" -> "Allow private sound packets. Vanilla world and bolt sounds are separate";
-            case "capabilities.sprints" -> "Allow sprint audio in walking and mining";
+            case "capabilities.sprints" -> "Allow the sprint event and the mining sprint ending";
             case "capabilities.visitorMessages" -> "Allow join lines, departures and visitor speech";
             case "escalation.enabled" -> "Allow the fixed two-event encounter";
             case "escalation.graceEnabled" -> "Allow the personal break independently of follow-ups";
@@ -383,7 +384,7 @@ final class ConfigReference {
             case "investigate" -> "Approach weights in order of stop, pause, wait for gaze to move, hurry";
             case "interrupt" -> "Digging response weights in order of silence, retreat, private torch, sprint";
             case "endings" -> "Arrival weights in order of silence, private torch, retreat, sprint";
-            case "minPauseTicks", "maxPauseTicks" -> id == STEPS ? "Pause after the walk before sprinting" : "Timed mining pause";
+            case "minPauseTicks", "maxPauseTicks" -> "Timed mining pause";
             case "minTorchDelayTicks", "maxTorchDelayTicks" -> "Delay before revealing the private torch";
             case "torchTicks" -> "Private torch lifetime. Zero suppresses it";
             case "retreatSteps" -> "Maximum steps in reverse along the tunnel. Zero suppresses retreat";
@@ -396,16 +397,15 @@ final class ConfigReference {
             case "retreatVolume", "torchVolume", "hitVolume", "breakVolume" -> "Independent layer multiplier on mining volume. Zero silences this layer";
             case "hitIntervalTicks" -> "Cadence of hits on a single block";
             case "sprint.enabled" -> "Allow this event's own sprint";
-            case "sprint.distance" -> "First stride distance behind the viewer";
-            case "sprint.strides" -> "Number of strides, at most the starting distance";
-            case "sprint.blocksPerSecond" -> "Speed of the approaching strides";
+            case "distance", "sprint.distance" -> "First stride distance behind the viewer";
+            case "strides", "sprint.strides" -> "Number of strides, at most the starting distance";
+            case "blocksPerSecond", "sprint.blocksPerSecond" -> "Speed of the approaching strides";
             case "sprint.volume" -> "Sprint volume independent of the main effect";
             case "sprint.pitch" -> "Sprint pitch multiplier";
             case "minLength", "maxLength" -> "Automatic walk length in steps";
             case "searchRadius" -> "Range for a nearby walk origin";
             case "attempts" -> "Maximum walk path trials";
             case "manualLength" -> "Steps behind the viewer in the self test";
-            case "walk" -> "Play the walk before the optional sprint";
             case "delayedTicks" -> "Duration of the initial delayed echoes";
             case "minLearningTicks", "maxLearningTicks" -> "Time spent learning the rhythm";
             case "minCloseTicks", "maxCloseTicks" -> "Time in the close phase before matching";

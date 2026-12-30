@@ -22,6 +22,7 @@ AREAS = {
                     "WatcherAppearance Apparitions mixin/PlayerAccessor", "WatcherCheck AppearanceCheck"),
     "mining": java("PhantomMining mixin/MiningActionMixin", "MiningCheck"),
     "steps": java("Footsteps"),
+    "sprint": java("SprintSteps"),
     "mimic": java("MimicSteps"),
     "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
     "particles": java("Jumpscares GeyserPlayers") + ["src/main/resources/night-signals-masks.json"],

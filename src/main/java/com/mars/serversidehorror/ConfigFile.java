@@ -42,10 +42,12 @@ final class ConfigFile {
         var notes = new ArrayList<String>();
         // Drop removed sections before strict validation. Never rewrite the original file.
         if (!legacy) {
-            if (input.get("events") instanceof JsonObject events)
+            if (input.get("events") instanceof JsonObject events) {
+                splitSteps(events);
                 for (var key : List.of("trap", "world_traps", "sign", "head", "self_head", "random_head",
                         "old_villages", "structure_markers"))
                     events.remove(key);
+            }
             if (input.get("families") instanceof JsonObject families) {
                 families.remove("decor");
                 families.remove("structures");
@@ -58,6 +60,35 @@ final class ConfigFile {
         required.add("schemaVersion");
         reader.schema.add("required", required);
         return new Parsed(settings, reader.resolved, reader.schema, legacy, List.copyOf(notes));
+    }
+
+    // Combined v2 files stored the sprint under steps. Copy its policy before applying the walk switch.
+    private static void splitSteps(JsonObject events) {
+        if (!(events.get("steps") instanceof JsonObject steps)
+                || !(steps.get("tuning") instanceof JsonObject tuning)
+                || !(tuning.has("walk") || tuning.has("sprint") || tuning.has("minPauseTicks")
+                     || tuning.has("maxPauseTicks"))) return;
+        var old = new ConfigReader(events).group("steps");
+        boolean enabled = old.flag("enabled", true);
+        var options = old.group("tuning");
+        boolean walk = options.flag("walk", true);
+        var sprint = options.group("sprint");
+        boolean rush = sprint.flag("enabled", true);
+        tuning.remove("walk");
+        tuning.remove("minPauseTicks");
+        tuning.remove("maxPauseTicks");
+        var nested = tuning.remove("sprint");
+        if (!events.has("sprint")) {
+            var rule = steps.deepCopy();
+            rule.addProperty("enabled", enabled && rush);
+            rule.remove("tuning");
+            if (nested != null) {
+                nested.getAsJsonObject().remove("enabled");
+                rule.add("tuning", nested);
+            }
+            events.add("sprint", rule);
+        }
+        if (!walk) steps.addProperty("enabled", false);
     }
 
     static Parsed read(Path file) throws IOException {

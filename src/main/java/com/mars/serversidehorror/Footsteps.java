@@ -7,16 +7,14 @@ import net.minecraft.server.level.ServerPlayer;
 
 import static com.mars.serversidehorror.EventId.STEPS;
 
-/** The walk and its optional sprint belong to one viewer, one dimension and one request. */
+/** A private walk along a fixed path of nearby columns. */
 public final class Footsteps extends SessionPart {
     static final SessionKey<Footsteps> KEY = new SessionKey<>(Footsteps::new);
     private final ServerPlayer player;
     private final ArrayDeque<BlockPos> walk = new ArrayDeque<>();
     private Tuning.Steps options;
     private EventRun run;
-    private StepAudio.Sprint sprint;
-    private int age, next, pause;
-    private boolean heard;
+    private int age, next;
 
     private Footsteps(ServerPlayer player) { this.player = player; }
 
@@ -35,14 +33,6 @@ public final class Footsteps extends SessionPart {
         options = STEPS.options(Tuning.Steps.class);
         var origin = player.blockPosition();
         walk.clear();
-        if (!options.walk() || options.volume() <= 0) {
-            if (!options.sprint().allowed()) return request.fail("Both walk and sprint are disabled.");
-            sprint = new StepAudio.Sprint(options.sprint());
-            run = request;
-            heard = true;
-            age = next = 0;
-            return run.start();
-        }
         if (request.cause == EventCause.MANUAL || request.cause == EventCause.PREVIEW) {
             var direction = player.getDirection().getOpposite();
             for (int i = options.manualLength(); i > 0; i--) {
@@ -68,9 +58,6 @@ public final class Footsteps extends SessionPart {
         }
         if (walk.isEmpty()) return request.fail("Stand near solid ground and try again.");
         age = next = 0;
-        pause = options.pause().roll(random::nextInt);
-        heard = false;
-        sprint = null;
         run = request;
         return run.start();
     }
@@ -80,7 +67,6 @@ public final class Footsteps extends SessionPart {
         if (!run.valid() || advance()) {
             if (run.live()) run.complete();
             walk.clear();
-            sprint = null;
             run = null;
         }
     }
@@ -92,13 +78,10 @@ public final class Footsteps extends SessionPart {
             var floor = StepAudio.ground(player, walk.removeFirst());
             if (floor == null) continue;
             StepAudio.play(player, floor, floor.getX()+0.5, floor.getY()+1, floor.getZ()+0.5, options.volume(), options.pitch());
-            heard = true;
-            if (walk.isEmpty() && !options.sprint().allowed()) return true;
-            next = now + (walk.isEmpty() ? pause : options.intervalTicks());
+            if (walk.isEmpty()) return true;
+            next = now + options.intervalTicks();
             return false;
         }
-        if (!heard || !options.sprint().allowed()) return true;
-        if (sprint == null) sprint = new StepAudio.Sprint(options.sprint());
-        return sprint.advance(player);
+        return true;
     }
 }

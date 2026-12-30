@@ -3,6 +3,7 @@ package com.mars.serversidehorror;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 
 /** Stateless surface queries plus a short sprint timeline owned by its caller. */
 final class StepAudio {
@@ -30,15 +31,24 @@ final class StepAudio {
 
         Sprint(Tuning.Sprint options) { this.options = options; }
 
+        private Vec3 behind(ServerPlayer player, int index) {
+            double yaw = Math.toRadians(player.getYRot());
+            double distance = options.distance() - index;
+            return player.position().add(Math.sin(yaw) * distance, 0, -Math.cos(yaw) * distance);
+        }
+
+        boolean audible(ServerPlayer player) {
+            for (int i = 0; i < options.strides(); i++)
+                if (ground(player, BlockPos.containing(behind(player, i))) != null) return true;
+            return false;
+        }
+
         /** True once the final step has been attempted. Never starts or touches an event. */
         boolean advance(ServerPlayer player) {
             if (tick++ < next) return false;
-            double yaw = Math.toRadians(player.getYRot());
-            double distance = options.distance() - stride;
-            double x = player.getX() + Math.sin(yaw) * distance;
-            double z = player.getZ() - Math.cos(yaw) * distance;
-            var floor = ground(player, BlockPos.containing(x, player.getY(), z));
-            if (floor != null) play(player, floor, x, floor.getY() + 1, z,
+            var pos = behind(player, stride);
+            var floor = ground(player, BlockPos.containing(pos));
+            if (floor != null) play(player, floor, pos.x, floor.getY() + 1, pos.z,
                     options.volume(), options.pitch() * (1 - options.pitchVariation()
                             + PlayerEvents.random(player).nextFloat() * 2 * options.pitchVariation()));
             if (++stride == options.strides()) return true;

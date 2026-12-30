@@ -225,13 +225,32 @@ final class ConfigCheck {
             require(translated.resolved().equals(legacy.resolved()) == ignored.contains(key), "flat key " + key);
         }
         var inherited = ConfigFile.parse("{\"fake_steps_enable\":false}").settings();
-        for (var id : List.of(STEPS, MIMIC, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, CHEST))
+        for (var id : List.of(STEPS, SPRINT, MIMIC, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, CHEST))
             require(!inherited.rule(id).natural(), "missing v1 flags " + id);
+        var combined = ConfigFile.parse("""
+                {"schemaVersion":2,"events":{"steps":{"oneIn":91,"manual":false,"tuning":{
+                    "walk":false,"minPauseTicks":40,"maxPauseTicks":60,"sprint":{"strides":3,"volume":0.75}}}}}
+                """);
+        var sprint = combined.settings().rule(SPRINT);
+        require(!combined.settings().rule(STEPS).enabled() && sprint.enabled() && !sprint.manual()
+                && sprint.oneIn() == 91 && ((Tuning.Sprint)sprint.tuning()).strides() == 3
+                && ((Tuning.Sprint)sprint.tuning()).volume() == 0.75f, "v2 combined sprint policy and tuning");
+        require(ConfigFile.parse(combined.json()).json().equals(combined.json()), "split settings round trip");
+        var quiet = ConfigFile.parse("""
+                {"schemaVersion":2,"events":{"steps":{"tuning":{"sprint":{"enabled":false}}}}}
+                """).settings();
+        require(quiet.rule(STEPS).enabled() && !quiet.rule(SPRINT).enabled(), "old sprint switch");
+        var override = ConfigFile.parse("""
+                {"schemaVersion":2,"events":{"steps":{"enabled":false,"tuning":{"walk":true}},
+                    "sprint":{"enabled":true,"oneIn":31}}}
+                """).settings();
+        require(!override.rule(STEPS).enabled() && override.rule(SPRINT).enabled()
+                && override.rule(SPRINT).oneIn() == 31, "explicit sprint wins");
         var independent = ConfigFile.parse("{\"schemaVersion\":2,\"events\":{\"steps\":{\"enabled\":false}}}").settings();
-        require(!independent.rule(STEPS).enabled() && independent.rule(MIMIC).natural()
+        require(!independent.rule(STEPS).enabled() && independent.rule(SPRINT).enabled() && independent.rule(MIMIC).natural()
                 && independent.rule(CHEST).natural(), "v2 no inheritance");
         var explicit = ConfigFile.parse("{\"fake_steps_enable\":false,\"mimic_steps_enable\":true,\"fake_steps_chance\":-5}").settings();
-        require(explicit.rule(MIMIC).natural() && explicit.rule(STEPS).oneIn() == 0, "v1 explicit flags");
+        require(explicit.rule(MIMIC).natural() && explicit.rule(STEPS).oneIn() == 0 && explicit.rule(SPRINT).oneIn() == 0, "v1 explicit flags");
         for (String invalid : List.of("", "null", "[]", "{}{}", "{", "{\"enabled\":false}",
                 "{/* v2 strict */ \"schemaVersion\":2}", "{\"schemaVersion\":3}",
                 "{\"schemaVersion\":2,\"events\":{\"legacy_sound\":{\"tuning\":{\"sounds\":[\"a:b:c\"]}}}}",

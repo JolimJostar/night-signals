@@ -26,6 +26,7 @@ enum EventId {
     LIGHTNING      (TICK,      WEATHER,   TRACKED, TERMINAL, "lightning","random_lightning", 1_800_000, "hitPlayerLightning"),
     MINING         (TICK,      SOUNDS,    PRIVATE, BOTH,     "mining",   "fake_mining",        500_000, "fakeMining"),
     STEPS          (TICK,      MOVEMENT,  PRIVATE, BOTH,     "steps",    "fake_steps",         500_000, "fakeSteps"),
+    SPRINT         (TICK,      MOVEMENT,  PRIVATE, BOTH,     "sprint",   null,                 500_000, "fakeSprint"),
     MIMIC          (TICK,      MOVEMENT,  PRIVATE, BOTH,     "mimic",    "mimic_steps",        720_000),
     LEAVES         (TICK,      TERRAIN,   EDIT,    OPENER,   "leaves",   "removing_leaves",  2_000_000, "removeLeaves"),
     SPLASH         (TICK,      SOUNDS,    PRIVATE, TERMINAL, "sound",    "scary_sound",      1_000_000),
@@ -121,6 +122,7 @@ enum EventId {
     boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 
     boolean sameEncounter(EventId other) {
-        return this == other || family == WATCHERS && other.family == WATCHERS;
+        return this == other || family == WATCHERS && other.family == WATCHERS
+                || this == STEPS && other == SPRINT || this == SPRINT && other == STEPS;
     }
 }

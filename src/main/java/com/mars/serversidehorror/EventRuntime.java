@@ -120,7 +120,7 @@ final class EventRuntime {
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
         if (live.isEmpty()) return null;
-        if (id.family == Family.MOVEMENT && (has(STEPS) || has(MIMIC))) return "Footsteps already active.";
+        if (id.family == Family.MOVEMENT && (has(STEPS) || has(SPRINT) || has(MIMIC))) return "Footsteps already active.";
         if (cause == NATURAL && id.needsIdle() && !idle(null)) return "Another encounter is active.";
         if (cause == NATURAL && queued(id)) return "Event already pending.";
         return null;

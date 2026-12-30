@@ -4,7 +4,8 @@
 const Chain = (() => {
   const categories = [
     ['Sounds', 'blue', [
-      ['steps', 'Footsteps', 'steps', 'A walk or a sprint sounds close behind the player.'],
+      ['steps', 'Walking footsteps', 'steps', 'A walk follows a fixed path nearby.'],
+      ['sprint', 'Sprinting footsteps', 'steps', 'Fast footsteps close in from behind as the player moves or turns.'],
       ['mimic', 'Mimic steps', 'wave', 'Echo the player’s real walking rhythm.'],
       ['mining', 'Phantom mining', 'pick', 'A hidden miner works behind solid rock.'],
       ['splash', 'Water splash', 'drop', 'A disturbance breaks the surface of open water.'],
@@ -46,7 +47,7 @@ const Chain = (() => {
       events.set(id, {id, name, icon, description, scope, group, color});
   }
   // Informational defaults from docs/events.md. These never participate in follow-up odds.
-  const perTick = {steps:500000, mimic:720000, mining:500000, splash:1000000,
+  const perTick = {steps:500000, sprint:500000, mimic:720000, mining:500000, splash:1000000,
     watcher:120000, starer:420000, random_starer:420000, jumpscare:1080000,
     chest:72000, stare:720000, tab_join:720000, visitor:720000, lightning:1800000,
     void_loop:4320000, wrong_dimension:4320000, reconnect:4320000, other_you:4320000, last_message:4320000};
@@ -59,6 +60,7 @@ const Chain = (() => {
   const suggestions = {
     mimic:['Player discovers the mimic', 'Mimic shrieks undiscovered'],
     steps:['Player investigates', 'Footsteps fade'],
+    sprint:['Player turns around', 'Sprint ends'],
     watcher:['Player approaches', 'Player keeps their distance'],
     mining:['Player investigates', 'Player keeps moving'],
     visitor:['Player replies', 'No reply'],
@@ -101,7 +103,7 @@ const Chain = (() => {
     const [found,missed] = d.rules;
     found.choices.push(choice('watcher',20,12,'Cover nearby','A figure briefly emerges from cover along the player’s route.'));
     missed.choices.push(choice('mining',25,8,'In a cave','After the shriek fades, a pickaxe starts up behind solid rock.'),
-      choice('steps',10,15,'','A few hurried steps retreat into the distance.'));
+      choice('steps',10,15,'','A few walking steps sound nearby.'));
     addOutcome(d,'mining','Player investigates').choices.push(choice('watcher',15,10,'Cover nearby'));
     return d;
   }
