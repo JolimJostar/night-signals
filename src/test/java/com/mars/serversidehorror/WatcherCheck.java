@@ -440,7 +440,7 @@ public final class WatcherCheck {
             owner.snapTo(at,0,0);
             packets.clear();
             var attempt = events.request(EventId.WATCHER, EventCause.NATURAL);
-            check(attempt.queued() && events.escalation.available(),"no escalation in open field");
+            check(attempt.queued() && events.pacing.available(),"pending search spends no grace in open field");
             trunks(owner,at,true);
             for (int i=0;i<79;i++) { PlayerEvents.tick(); check(attempt.queued(),"no early automatic retry"); }
             PlayerEvents.tick();

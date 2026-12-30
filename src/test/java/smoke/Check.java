@@ -583,11 +583,14 @@ public final class Check {
                 && java.util.List.of("placeSign","placeHead").stream()
                     .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
                 "sign and head commands and event IDs removed");
-        verify(root.getChildren().size()==31 && root.getChild("chain").getChildren().size()==6 && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
+        verify(root.getChildren().size()==30 && root.getChild("chain").getChildren().size()==5
+            && root.getChild("chain").getChild("reconnect")==null && root.getChild("escalation")==null
+            && root.getChild("explain").getChild("reconnect")==null && root.getChild("explain").getChild("preview")==null
+            && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "31 commands and permissions");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "30 commands and permissions, retired chain routes absent");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");

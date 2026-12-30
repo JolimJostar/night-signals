@@ -21,7 +21,7 @@ MODULES = {
     "SPLASH": "WaterSplash",
     "LEGACY_SOUND": "SoundList",
     "TAB_JOIN": "TabJoin",
-    "VOID_LOOP WRONG_DIMENSION RECONNECT OTHER_YOU LAST_MESSAGE": "VisitorChain",
+    "VOID_LOOP WRONG_DIMENSION OTHER_YOU LAST_MESSAGE": "VisitorChain",
     "VISITOR": "ScriptedVisitor",
     "CHEST": "ChestLid",
     "STUCK_DOOR": "StuckDoor DoorTarget",
@@ -36,14 +36,14 @@ MODULES = {
     ),
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
-# PREVIEW belongs to the director. Retired IDs have config and diagnostics, never a handler.
+# Retired IDs have config and diagnostics, never a handler.
 RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE"}
-REGISTERED = {key for ids in MODULES for key in ids.split()} | {"PREVIEW"} | RETIRED
+REGISTERED = {key for ids in MODULES for key in ids.split()} | RETIRED
 SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateSound Profiles ProfileStore "
               "ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConfig Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
-RUNNER = {"EventRuntime", "Escalation", "PlayerAction", "EventCommands"}
+RUNNER = {"EventRuntime", "EventPacing", "PlayerAction", "EventCommands"}
 ADAPTERS = {"ServersideHorror", "CommandRegistry", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
 ACCESSORS = {"mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor"}
 

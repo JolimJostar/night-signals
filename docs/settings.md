@@ -17,11 +17,11 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | --- | --- | --- | --- |
 | `schemaVersion` | `2` | exactly 2 | Required version for nested settings |
 | `enabled` | `true` | boolean | Master switch for new activity. Recovery stays available |
-| `natural` | `true` | boolean | Allow automatic rolls, follow-ups and world hooks |
+| `natural` | `true` | boolean | Allow automatic rolls and world hooks |
 | `manual` | `true` | boolean | Allow commands that start new activity |
 | `legacyCommands` | `true` | boolean | Allow old operator commands to start events |
 | `graceDays` | `3` | integer -1 to 2147483647 | Wait until world age exceeds this many 24,000-tick days. Use -1 to skip |
-| `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers and followers to these dimension IDs. Empty allows all |
+| `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers to these dimension IDs. Empty allows all |
 | `naturalDimensions.exclude` | `[]` | up to 4096 items from text | Suppress all automatic activity in these dimensions. Manual tests stay available |
 | `capabilities.worldEdits` | `true` | boolean | Allow real edits and relocation platforms |
 | `capabilities.hazards` | `true` | boolean | Allow bedrock platforms and dungeons |
@@ -30,13 +30,9 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `capabilities.privateSounds` | `true` | boolean | Allow private sound packets. Vanilla world and bolt sounds are separate |
 | `capabilities.sprints` | `true` | boolean | Allow the sprint event and the mining sprint ending |
 | `capabilities.visitorMessages` | `true` | boolean | Allow join lines, departures and visitor speech |
-| `escalation.enabled` | `true` | boolean | Allow the fixed two-event encounter |
-| `escalation.graceEnabled` | `true` | boolean | Allow the personal break independently of follow-ups |
-| `escalation.graceSeconds` | `300` | integer 0 to 86400 | Length of the personal break in seconds |
-| `escalation.minDelayTicks` | `240` | integer 0 to 72000 | Delay before looking for a follower |
-| `escalation.maxDelayTicks` | `500` | integer 0 to 72000 | Delay before looking for a follower |
-| `escalation.maxWaitTicks` | `1200` | integer 1 to 72000 | Wait limit after the delay, including queued follower time |
-| `escalation.previewDelayTicks` | `240` | integer 0 to 72000 | Delay before the jumpscare in /horror escalation |
+| `pacing.graceEnabled` | `true` | boolean | Allow a personal break after a natural event starts |
+| `pacing.graceSeconds` | `300` | integer 0 to 86400 | Length of the personal break in seconds |
+| `pacing.gazeWatcher` | `true` | boolean | Allow a Watcher during Following Gaze. The explicit test can still request one |
 | `privacy.recordChat` | `true` | boolean | Save ordinary public player chat by speaker, including repeated lines |
 | `privacy.historyLimit` | `50` | integer 1 to 4096 | Newest recorded lines per player. Older settings above 50 count as 50 |
 | `privacy.rememberLocations` | `true` | boolean | Save the last known bed, personal respawn point and last logout position |
@@ -76,19 +72,16 @@ Retired events stay unavailable with any combination of switches. See the [event
 | Key | Accepted | Meaning |
 | --- | --- | --- |
 | `enabled` | boolean | Allow the event through any supported route |
-| `manual` | boolean | Allow self tests, operator commands and applicable preview steps |
+| `manual` | boolean | Allow self tests and operator commands |
 | `natural` | boolean | Allow this event on its automatic trigger |
 | `oneIn` | integer 0 to 2147483647 | Roll once per eligible trigger. Zero skips this roll only |
-| `worldGrace` | boolean | Honor graceDays for natural starts and followers |
+| `worldGrace` | boolean | Honor graceDays for natural starts |
 | `personalGrace` | boolean | Apply the personal break when this event ends a sequence |
 | `cooldownSeconds` | integer 0 to 86400 | Automatic reuse delay. Defaults to 0, or 1800 for stuck_door |
 | `dimensions` | up to 4096 items from text | Eligible source dimensions. Empty allows all |
 | `excludedDimensions` | up to 4096 items from text | Always refuse these source dimensions, even when listed above |
-| `selfCommand` | boolean | Allow the self command, its variants and applicable preview steps |
+| `selfCommand` | boolean | Allow the self command and its variants |
 | `operatorCommand` | boolean | Allow the legacy operator command for this event |
-| `startsEscalation` | boolean | Allow a natural success to request a different follower |
-| `followUp` | boolean | Allow selection as the second event, independently of oneIn and natural |
-| `followUpWeight` | integer 0 to 1000000 | Relative weight among eligible followers. Zero removes this choice |
 
 ## chest
 
@@ -112,7 +105,7 @@ Use `events.chest.tuning` for these settings.
 
 Show an offline name in the viewer's player list.
 
-Fields under `events.tab_join` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.tab_join` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.tab_join.tuning` for these settings.
 
@@ -146,7 +139,7 @@ Use `events.tab_join.tuning` for these settings.
 
 Show a fictional visitor with optional scripted speech.
 
-Fields under `events.visitor` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.visitor` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.visitor.tuning` for these settings.
 
@@ -167,7 +160,7 @@ Use `events.visitor.tuning` for these settings.
 
 Approach from cover with the name tag hidden by default.
 
-Fields under `events.watcher` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.watcher` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.watcher.tuning` for these settings.
 
@@ -212,7 +205,7 @@ Use `events.watcher.tuning` for these settings.
 
 Stage a visible-name apparition.
 
-Fields under `events.starer` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.starer` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.starer.tuning` for these settings.
 
@@ -257,7 +250,7 @@ Use `events.starer.tuning` for these settings.
 
 Roll an independent appearance from eligible profiles.
 
-Fields under `events.random_starer` include `enabled`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.random_starer` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.random_starer.tuning` for these settings.
 
@@ -300,7 +293,7 @@ Use `events.random_starer.tuning` for these settings.
 
 Display a particle design, play a cue or use both.
 
-Fields under `events.jumpscare` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.jumpscare` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.jumpscare.tuning` for these settings.
 
@@ -351,7 +344,7 @@ Use `events.lightning.tuning` for these settings.
 
 Simulate a hidden miner, including optional retreat, torch or sprint.
 
-Fields under `events.mining` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.mining` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.mining.tuning` for these settings.
 
@@ -401,7 +394,7 @@ Use `events.mining.tuning` for these settings.
 
 Play a nearby walk along a fixed path.
 
-Fields under `events.steps` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.steps` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.steps.tuning` for these settings.
 
@@ -420,7 +413,7 @@ Use `events.steps.tuning` for these settings.
 
 Rush up behind the viewer, following turns and movement.
 
-Fields under `events.sprint` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.sprint` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.sprint.tuning` for these settings.
 
@@ -437,7 +430,7 @@ Use `events.sprint.tuning` for these settings.
 
 Echo the viewer's real step rhythm.
 
-Fields under `events.mimic` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.mimic` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.mimic.tuning` for these settings.
 
@@ -545,18 +538,6 @@ Use `events.wrong_dimension.tuning` for these settings.
 | --- | --- | --- | --- |
 | `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
 
-## reconnect
-
-Repeated private disconnects and reconnects.
-
-Fields under `events.reconnect` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
-
-Use `events.reconnect.tuning` for these settings.
-
-| Key | Default | Accepted | Meaning |
-| --- | --- | --- | --- |
-| `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
-
 ## other_you
 
 Messages and a brief matching apparition where cover permits.
@@ -585,7 +566,7 @@ Use `events.last_message.tuning` for these settings.
 
 Move to an Overworld bedrock platform.
 
-Fields under `events.bedrock` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.bedrock` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.bedrock.tuning` for these settings.
 
@@ -597,7 +578,7 @@ Use `events.bedrock.tuning` for these settings.
 
 Build a dungeon in empty space and move the viewer inside.
 
-Fields under `events.dungeon` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.dungeon` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.dungeon.tuning` for these settings.
 
@@ -618,7 +599,7 @@ Older settings are accepted for compatibility. No setting can restore this effec
 
 Pause and release the shared Overworld clock.
 
-Fields under `events.long_night` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `startsEscalation`, `personalGrace`, `dimensions`, `excludedDimensions`.
+Fields under `events.long_night` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `dimensions`, `excludedDimensions`.
 
 Use `events.long_night.tuning` for these settings.
 
@@ -727,12 +708,6 @@ Use `events.legacy_sound.tuning` for these settings.
 | `sounds` | 3 entries | up to 4096 items from text | Bell resonance, bell ringing and potion breaking by default. The original 16 IDs in their original order also select these defaults. Other lists keep their configured sounds |
 | `volume` | `1.0` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 | `pitch` | `1.0` | number 0.5 to 2.0 | Sound pitch multiplier |
-
-## preview
-
-Test the existing steps and jumpscare pair.
-
-Fields under `events.preview` include `enabled`, `manual`, `dimensions`, `excludedDimensions`.
 
 ## backrooms
 

@@ -25,12 +25,12 @@ final class LegacyConfig {
         var output = new JsonObject();
         output.addProperty("schemaVersion", Settings.VERSION);
         output.addProperty("graceDays", Math.max(-1, integer("grace_period", 3)));
-        var escalation = new JsonObject();
-        output.add("escalation", escalation);
-        boolean pair = flag("escalation_enable", true);
-        escalation.addProperty("enabled", pair);
-        escalation.addProperty("graceEnabled", pair);
-        escalation.addProperty("graceSeconds", seconds("escalation_grace_seconds", 300));
+        var pacing = new JsonObject();
+        output.add("pacing", pacing);
+        boolean oldSwitch = flag("escalation_enable", true);
+        pacing.addProperty("gazeWatcher", oldSwitch);
+        pacing.addProperty("graceEnabled", oldSwitch);
+        pacing.addProperty("graceSeconds", seconds("escalation_grace_seconds", 300));
 
         var events = new JsonObject();
         output.add("events", events);
@@ -49,7 +49,7 @@ final class LegacyConfig {
                 boolean natural = flag(enableKey(id), fallback);
                 anyAutomatic |= natural && !id.retired();
                 rule.addProperty("natural", natural);
-                if (id.follows()) rule.addProperty("followUp", natural);
+                if (id == WATCHER && !natural) pacing.addProperty("gazeWatcher", false);
                 if (id.oneIn > 0) {
                     rule.addProperty("oneIn", Math.max(0, integer(chanceKey(id), id.oneIn)));
                 }
@@ -101,7 +101,7 @@ final class LegacyConfig {
             if (consumed.contains(key)) continue;
             if (key.equals("events") || key.equals("families") || key.equals("enabled") || key.equals("natural")
                     || key.equals("manual") || key.equals("capabilities") || key.equals("privacy") || key.equals("limits")
-                    || key.equals("legacyCommands") || key.equals("naturalDimensions") || key.equals("escalation") || key.equals("graceDays"))
+                    || key.equals("legacyCommands") || key.equals("naturalDimensions") || key.equals("pacing") || key.equals("escalation") || key.equals("graceDays"))
                 throw new IllegalArgumentException("cannot mix legacy and v2 setting " + key);
             notes.add("Ignoring unrecognized legacy setting " + key);
         }

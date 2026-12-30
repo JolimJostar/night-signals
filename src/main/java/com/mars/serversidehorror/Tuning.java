@@ -11,7 +11,6 @@ interface Tuning {
     default String unavailable(Settings.Capabilities caps) { return null; }
 
     static Tuning read(EventId id, ConfigReader rule) {
-        if (id == PREVIEW) return None.INSTANCE;
         var r = rule.group("tuning");
         return switch (id) {
             case STEPS -> new Steps(r);
@@ -24,7 +23,7 @@ interface Tuning {
             case DOOR_UNLOAD -> new Unload(r);
             case STUCK_DOOR -> new Stuck(r);
             case TAB_JOIN, VISITOR -> new Join(id, r);
-            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> new Chain(id, r);
+            case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> new Chain(id, r);
             case JUMPSCARE -> new Scare(r);
             case LIGHTNING -> new Bolt(r);
             case STARE -> new Stare(r);
@@ -37,11 +36,9 @@ interface Tuning {
             case LEGACY_SOUND -> new Sounds(r);
             case LONG_NIGHT -> new Night(r);
             case BACKROOMS -> new Travel(r);
-            case PREVIEW -> throw new AssertionError();
         };
     }
 
-    enum None implements Tuning { INSTANCE }
 
     record Range(int min, int max) {
         Range(ConfigReader r, String field, int low, int high, int minValue, int maxValue) {

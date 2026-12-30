@@ -46,11 +46,10 @@ public final class ConfigExamples {
         var defaults = ConfigFile.parse("{}");
         JsonObject manual = defaults.resolved().deepCopy();
         manual.addProperty("natural", false);
-        manual.getAsJsonObject("escalation").addProperty("enabled", false);
+        manual.getAsJsonObject("pacing").addProperty("gazeWatcher", false);
         for (var id : EventId.ALL) {
             var entry = manual.getAsJsonObject("events").getAsJsonObject(id.key);
             if (id.automatic()) entry.addProperty("natural", false);
-            if (id.follows()) entry.addProperty("followUp", false);
         }
         var docs = examples.resolveSibling("docs");
         var reference = new ConfigReference(defaults);

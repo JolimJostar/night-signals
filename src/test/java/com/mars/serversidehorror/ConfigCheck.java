@@ -111,8 +111,7 @@ final class ConfigCheck {
                 case 1 -> require(!c.natural && c.manual, "manual-only example");
                 case 2 -> require(!c.capabilities.worldEdits() && !c.family(Family.WATCHERS)
                         && !c.rule(JUMPSCARE).enabled(), "private example");
-                case 3 -> require(!c.rule(STEPS).enabled() && c.rule(MINING).enabled()
-                        && !c.rule(MINING).followUp(), "independent mining example");
+                case 3 -> require(!c.rule(STEPS).enabled() && c.rule(MINING).enabled(), "independent mining example");
                 case 4 -> require(!c.naturalDimensions.allows("minecraft:the_end")
                         && !c.rule(VISITOR).in("minecraft:the_end"), "dimension example");
             }
@@ -181,8 +180,8 @@ final class ConfigCheck {
             require(d.oneIn() == v1.oneIn() && (id.retired() || d.natural() == v1.natural()), "old defaults " + id);
             if (id.retired()) require(!d.enabled() && !d.natural() && !v1.enabled(), "retired defaults " + id);
             boolean manualRoute = !id.retired() && id.supportsManual();
-            require(!v2.natural() && !v2.followUp() && v2.manual() == manualRoute, "v2 manual " + id);
-            require(!m.natural() && !m.followUp() && m.manual() == manualRoute,
+            require(!v2.natural() && v2.manual() == manualRoute, "v2 manual " + id);
+            require(!m.natural() && m.manual() == manualRoute,
                     "legacy manual " + id);
             require(id == FIRE || d.worldGrace() == v1.worldGrace(), "grace " + id);
             require(d.tuning().equals(v1.tuning()), "old content " + id);
@@ -227,6 +226,17 @@ final class ConfigCheck {
         var inherited = ConfigFile.parse("{\"fake_steps_enable\":false}").settings();
         for (var id : List.of(STEPS, SPRINT, MIMIC, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, CHEST))
             require(!inherited.rule(id).natural(), "missing v1 flags " + id);
+        require(!ConfigFile.parse("{\"herobrine_starer_enable\":false}").settings().pacing.gazeWatcher(),
+                "retain disabled natural gaze in flat files");
+        var retiredPairs = ConfigFile.parse("""
+                {"schemaVersion":2,"escalation":{"enabled":true,"graceSeconds":47,"maxWaitTicks":1},
+                 "events":{"reconnect":{"oneIn":1},"preview":{"enabled":true},"steps":{"startsEscalation":true},
+                 "watcher":{"followUp":false},"mining":{"followUp":true,"followUpWeight":99}}}
+                """);
+        require(retiredPairs.settings().pacing.graceSeconds() == 47 && !retiredPairs.settings().pacing.gazeWatcher()
+                && retiredPairs.settings().rule(STEPS).natural(), "retain grace and gaze veto in v2");
+        for (var removed : List.of("escalation", "startsEscalation", "followUp", "reconnect", "preview"))
+            require(!retiredPairs.json().contains("\"" + removed), "removed field " + removed);
         var combined = ConfigFile.parse("""
                 {"schemaVersion":2,"events":{"steps":{"oneIn":91,"manual":false,"tuning":{
                     "walk":false,"minPauseTicks":40,"maxPauseTicks":60,"sprint":{"strides":3,"volume":0.75}}}}}
@@ -261,7 +271,7 @@ final class ConfigCheck {
                 "{\"schemaVersion\":2,\"events\":{\"steps\":{\"enabled\":false,\"enabled\":true}}}",
                 "{\"schemaVersion\":2,\"events\":{\"jumpscare\":{\"tuning\":{\"designs\":[2]}}}}",
                 "{\"schemaVersion\":2,\"events\":{\"jumpscare\":{\"tuning\":{\"designs\":[4,4]}}}}",
-                "{\"schemaVersion\":2,\"escalation\":{\"maxDelayTicks\":42}}",
+                "{\"schemaVersion\":2,\"pacing\":{\"graceSeconds\":-1}}",
                 "{\"schemaVersion\":2,\"limits\":{\"maxRadius\":1e9000}}",
                 "{\"fake_steps_enable\":null}", "{\"fake_steps_enable\":false,\"events\":{}}",
                 "{\"scary_sound_list\":[null]}", "{\"grace_period\":true}")) invalid(invalid);

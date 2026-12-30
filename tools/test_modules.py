@@ -55,7 +55,7 @@ class Boundaries(unittest.TestCase):
         self.assertTrue(violation("CommandRegistry", "PlayerAction"))
         self.assertFalse(violation("EventCatalog$Binding", "PlayerAction"))
         for source in ("PhantomMining", "WatcherSession$Pending", "StepAudio$Sprint", "Profiles"):
-            for target in ("EventRuntime", "EventCatalog", "NaturalEvents", "ManualCommands", "Escalation"):
+            for target in ("EventRuntime", "EventCatalog", "NaturalEvents", "ManualCommands", "EventPacing"):
                 self.assertTrue(violation(source, target), (source, target))
         for source, key in (("ChestLid", "WATCHER"), ("MimicSteps", "STEPS"), ("StepAudio", "MINING")):
             self.assertTrue(foreign_id(source, key))

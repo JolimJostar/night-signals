@@ -22,7 +22,7 @@ final class Settings {
     final int graceDays;
     final DimensionFilter naturalDimensions;
     final Capabilities capabilities;
-    final EscalationRules escalation;
+    final Pacing pacing;
     final Privacy privacy;
     final Limits limits;
     private final Map<Family, Boolean> families;
@@ -51,13 +51,10 @@ final class Settings {
         }
     }
 
-    record EscalationRules(boolean enabled, boolean graceEnabled, int graceSeconds, int minDelayTicks,
-                           int maxDelayTicks, int maxWaitTicks, int previewDelayTicks) {
-        EscalationRules(ConfigReader r) {
-            this(r.flag("enabled", true), r.flag("graceEnabled", true), r.integer("graceSeconds", 300, 0, 86400),
-                    r.ticks("minDelayTicks", 240), r.ticks("maxDelayTicks", 500),
-                    r.integer("maxWaitTicks", 1200, 1, 72_000), r.ticks("previewDelayTicks", 240));
-            r.require("maxDelayTicks", maxDelayTicks >= minDelayTicks, "must be at least minDelayTicks");
+    record Pacing(boolean graceEnabled, int graceSeconds, boolean gazeWatcher) {
+        Pacing(ConfigReader r) {
+            this(r.flag("graceEnabled", true), r.integer("graceSeconds", 300, 0, 86400),
+                    r.flag("gazeWatcher", true));
         }
     }
 
@@ -87,8 +84,7 @@ final class Settings {
     }
 
     record Rule(boolean enabled, boolean manual, boolean selfCommand, boolean operatorCommand,
-                boolean natural, int oneIn, boolean worldGrace, boolean followUp, int followUpWeight,
-                boolean startsEscalation, boolean personalGrace,
+                boolean natural, int oneIn, boolean worldGrace, boolean personalGrace,
                 int cooldownSeconds, Set<String> dimensions, Set<String> excludedDimensions, Tuning tuning) {
         static Rule read(EventId id, ConfigReader r) {
             boolean player = id.personal() || id == LONG_NIGHT;
@@ -100,9 +96,6 @@ final class Settings {
                     id.automatic() && r.flag("natural", id.defaultNatural()),
                     id.oneIn > 0 ? r.odds("oneIn", id.oneIn) : 0,
                     id.automatic() && r.flag("worldGrace", true),
-                    id.follows() && r.flag("followUp", true),
-                    id.follows() ? r.integer("followUpWeight", 1, 0, 1_000_000) : 0,
-                    id.opens() && r.flag("startsEscalation", active),
                     player && id.automatic() && r.flag("personalGrace", active),
                     id.personal() && id.automatic() ? r.integer("cooldownSeconds", id == STUCK_DOOR ? 1800 : 0, 0, 86400) : 0,
                     Settings.dimensions(r, "dimensions"), Settings.dimensions(r, "excludedDimensions"),
@@ -126,7 +119,7 @@ final class Settings {
         graceDays = r.integer("graceDays", 3, -1, Integer.MAX_VALUE);
         naturalDimensions = new DimensionFilter(r.group("naturalDimensions"));
         capabilities = new Capabilities(r.group("capabilities"));
-        escalation = new EscalationRules(r.group("escalation"));
+        pacing = new Pacing(r.group("pacing"));
         privacy = new Privacy(r.group("privacy"));
         limits = new Limits(r.group("limits"));
         var familyKeys = r.group("families");

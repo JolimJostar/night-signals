@@ -40,7 +40,7 @@ public final class LoadCheck {
         }
         if (profile.endsWith("manual")) {
             for (var id : ALL)
-                require(!id.rule().natural() && !id.rule().followUp(), "manual profile " + id);
+                require(!id.rule().natural(), "manual profile " + id);
         }
         var at = new BlockPos(40, 80, 40);
         var level = server.overworld();
@@ -59,7 +59,7 @@ public final class LoadCheck {
                 require(EventRuntime.of(player).request(MIMIC, NATURAL).started(), "Overworld enabled");
                 require(BackroomsCheck.command(player, " 2") == 1, "enter a quiet dimension");
                 var inside = EventRuntime.of(player);
-                require(!inside.request(MIMIC, NATURAL).accepted() && !inside.request(MIMIC, FOLLOW_UP).accepted(),
+                require(!inside.request(MIMIC, NATURAL).accepted() && !inside.request(WATCHER, GAZE).accepted(),
                         "automatic entry points denied inside level 2");
                 require(inside.request(MIMIC, MANUAL).started(), "manual test in quiet dimension");
                 require(BackroomsCheck.command(player, " leave") == 1 && player.level() == level,

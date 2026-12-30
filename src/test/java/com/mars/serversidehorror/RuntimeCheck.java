@@ -16,14 +16,13 @@ final class RuntimeCheck {
         try {
             lifecycle(player);
             pacing(player);
-            pair(player);
-            preview(player);
+            standalone(player);
             timeouts(player, at);
         } finally {
             PlayerEvents.stop(player);
             player.snapTo(at, 0, 0);
         }
-        System.out.println("NIGHTCHECK OK runtime notice order, cleanup, admission, cooldowns, fixed pairs, preview, expiry");
+        System.out.println("NIGHTCHECK OK runtime notice order, cleanup, admission, cooldowns, personal grace, expiry");
     }
 
     private static void lifecycle(ServerPlayer player) {
@@ -35,7 +34,7 @@ final class RuntimeCheck {
             var rejected = runtime.request(STEPS, NATURAL, EventRun::start);
             var instant = runtime.request(SPLASH, MANUAL, r -> true);
             var delayed = runtime.request(MINING, MANUAL, EventRun::queue);
-            require(runtime.busy() && delayed.queued(), "queued notice");
+            require(runtime.queued(MINING) && delayed.queued(), "queued notice");
             delayed.start();
             delayed.complete();
             delayed.cancel("late");
@@ -96,10 +95,10 @@ final class RuntimeCheck {
             var miss = runtime.request(SPLASH, NATURAL, r -> r.fail("no floor"));
             require(!miss.accepted() && "no floor".equals(runtime.lastFailure(SPLASH)), "rejection reason retained");
             var job = runtime.request(SPLASH, NATURAL, EventRun::queue);
-            require(job.queued() && runtime.escalation.available() && runtime.queued(SPLASH), "no grace while pending");
+            require(job.queued() && runtime.pacing.available() && runtime.queued(SPLASH), "no grace while pending");
             require(!runtime.request(SPLASH, NATURAL, EventRun::queue).accepted(), "duplicate pending job denied");
             job.cancel("no match");
-            require(runtime.blocked(SPLASH, NATURAL) == null && runtime.escalation.available(), "cancel before start costs nothing");
+            require(runtime.blocked(SPLASH, NATURAL) == null && runtime.pacing.available(), "cancel before start costs nothing");
             var success = runtime.request(SPLASH, NATURAL, r -> true);
             require(success.phase() == COMPLETED && runtime.lastFailure(SPLASH) == null, "start clears failure");
             require(runtime.blocked(SPLASH, NATURAL) != null && runtime.blocked(SPLASH, MANUAL) == null,
@@ -109,106 +108,52 @@ final class RuntimeCheck {
             require(runtime.blocked(SPLASH, NATURAL) != null, "cooldown held for 19 ticks");
             runtime.tick();
             require(runtime.blocked(SPLASH, NATURAL) == null, "cooldown elapsed on tick 20");
-            config.only("mimic").set("events.mimic.oneIn", 1).set("escalation.enabled", false)
-                    .set("escalation.graceSeconds", 1).apply();
+            config.only("mimic").set("events.mimic.oneIn", 1)
+                    .set("pacing.graceSeconds", 1).apply();
             NaturalEvents.tick(player);
-            require(runtime.has(MIMIC) && runtime.escalation.graceTicks() == 20, "natural starts grace without a pair");
+            require(runtime.has(MIMIC) && runtime.pacing.graceTicks() == 20, "natural starts grace without a pair");
             config.set("events.mimic.enabled", false).apply();
             PlayerEvents.tick();
             require(!runtime.has(MIMIC), "active effect rechecks policy");
             for (int i = 0; i < 20; i++) runtime.tick();
-            require(runtime.escalation.available(), "grace ends");
+            require(runtime.pacing.available(), "grace ends");
         } finally {
             PlayerEvents.stop(player);
         }
     }
 
-    private static void pair(ServerPlayer player) {
-        try (var config = new TestSettings()) {
-            config.only("splash").set("events.steps.followUpWeight", 3).set("events.mimic.followUpWeight", 2)
-                    .set("events.jumpscare.followUpWeight", 0).apply();
-            var choices = new EventId[] {STEPS, JUMPSCARE, MIMIC};
-            for (int i = 0; i < 5; i++) {
-                var selected = choices[Escalation.choose(choices, choices.length, i)];
-                require(selected == (i < 3 ? STEPS : MIMIC), "weighted follower boundary " + i);
+    private static void standalone(ServerPlayer player) {
+        // Every former opener should start grace directly. Advance past both old delay and wait windows.
+        for (var id : List.of(TAB_JOIN, VISITOR, WATCHER, STARER, RANDOM_STARER, JUMPSCARE, MINING,
+                STEPS, SPRINT, MIMIC, DUNGEON, BEDROCK, LONG_NIGHT)) {
+            try (var config = new TestSettings()) {
+                config.only(id.key).set("events." + id.key + ".oneIn", 1).apply();
+                var runtime = EventRuntime.of(player);
+                var notices = new ArrayList<EventOutcome>();
+                runtime.observe(notices::add);
+                require(runtime.request(id, NATURAL, run -> true).phase() == COMPLETED, "start " + id);
+                require(runtime.pacing.graceTicks() == 6000, "immediate personal grace " + id);
+                for (int i = 0; i < 1800; i++) runtime.tick();
+                require(runtime.pacing.graceTicks() == 4200 && notices.size() == 2
+                        && notices.stream().allMatch(n -> n.id() == id), "standalone natural event " + id);
+            } finally {
+                PlayerEvents.stop(player);
             }
         }
+        // Turning the personal break off must not revive the old random second event.
         try (var config = new TestSettings()) {
-            config.only("tab_join").set("escalation.minDelayTicks", 1).set("escalation.maxDelayTicks", 1)
-                    .set("escalation.graceSeconds", 1).set("events.mimic.followUp", true)
-                    .set("events.mimic.oneIn", 0).set("events.steps.followUp", true)
-                    .set("events.steps.followUpWeight", 0).apply();
+            config.only("steps").set("pacing.graceEnabled", false).apply();
             var runtime = EventRuntime.of(player);
             var notices = new ArrayList<EventOutcome>();
             runtime.observe(notices::add);
-            runtime.request(TAB_JOIN, NATURAL, r -> true);
-            require(!runtime.escalation.available() && runtime.escalation.graceTicks() == 0, "awaiting follow-up");
-            runtime.tick();
-            require(runtime.has(MIMIC) && runtime.escalation.graceTicks() == 20, "zero roll can still be a follower");
-            config.set("events.tab_join.natural", false).apply();
-            for (int i = 0; i < 100; i++) runtime.tick();
-            require(notices.stream().filter(n -> n.cause() == FOLLOW_UP && n.phase() == STARTED).count() == 1,
-                    "follower cannot open a second pair");
+            require(runtime.request(STEPS, NATURAL, run -> true).started(), "start without grace");
+            config.only().apply();
+            for (int i = 0; i < 1800; i++) runtime.tick();
+            require(runtime.pacing.available() && notices.size() == 2, "no delayed requests without grace");
         } finally {
             PlayerEvents.stop(player);
         }
-        try (var config = new TestSettings()) {
-            config.only("tab_join").set("escalation.minDelayTicks", 1).set("escalation.maxDelayTicks", 1)
-                    .set("escalation.maxWaitTicks", 2).set("events.jumpscare.followUp", true).apply();
-            var runtime = EventRuntime.of(player);
-            runtime.request(TAB_JOIN, NATURAL, r -> true);
-            runtime.tick();
-            require(runtime.queued(JUMPSCARE) && runtime.escalation.graceTicks() == 0, "no early grace for queued follower");
-            runtime.tick();
-            runtime.tick();
-            require(!runtime.queued(JUMPSCARE) && runtime.escalation.graceTicks() > 0,
-                    "blocked follow-up timeout starts quiet period after opener");
-            PlayerEvents.tick();
-            require(!runtime.has(JUMPSCARE), "expired follower stays cancelled");
-        } finally {
-            PlayerEvents.stop(player);
-        }
-    }
-
-    private static void preview(ServerPlayer player) {
-        try (var config = new TestSettings()) {
-            config.only().set("events.steps.tuning.manualLength", 1)
-                    .set("events.jumpscare.tuning.stableTicks", 1).set("events.jumpscare.tuning.designs", List.of(1))
-                    .set("escalation.previewDelayTicks", 2).set("events.jumpscare.manual", false).apply();
-            var runtime = EventRuntime.of(player);
-            require(!runtime.request(EventId.PREVIEW, MANUAL).accepted() && !runtime.has(STEPS), "preflight both preview effects");
-            config.set("events.jumpscare.manual", true).set("events.steps.enabled", false).apply();
-            require(!runtime.request(EventId.PREVIEW, MANUAL).accepted(), "step veto on preview");
-            config.set("events.steps.enabled", true).apply();
-            var notices = new ArrayList<EventOutcome>();
-            var remove = runtime.observe(notices::add);
-            var preview = runtime.request(EventId.PREVIEW, MANUAL);
-            require(preview.started() && runtime.has(STEPS), "preview starts");
-            player.setXRot(-20);
-            for (int i = 0; i < 12; i++) {
-                PlayerEvents.tick();
-                runtime.tick();
-            }
-            require(preview.phase() == COMPLETED && runtime.escalation.available(), "preview ends without automatic grace");
-            var start = notices.stream().filter(n -> n.id() == JUMPSCARE && n.phase() == STARTED).findFirst().orElseThrow();
-            var end = notices.stream().filter(n -> n.id() == EventId.PREVIEW && n.phase() == COMPLETED).findFirst().orElseThrow();
-            require(notices.indexOf(start) < notices.indexOf(end), "nested notices preserve effect order");
-            int size = notices.size();
-            remove.run();
-            runtime.request(STEPS, MANUAL);
-            require(notices.size() == size, "unsubscribe detaches observer");
-            for (int i = 0; i < 12; i++) PlayerEvents.tick();
-            preview = runtime.request(EventId.PREVIEW, MANUAL);
-            require(preview.started(), "new preview");
-            config.set("events.preview.enabled", false).apply();
-            PlayerEvents.tick();
-            runtime.tick();
-            require(preview.phase() == CANCELLED && runtime.escalation.available()
-                    && !runtime.has(STEPS) && !runtime.has(JUMPSCARE), "hard off cancels preview children");
-        } finally {
-            PlayerEvents.stop(player);
-            player.setXRot(0);
-        }
+        System.out.println("NIGHTCHECK OK 13 standalone natural events, immediate grace and no delayed requests");
     }
 
     private static void timeouts(ServerPlayer player, BlockPos at) throws InterruptedException {
@@ -227,7 +172,7 @@ final class RuntimeCheck {
                 player.setYRot(10 * i);
                 PlayerEvents.tick();
             }
-            require(bolt.phase() == EXPIRED && reveal.phase() == EXPIRED && runtime.escalation.available(),
+            require(bolt.phase() == EXPIRED && reveal.phase() == EXPIRED && runtime.pacing.available(),
                     "conditions time out without spending grace " + bolt.phase() + " " + reveal.phase());
         } finally {
             player.level().setBlockAndUpdate(roof, original);

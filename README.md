@@ -10,7 +10,7 @@ Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated 
 
 Version 0.5.0 fixed a disk-loading error affecting saved mask cycles, door cooldowns, clock ownership, remembered skins, chat history and Backrooms return points. Existing records keep their names and load automatically. The fix cannot restore data an older server already overwrote.
 
-Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self, operator and follow-up routes for mining. Setting `events.mining.enabled` to `false` blocks all four. Setting just `events.mining.natural` to `false` leaves the other three available. Family switches and shared capability limits apply to every entry point.
+Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self and operator routes for mining. Setting `events.mining.enabled` to `false` blocks all three. Setting just `events.mining.natural` to `false` leaves the two command routes available. Family switches and shared capability limits apply to every entry point.
 
 The descriptions below use the shipped defaults. Settings cover individual phases, chances, timeouts, sound layers, equipment, visuals, terrain limits, visitor text and destinations. Real edits persist. Test hazards on a disposable world.
 
@@ -51,7 +51,7 @@ Each player’s pending events clear on death, disconnect or dimension change. C
 
 **Following Gaze** happens in 10% of encounters. During the final half of The Stare, up to five seconds, the mobs turn together. Follow their gaze over your shoulder. If there is suitable cover, a private Watcher steps out or peeks around the edge 20–50 blocks away. The mobs track it until they resume normal behavior. The Watcher can stay longer and will flee if you approach or look directly at it. Other players see the mobs turn, but only you see the Watcher.
 
-The group looks at an empty spot if the Watcher is unavailable. The ending stays silent either way. The director makes one attempt, without extending the stare or retrying later. Turn off `escalation.enabled` to keep the empty ending without chaining. Natural encounters respect the Watcher follow-up settings. Manual tests use the Watcher self-command permissions. Adjust the [stare settings](docs/settings.md#stare) to change the radius, minimum group size, duration or ending chance.
+The group looks at an empty spot if the Watcher is unavailable. The ending stays silent either way. The director makes one attempt, without extending the stare or retrying later. Turn off `pacing.gazeWatcher` to keep the empty ending. The explicit `/horror stare watcher` test still attempts the reveal. Manual tests use the Watcher self-command permissions. Adjust the [stare settings](docs/settings.md#stare) to change the radius, minimum group size, duration or ending chance.
 
 **Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The flash and thunder are the whole event. Lightning never summons a watcher or schedules a follow-up. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
@@ -83,7 +83,7 @@ Use `/horror join EchoVale 30` to show a yellow join message and a private playe
 
 A visitor has a 35% chance to stay silent for the entire visit. Other visitors roll separately for greetings, questions, sleep requests, replies and goodbyes. Try `/horror join EchoVale 120 silent` or `/horror join EchoVale 120 normal`. Normal mode skips the full-visit silence roll and keeps the individual chances.
 
-Use `/horror chain void EchoVale` to test the Void Loop. The guest joins, repeatedly falls out of the world and always leaves. The [five private sequences](docs/configuration.md#private-visitor-sequences) run independently. Only the chosen player sees them. They preserve chat and never award advancements or kill a real player. Use `/horror chain stop` to end just your sequence.
+Use `/horror chain void EchoVale` to test the Void Loop. The guest joins, repeatedly falls out of the world and always leaves. The [four private sequences](docs/configuration.md#private-visitor-sequences) run independently. Only the chosen player sees them. They preserve chat and never award advancements or kill a real player. Use `/horror chain stop` to end just your sequence.
 
 Add your own phrases to the [five lists](docs/configuration.md#visitor-dialogue) in the chat file. Every TAB mimic can also learn from new public chat in this world. Goodbyes come from the configured list. By default, each other line has a 50% chance to try a learned phrase that fits the language, occasion and visible audience. If there is no match, the mimic uses your configured list. Use `events.tab_join.tuning.learnedOneIn` to change this chance. The separate `/horror visitor` command still uses its configured character and script.
 
@@ -127,7 +127,7 @@ The watcher checks the route again when it starts running. If you moved or someo
 
 To compare reveals, build two opaque pillars two blocks high with three empty blocks between them. Leave a flat, clear path behind them. Stand 24 blocks away facing the gap and keep the camera still. Try `/horror watcher step`, `/horror watcher peek` and `/horror watcher pass` separately. The requested mode stays fixed across retries. A forced pass waits for a crossing. A new turn toward the watcher or moving within 12 blocks can still interrupt the walk.
 
-Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Command and natural watcher searches use the same visibility checks. Torch edits no longer create watchers. A separate enabled watcher can still be selected by the automatic follow-up director.
+Use `/horror watcher random` for the normal mix. For one immediate attempt, try `/horror starer Alex peek` or `/horror copy step`. Command and natural watcher searches use the same visibility checks. Torch edits no longer create watchers.
 
 ## Water splash
 
@@ -137,13 +137,11 @@ The server looks behind you and to either side for a clear path to an exposed su
 
 Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. The old `scary_sound_enable` and `scary_sound_chance` map to this roll. The old `scary_sound_list` maps to the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`. The default list contains bell resonance, bell ringing and potion breaking.
 
-## Escalation
+## Personal breaks
 
-Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include walking, sprinting, a mimic, mining, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
+Automatic events run independently. When an event starts, the player normally gets a five-minute break from new automatic encounters. A failed or pending placement does not start the break. Use `/horror stop` to clear your active effects and personal break. See [pacing and odds](docs/configuration.md#odds-time-and-shared-effects).
 
-The follow-up starts a five-minute break from new personal rolls. Automatic lightning and water splashes skip the follow-up and start this break immediately. The two controls are independent in v2. `escalation.enabled` controls pairs and `escalation.graceEnabled` controls the break. An unsuccessful queued effect never spends a start cooldown. A pending follower has a deadline. See [pacing and odds](docs/configuration.md#odds-time-and-shared-effects).
-
-Use `/horror escalation` to preview the walk followed by a jumpscare after at least 12 seconds. Stop moving and face an open area for the reveal. Other `/horror` tests run separately. Use `/horror stop` to clear your sequence and personal break.
+Following Gaze, the miner’s endings and the four private visitor stories keep their own timing and reactions. Walking footsteps, sprinting and mimic steps each have independent rolls.
 
 ## Phantom mining
 

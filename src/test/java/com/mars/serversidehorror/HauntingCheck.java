@@ -113,7 +113,7 @@ public final class HauntingCheck {
                     && s.getSound().value()==block.type().doorOpen() && s.getVolume()>1).count()==1,
                     "audible door at the 24-block boundary");
             check(level.getBlockState(d)==open && level.getBlockState(d.above())==top(open)
-                    && !session.runtime.escalation.available(),"upper click reopens both halves and gives personal grace");
+                    && !session.runtime.pacing.available(),"upper click reopens both halves and gives personal grace");
             block.setOpen(null,level,open,d,false);
             viewer.snapTo(d.north(25),0,0);
             check(!session.runtime.request(DOOR_REOPEN,EventCause.MANUAL,run -> HauntedDoor.remember(run,d)).accepted(),"reject manual outside 24");
@@ -179,7 +179,7 @@ public final class HauntingCheck {
             viewer.snapTo(at,0,0);
             session.runtime.tick();
             for(int t=0;t<100;t++) ChestLid.KEY.of(viewer).tick();
-            check(lids(packets,1)==1 && ChestLid.KEY.of(viewer).active() && !session.runtime.escalation.available(),"natural lid and grace");
+            check(lids(packets,1)==1 && ChestLid.KEY.of(viewer).active() && !session.runtime.pacing.available(),"natural lid and grace");
             viewer.snapTo(at,180,0);
             for(int t=0;t<29;t++) ChestLid.KEY.of(viewer).tick();
             check(lids(packets,0)==0,"turning can catch the open lid");

@@ -43,7 +43,7 @@ AREAS = {
                       "BackroomsCheck") + ["docs/backrooms.md", "tools/vanilla_backrooms.py"],
     "worldgen": java("mixin/ServerPacksSourceMixin") + [
         "src/main/resources/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],
-    "events": java("Escalation PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
+    "events": java("EventPacing PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
                    "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck"),
     "catalog": java("EventCatalog EventId EventCause"),
     "platform": java("platform/Services platform/FabricPlatformHelper platform/services/IPlatformHelper")

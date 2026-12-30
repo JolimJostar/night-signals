@@ -16,7 +16,7 @@
     "natural": {
       "type": "boolean",
       "default": true,
-      "description": "Allow automatic rolls, follow-ups and world hooks"
+      "description": "Allow automatic rolls and world hooks"
     },
     "manual": {
       "type": "boolean",
@@ -47,7 +47,7 @@
           },
           "maxItems": 4096,
           "default": [],
-          "description": "Restrict automatic triggers and followers to these dimension IDs. Empty allows all"
+          "description": "Restrict automatic triggers to these dimension IDs. Empty allows all"
         },
         "exclude": {
           "type": "array",
@@ -104,18 +104,13 @@
       },
       "additionalProperties": false
     },
-    "escalation": {
+    "pacing": {
       "type": "object",
       "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "Allow the fixed two-event encounter"
-        },
         "graceEnabled": {
           "type": "boolean",
           "default": true,
-          "description": "Allow the personal break independently of follow-ups"
+          "description": "Allow a personal break after a natural event starts"
         },
         "graceSeconds": {
           "type": "integer",
@@ -124,33 +119,10 @@
           "default": 300,
           "description": "Length of the personal break in seconds"
         },
-        "minDelayTicks": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 72000,
-          "default": 240,
-          "description": "Delay before looking for a follower"
-        },
-        "maxDelayTicks": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 72000,
-          "default": 500,
-          "description": "Delay before looking for a follower"
-        },
-        "maxWaitTicks": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 72000,
-          "default": 1200,
-          "description": "Wait limit after the delay, including queued follower time"
-        },
-        "previewDelayTicks": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 72000,
-          "default": 240,
-          "description": "Delay before the jumpscare in /horror escalation"
+        "gazeWatcher": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow a Watcher during Following Gaze. The explicit test can still request one"
         }
       },
       "additionalProperties": false
@@ -350,7 +322,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -367,7 +339,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -469,12 +441,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -496,12 +468,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -720,7 +687,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -737,12 +704,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -904,12 +866,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -931,24 +893,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "followUp": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow selection as the second event, independently of oneIn and natural"
-            },
-            "followUpWeight": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000,
-              "default": 1,
-              "description": "Relative weight among eligible followers. Zero removes this choice"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -1240,12 +1185,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -1267,12 +1212,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -1576,12 +1516,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -1859,12 +1794,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -1886,24 +1821,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "followUp": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow selection as the second event, independently of oneIn and natural"
-            },
-            "followUpWeight": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000,
-              "default": 1,
-              "description": "Relative weight among eligible followers. Zero removes this choice"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -2054,12 +1972,12 @@
             "manual": {
               "type": "boolean",
               "default": false,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": false,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -2081,12 +1999,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": false,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -2190,12 +2103,12 @@
             "manual": {
               "type": "boolean",
               "default": false,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": false,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -2217,12 +2130,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": false,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -2334,12 +2242,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -2361,7 +2269,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -2449,12 +2357,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -2476,24 +2384,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "followUp": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow selection as the second event, independently of oneIn and natural"
-            },
-            "followUpWeight": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000,
-              "default": 1,
-              "description": "Relative weight among eligible followers. Zero removes this choice"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -2855,12 +2746,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -2882,24 +2773,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "followUp": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow selection as the second event, independently of oneIn and natural"
-            },
-            "followUpWeight": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000,
-              "default": 1,
-              "description": "Relative weight among eligible followers. Zero removes this choice"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3012,12 +2886,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -3039,24 +2913,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "followUp": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow selection as the second event, independently of oneIn and natural"
-            },
-            "followUpWeight": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000,
-              "default": 1,
-              "description": "Relative weight among eligible followers. Zero removes this choice"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3155,7 +3012,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -3172,24 +3029,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "followUp": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow selection as the second event, independently of oneIn and natural"
-            },
-            "followUpWeight": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1000000,
-              "default": 1,
-              "description": "Relative weight among eligible followers. Zero removes this choice"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3509,12 +3349,12 @@
             "manual": {
               "type": "boolean",
               "default": false,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": false,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -3536,12 +3376,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": false,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3629,7 +3464,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -3646,7 +3481,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3743,7 +3578,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -3760,7 +3595,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3852,7 +3687,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -3869,7 +3704,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -3940,7 +3775,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -3957,7 +3792,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4010,87 +3845,6 @@
           "additionalProperties": false,
           "description": "Private Nether and End advancements, void death and departure"
         },
-        "reconnect": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the event through any supported route"
-            },
-            "manual": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
-            },
-            "natural": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow this event on its automatic trigger"
-            },
-            "oneIn": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "default": 4320000,
-              "description": "Roll once per eligible trigger. Zero skips this roll only"
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "personalGrace": {
-              "type": "boolean",
-              "default": true,
-              "description": "Apply the personal break when this event ends a sequence"
-            },
-            "cooldownSeconds": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 86400,
-              "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "speed": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 4,
-                  "default": 1,
-                  "description": "Sequence speed multiplier from 1 to 4"
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "description": "Repeated private disconnects and reconnects"
-        },
         "other_you": {
           "type": "object",
           "properties": {
@@ -4102,7 +3856,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -4119,7 +3873,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4183,7 +3937,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -4200,7 +3954,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4264,7 +4018,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -4281,12 +4035,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4350,7 +4099,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -4367,12 +4116,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4455,12 +4199,12 @@
             "manual": {
               "type": "boolean",
               "default": false,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": false,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -4482,12 +4226,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": false,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4563,12 +4302,12 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "selfCommand": {
               "type": "boolean",
               "default": true,
-              "description": "Allow the self command, its variants and applicable preview steps"
+              "description": "Allow the self command and its variants"
             },
             "operatorCommand": {
               "type": "boolean",
@@ -4590,12 +4329,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "startsEscalation": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow a natural success to request a different follower"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4666,7 +4400,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -4683,7 +4417,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4822,7 +4556,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "natural": {
               "type": "boolean",
@@ -4839,7 +4573,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "personalGrace": {
               "type": "boolean",
@@ -4954,7 +4688,7 @@
             "worldGrace": {
               "type": "boolean",
               "default": true,
-              "description": "Honor graceDays for natural starts and followers"
+              "description": "Honor graceDays for natural starts"
             },
             "dimensions": {
               "type": "array",
@@ -5010,7 +4744,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "dimensions": {
               "type": "array",
@@ -5247,7 +4981,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "dimensions": {
               "type": "array",
@@ -5310,45 +5044,6 @@
           "additionalProperties": false,
           "description": "Play a sound from a list with /playScarySound"
         },
-        "preview": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the event through any supported route"
-            },
-            "manual": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
-            }
-          },
-          "additionalProperties": false,
-          "description": "Test the existing steps and jumpscare pair"
-        },
         "backrooms": {
           "type": "object",
           "properties": {
@@ -5360,7 +5055,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests, operator commands and applicable preview steps"
+              "description": "Allow self tests and operator commands"
             },
             "dimensions": {
               "type": "array",

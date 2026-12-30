@@ -28,7 +28,7 @@ public final class EventCheck {
             StuckDoorCheck.run(p,at,sounds);
             walks(p,at,sounds);
             mimic(p,at,sounds);
-            chain(p,at,sounds,dust);
+            reveal(p,at,sounds,dust);
         } finally {
             if (PlayerEvents.find(p) != null) PlayerEvents.find(p).random = saved;
             p.snapTo(at,0,0);
@@ -282,7 +282,7 @@ public final class EventCheck {
         PlayerEvents.tick();
     }
 
-    private static void chain(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
+    private static void reveal(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
                               List<ClientboundLevelParticlesPacket> dust) {
         sounds.clear();
         dust.clear();
@@ -291,12 +291,10 @@ public final class EventCheck {
         var level=p.level();
         var previous=level.getBlockState(wall);
         try (var config = new TestSettings()) {
-            config.only().set("escalation.graceSeconds",2).set("events.jumpscare.followUp",true).apply();
+            config.only("jumpscare").set("pacing.graceSeconds",2).apply();
             Jumpscares.setPool(p,"7");
-            events.escalation.started(TAB_JOIN);
-            int t=0;
-            while(!events.queued(JUMPSCARE) && t<501) { events.tick(); t++; }
-            require(t>=240 && t<=500,"exactly one enabled follow-up after 12-25 seconds");
+            require(events.request(JUMPSCARE,EventCause.NATURAL).queued(),"natural reveal queued");
+            config.set("events.jumpscare.oneIn",Integer.MAX_VALUE).apply();
             level.setBlock(wall,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             for(int i=0;i<35;i++) frame(events);
             require(dust.isEmpty() && sounds.isEmpty() && events.queued(JUMPSCARE),"waits at wall including sound");
@@ -314,15 +312,11 @@ public final class EventCheck {
             require(dust.isEmpty(),"requires six steady intervals");
             frame(events);
             require(!dust.isEmpty() && sounds.size()==2 && !events.queued(JUMPSCARE),"single cue and reveal");
-            for(int i=0;i<39;i++) { events.escalation.started(LONG_NIGHT); frame(events); }
-            require(!events.escalation.available(),"grace period");
+            for(int i=0;i<39;i++) frame(events);
+            require(!events.pacing.available(),"grace period");
             frame(events);
-            require(events.escalation.available(),"grace ends without chaining the follow-up");
-            config.set("events.jumpscare.followUp",false).apply();
-            events.escalation.started(LONG_NIGHT);
-            for(int i=0;i<501;i++) frame(events);
-            require(!events.queued(JUMPSCARE) && sounds.size()==2 && !Footsteps.busy(p),"disabled follow-ups stay off");
-            System.out.println("NIGHTCHECK OK obstructed view, rotation, motion, single escalation, grace and disabled events");
+            require(events.pacing.available(),"grace ends after reveal");
+            System.out.println("NIGHTCHECK OK obstructed view, rotation, motion, single reveal and grace");
         } finally {
             level.setBlock(wall,previous,Block.UPDATE_NONE);
             Jumpscares.setPool(p,"default");
