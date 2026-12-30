@@ -67,13 +67,29 @@ public final class SplashCheck {
                 check(dispatcher.execute(command,op)==1 && sounds.size()==1 && received.isEmpty()
                         && events.pacing.available(),"one private manual cue with rolls disabled");
                 var pkt=sounds.getFirst();
-                check(pkt.getSound().value()==SoundEvents.PLAYER_SPLASH && pkt.getSource()==SoundSource.AMBIENT
+                check(pkt.getSound().value()==SoundEvents.GENERIC_SPLASH && pkt.getSource()==SoundSource.AMBIENT
                         && pkt.getVolume()==0.88f && pkt.getPitch()==0.89f
                         && (pkt.getX()==water.getX()+0.5 || pkt.getX()==edge.getX()+0.5)
                         && pkt.getZ()==water.getZ()+0.5 && Math.abs(pkt.getY()-water.getY()-0.9)<0.13,
-                        "preview mix at the actual surface");
+                        "generic splash preserves the mix at the actual surface");
                 sounds.clear();
             }
+            var target = "horror target " + other.getScoreboardName() + " sound splash";
+            other.snapTo(at,180,0);
+            check(dispatcher.execute(target,op)==0 && received.isEmpty() && sounds.isEmpty(),
+                    "target facing the lake is refused even when issuer faces away");
+            other.snapTo(at,0,0);
+            p.snapTo(at,180,0);
+            check(dispatcher.execute(target,op)==1 && received.size()==1
+                    && received.getFirst() instanceof ClientboundSoundPacket cue
+                    && cue.getSound().value()==SoundEvents.GENERIC_SPLASH && sounds.isEmpty(),
+                    "only the target gets the splash when issuer faces the lake");
+            received.clear();
+            p.snapTo(at.north(4).east(2).above(2),0,0);
+            check(dispatcher.execute("horror sound splash",op)==1 && sounds.size()==1 && received.isEmpty(),
+                    "open water two blocks behind a raised bank is over four blocks from the ears");
+            sounds.clear();
+            p.snapTo(at,0,0);
             config.set("events.splash.natural",true).set("events.steps.enabled",true).apply();
             check(events.request(STEPS,EventCause.MANUAL).accepted(),"walk started for busy check");
             events.tick();

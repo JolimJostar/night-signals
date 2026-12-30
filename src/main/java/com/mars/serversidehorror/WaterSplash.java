@@ -37,7 +37,7 @@ final class WaterSplash {
         // Sample the rear half of the shoreline uniformly, including the sides of a pier.
         for (var pos : BlockPos.betweenClosed(origin.offset(-range,-options.depth(),-range),origin.offset(range,0,range))) {
             double dx = pos.getX()+0.5-eye.x, dz = pos.getZ()+0.5-eye.z;
-            if (options.behind() && dx*forward.x+dz*forward.z > 0 || dx*dx+dz*dz < (min-1)*(min-1)) continue;
+            if (options.behind() && dx*forward.x+dz*forward.z > 0) continue;
             if (!surface(level,pos)) continue;
             var point = new Vec3(pos.getX()+0.5,pos.getY()+0.9,pos.getZ()+0.5);
             double distanceSq = eye.distanceToSqr(point);
@@ -50,7 +50,8 @@ final class WaterSplash {
             if (random.nextInt(++count)==0) chosen = point;
         }
         if (chosen==null) return false;
-        PrivateSound.sound(player,chosen.x,chosen.y,chosen.z,SoundEvents.PLAYER_SPLASH,
+        // Same vanilla samples as PLAYER_SPLASH, which movement mods can suppress as a footstep.
+        PrivateSound.sound(player,chosen.x,chosen.y,chosen.z,SoundEvents.GENERIC_SPLASH,
                 SoundSource.AMBIENT,options.volume(),options.pitch());
         return true;
     }
