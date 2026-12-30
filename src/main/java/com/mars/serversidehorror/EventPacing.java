@@ -62,9 +62,7 @@ final class EventPacing {
         }
     }
 
-    boolean tick() {
-        if (grace == 0) return true;
-        grace--;
-        return false;
+    void tick() {
+        if (grace > 0) grace--;
     }
 }

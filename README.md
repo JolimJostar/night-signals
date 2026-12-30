@@ -139,7 +139,9 @@ Use [splash settings](docs/settings.md#splash) to adjust distance, depth and dir
 
 ## Personal breaks
 
-Automatic events run independently. When an event starts, the player normally gets a five-minute break from new automatic encounters. A failed or pending placement does not start the break. Use `/horror stop` to clear your active effects and personal break. See [pacing and odds](docs/configuration.md#odds-time-and-shared-effects).
+Automatic events run independently. A successful natural start normally gives that player five quiet minutes. Random personal rolls continue during this break. A successful roll saves one place per event type in that player’s queue. Repeat rolls keep the existing place.
+
+When the break ends, the oldest event gets the first attempt. If conditions are wrong, it retries every five seconds for up to one hour. At expiry the next event gets its turn immediately. A successful start begins the usual personal break. Check a place with `/horror explain steps` or another event ID. Use `/horror stop` to clear your effects, queue and break. See [pacing and odds](docs/configuration.md#odds-time-and-shared-effects).
 
 Following Gaze, the miner’s endings and the four private visitor stories keep their own timing and reactions. Walking footsteps, sprinting and mimic steps each have independent rolls.
 

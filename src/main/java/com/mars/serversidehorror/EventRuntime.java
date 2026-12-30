@@ -23,6 +23,7 @@ final class EventRuntime {
     final ServerLevel level;
     final String dimension;
     final EventPacing pacing;
+    final GraceQueue graceQueue = new GraceQueue();
     final ScanBudget scans = new ScanBudget();
     private final List<EventRun> live = new ArrayList<>();
     private final EnumMap<EventId,Long> readyAt = new EnumMap<>(EventId.class);
@@ -82,8 +83,16 @@ final class EventRuntime {
     // Test fixtures may inject a probe. The build rejects raw PlayerAction consumers outside this class and the catalog.
 
     EventRun request(EventId id, EventCause cause, PlayerAction action) {
+        return dispatch(id, cause, action, false);
+    }
+
+    EventRun retry(EventId id) {
+        return dispatch(id, NATURAL, EventCatalog.action(id).action, true);
+    }
+
+    private EventRun dispatch(EventId id, EventCause cause, PlayerAction action, boolean fromGrace) {
         requireOutsideListener();
-        var run = new EventRun(this, id, cause, ++sequence);
+        var run = new EventRun(this, id, cause, ++sequence, fromGrace);
         String blocked = blocked(id, cause);
         if (blocked != null) run.result(run.fail(blocked));
         else {
@@ -102,7 +111,7 @@ final class EventRuntime {
         return run;
     }
 
-    private String policy(EventId id, EventCause cause) {
+    String policy(EventId id, EventCause cause) {
         if (stopped || player.level() != level || !player.isAlive() || player.hasDisconnected())
             return "Viewer unavailable.";
         return EventPolicy.blocked(Settings.current(), id, cause, dimension, level.getGameTime());
@@ -114,9 +123,11 @@ final class EventRuntime {
         return conflicts(id, cause);
     }
 
+    boolean coolingDown(EventId id) { return readyAt.getOrDefault(id, 0L) > tick; }
+
     String conflicts(EventId id, EventCause cause) {
         if (cause == NATURAL && !pacing.available()) return "Personal grace active.";
-        if (!cause.manual() && readyAt.getOrDefault(id, 0L) > tick) return "Event cooldown active.";
+        if (!cause.manual() && coolingDown(id)) return "Event cooldown active.";
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
         if (live.isEmpty()) return null;
@@ -169,7 +180,10 @@ final class EventRuntime {
             int seconds = run.id.rule().cooldownSeconds();
             if (!run.manual() && seconds != 0 && run.id != STUCK_DOOR) readyAt.put(run.id, tick + 20L * seconds);
         } else if (reason != null) lastFailure.put(run.id, reason);
-        if (!stopped) pacing.changed(run);
+        if (!stopped) {
+            pacing.changed(run);
+            graceQueue.changed(run);
+        }
         if (observers.isEmpty()) return;
         enqueue(run, run.phase(), reason);
         if (delivering.get() == null) deliver();
@@ -207,11 +221,22 @@ final class EventRuntime {
 
     void tick() {
         tick++;
-        if (!stopped && !paused() && pacing.tick()) NaturalEvents.roll(this, Trigger.TICK);
+        if (stopped) return;
+        if (!pacing.available()) {
+            if (paused()) return;
+            NaturalEvents.roll(this, Trigger.TICK);
+            pacing.tick();
+            if (pacing.available()) graceQueue.tick(this, tick);
+        } else if (!graceQueue.empty()) {
+            graceQueue.tick(this, tick);
+        } else if (!paused()) {
+            NaturalEvents.roll(this, Trigger.TICK);
+        }
     }
 
     void stop() {
         stopped = true;
+        graceQueue.clear();
         for (var run : List.copyOf(live)) run.cancel("Session ended.");
         if (dispatchDepth == 0) observers.clear();
     }

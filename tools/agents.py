@@ -43,8 +43,8 @@ AREAS = {
                       "BackroomsCheck") + ["docs/backrooms.md", "tools/vanilla_backrooms.py"],
     "worldgen": java("mixin/ServerPacksSourceMixin") + [
         "src/main/resources/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],
-    "events": java("EventPacing PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
-                   "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck"),
+    "events": java("EventPacing GraceQueue PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
+                   "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck GraceQueueCheck"),
     "catalog": java("EventCatalog EventId EventCause"),
     "platform": java("platform/Services platform/FabricPlatformHelper platform/services/IPlatformHelper")
                 + ["src/main/resources/META-INF/services/com.mars.serversidehorror.platform.services.IPlatformHelper"],

@@ -43,7 +43,7 @@ SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelS
               "ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConfig Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
-RUNNER = {"EventRuntime", "EventPacing", "PlayerAction", "EventCommands"}
+RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
 ADAPTERS = {"ServersideHorror", "CommandRegistry", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
 ACCESSORS = {"mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor"}
 

@@ -91,13 +91,22 @@ public final class SplashCheck {
             PlayerEvents.stop(other);
             check(received.stream().filter(ClientboundSoundPacket.class::isInstance).count()==1
                     && sounds.size()==1 && !events.pacing.available(),"second listener independent on stop");
-            for (int tick=1;tick<=520;tick++) {
-                events.tick();
-                if (events.pacing.available()!=(tick==520)) throw new AssertionError("splash grace tick "+tick);
-            }
-            check(sounds.size()==1 && TestEvents.watchers(p)==0 && !events.queued(JUMPSCARE)
+            for (int tick=1;tick<520;tick++) events.tick();
+            check(!events.pacing.available() && sounds.size()==1 && events.graceQueue.position(SPLASH)==1,
+                    "repeated personal rolls stay silent until the last grace tick");
+            events.tick();
+            check(sounds.size()==2 && events.graceQueue.empty() && events.pacing.graceTicks()==520
+                    && TestEvents.watchers(p)==0 && !events.queued(JUMPSCARE)
                     && level.getBlockState(water).is(Blocks.WATER) && level.getBlockState(edge).is(Blocks.WATER),
-                    "no follow-up, watcher or block edits");
+                    "one independent roll delivered at grace end without watcher or edits");
+            p.snapTo(at,180,0);
+            for (int tick=0;tick<520;tick++) events.tick();
+            check(sounds.size()==2 && events.graceQueue.position(SPLASH)==1,"visible water blocks delivery");
+            p.snapTo(at,0,0);
+            for (int tick=1;tick<100;tick++) events.tick();
+            check(sounds.size()==2,"no splash before the retry");
+            events.tick();
+            check(sounds.size()==3 && events.graceQueue.empty(),"suitable on the next five-second check");
         } finally {
             if (PlayerEvents.find(p) != null) PlayerEvents.find(p).random = rng;
             old.forEach((pos,block)->level.setBlock(pos,block,Block.UPDATE_NONE));
