@@ -76,6 +76,8 @@ final class LegacyConfig {
             }
         }
 
+        events.add(SPRINT.key, events.getAsJsonObject(STEPS.key).deepCopy());
+
         // Keep old all-off presets quiet even as new automatic modules are added.
         if (!anyAutomatic) {
             output.addProperty("natural", false);

@@ -29,7 +29,7 @@ public final class LoadCheck {
         var legacy = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse("serversidehorror:backrooms_1")));
         require(legacy != null && BackroomsLevel.current(legacy) == null, "saved dimension still mounted");
         if (profile.equals("legacy-partial")) {
-            for (var id : List.of(STEPS, CHEST, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD))
+            for (var id : List.of(STEPS, SPRINT, CHEST, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD))
                 require(!id.rule().natural(), "legacy fallback " + id);
             require(MIMIC.rule().natural() && MIMIC.rule().oneIn() == 1, "legacy explicit override");
         }

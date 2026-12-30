@@ -172,7 +172,7 @@ final class RuntimeCheck {
 
     private static void preview(ServerPlayer player) {
         try (var config = new TestSettings()) {
-            config.only().set("events.steps.tuning.sprint.enabled", false).set("events.steps.tuning.manualLength", 1)
+            config.only().set("events.steps.tuning.manualLength", 1)
                     .set("events.jumpscare.tuning.stableTicks", 1).set("events.jumpscare.tuning.designs", List.of(1))
                     .set("escalation.previewDelayTicks", 2).set("events.jumpscare.manual", false).apply();
             var runtime = EventRuntime.of(player);

@@ -12,6 +12,7 @@ PREFIX = PACKAGE.replace(".", "/")
 # The left side lists the only concrete event IDs each implementation may read.
 MODULES = {
     "STEPS": "Footsteps",
+    "SPRINT": "SprintSteps",
     "MIMIC": "MimicSteps",
     "MINING": "PhantomMining",
     "STARE": "MobStare",

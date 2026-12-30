@@ -41,7 +41,8 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 |---|---|
 | `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
 | `/horror chest` | Stand within six blocks with an unused ordinary chest behind you. Turn quickly to see its private lid close after 1.5 seconds. |
-| `/horror steps` | Seven walking steps approach from behind on flat ground. After 5–10 seconds, six sprinting steps follow your turns. [Footstep behavior](README.md#footsteps) |
+| `/horror steps` | Seven [walking steps](README.md#footsteps) approach along a fixed line on flat ground. |
+| `/horror sprint` | Six fast steps approach from eight to three blocks behind you. Turn or move to hear them follow. Use `/fakeSprint <targets>` for other players. |
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror escalation` | Preview steps followed by a jumpscare after at least 12 seconds. Hold still and look into open space. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Prefers a start seven blocks behind you and bypasses the daylight check. |

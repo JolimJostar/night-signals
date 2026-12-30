@@ -94,7 +94,7 @@
         "sprints": {
           "type": "boolean",
           "default": true,
-          "description": "Allow sprint audio in walking and mining"
+          "description": "Allow the sprint event and the mining sprint ending"
         },
         "visitorMessages": {
           "type": "boolean",
@@ -2945,20 +2945,6 @@
                   "default": 8,
                   "description": "Time between walking steps"
                 },
-                "minPauseTicks": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 72000,
-                  "default": 100,
-                  "description": "Pause after the walk before sprinting"
-                },
-                "maxPauseTicks": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 72000,
-                  "default": 200,
-                  "description": "Pause after the walk before sprinting"
-                },
                 "minLength": {
                   "type": "integer",
                   "minimum": 2,
@@ -2994,11 +2980,6 @@
                   "default": 7,
                   "description": "Steps behind the viewer in the self test"
                 },
-                "walk": {
-                  "type": "boolean",
-                  "default": true,
-                  "description": "Play the walk before the optional sprint"
-                },
                 "volume": {
                   "type": "number",
                   "minimum": 0.0,
@@ -3012,66 +2993,156 @@
                   "maximum": 2.0,
                   "default": 1.0,
                   "description": "Sound pitch multiplier"
-                },
-                "sprint": {
-                  "type": "object",
-                  "properties": {
-                    "enabled": {
-                      "type": "boolean",
-                      "default": true,
-                      "description": "Allow this event's own sprint"
-                    },
-                    "distance": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 24,
-                      "default": 8,
-                      "description": "First stride distance behind the viewer"
-                    },
-                    "strides": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 24,
-                      "default": 6,
-                      "description": "Number of strides, at most the starting distance"
-                    },
-                    "blocksPerSecond": {
-                      "type": "number",
-                      "minimum": 0.25,
-                      "maximum": 20.0,
-                      "default": 5.612,
-                      "description": "Speed of the approaching strides"
-                    },
-                    "volume": {
-                      "type": "number",
-                      "minimum": 0.0,
-                      "maximum": 4.0,
-                      "default": 1.5,
-                      "description": "Sprint volume independent of the main effect"
-                    },
-                    "pitch": {
-                      "type": "number",
-                      "minimum": 0.5,
-                      "maximum": 2.0,
-                      "default": 1.0,
-                      "description": "Sprint pitch multiplier"
-                    },
-                    "pitchVariation": {
-                      "type": "number",
-                      "minimum": 0.0,
-                      "maximum": 0.5,
-                      "default": 0.06,
-                      "description": "Maximum fractional pitch variation in either direction. Zero fixes pitch"
-                    }
-                  },
-                  "additionalProperties": false
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Play a walk, a sprint or both"
+          "description": "Play a nearby walk along a fixed path"
+        },
+        "sprint": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests, operator commands and applicable preview steps"
+            },
+            "selfCommand": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the self command, its variants and applicable preview steps"
+            },
+            "operatorCommand": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the legacy operator command for this event"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 500000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts and followers"
+            },
+            "followUp": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow selection as the second event, independently of oneIn and natural"
+            },
+            "followUpWeight": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 1,
+              "description": "Relative weight among eligible followers. Zero removes this choice"
+            },
+            "startsEscalation": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow a natural success to request a different follower"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "distance": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 24,
+                  "default": 8,
+                  "description": "First stride distance behind the viewer"
+                },
+                "strides": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 24,
+                  "default": 6,
+                  "description": "Number of strides, at most the starting distance"
+                },
+                "blocksPerSecond": {
+                  "type": "number",
+                  "minimum": 0.25,
+                  "maximum": 20.0,
+                  "default": 5.612,
+                  "description": "Speed of the approaching strides"
+                },
+                "volume": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 4.0,
+                  "default": 1.5,
+                  "description": "Sound volume multiplier. Zero mutes this layer"
+                },
+                "pitch": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 2.0,
+                  "default": 1.0,
+                  "description": "Sound pitch multiplier"
+                },
+                "pitchVariation": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 0.5,
+                  "default": 0.06,
+                  "description": "Maximum fractional pitch variation in either direction. Zero fixes pitch"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Rush up behind the viewer, following turns and movement"
         },
         "mimic": {
           "type": "object",

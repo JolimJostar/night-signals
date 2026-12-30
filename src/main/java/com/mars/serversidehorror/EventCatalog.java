@@ -42,6 +42,7 @@ public final class EventCatalog {
             case STARE -> MobStare::request;
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
+            case SPRINT -> SprintSteps::request;
             case MIMIC -> MimicSteps::request;
             case SPLASH -> WaterSplash::request;
             case BEDROCK -> BedrockPlatform::request;

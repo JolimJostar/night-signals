@@ -76,6 +76,7 @@ public final class CommandRegistry {
         dispatcher.register(simple(JUMPSCARE));
         dispatcher.register(simple(MINING));
         dispatcher.register(simple(STEPS));
+        dispatcher.register(simple(SPRINT));
         dispatcher.register(radial(FIRE));
         dispatcher.register(radial(LEGACY_SOUND));
         dispatcher.register(ranged(BREAK_TORCHES, true));

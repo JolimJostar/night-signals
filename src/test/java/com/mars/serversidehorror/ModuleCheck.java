@@ -30,6 +30,7 @@ public final class ModuleCheck {
             case LIGHTNING -> List.of("hitPlayerLightning @s");
             case MINING -> List.of("fakeMining @s");
             case STEPS -> List.of("fakeSteps @s");
+            case SPRINT -> List.of("fakeSprint @s");
             case SPLASH -> List.of("horror sound splash");
             case FIRE -> List.of("startRandomFire @s 10");
             case LEGACY_SOUND -> List.of("playScarySound @s 4");
@@ -53,6 +54,19 @@ public final class ModuleCheck {
             PerformanceCheck.run(player);
             vetoes(op);
             tuned(op, sounds);
+            try (var config = new TestSettings()) {
+                PlayerEvents.stop(player);
+                config.only("sprint").isolate(SPRINT).set("events.sprint.oneIn", 1).apply();
+                sounds.clear();
+                NaturalEvents.tick(player);
+                var runtime = EventRuntime.of(player);
+                require(runtime.has(SPRINT) && !runtime.has(STEPS), "natural sprint with walk disabled");
+                for (int i = 0; i < 19; i++) PlayerEvents.tick();
+                require(!runtime.has(SPRINT) && sounds.size() == 6, "natural sprint finishes independently");
+                require(STEPS.sameEncounter(SPRINT) && SPRINT.sameEncounter(STEPS), "no automatic walk/sprint pair");
+                PlayerEvents.stop(player);
+                sounds.clear();
+            }
             TuningCheck.run(op, at, sounds, dust);
             RuntimeCheck.run(player, at);
             EditCheck.run(op, at);
@@ -214,7 +228,7 @@ public final class ModuleCheck {
         var dispatcher = op.getServer().getCommands().getDispatcher();
         try (var config = new TestSettings()) {
             config.only().set("events.steps.tuning.manualLength", 2).set("events.steps.tuning.intervalTicks", 3)
-                    .set("events.steps.tuning.sprint.enabled", false).set("events.steps.tuning.volume", 0.25)
+                    .set("events.steps.tuning.volume", 0.25)
                     .set("events.mimic.tuning.timeoutTicks", 2).set("events.jumpscare.tuning.designs", List.of(3))
                     .set("events.jumpscare.tuning.sound", false)
                     .set("events.watcher.tuning.reveals", List.of(0, 0, 0)).set("events.watcher.tuning.doorOneIn", 0)
@@ -225,13 +239,15 @@ public final class ModuleCheck {
             var runtime = EventRuntime.of(player);
             sounds.clear();
             var walk = runtime.request(STEPS, MANUAL);
-            require(walk.started() && !runtime.request(MIMIC, MANUAL).accepted(), "walk blocks echo");
+            require(walk.started() && !runtime.request(MIMIC, MANUAL).accepted()
+                    && !runtime.request(SPRINT, MANUAL).accepted(), "walk blocks echo and sprint");
             for (int i = 0; i < 3; i++) PlayerEvents.tick();
             require(sounds.size() == 1 && sounds.getFirst().getVolume() == 0.25f && runtime.has(STEPS), "custom step interval");
             PlayerEvents.tick();
             require(sounds.size() == 2 && walk.phase() == COMPLETED && !runtime.has(STEPS), "no sprint");
             var echo = runtime.request(MIMIC, MANUAL);
-            require(echo.started() && !runtime.request(STEPS, OPERATOR).accepted(), "echo blocks walk");
+            require(echo.started() && !runtime.request(STEPS, OPERATOR).accepted()
+                    && !runtime.request(SPRINT, OPERATOR).accepted(), "echo blocks walk and sprint");
             for (int i = 0; i < 4; i++) PlayerEvents.tick();
             require(echo.phase() == EXPIRED && !runtime.has(MIMIC), "bounded echo");
             require(dispatcher.execute("horror jumpscare 1", op) == 0 && dispatcher.execute("horror jumpscare pool 1", op) == 0,

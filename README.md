@@ -139,11 +139,11 @@ Use [splash settings](docs/settings.md#splash) to adjust distance, depth and dir
 
 ## Escalation
 
-Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include footsteps, a mimic, mining, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
+Most automatic events schedule a different, enabled personal effect 12–25 seconds later. The follow-up waits for active footsteps, mining and torch queues to finish. Possible follow-ups include walking, sprinting, a mimic, mining, a watcher and a jumpscare. Failed placements fall through to another choice. If none work, the sequence ends quietly. Long night still changes time for everyone and can start individual sequences for available players.
 
 The follow-up starts a five-minute break from new personal rolls. Automatic lightning and water splashes skip the follow-up and start this break immediately. The two controls are independent in v2. `escalation.enabled` controls pairs and `escalation.graceEnabled` controls the break. An unsuccessful queued effect never spends a start cooldown. A pending follower has a deadline. See [pacing and odds](docs/configuration.md#odds-time-and-shared-effects).
 
-Use `/horror escalation` to preview the walk and sprint followed by a jumpscare after at least 12 seconds. Stop moving and face an open area for the reveal. Other `/horror` tests run separately. Use `/horror stop` to clear your sequence and personal break.
+Use `/horror escalation` to preview the walk followed by a jumpscare after at least 12 seconds. Stop moving and face an open area for the reveal. Other `/horror` tests run separately. Use `/horror stop` to clear your sequence and personal break.
 
 ## Phantom mining
 
@@ -161,11 +161,11 @@ On a normal close approach, the miner falls silent (55%), places a private redst
 
 ## Footsteps
 
-Run `/horror steps` on solid ground. The walk starts seven blocks behind you and follows a fixed line, one step every eight ticks. Automatic events and `/fakeSteps <targets>` start with a random nearby walk instead. Random walks need a route with 4–9 steps and at least two steps within eight blocks of the player when planned. Both openings lead to the same sprint.
+Run `/horror steps` on solid ground. The walk starts seven blocks behind you and follows a fixed line, one step every eight ticks. Automatic walks and `/fakeSteps <targets>` use a random nearby path of 4–9 steps, with at least two steps within eight blocks of the listener when planned. The walk ends on its final step.
 
-After the last walking sound, the game waits 100–200 ticks (5–10 seconds at 20 TPS). Six steps close from eight blocks behind you to three. Each step follows your current position and facing, at [normal sprint speed](https://minecraft.wiki/w/Sprint) on level ground. Both phases use the Blocks sound channel so Presence Footsteps can stay enabled. The sprint adds slight pitch variation.
+Run `/horror sprint` or `/fakeSprint <targets>` for six fast steps. They start eight blocks behind the listener and close to three blocks at [normal sprint speed](https://minecraft.wiki/w/Sprint). Each stride follows the listener’s current position and facing, with a slight change in pitch.
 
-Both phases search from two blocks above foot level down to six below, skipping columns without a solid surface. Walking steps use 135% of the surface's base volume. Sprinting steps use 150%. Only the target hears it. Each player's sequence runs independently, even at the same coordinates. While a sequence is active, the game ignores new triggers for that player. Leaving the world, dying or changing dimensions cancels that player's sequence. Run `/horror stop` to cancel your walk or pending sprint.
+Both events use the Blocks channel so Presence Footsteps can stay enabled. They search from two blocks above foot level down to six below, skipping columns without a solid surface. Walks use 135% of the surface’s base volume and sprints use 150%. Only the target hears the sounds. Run `/horror stop` to cancel either event. Leaving the world, dying or changing dimensions also ends it.
 
 ### Mimic footsteps
 
@@ -186,7 +186,7 @@ Look away and confirm a second look within four seconds of the first, or move 1.
 
 If you are already still when synchronization completes, walk and stop again. After a genuine stop, the mimic takes one extra step 2–5 ticks later, closing to one block behind you. At a ledge it tries a nearer spot, the previous sound location or the ground under you. Two or three ticks after that, only you hear a sculk shriek from the same spot. It places no block and summons nothing. Moving again before that last footfall delays the ending until the next stop. The event stays active while it waits. Use `/horror stop` to cancel it.
 
-The [mimic](docs/settings.md#mimic) has its own odds, timing and responses. Either a walk or a mimic can be active for one viewer at a time. A miner's sprint belongs to mining. Disable all sprint layers with `capabilities.sprints`.
+The [mimic](docs/settings.md#mimic) has its own odds, timing and responses. A viewer can hear only one of the walk, sprint and mimic at a time. A miner's sprint belongs to mining. Disable all sprint layers with `capabilities.sprints`.
 
 ## Jumpscare rotation
 

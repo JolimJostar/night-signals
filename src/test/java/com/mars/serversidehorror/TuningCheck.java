@@ -76,12 +76,12 @@ final class TuningCheck {
             }
             require(run.phase() == COMPLETED && !sounds.isEmpty() && sounds.stream()
                     .allMatch(p -> p.getVolume() == 0.25f && p.getPitch() == 1f), "only configured break sounds");
-            config.set("events.steps.enabled", true).set("events.steps.tuning.walk", false)
-                    .set("events.steps.tuning.sprint.strides", 1).apply();
-            require(!session.runtime.request(STEPS, MANUAL).accepted(), "no walk or sprint");
+            config.set("events.sprint.tuning.strides", 1).apply();
+            require(!session.runtime.request(SPRINT, MANUAL).accepted(), "global sprint veto");
             config.set("capabilities.sprints", true).apply();
             sounds.clear();
-            var steps = session.runtime.request(STEPS, MANUAL);
+            require(!session.runtime.request(STEPS, MANUAL).accepted(), "walk still disabled");
+            var steps = session.runtime.request(SPRINT, MANUAL);
             PlayerEvents.tick();
             require(steps.phase() == COMPLETED && sounds.size() == 1, "sprint without walk");
         } finally { PlayerEvents.stop(player); }

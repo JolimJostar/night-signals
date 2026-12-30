@@ -28,7 +28,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `capabilities.travel` | `true` | boolean | Allow new trips and relocations |
 | `capabilities.sharedTime` | `true` | boolean | Allow changes to the shared clock |
 | `capabilities.privateSounds` | `true` | boolean | Allow private sound packets. Vanilla world and bolt sounds are separate |
-| `capabilities.sprints` | `true` | boolean | Allow sprint audio in walking and mining |
+| `capabilities.sprints` | `true` | boolean | Allow the sprint event and the mining sprint ending |
 | `capabilities.visitorMessages` | `true` | boolean | Allow join lines, departures and visitor speech |
 | `escalation.enabled` | `true` | boolean | Allow the fixed two-event encounter |
 | `escalation.graceEnabled` | `true` | boolean | Allow the personal break independently of follow-ups |
@@ -399,7 +399,7 @@ Use `events.mining.tuning` for these settings.
 
 ## steps
 
-Play a walk, a sprint or both.
+Play a nearby walk along a fixed path.
 
 Fields under `events.steps` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -408,23 +408,30 @@ Use `events.steps.tuning` for these settings.
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
 | `intervalTicks` | `8` | integer 1 to 1200 | Time between walking steps |
-| `minPauseTicks` | `100` | integer 0 to 72000 | Pause after the walk before sprinting |
-| `maxPauseTicks` | `200` | integer 0 to 72000 | Pause after the walk before sprinting |
 | `minLength` | `4` | integer 2 to 32 | Automatic walk length in steps |
 | `maxLength` | `9` | integer 2 to 32 | Automatic walk length in steps |
 | `searchRadius` | `10` | integer 2 to 32 | Range for a nearby walk origin |
 | `attempts` | `48` | integer 1 to 256 | Maximum walk path trials |
 | `manualLength` | `7` | integer 1 to 24 | Steps behind the viewer in the self test |
-| `walk` | `true` | boolean | Play the walk before the optional sprint |
 | `volume` | `1.35` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 | `pitch` | `1.0` | number 0.5 to 2.0 | Sound pitch multiplier |
-| `sprint.enabled` | `true` | boolean | Allow this event's own sprint |
-| `sprint.distance` | `8` | integer 1 to 24 | First stride distance behind the viewer |
-| `sprint.strides` | `6` | integer 1 to 24 | Number of strides, at most the starting distance |
-| `sprint.blocksPerSecond` | `5.612` | number 0.25 to 20.0 | Speed of the approaching strides |
-| `sprint.volume` | `1.5` | number 0.0 to 4.0 | Sprint volume independent of the main effect |
-| `sprint.pitch` | `1.0` | number 0.5 to 2.0 | Sprint pitch multiplier |
-| `sprint.pitchVariation` | `0.06` | number 0.0 to 0.5 | Maximum fractional pitch variation in either direction. Zero fixes pitch |
+
+## sprint
+
+Rush up behind the viewer, following turns and movement.
+
+Fields under `events.sprint` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `followUp`, `followUpWeight`, `startsEscalation`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.sprint.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `distance` | `8` | integer 1 to 24 | First stride distance behind the viewer |
+| `strides` | `6` | integer 1 to 24 | Number of strides, at most the starting distance |
+| `blocksPerSecond` | `5.612` | number 0.25 to 20.0 | Speed of the approaching strides |
+| `volume` | `1.5` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
+| `pitch` | `1.0` | number 0.5 to 2.0 | Sound pitch multiplier |
+| `pitchVariation` | `0.06` | number 0.0 to 0.5 | Maximum fractional pitch variation in either direction. Zero fixes pitch |
 
 ## mimic
 
