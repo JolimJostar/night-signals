@@ -2,7 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
-const {events, children, find, label, condition} = Chain;
+const {events, rulesFor, remaining} = Chain;
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
@@ -52,9 +52,16 @@ $$('[data-icon]').forEach(b => {
   if (b.title) b.setAttribute('aria-label', b.title);
 });
 
-const storageKey = 'night-signals.chain-studio.v1';
-let drafts = [Chain.sample()], active = 0, selected = 2, undo = [], redo = [];
-let storageBlocked = false;
+const storageKey = 'night-signals.followups.v2';
+const oldKey = 'night-signals.chain-studio.v1';
+let drafts = [Chain.sample()], active = 0, source = 'mimic', row = 1, col = 0;
+let undo = [], redo = [], overview = false, storageBlocked = false;
+const current = () => drafts[active];
+const title = d => d.name.trim() || 'Untitled network';
+const rules = () => rulesFor(current(),source);
+const outcome = () => rules()[row];
+const link = () => outcome()?.choices[col];
+const info = id => events.get(id) || {...Chain.event(current(),id),group:'Custom events',scope:'New idea',color:'mint',icon:'spark'};
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (saved) {
@@ -62,13 +69,16 @@ try {
       throw Error('Invalid saved data.');
     drafts = saved.drafts.map(Chain.validate);
     active = saved.active;
-    selected = drafts[active].nodes[0]?.id || 0;
+    source = Chain.event(current(),saved.source) ? saved.source : current().rules[0]?.source || 'mimic';
+    row = rules().findIndex(r=>r.choices.length);
+    col = row < 0 ? -1 : 0;
+  } else {
+    const old = JSON.parse(localStorage.getItem(oldKey));
+    for (const d of old?.drafts || []) {
+      try { drafts.push(Chain.validate(d)); } catch { /* The original remains in its own store. */ }
+    }
   }
 } catch { storageBlocked = true; }
-const current = () => drafts[active];
-const get = id => find(current(), id);
-const next = id => children(current(), id);
-const title = d => d.name.trim() || 'Untitled chain';
 let toastTimer;
 function toast(text) {
   $('#toast').hidden = false;
@@ -81,7 +91,7 @@ function save() {
   let ok = false;
   try {
     if (!storageBlocked) {
-      localStorage.setItem(storageKey, JSON.stringify({drafts, active}));
+      localStorage.setItem(storageKey, JSON.stringify({drafts, active, source}));
       ok = true;
     }
   } catch { /* Keep the in-memory draft exportable. */ }
@@ -89,113 +99,186 @@ function save() {
   $('#status').classList.toggle('warning', !ok);
   $('[data-action=undo]').disabled = !undo.length;
   $('[data-action=redo]').disabled = !redo.length;
-  $('[data-action=preview]').disabled = !current().nodes.length;
+  $('[data-action=preview]').disabled = !rules().length;
 }
-const snapshot = () => ({draft: structuredClone(current()), selected});
+const snapshot = () => ({draft: structuredClone(current()), source,row,col});
 function checkpoint() {
   undo.push(snapshot());
   if (undo.length > 80) undo.shift();
   redo = [];
 }
-function historyStep(from, to) {
+function historyStep(from,to) {
   if (!from.length) return;
   to.push(snapshot());
   const state = from.pop();
   drafts[active] = state.draft;
-  selected = state.selected;
-  render(true);
+  ({source,row,col} = state);
+  overview = false;
+  render();
+}
+function errorMessage(err) {
+  if (!modal.open) return toast(err.message);
+  let warning = modal.querySelector('.error');
+  if (!warning) {
+    warning = document.createElement('p');
+    warning.className = 'warning error';
+    modal.firstElementChild.after(warning);
+  }
+  warning.textContent = err.message;
+}
+function edit(change) {
+  const d = structuredClone(current());
+  try {
+    const [id,i = -1,j = -1] = change(d);
+    Chain.validate(d);
+    checkpoint();
+    drafts[active] = d;
+    focusEvent(id,i,j);
+    if (j >= 0) panel('right');
+  } catch (err) {errorMessage(err);}
+}
+function panel(side) { document.body.dataset.panel = side; }
+function focusEvent(id,i = -1,j = -1) {
+  modal.close();
+  source = id;
+  row = i;
+  col = j;
+  overview = false;
+  panel('');
+  render();
 }
 function switchDraft(i) {
   active = i;
-  selected = current().nodes[0]?.id || 0;
   undo = [];
   redo = [];
-  modal.close();
-  render(true);
+  focusEvent(current().rules[0]?.source || current().custom[0]?.id || 'mimic');
 }
 function newDraft(draft) {
   drafts.push(draft);
   switchDraft(drafts.length - 1);
 }
-
 function library(query = '', picking = false) {
   const q = query.trim().toLowerCase();
   let result = '';
-  for (const [group, color, list] of Chain.categories) {
-    const matches = list.filter(([id, name]) => (picking || id !== 'custom') &&
-      [id, name, group].some(s => s.toLowerCase().includes(q)));
+  const groups = [...Chain.categories, ['Custom events','mint',current().custom.map(e=>[e.id])]];
+  for (const [group,color,list] of groups) {
+    const matches = list.map(([id])=>info(id)).filter(e =>
+      [e.id,e.name,group].some(s => s.toLowerCase().includes(q)) && (!picking || e.id !== source));
     if (!matches.length) continue;
-    result += `<details open class="${color}"><summary>${group}${icon('down', 14)}</summary>`;
-    for (const [id, name, glyph, desc] of matches)
-      result += `<button data-type="${id}" draggable="${!picking}" title="${esc(desc)}">
-        <i>${icon(glyph, 18)}</i>${name}<span class="grow"></span>${icon('plus', 15)}</button>`;
+    result += `<details open class="${color}"><summary>${group}${icon('down',14)}</summary>`;
+    for (const e of matches) {
+      const count = rulesFor(current(),e.id).length;
+      const mark = picking ? (e.scope !== 'Private' ? `<small>${esc(e.scope)}</small>` : icon('plus',15)) : count ? `<b class="badge">${count}</b>` : '';
+      result += `<button data-event="${e.id}" draggable="${!picking}"
+        class="${!picking && e.id === source ? 'active' : ''}" title="${esc(e.description)}">
+        <i>${icon(e.icon,18)}</i><span>${esc(e.name)}</span>${mark}</button>`;
+    }
     result += '</details>';
   }
   return result || '<p class="empty">No matching events</p>';
 }
-$('#count').textContent = events.size - 1;
-$('#events').innerHTML = library();
-$('#search').oninput = e => $('#events').innerHTML = library(e.target.value);
+function updateLibrary() {
+  $('#count').textContent = events.size + current().custom.length;
+  const closed = $$('#events details:not([open])').map(el=>el.querySelector('summary').textContent);
+  $('#events').innerHTML = library($('#search').value);
+  if (!$('#search').value) for (const el of $$('#events details')) {
+    if (closed.includes(el.querySelector('summary').textContent)) el.open = false;
+  }
+}
+$('#search').oninput = updateLibrary;
+function eventButton(id,attrs='') {
+  const e = info(id);
+  return `<button class="source ${e.color}" data-source="${id}" ${attrs}>${picture(id)}
+    <span><strong>${esc(e.name)}</strong><small>${Chain.trigger(id)}</small></span></button>`;
+}
+function followup(c,i,j) {
+  const e = info(c.target);
+  const selected = i === row && j === col;
+  return `<div class="choice ${e.color} ${selected ? 'chosen' : ''}">
+    <button data-rule="${i}" data-pick="${j}" title="${esc(c.notes || e.description)}">
+      ${picture(c.target)}<span><strong>${esc(e.name)}</strong>
+        <small><b>${c.chance}%</b> · ${c.delay ? '+' + c.delay + 's' : 'Immediate'}</small>
+        ${c.condition ? '<small class="conditionText">' + esc(c.condition) + '</small>' : ''}</span>
+    </button><button class="icon" data-source="${c.target}" title="Open this event’s outcomes">${icon('arrow',16)}</button>
+  </div>`;
+}
+function branch(r,i) {
+  const quiet = remaining(r);
+  return `<section class="outcome ${i === row ? 'focused' : ''}" data-drop="${i}">
+    <button class="outcome-title" data-rule="${i}" title="${esc(r.when)}">
+      ${icon('branch',17)}<strong>${esc(r.when)}</strong>${icon('pen',14)}</button>
+    <div class="meter" aria-hidden="true">${r.choices.map(c=>`<div class="${info(c.target).color}" style="width:${c.chance}%"></div>`).join('')}</div>
+    ${r.choices.map((c,j)=>followup(c,i,j)).join('')}
+    <div class="quiet">${icon('moon',16)}End quietly<span class="grow"></span><b>${quiet}%</b></div>
+    <button data-add="${i}" class="wide">${icon('plus',16)}Add follow-up</button>
+  </section>`;
+}
 
-// Layout reserves one column per leaf. All branches flow down from their parent.
-let zoom = 1, offsetX = 0, offsetY = 0, autoFit = true, positions = new Map();
-const column = 262, cardW = 224, cardH = 80;
+let zoom = 1, offsetX = 0, offsetY = 0, autoFit = true;
 function graph(fit = false) {
-  const d = current();
-  let leaves = 0, depth = 0;
-  positions = new Map();
-  function visit(id, level) {
-    const kids = next(id).map(n => visit(n.id, level + 1));
-    const x = kids.length ? (kids[0].x + kids.at(-1).x) / 2 : ++leaves * column - column / 2;
-    depth = Math.max(depth, level);
-    const pos = {x, y: level ? 100 + (level - 1) * 162 : 22, bottom: level ? 100 + (level - 1) * 162 + cardH : 44};
-    positions.set(id, pos);
-    return pos;
-  }
-  const start = visit(0, 0);
-  const width = column * leaves, height = depth ? 100 + (depth - 1) * 162 + cardH + 52 : 155;
-  let lines = '', cards = '';
-  for (const n of d.nodes) {
-    const p = positions.get(n.parent), pos = positions.get(n.id), e = events.get(n.type);
-    const y = p.bottom + 27, dx = pos.x - p.x, dir = Math.sign(dx);
-    const branch = next(n.parent).length > 1 || n.when.trim();
-    const link = dx ? `V${y-12}q0 12 ${12*dir} 12H${pos.x-12*dir}q${12*dir} 0 ${12*dir} 12` : '';
-    lines += `<path d="M${p.x} ${p.bottom}${link}V${pos.y}"/>`;
-    if (branch) cards += `<button data-select="${n.id}" class="condition" style="left:${pos.x}px;top:${pos.y-27}px" title="${esc(condition(d,n))}">${esc(condition(d,n))}</button>`;
-    cards += `<button draggable="true" data-select="${n.id}" data-target="${n.id}" class="card ${e.color} ${selected === n.id ? 'chosen' : ''}"
-        style="left:${pos.x-cardW/2}px;top:${pos.y}px" title="${esc(n.notes || e.description)}">
-        ${picture(n.type)}<span class="body"><strong>${esc(label(n))}</strong>
-        <span class="stats">${icon('clock',14)}${n.delay}s <b></b>${icon('dice',14)}${n.chance}%</span></span></button>`;
-  }
-  for (const [id, pos] of positions) {
-    if (get(id)?.type === 'quiet' || (!id && next(0).length)) continue;
-    const hasNext = next(id).length;
-    cards += `<button class="add" data-add="${id}" style="left:${pos.x}px;top:${pos.bottom+(hasNext ? 17 : 30)}px" title="Add after this step">${icon('plus', 16)}</button>`;
-    if (!hasNext) lines += `<path d="M${pos.x} ${pos.bottom}v30"/>`;
+  const d = current(), list = rules(), count = new Set(d.rules.map(r=>r.source)).size;
+  $('#name').innerHTML = `<strong>${esc(title(d))}${icon('pen',15)}</strong>
+    <small>${count} source event${count === 1 ? '' : 's'} · ${d.rules.length} outcomes</small>`;
+  $('#map').innerHTML = icon(overview ? 'undo' : 'branch') + (overview ? 'Back' : 'Network');
+  $('#map').classList.toggle('active',overview);
+  $('#hint').textContent = overview ? 'Select an event to edit its outcomes' : 'Drag an event onto an outcome';
+  if (overview) return mapView(fit);
+  const width = Math.max(380, list.length*306 - 24);
+  let lines = '';
+  for (let i=0; i<list.length; i++) {
+    const end = list.length === 1 ? width/2 : i*306 + 141, start = width/2, dir = Math.sign(end-start);
+    const path = dir ? `V10q0 12 ${12*dir} 12H${end-12*dir}q${12*dir} 0 ${12*dir} 12` : '';
+    lines += `<path d="M${start} 0${path}V46"/>`;
   }
   tree.style.width = width + 'px';
-  tree.style.height = height + 'px';
-  tree.innerHTML = `<svg class="links" width="${width}" height="${height}">${lines}</svg>
-    <button data-select="0" data-target="0" title="${esc(d.trigger)}" class="trigger ${!selected ? 'chosen' : ''}" style="left:${start.x}px">${icon('bolt')}<span>${esc(d.trigger.trim() || 'Set trigger')}</span></button>
-    ${cards}${depth ? '' : '<p class="emptyStart">Choose your first event</p>'}`;
+  tree.innerHTML = `<div class="sourceWrap">
+    <div class="eyebrow">${icon('dice',15)}${Chain.perTick[source] ? 'Natural event roll' : 'Source event'}</div>
+    ${eventButton(source,'title="Event details"')}
+    </div>
+    ${list.length ? `<svg class="links" width="${width}" height="46">${lines}</svg>
+      <div class="columns">${list.map(branch).join('')}</div>` :
+      `<div class="empty-state"><h2>What could happen next?</h2><p>Define the outcomes for this event, then give each one its own possible follow-ups.</p>
+      ${action('start','Use suggested outcomes','spark','class="primary"')}</div>`}
+    ${action('outcome','Add outcome','plus','class="newOutcome"')}`;
   paint(tree);
-  $('#name').innerHTML = `<strong>${esc(title(d))}${icon('pen',15)}</strong><small>${d.nodes.length} step${d.nodes.length === 1 ? '' : 's'} · ${leaves} path${leaves === 1 ? '' : 's'}</small>`;
+  position(fit);
+}
+function position(fit) {
   if (fit || autoFit) {
-    zoom = Math.min(1.12, (view.clientWidth - 10) / width, (view.clientHeight - 20) / height);
-    zoom = Math.max(.3, zoom);
-    offsetX = (view.clientWidth - width * zoom) / 2;
-    offsetY = Math.max(6, (view.clientHeight - height * zoom) / 2);
+    const w = tree.offsetWidth, h = tree.offsetHeight;
+    zoom = Math.max(.58,Math.min(1.08,(view.clientWidth-20)/w,(view.clientHeight-16)/h));
+    offsetX = (view.clientWidth-w*zoom)/2;
+    offsetY = Math.max(7,(view.clientHeight-h*zoom)/2);
+    // Keep the edited choice reachable on large networks.
+    if (fit && row >= 0 && !overview) {
+      const branch = tree.querySelector('[data-drop="' + row + '"]');
+      const selected = branch?.querySelector('.chosen') || branch;
+      if (selected) {
+        if (w * zoom > view.clientWidth) offsetX = view.clientWidth/2 - (branch.offsetLeft + branch.offsetWidth/2)*zoom;
+        if ((selected.offsetTop + selected.offsetHeight)*zoom > view.clientHeight)
+          offsetY = view.clientHeight/2 - (selected.offsetTop+selected.offsetHeight/2)*zoom;
+      }
+    }
     autoFit = true;
-    if (fit && (width * zoom > view.clientWidth || height * zoom > view.clientHeight)) reveal();
   }
   transform();
 }
-function reveal() {
-  const p = positions.get(selected);
-  if (!p) return;
-  const x = offsetX + p.x * zoom, y = offsetY + p.y * zoom;
-  if (x - 115 * zoom < 0 || x + 115 * zoom > view.clientWidth) offsetX = view.clientWidth / 2 - p.x * zoom;
-  if (y < 0 || y + 85 * zoom > view.clientHeight) offsetY = view.clientHeight / 2 - p.y * zoom;
+function mapView(fit) {
+  const d = current();
+  const sources = [...new Set(d.rules.map(r=>r.source))];
+  const target = id => {
+    const e = info(id);
+    return `<button class="${e.color}" data-source="${id}"><i>${icon(e.icon,16)}</i><span>${esc(e.name)}</span></button>`;
+  };
+  tree.style.width = '646px';
+  tree.innerHTML = `<div class="network"><div class="row"><h2>All outcomes</h2><span class="grow"></span>
+    <small>Source → Outcome → Possible follow-ups</small></div>` +
+    sources.map(id=>`<section><div>${target(id)}</div><div class="routes">${rulesFor(d,id).map((r,i)=>
+      `<div class="route"><button data-jump="${id}" data-index="${i}">${esc(r.when)}</button>
+        <div>${r.choices.map(c=>`<div class="row" title="${esc(c.condition)}">${icon('arrow',14)}${target(c.target)}<b>${c.chance}%</b></div>`).join('')}
+        <div class="row">${icon('moon',14)}End quietly<span class="grow"></span>${remaining(r)}%</div></div></div>`).join('')}</div></section>`).join('')+
+    (sources.length ? '' : '<p>Select an event to start adding outcomes.</p>') + '</div>';
+  position(fit);
 }
 function transform() {
   tree.style.transform = `translate(${offsetX}px,${offsetY}px) scale(${zoom})`;
@@ -210,79 +293,97 @@ function scale(value, x = view.clientWidth/2, y = view.clientHeight/2) {
   transform();
 }
 
-function textField(key, caption, value, max, placeholder, id = selected) {
-  const attrs = `data-id="${id}" data-field="${key}" maxlength="${max}" placeholder="${esc(placeholder)}"`;
-  return `<label>${caption}${max > 120 ? `<textarea ${attrs}>${esc(value)}</textarea>` : `<input ${attrs} value="${esc(value)}">`}</label>`;
+
+function textField(field,caption,value,max,placeholder='') {
+  const attrs = `data-field="${field}" maxlength="${max}" placeholder="${esc(placeholder)}"`;
+  return `<label>${caption}${max>240 ? `<textarea ${attrs}>${esc(value)}</textarea>` : `<input ${attrs} value="${esc(value)}">`}</label>`;
 }
-function numberField(key, caption, value, max, unit) {
-  return `<label>${caption}<span class="number"><input type="number" min="0" max="${max}" value="${value}" data-id="${selected}" data-field="${key}"><span>${unit}</span></span></label>`;
+function numberField(field,caption,value,max,unit) {
+  return `<label>${caption}<span class="number"><input type="number" min="0" max="${max}" value="${value}" data-field="${field}"><span>${unit}</span></span></label>`;
 }
 function details() {
-  const d = current(), n = get(selected), e = n && events.get(n.type), kids = next(selected);
-  let content = `<div class="row"><h2>${n ? 'Event details' : 'Chain details'}</h2><span class="grow"></span>
-    ${n ? tool('duplicate','copy','Duplicate step') + tool('remove','trash','Remove step') : ''}
-    ${tool('close-panel','close','Close panel')}</div>`;
-  if (n) {
-    content += `<div class="scene ${e.color}">${picture(n.type,true)}<span>${icon(e.icon,15)}${e.group}</span></div>
-      <button class="choose" data-action="replace">${esc(e.name)}${icon('down')}</button>
-      <p class="desc">${e.scope !== 'Private' ? '<strong>' + e.scope + ' · </strong>' : ''}${e.description}</p>`;
-    if (n.type === 'custom' || n.title) content += textField('title','Event name',n.title,80,'Describe your idea');
-    const whenField = textField('when','Path condition',n.when,120,'When does this happen?');
-    content += next(n.parent).length > 1 || n.when ? whenField :
-      '<details class="when"><summary>Add condition' + icon('down',14) + '</summary>' + whenField + '</details>';
-    content += `<div class="pair">${numberField('delay','Delay',n.delay,86400,'sec')}${numberField('chance','Chance',n.chance,100,'%')}</div>
-      ${textField('notes','Design notes',n.notes,3000,'What should the player experience?')}`;
+  const c = link(), r = outcome(), e = info(c?.target || source);
+  let html = `<div class="row"><h2>${c ? 'Follow-up' : r ? 'Outcome' : 'Source event'}</h2><span class="grow"></span>
+    ${r ? tool('remove','trash',c ? 'Remove follow-up' : 'Remove outcome') : ''}
+    ${tool('close-panel','close','Close panel')}</div>
+    <div class="scene ${e.color}">${picture(e.id,true)}<span>${icon(e.icon,15)}${esc(e.scope)}</span></div>`;
+  if (c) {
+    html += `<button class="choose" data-action="replace"><strong>${esc(e.name)}</strong>${icon('down')}</button>
+      <p class="desc">${esc(e.description)}</p>
+      <div class="pair">${numberField('chance','Chance',c.chance,c.chance+remaining(r),'%')}${numberField('delay','Delay',c.delay,86400,'sec')}</div>
+      <p class="desc" id="balance">${remaining(r)}% left for a quiet ending</p>
+      ${textField('condition','Required conditions',c.condition,240,'Any environment')}
+      ${textField('notes','Design notes',c.notes,5000,'What should the player experience?')}
+      <div class="branches">${action('next','Edit its outcomes','arrow','class="wide"')}</div>`;
   } else {
-    content += textField('name','Chain name',d.name,80,'Untitled chain') +
-      textField('trigger','Start trigger',d.trigger,120,'At night, after closing a door…') +
-      textField('idea','Your premise',d.idea,3000,'What do you want the player to feel?');
-    content += '<p class="desc">This is a design draft. The editor never runs commands or changes your world.</p>';
-  }
-  if (n?.type !== 'quiet') {
-    content += `<div class="branches"><div class="row"><h3>Next steps</h3><span class="badge">${kids.length}</span></div>`;
-    for (const child of kids) {
-      const event = events.get(child.type);
-      content += `<button data-select="${child.id}" class="child ${event.color}"><i>${icon(event.icon)}</i>
-        <span><strong>${esc(label(child))}</strong><small>${esc(condition(d,child))}</small></span>${icon('right',15)}</button>`;
+    html += `<h2>${esc(e.name)}</h2><p class="desc">${esc(e.description)}</p>`;
+    if (r) {
+      html += textField('when','When this event ends…',r.when,180) +
+        `<div class="branches"><h3>Possible follow-ups</h3>${r.choices.map((c,j)=>`
+        <button class="option" data-rule="${row}" data-pick="${j}"><span>${esc(info(c.target).name)}</span>${c.chance}%</button>`).join('')}
+        <p class="desc">${remaining(r)}% end quietly</p><button data-add="${row}" class="wide">${icon('plus')}Add follow-up</button></div>`;
+    } else {
+      html += `<p class="desc">${Chain.trigger(source)}. The normal trigger stays unchanged.</p>
+        ${!events.has(source) ? action('rename','Edit custom event','pen','class="wide"') : ''}
+        <div class="branches"><h3>Outcomes</h3>${rules().map((r,i)=>`
+          <button class="option" data-rule="${i}"><span>${esc(r.when)}</span>${icon('right')}</button>`).join('')}
+        ${action('outcome','Add outcome','plus','class="wide"')}</div>
+        <p class="desc">Choose one outcome after the event ends. Each outcome gets a separate roll. Any unused chance ends quietly.</p>`;
     }
-    content += action('branch',kids.length ? 'Add branch' : 'Add step',kids.length ? 'branch' : 'plus','class="wide"') + '</div>';
   }
-  inspector.innerHTML = content;
+  inspector.innerHTML = html;
   inspector.scrollTop = 0;
   paint(inspector);
 }
-function render(fit = false) {
-  graph(fit);
+function render() {
+  updateLibrary();
+  graph(true);
   details();
   save();
 }
-function panel(side) { document.body.dataset.panel = side; }
-function select(id, open = true) {
-  selected = id;
-  if (open) panel('right');
-  graph();
-  reveal();
-  transform();
+function select(i,j) {
+  row = i; col = j;
+  const fromMap = overview;
+  overview = false;
+  graph(fromMap);
   details();
+  panel('right');
 }
-inspector.addEventListener('input', e => {
-  const input = e.target;
-  const field = input.dataset.field;
-  if (!field) return;
+
+inspector.oninput = e => {
+  const input = e.target, key = input.dataset.field;
+  if (!key) return;
+  const item = link() || outcome();
+  let value = input.value;
+  if (input.type === 'number') value = Math.min(+input.max,Math.max(0,Math.round(Number(value))));
+  if (key === 'when') {
+    const invalid = !value.trim() || rules().some(r=>r!==item && r.when.trim().toLowerCase()===value.trim().toLowerCase());
+    input.setCustomValidity(invalid ? 'Enter a unique outcome name.' : '');
+    if (invalid) return;
+  }
   if (!input.dataset.edited) {
     checkpoint();
     input.dataset.edited = 'yes';
   }
-  const node = get(+input.dataset.id) || current();
-  node[field] = input.type === 'number' ? Math.min(+input.max, Math.max(0, Math.round(Number(input.value)))) : input.value;
+  item[key] = value;
+  if (input.type === 'number' && (Number(input.value) > +input.max || Number(input.value) < 0)) {
+    input.value = value;
+    if (key === 'chance') toast('This outcome has room for up to ' + input.max + '%.');
+  }
+  if (key === 'chance') {
+    $('#balance').textContent = remaining(outcome()) + '% left for a quiet ending';
+  }
   graph();
   save();
-});
+};
 inspector.addEventListener('focusout', e => {
-  const input = e.target;
-  if (!input.dataset.field) return;
+  const input = e.target, key = input.dataset.field;
+  if (!key) return;
+  if (!input.validity.valid && key === 'when') toast('An outcome needs a unique name. Kept the last valid name.');
+  input.setCustomValidity('');
   delete input.dataset.edited;
-  if (input.type === 'number') input.value = (get(+input.dataset.id) || {})[input.dataset.field] ?? input.value;
+  const item = link() || outcome();
+  if (item) input.value = item[key];
 });
 
 function dialog(titleText, body) {
@@ -291,63 +392,58 @@ function dialog(titleText, body) {
   modal.scrollTop = 0;
   paint(modal);
 }
-let picker;
-function pick(parent, mode) {
-  picker = {parent, mode};
-  const choices = mode === 'add' && next(parent).length ? `<div class="modes">
-    ${action('insert','Insert before next','plus','class="active"')}${action('fork','New branch','branch')}</div>` : '';
-  if (choices) picker.mode = 'insert';
-  dialog(mode === 'replace' ? 'Change event' : mode === 'branch' ? 'Add a branch' : 'Add an event',
-    `${choices}<input id="filter" placeholder="Search events" aria-label="Find an event">
-    <div class="picker">${library('', true)}</div>`);
+
+let picker = null;
+function pick(i,replace = false) {
+  if (!replace && !remaining(rules()[i])) {
+    toast('All 100% is assigned. Reduce a follow-up chance to make room.');
+    return;
+  }
+  picker = {i,replace};
+  dialog(replace ? 'Change follow-up' : 'Add follow-up',
+    `<p>${esc(info(source).name)} → ${esc(rules()[i].when)}</p>
+    <input id="filter" placeholder="Search events" aria-label="Find an event">
+    <div class="picker">${library('', true)}</div>
+    ${action('custom-link','Custom event','plus','class="wide"')}`);
   $('#filter').oninput = e => $('.picker').innerHTML = library(e.target.value,true);
   $('#filter').focus();
 }
-function edit(change) {
-  const d = structuredClone(current());
-  try {
-    const id = change(d);
-    Chain.validate(d);
-    checkpoint();
-    drafts[active] = d;
-    selected = id;
-    modal.close();
-    panel('right');
-    render(true);
-    if (get(selected)?.type === 'custom') $('[data-field=title]').focus();
-  } catch (err) {
-    if (modal.open) {
-      let warning = modal.querySelector('.warning');
-      if (!warning) {
-        warning = document.createElement('p');
-        warning.className = 'warning';
-        modal.firstElementChild.after(warning);
-      }
-      warning.textContent = err.message;
-    } else toast(err.message);
-  }
+function attach(d,id,i,replace) {
+  if (source === id) throw Error('Choose a different event. Repeats end quietly.');
+  const r = rulesFor(d,source)[i];
+  if (replace) r.choices[col].target = id;
+  else Chain.addChoice(r,id);
+  return [source,i,replace ? col : r.choices.length-1];
 }
-function choose(type, parent, mode) {
-  if (mode !== 'replace' && get(parent)?.type === 'quiet') {
-    toast('Select an earlier step to add a branch, or change the ending.');
-    return;
-  }
-  edit(d => {
-    if (mode === 'replace') {
-      const n = find(d, parent);
-      if (type === 'quiet' && children(d,parent).length) throw Error('Only the last step can be a quiet ending.');
-      if (n.type !== type) { n.type = type; n.title = ''; }
-      return parent;
-    }
-    return Chain.add(d,parent,type,mode === 'insert').id;
-  });
+function form(name,fields,submit) {
+  dialog(name,`<form>${fields}<div class="actions"><button class="primary" type="submit">Save</button>
+    ${action('cancel','Cancel','','type="button"')}</div></form>`);
+  const f = modal.querySelector('form');
+  f.onsubmit = e => {
+    e.preventDefault();
+    const values = Object.fromEntries([...f.querySelectorAll('[data-field]')].map(el=>[el.dataset.field,el.value.trim()]));
+    submit(values);
+  };
+  f.querySelector('input').select();
+}
+function custom(mode) {
+  const e = mode === 'rename' ? info(source) : null;
+  form(e ? 'Edit custom event' : 'New custom event',
+    textField('name','Event name',e?.name || '',100) + textField('description','What happens?',e?.description || '',3000),
+    values=>edit(d=>{
+      if (!values.name) throw Error('Give the event a name.');
+      if (e) { Object.assign(Chain.event(d,source),values); return [source]; }
+      const id = Chain.custom(d,values.name,values.description);
+      if (mode === 'link') return attach(d,id,picker.i,picker.replace);
+      return [id];
+    }));
 }
 function listDrafts() {
-  dialog('My chains', `<p>Drafts are saved in this browser. Download a JSON copy to keep or move a chain.</p>
+  dialog('My drafts', `<p>Drafts are saved in this browser. Download a JSON copy to keep or move a network.</p>
     <div class="draft-list">${drafts.map((d,i) => `<div class="row"><button data-open="${i}">
-    ${icon(i === active ? 'check' : 'branch')}<span>${esc(title(d))}</span> <small>${d.nodes.length} steps</small></button>
+    ${icon(i === active ? 'check' : 'branch')}<span>${esc(title(d))}</span> <small>${d.rules.length} outcomes</small></button>
     ${action('delete-draft','','trash',`class="icon" title="Delete draft" data-index="${i}"`)}</div>`).join('')}</div>
-    <div class="actions">${action('new','New chain','plus')}${action('clone','Copy current','copy')}
+    <div class="actions">${action('new','New draft','plus')}${action('clone','Copy current','copy')}
     ${action('sample','Load example','moon')}${action('import','Import JSON','folder')}</div>`);
 }
 function share() {
@@ -358,7 +454,7 @@ function share() {
 function download() {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(current(),null,2)], {type:'application/json'}));
-  link.download = title(current()).replace(/[<>:"/\\|?*]/g,'-') + '.chain.json';
+  link.download = title(current()).replace(/[<>:"/\\|?*]/g,'-') + '.network.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
@@ -367,7 +463,7 @@ $('#file').onchange = async e => {
   if (!file) return;
   e.target.value = '';
   try {
-    if (file.size > 2000000) throw Error('Choose a JSON draft under 2 MB.');
+    if (file.size > 10000000) throw Error('Choose a JSON draft under 10 MB.');
     const draft = Chain.validate(JSON.parse(await file.text()));
     newDraft(draft);
     toast('Imported as a new draft');
@@ -376,32 +472,64 @@ $('#file').onchange = async e => {
   }
 };
 
-let route = [];
+
+// Preview makes a fresh decision only after the user supplies the latest outcome.
+let route = [], pending;
 function preview() {
-  const id = route.at(-1) || 0, n = get(id), e = n && events.get(n.type);
-  const time = route.reduce((sum,i) => sum + get(i).delay,0);
-  const kids = next(id);
-  const options = kids.map(k => `<button class="option" data-follow="${k.id}" ${k.chance === 0 ? 'disabled' : ''}>
-    <span>${esc(condition(current(),k))} ${icon('arrow',15)} ${esc(label(k))}</span><small>+${k.delay}s · ${k.chance}%</small></button>`).join('');
-  dialog('Preview · ' + title(current()), `<div class="story">${picture(n?.type || 'start', true)}
-    <small>${n ? 'Step ' + route.length : 'Trigger'} · ${time}s total delay</small>
-    <h2>${esc(n ? label(n) : current().trigger || 'Start')}</h2>
-    <p>${esc(n ? n.notes || e.description : current().idea || 'Choose how the chain begins.')}</p></div>
-    ${kids.length ? '<p>Choose a path to preview a successful roll.</p>' + options : '<p>End of this path</p>'}
-    ${kids.some(k => k.chance < 100) ? '<p>A missed roll ends this path quietly.</p>' : ''}
-    <div class="actions">${action('back','Back','undo',!id ? 'disabled':'')}${action('preview','Restart','loop')}${action('cancel','Done','check')}</div>`);
+  const id = route.at(-1), list = rulesFor(current(),id);
+  const choices = list.map((r,i)=>`<button class="option" data-test="${i}"><span>${esc(r.when)}</span>${icon('right')}</button>`).join('');
+  dialog('Test a roll',`<div class="story">${picture(id,true)}<small>${route.map(k=>esc(info(k).name)).join(' → ')}</small>
+    <h2>${esc(info(id).name)}</h2><p>${esc(info(id).description)}</p></div>
+    <p>${list.length ? 'The event has ended. What happened?' : 'No outcomes configured. This encounter ends here.'}</p>
+    ${choices}<div class="actions">${action('preview','Restart','loop')}${action('cancel','Done','check')}</div>`);
+}
+function testOutcome(i) {
+  const r = rulesFor(current(),route.at(-1))[i];
+  pending = {r};
+  const toggles = r.choices.map((c,j)=>{
+    const repeated = route.includes(c.target);
+    return `<label class="available"><input type="checkbox" data-available="${j}" ${repeated?'disabled':'checked'}>
+      <span>${esc(info(c.target).name)}<small>${esc(repeated?'Already played':c.condition || 'Available')}</small></span>${c.chance}%</label>`;
+  }).join('');
+  dialog(r.when,`<p>Check the effects that are available now. Unchecked chances end quietly.</p>
+    ${toggles}<p id="quiet"></p><div class="actions">${action('roll','Roll 1–100','dice','class="primary"')}${action('back','Back','undo')}</div>
+    <div id="result" aria-live="polite"></div>`);
+  const update = () => {
+    const inputs = $$('[data-available]');
+    pending.available = inputs.map(input=>input.checked);
+    $('#quiet').textContent = (100 - r.choices.reduce((sum,c,j)=>sum+(pending.available[j]?c.chance:0),0)) + '% chance of a quiet ending';
+    $('#result').innerHTML = '';
+    pending.choice = null;
+  };
+  $$('[data-available]').forEach(input=>input.onchange=update);
+  update();
+}
+function roll() {
+  const ticket = Math.floor(Math.random()*100)+1;
+  const c = Chain.roll(pending.r,pending.available,ticket);
+  pending.choice = c;
+  $('#result').innerHTML = `<h2>Rolled ${ticket} · ${c ? esc(info(c.target).name) : 'Quiet ending'}</h2>
+    ${c ? `<p>Wait ${c.delay}s. ${esc(c.notes || info(c.target).description)}</p>
+    ${action('continue','Continue','arrow')}` : '<p>This encounter ends here.</p>'}`;
 }
 function help() {
-  dialog('Using Chain Studio', `<p>Click the title or trigger to edit your premise. Select a step to set its delay, chance, notes and incoming path condition.</p>
-    <p>Click a library event to add it after the selection, or drag it onto a parent. Adding to a step that already has a successor creates a branch. Use the + below a card to insert between steps.</p>
-    <p>Drag a card onto another to move its entire branch. Drag empty space to pan, scroll to zoom and use Fit to recenter.</p>
-    <p>Preview walks through the story. Delays start after the previous step ends. A missed roll ends that path. Conditions are your design notes and you decide which path applies.</p>
-    <p>Share proposal copies a brief for chat or saves JSON. This is a planning tool. Custom chains require separate mod work.</p>`);
+  dialog('How follow-ups work',`<p>Pick an event in the library. The game keeps its normal trigger and odds. The displayed defaults are for reference.</p>
+    <p>Name the outcomes of that event. For each outcome, add possible follow-ups and assign percentages. A single roll selects at most one. Unused odds, failed conditions and repeated events end quietly.</p>
+    <p>Use the arrow beside a follow-up to edit that event’s own outcomes. All incoming links share those rules. Network shows every source in the draft.</p>
+    <p>Test roll lets you supply the player’s reaction and availability at each decision. It does not simulate Minecraft terrain or detect real player behavior.</p>
+    <p>Drag the background to pan and scroll to zoom. Use Share proposal for a chat brief or JSON backup. These are proposals and require separate implementation.</p>`);
 }
-
 let deleting;
 const actions = {
-  new() { newDraft(Chain.blank()); panel('right'); $('[data-field=name]').select(); },
+  new() { form('New draft',textField('name','Draft name','Untitled network',80) +
+      '<label>First event to edit<select id="first">' + [...events.values()].map(e=>
+        `<option value="${e.id}" ${source===e.id?'selected':''}>${esc(e.name)}</option>`).join('') + '</select></label>',
+      ({name})=>{
+        const d = Chain.blank();
+        d.name = name;
+        Chain.initialize(d,$('#first').value);
+        newDraft(d);
+      }); },
   clone() { newDraft({...structuredClone(current()),name: (title(current()).slice(0,72) + ' (copy)')}); },
   sample() { newDraft(Chain.sample()); },
   drafts: listDrafts,
@@ -418,27 +546,35 @@ const actions = {
   cancel() { modal.close(); },
   undo() { historyStep(undo,redo); }, redo() { historyStep(redo,undo); },
   in() { scale(zoom*1.15); }, out() { scale(zoom/1.15); }, scale() { scale(1); }, fit() { graph(true); },
-  settings() { select(0); $('[data-field=name]').select(); },
+
+  settings() {
+    form('Draft details',textField('name','Draft name',current().name,80) +
+      textField('idea','Design notes',current().idea,350000),values=>edit(d=>{
+        Object.assign(d,values);
+        return [source,row,col];
+      }));
+  },
+  map() { overview = !overview; panel(''); graph(true); },
   library() { panel('left'); }, inspect() { panel('right'); }, 'close-panel'() { panel(''); },
-  replace() { pick(selected, 'replace'); }, branch() { pick(selected,'branch'); },
-  insert() { picker.mode = 'insert'; }, fork() { picker.mode = 'branch'; },
-  duplicate() {
-    edit(d => {
-      const n = find(d, selected);
-      const copy = Chain.add(d,n.type === 'quiet' ? n.parent : selected,n.type,n.type !== 'quiet');
-      Object.assign(copy,{title:n.title, notes:n.notes, delay:n.delay, chance:n.chance});
-      return copy.id;
-    });
+  custom() { custom('new'); }, 'custom-link'() { custom('link'); }, rename() { custom('rename'); },
+  start() { edit(d=>{ Chain.initialize(d,source); return [source,0]; }); },
+  outcome() {
+    form('Add outcome',textField('when','What happened?', '',180,'Player investigates'),({when})=>edit(d=>{
+      Chain.addOutcome(d,source,when);
+      return [source,rulesFor(d,source).length-1];
+    }));
   },
+  next() {focusEvent(link().target);},
+  replace() { pick(row,true); },
   remove() {
-    if (!selected) return;
-    if (!next(selected).length) return actions.detach();
-    dialog('Remove ' + label(get(selected)) + '?','<p>Keep the following steps by connecting them to the previous step, or remove the whole branch.</p><div class="actions">' +
-      action('detach','Remove step only') + action('prune','Remove branch','trash','class="danger"') + '</div>');
+    if (!outcome()) return;
+    if (link()) return edit(d=>{rulesFor(d,source)[row].choices.splice(col,1); return [source,row];});
+    dialog('Remove outcome?', '<p>This also removes its follow-up choices. Other outcomes stay unchanged.</p>' +
+      action('prune','Remove outcome','trash','class="danger"'));
   },
-  detach() { const parent = get(selected).parent; edit(d => {Chain.remove(d,selected,false); return parent;}); },
-  prune() { const parent = get(selected).parent; edit(d => {Chain.remove(d,selected,true); return parent;}); },
-  preview() { route = []; preview(); }, back() { route.pop(); preview(); },
+  prune() { edit(d=>{ d.rules.splice(current().rules.indexOf(outcome()),1); return [source]; }); },
+  preview() {route=[source];preview();}, back:preview, roll,
+  continue() { route.push(pending.choice.target); preview(); },
   share, help, download,
   import() { $('#file').click(); },
   async copy(b) {
@@ -452,23 +588,23 @@ const actions = {
   }
 };
 
-document.addEventListener('click', e => {
+
+document.addEventListener('click', e=>{
   const b = e.target.closest('button');
   if (!b) return;
   const data = b.dataset;
-  if (data.action) {
-    if (b.closest('.modes')) {
-      $('.modes .active').classList.remove('active');
-      b.classList.add('active');
-    }
-    actions[data.action](b);
-  } else if ('open' in data) switchDraft(+data.open);
-  else if ('select' in data) select(+data.select);
-  else if ('add' in data) pick(+data.add,'add');
-  else if ('follow' in data) { route.push(+data.follow); preview(); }
-  else if (data.type) {
-    if (modal.open) choose(data.type, picker.parent, picker.mode);
-    else choose(data.type, selected, 'branch');
+  if (data.action) actions[data.action](b);
+  else if ('open' in data) switchDraft(+data.open);
+  else if (data.event) {
+    if (modal.open) edit(d=>attach(d,data.event,picker.i,picker.replace));
+    else focusEvent(data.event);
+  } else if ('add' in data) pick(+data.add);
+  else if ('rule' in data) select(+data.rule,+(data.pick ?? -1));
+  else if ('test' in data) testOutcome(+data.test);
+  else if (data.jump) focusEvent(data.jump,+data.index);
+  else if (data.source) {
+    if (b.classList.contains('source')) select(-1,-1);
+    else focusEvent(data.source);
   }
 });
 document.addEventListener('keydown', e => {
@@ -490,36 +626,30 @@ modal.addEventListener('click', e => {
   const rect = modal.getBoundingClientRect();
   if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) modal.close();
 });
+
 let drag;
-document.addEventListener('dragstart', e => {
+document.addEventListener('dragstart',e=>{
   const b = e.target.closest('[draggable=true]');
   if (!b) return;
-  drag = b.dataset;
-  e.dataTransfer.effectAllowed = drag.type ? 'copy' : 'move';
-  e.dataTransfer.setData('text/plain',drag.type || drag.select);
+  drag = b.dataset.event;
+  e.dataTransfer.effectAllowed = 'copy';
+  e.dataTransfer.setData('text/plain',drag);
 });
 function clearDrop() { $('.drop')?.classList.remove('drop'); }
-document.addEventListener('dragend', () => { drag = null; clearDrop(); });
-view.ondragover = e => {
+document.addEventListener('dragend',()=>{drag=null; clearDrop();});
+view.ondragover = e=>{
   if (!drag) return;
-  const target = e.target.closest('[data-target]');
+  const b = e.target.closest('[data-drop]');
   clearDrop();
-  if (!target) return;
-  target.classList.add('drop');
-  e.preventDefault();
+  if (b) {b.classList.add('drop'); e.preventDefault();}
 };
-view.ondrop = e => {
+view.ondrop = e=>{
   clearDrop();
-  const target = e.target.closest('[data-target]');
-  if (!drag || !target) return;
+  const b = e.target.closest('[data-drop]');
+  if (!drag || !b) return;
   e.preventDefault();
-  const parent = +target.dataset.target;
-  if (drag.type) choose(drag.type,parent,'branch');
-  else {
-    const id = +drag.select;
-    edit(d => { Chain.move(d,id,parent); return id; });
-  }
-  drag = null;
+  edit(d=>attach(d,drag,+b.dataset.drop,false));
+  drag=null;
 };
 view.onwheel = e => {
   e.preventDefault();
@@ -540,4 +670,4 @@ view.onpointerdown = e => {
 };
 view.onlostpointercapture = () => view.onpointermove = null;
 new ResizeObserver(() => graph()).observe(view);
-render(true);
+render();

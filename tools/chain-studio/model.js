@@ -1,6 +1,6 @@
 'use strict';
 
-// Only data and tree operations live here. No mod commands are executed.
+// Only data and follow-up rules live here. No mod commands are executed.
 const Chain = (() => {
   const categories = [
     ['Sounds', 'blue', [
@@ -38,10 +38,6 @@ const Chain = (() => {
       ['backrooms', 'Backrooms', 'door', 'Travel to a room or level with a way back.', 'Travel'],
       ['bedrock', 'Bedrock platform', 'box', 'Move the player to a safely placed platform.', 'Build & travel'],
       ['dungeon', 'Dungeon', 'chest', 'Place a dungeon in verified empty space and move the player inside.', 'Build & travel']
-    ]],
-    ['Story tools', 'mint', [
-      ['quiet', 'Quiet ending', 'moon', 'Let the tension fade without another scare.', 'Ending'],
-      ['custom', 'Custom idea', 'spark', 'Describe what you want the player to experience.', 'New idea']
     ]]
   ];
   const events = new Map();
@@ -49,123 +45,174 @@ const Chain = (() => {
     for (const [id, name, icon, description, scope = 'Private'] of list)
       events.set(id, {id, name, icon, description, scope, group, color});
   }
-  const children = (draft, id) => draft.nodes.filter(n => n.parent === id);
-  const find = (draft, id) => draft.nodes.find(n => n.id === id);
-  const label = node => node.title.trim() || events.get(node.type).name;
-  const blank = () => ({format: 'night-signals-chain/1', name: 'Untitled chain',
-    trigger: 'Nightfall', idea: '', nodes: []});
-  const limit = 100;
-
-  function add(draft, parent, type, insert = false) {
-    if (!events.has(type) || (parent && !find(draft, parent))) throw Error('Choose a valid event.');
-    if (draft.nodes.length >= limit) throw Error('A draft can contain up to 100 steps.');
-    if (parent && find(draft, parent).type === 'quiet') throw Error('A quiet ending must be the last step.');
-    const next = children(draft, parent);
-    if (insert && next.length && type === 'quiet') throw Error('Use a new branch for a quiet ending.');
-    const id = Math.max(0, ...draft.nodes.map(n => n.id)) + 1;
-    const node = {id, parent, type, title: '', notes: '', delay: parent ? 5 : 0,
-      chance: 100, when: ''};
-    if (insert) for (const child of next) child.parent = id;
-    draft.nodes.push(node);
-    return node;
+  // Informational defaults from docs/events.md. These never participate in follow-up odds.
+  const perTick = {steps:500000, mimic:720000, mining:500000, splash:1000000,
+    watcher:120000, starer:420000, random_starer:420000, jumpscare:1080000,
+    chest:72000, stare:720000, tab_join:720000, visitor:720000, lightning:1800000,
+    void_loop:4320000, wrong_dimension:4320000, reconnect:4320000, other_you:4320000, last_message:4320000};
+  const otherTriggers = {stuck_door:'Door use', door_reopen:'Door closed', dungeon:'Login',
+    bedrock:'Login · off by default', long_night:'Midnight', legacy_sound:'Command', copy:'Command', backrooms:'Command'};
+  function trigger(id) {
+    return perTick[id] ? '1 in ' + perTick[id].toLocaleString('en-US') + ' per eligible tick'
+      : otherTriggers[id] || 'Custom event';
+  }
+  const suggestions = {
+    mimic:['Player discovers the mimic', 'Mimic shrieks undiscovered'],
+    steps:['Player investigates', 'Footsteps fade'],
+    watcher:['Player approaches', 'Player keeps their distance'],
+    mining:['Player investigates', 'Player keeps moving'],
+    visitor:['Player replies', 'No reply'],
+    stuck_door:['Player tries again', 'Player walks away'],
+    stare:['Player follows their gaze', 'Player ignores the mobs']
+  };
+  const blank = () => ({format:'night-signals-followups/2',name:'Untitled network',idea:'',custom:[],rules:[]});
+  const event = (d,id) => events.get(id) || d.custom.find(e => e.id === id);
+  const rulesFor = (d,id) => d.rules.filter(r => r.source === id);
+  const remaining = r => 100 - r.choices.reduce((sum,c) => sum + c.chance,0);
+  const choice = (target,chance,delay = 0,condition = '',notes = '') => ({target,chance,delay,condition,notes});
+  function custom(d,name,description = '') {
+    let i = 1;
+    while (event(d,'idea-'+i)) i++;
+    const e = {id:'idea-'+i,name,description};
+    d.custom.push(e);
+    return e.id;
+  }
+  function addOutcome(d,source,when) {
+    const rule = {source,when,choices:[]};
+    d.rules.push(rule);
+    return rule;
+  }
+  function initialize(d,source) {
+    if (rulesFor(d,source).length) return;
+    for (const when of suggestions[source] || ['Event completes']) addOutcome(d,source,when);
+  }
+  function addChoice(rule,target) {
+    const available = remaining(rule);
+    if (available <= 0) throw Error('Lower another chance first. This outcome already uses 100%.');
+    const c = choice(target,Math.min(25,available));
+    rule.choices.push(c);
+    return c;
+  }
+  function sample() {
+    const d = blank();
+    d.name = 'Cave echoes';
+    d.idea = 'Let the player’s reaction to the mimic decide which effects can follow. Keep some encounters quiet.';
+    initialize(d,'mimic');
+    const [found,missed] = d.rules;
+    found.choices.push(choice('watcher',20,12,'Cover nearby','A figure briefly emerges from cover along the player’s route.'));
+    missed.choices.push(choice('mining',25,8,'In a cave','After the shriek fades, a pickaxe starts up behind solid rock.'),
+      choice('steps',10,15,'','A few hurried steps retreat into the distance.'));
+    addOutcome(d,'mining','Player investigates').choices.push(choice('watcher',15,10,'Cover nearby'));
+    return d;
   }
 
-  function descendants(draft, id) {
-    return [id, ...children(draft, id).flatMap(n => descendants(draft, n.id))];
-  }
-
-  function move(draft, id, parent) {
-    const node = find(draft, id);
-    if (!node || (parent && !find(draft, parent)) || descendants(draft, id).includes(parent))
-      throw Error('A branch cannot loop back into itself.');
-    if (find(draft, parent)?.type === 'quiet') throw Error('A quiet ending cannot have a next step.');
-    node.parent = parent;
-  }
-
-  function remove(draft, id, subtree) {
-    const node = find(draft, id);
-    if (!node) throw Error('Select a step to remove.');
-    const removed = subtree ? descendants(draft, id) : [id];
-    if (!subtree) for (const child of children(draft, id)) {
-      child.parent = node.parent;
-      child.when = [node.when, child.when].filter(Boolean).join(' → ').slice(0, 120);
+  // Fixed slices of a single roll. Ineligible slices become silence, never a reroll.
+  function roll(rule, available, ticket) {
+    if (!Number.isInteger(ticket) || ticket < 1 || ticket > 100) throw Error('Expected a roll from 1 to 100.');
+    for (const [i,c] of rule.choices.entries()) {
+      ticket -= c.chance;
+      if (ticket <= 0) return available[i] ? c : null;
     }
-    draft.nodes = draft.nodes.filter(n => !removed.includes(n.id));
+    return null;
   }
 
-  function validate(draft) {
-    const str = (v, max) => typeof v === 'string' && v.length <= max;
-    const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
-    const validId = v => int(v, 1000000000) && v > 0;
-    if (draft?.format !== blank().format || !str(draft.name, 80) || !str(draft.trigger, 120)
-        || !str(draft.idea, 3000) || !Array.isArray(draft.nodes) || draft.nodes.length > limit)
-      throw Error('Expected a Chain Studio draft with up to 100 steps.');
-    // Keep old branches editable without offering removed effects in the library.
-    const retired = new Map([['sign','Phantom sign'], ['head','Player head'],
-      ['random_head','Random head'], ['self_head','Own head']]);
-    const ids = new Set();
-    for (const n of draft.nodes) {
-      if (!n || !validId(n.id) || ids.has(n.id) || !int(n.parent, 1000000000) ||
-          (!events.has(n.type) && !retired.has(n.type)) || !str(n.title, 80) || !str(n.when, 120) ||
-          !str(n.notes, 3000) || !int(n.delay, 86400) || !int(n.chance, 100))
-        throw Error('Invalid step, timing or event ID in draft.');
-      ids.add(n.id);
+  function validate(d) {
+    if (d?.format === 'night-signals-chain/1') return validate(convert(d));
+    const str = (s,n) => typeof s === 'string' && s.length <= n;
+    const int = (v,n) => Number.isInteger(v) && v >= 0 && v <= n;
+    if (d?.format !== blank().format || !str(d.name,80) || !str(d.idea,350000) ||
+        !Array.isArray(d.custom) || d.custom.length > 100 || !Array.isArray(d.rules) || d.rules.length > 200)
+      throw Error('Expected a Chain Studio network with up to 200 outcomes and 100 custom events.');
+    const ids = new Set(events.keys());
+    for (const e of d.custom) {
+      if (!e || !str(e.id,16) || !/^idea-[1-9][0-9]*$/.test(e.id) || ids.has(e.id) ||
+          !str(e.name,100) || !e.name.trim() || !str(e.description,3000)) throw Error('Invalid custom event.');
+      ids.add(e.id);
     }
-    for (let n of draft.nodes) {
-      const path = new Set();
-      while (n.parent) {
-        if (path.has(n.id)) throw Error('The draft contains a loop.');
-        path.add(n.id);
-        n = find(draft, n.parent);
-        if (!n || n.type === 'quiet') throw Error('A step has an invalid parent.');
+    const outcomes = new Set();
+    let total = 0;
+    for (const r of d.rules) {
+      if (!r || !ids.has(r.source) || !str(r.when,180) || !r.when.trim() || !Array.isArray(r.choices))
+        throw Error('Each outcome needs a source event and a name.');
+      const key = r.source + ':' + r.when.trim().toLowerCase();
+      if (outcomes.has(key)) throw Error('This event already has an outcome with that name.');
+      outcomes.add(key);
+      total += r.choices.length;
+      if (total > 500) throw Error('A network can contain up to 500 follow-ups.');
+      for (const c of r.choices) {
+        if (!c || !ids.has(c.target) || !str(c.condition,240) || !str(c.notes,5000) ||
+            !int(c.delay,86400) || !int(c.chance,100)) throw Error('Invalid follow-up event, text or timing.');
+      }
+      if (remaining(r) < 0) throw Error('The chances for one outcome cannot exceed 100%.');
+    }
+    return d;
+  }
+
+  // Import older trees as editable local rules. Keep the original browser data untouched.
+  function convert(old) {
+    const d = blank();
+    const str = (v,max) => typeof v === 'string' && v.length <= max;
+    if (!str(old.name,80) || !str(old.trigger,120) || !str(old.idea,3000) ||
+        !Array.isArray(old.nodes) || old.nodes.length > 100) throw Error('Invalid earlier draft.');
+    d.name = old.name;
+    d.idea = [old.idea, 'Earlier trigger — ' + old.trigger].filter(Boolean).join('\n');
+    const nodes = new Map();
+    const retired = ['head','sign','self_head','random_head'];
+    for (const n of old.nodes) {
+      if (!n || !Number.isSafeInteger(n.id) || n.id < 1 || nodes.has(n.id) || !Number.isSafeInteger(n.parent) ||
+          !str(n.title,80) || !str(n.notes,3000) || !str(n.when,120) ||
+          !Number.isInteger(n.chance) || n.chance < 0 || n.chance > 100 ||
+          !Number.isInteger(n.delay) || n.delay < 0 || n.delay > 86400) throw Error('Invalid earlier step.');
+      let id = n.type;
+      if (id === 'custom' || retired.includes(id)) id = custom(d,n.title.trim() ||
+        (id === 'custom' ? 'Custom idea' : 'Archived idea ' + n.id),n.notes);
+      else if (!events.has(id) && id !== 'quiet') throw Error('Unknown earlier event.');
+      nodes.set(n.id,{...n,event:id});
+    }
+    for (const n of nodes.values()) {
+      const seen = new Set();
+      for (let p = n; p.parent; ) {
+        if (seen.has(p.id)) throw Error('Loop in earlier draft.');
+        seen.add(p.id);
+        p = nodes.get(p.parent);
+        if (!p || p.event === 'quiet') throw Error('Broken link in earlier draft.');
+      }
+      if (!n.parent) {
+        d.idea += '\nEarlier start — ' + (event(d,n.event)?.name || 'Quiet ending') + ' ' +
+          [n.when,n.title,n.delay+'s',n.chance+'%',n.notes].filter(Boolean).join(' · ');
+        continue;
+      }
+      const parent = nodes.get(n.parent).event;
+      const base = n.when.trim() || 'Event completes';
+      let name = base, suffix = 1;
+      while (rulesFor(d,parent).some(r=>r.when.toLowerCase() === name.toLowerCase())) name = base + ' (' + (++suffix) + ')';
+      const r = addOutcome(d,parent,name);
+      if (n.event === 'quiet') d.idea += '\nQuiet ending — ' + [name,n.delay+'s',n.chance+'%',n.notes].join(' · ');
+      else r.choices.push(choice(n.event,n.chance,n.delay,'',[n.title,n.notes].filter(Boolean).join('\n')));
+    }
+    return d;
+  }
+
+  function proposal(d) {
+    const lines = ['Please polish my Night Signals follow-up rules for Minecraft 26.3. Keep normal event rolls unchanged. Review pacing, outcomes, missing mechanics, privacy and player build safety.',
+      '',d.name || 'Untitled network',d.idea,'',
+      'After each event actually ends, resolve one matching outcome and roll once. Unmatched outcomes, unavailable choices and unallocated chance end quietly. Never reroll or repeat an event in the same encounter. Recheck conditions after the delay.'];
+    for (const e of d.custom) lines.push('Proposed event ' + e.name + ' [' + e.id + '] — ' + e.description);
+    for (const id of new Set(d.rules.map(r=>r.source))) {
+      lines.push('',event(d,id).name + ' [' + id + ']');
+      for (const r of rulesFor(d,id)) {
+        lines.push('  When ' + r.when);
+        for (const c of r.choices) {
+          const e = event(d,c.target);
+          lines.push('    ' + c.chance + '% → ' + e.name + ' [' + e.id + ', ' + (e.scope || 'New idea') +
+            '] after ' + c.delay + 's' + (c.condition ? ' if ' + c.condition : '') + (c.notes ? ' — ' + c.notes : ''));
+        }
+        lines.push('    ' + remaining(r) + '% → End quietly');
       }
     }
-    for (const n of draft.nodes) {
-      if (!retired.has(n.type)) continue;
-      if (!n.title.trim()) n.title = retired.get(n.type) + ' (removed)';
-      n.type = 'custom';
-    }
-    return draft;
-  }
-
-  function sample() {
-    const draft = {...blank(), name: 'The Hollow Trail', trigger: 'Nightfall',
-      idea: 'Make the player wonder if someone is following them. Reward curiosity with a clue and let the other path end quietly.'};
-    const steps = add(draft, 0, 'steps');
-    steps.notes = 'A second pair of footsteps follows just behind the player. It stops a beat late.';
-    const watcher = add(draft, steps.id, 'watcher');
-    watcher.delay = 12;
-    watcher.notes = 'A figure steps out from behind a tree at the edge of vision. It slips back into cover when noticed.';
-    const echo = add(draft, watcher.id, 'mimic');
-    Object.assign(echo, {when: 'Player approaches', delay: 8, notes: 'As the player reaches the tree, their footsteps echo from behind.'});
-    const end = add(draft, watcher.id, 'quiet');
-    Object.assign(end, {when: 'Player walks away', delay: 3, notes: 'The woods fall silent. Nothing else follows.'});
-    return draft;
-  }
-
-  function condition(draft, n) {
-    const siblings = children(draft, n.parent);
-    return n.when.trim() || (siblings.length > 1 ? 'Path ' + (siblings.indexOf(n) + 1) : 'Next');
-  }
-
-  function proposal(draft) {
-    const lines = ['Please polish this Night Signals chain proposal for Minecraft 26.3. Keep my premise, refine pacing, and flag missing conditions or new mechanics. Preserve player builds and private effects. Return a revised design for review.',
-      '', draft.name || 'Untitled chain', 'Start when ' + (draft.trigger || '[trigger undecided]'), draft.idea, '',
-      'Choose one matching path at each split. Wait after the previous step ends, then roll the listed chance. A miss or unavailable effect ends the path quietly.'];
-    function visit(parent, prefix) {
-      children(draft, parent).forEach((n, i) => {
-        const event = events.get(n.type);
-        const number = prefix + (i + 1);
-        lines.push('', number + '. ' + condition(draft, n) + ' → ' + label(n) +
-          ' [' + n.type + ', ' + event.scope + '] · wait ' + n.delay + 's · ' + n.chance + '%',
-          n.notes || event.description);
-        visit(n.id, number + '.');
-      });
-    }
-    visit(0, '');
     return lines.join('\n');
   }
-
-  return {categories, events, sample, blank, validate, add, move, remove, label, children, find, condition, proposal};
+  return {categories,events,perTick,trigger,suggestions,blank,sample,custom,initialize,event,addOutcome,
+    addChoice,rulesFor,remaining,roll,validate,proposal};
 })();
 if (typeof module !== 'undefined') module.exports = Chain;
