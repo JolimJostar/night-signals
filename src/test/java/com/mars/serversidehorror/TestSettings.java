@@ -8,6 +8,13 @@ public final class TestSettings implements AutoCloseable {
     private final Settings before = Settings.current();
     private final JsonObject source = new JsonObject();
 
+    public static void operator(net.minecraft.server.level.ServerPlayer player, boolean enabled) {
+        var list = player.level().getServer().getPlayerList();
+        var profile = new net.minecraft.server.players.NameAndId(player.getGameProfile());
+        if (enabled) list.op(profile);
+        else list.deop(profile);
+    }
+
     public TestSettings() { source.addProperty("schemaVersion", Settings.VERSION); }
 
     public TestSettings set(String path, Object value) {

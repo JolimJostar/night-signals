@@ -24,6 +24,10 @@ final class LegacyConfig {
     private JsonObject convert() {
         var output = new JsonObject();
         output.addProperty("schemaVersion", Settings.VERSION);
+        if (flat.has("eventWhitelist")) {
+            consumed.add("eventWhitelist");
+            output.add("eventWhitelist", flat.get("eventWhitelist"));
+        }
         output.addProperty("graceDays", Math.max(-1, integer("grace_period", 3)));
         var pacing = new JsonObject();
         output.add("pacing", pacing);

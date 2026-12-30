@@ -1,8 +1,19 @@
-# Night Signals 0.5.16 · singleplayer and server commands for 26.3
+# Night Signals 0.5.17 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.16.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.17.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
-In singleplayer, the world owner can run all `/horror` commands with cheats off. LAN guests and dedicated server players need gamemaster permissions or higher. In game, use `/horror help` or press Tab after `/horror `. The executing player is the target. From the server console, use `execute as PlayerName run horror steps` with a connected player's exact name. The console can run `horror help` and `horror stop` directly. No player needs an operator grant for a console-triggered effect.
+The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
+
+## Target one online player
+
+Use `/horror target <player> <event> [arguments]` in game or omit the slash at the server console. The target can be outside the [automatic event whitelist](docs/configuration.md#limit-automatic-events-to-specific-players) and needs no permissions. Without `target`, personal commands apply to the caller.
+
+- `/horror target Alex steps` starts footsteps for Alex.
+- `/horror target Alex jumpscare 7` selects design 7.
+- `/horror target Alex watcher peek` checks cover around Alex. Reports go to the issuer. Use `/horror target Alex watcher cancel` to cancel your pending attempt.
+- `/horror target Alex stop` clears only Alex's session. Use `/horror target Alex back` for hazard returns or `/horror target Alex backrooms leave` for Backrooms returns.
+
+Use the same event arguments and manual switches as the personal commands below. The jumpscare pool is a personal preference. Long night uses one clock for everyone and has no targeted form.
 
 Manual tests skip automatic odds, world grace and personal cooldowns. They still respect the [configuration](docs/configuration.md), including hard disables, capabilities, dimensions and per-event manual switches. For events with both forms, `selfCommand` controls the `/horror` form and `operatorCommand` controls its legacy equivalent. The timings, content and ranges below describe the defaults. Personal effects stay with the viewer. Long night and real world changes affect everyone. [Multiplayer events](README.md#multiplayer-events) covers shared visibility.
 

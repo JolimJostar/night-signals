@@ -36,12 +36,12 @@ public final class NaturalEvents {
         if (!NightClock.tick(overworld)) return;
         // One physical clock change, one reaction per eligible viewer.
         for (var player : overworld.getServer().getPlayerList().getPlayers())
-            EventRuntime.of(player).request(EventCatalog.NIGHT_REACTION, NATURAL);
+            if (EventPolicy.eligible(player)) EventRuntime.of(player).request(EventCatalog.NIGHT_REACTION, NATURAL);
     }
 
     static void roll(EventRuntime runtime, Trigger trigger) {
         var settings = Settings.current();
-        if (!settings.enabled || !settings.natural) return;
+        if (!settings.enabled || !settings.natural || !EventPolicy.eligible(runtime.player)) return;
         boolean collecting = !runtime.pacing.available();
         if (collecting && trigger != Trigger.TICK) return;
         var plan = runtime.plan(settings);

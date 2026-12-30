@@ -3,7 +3,10 @@ package com.mars.serversidehorror;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -16,10 +19,11 @@ import static com.mars.serversidehorror.EventId.*;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** Self commands. Recovery and cancellation remain usable even when new events are disabled. */
+/** Personal commands for the issuer or one selected viewer. Recovery and cancellation remain usable even when new events are disabled. */
 public final class ManualCommands {
     private static final String HELP = """
             Night Signals · /horror <event>
+            One online player · /horror target <player> <event> [arguments] or /horror target <player> stop
             Watchers: watcher [step|pass|peek|door|random|cancel]
             One attempt: starer [name [mode]], copy [mode]
             Hauntings: chest (private lid), reopen (real door), stare [watcher] (nearby mobs)
@@ -33,6 +37,7 @@ public final class ManualCommands {
 
     private static final String HELP_RU = """
             Night Signals · /horror <событие>
+            Один игрок онлайн · /horror target <игрок> <событие> [аргументы] или /horror target <игрок> stop
             Наблюдатель · watcher [step|pass|peek|door|random|cancel]
             Одна попытка · starer [имя [режим]], copy [режим]
             Странности · chest (крышка сундука), reopen (открыть дверь), stare [watcher] (взгляд мобов)
@@ -44,13 +49,16 @@ public final class ManualCommands {
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
             Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";
 
-    private static boolean canUse(CommandSourceStack source) {
-        if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source)) return true;
+    static boolean canUse(CommandSourceStack source) {
         MinecraftServer server = source.getServer();
         ServerPlayer player = source.getPlayer();
-        if (player == null || server == null || server.isDedicatedServer()) return false;
-        var owner = server.getSingleplayerProfile();
-        return owner != null && owner.id().equals(player.getUUID());
+        if (player != null) {
+            if (server == null) return false;
+            var owner = server.getSingleplayerProfile();
+            if (!server.isDedicatedServer() && owner != null && owner.id().equals(player.getUUID())) return true;
+            if (!server.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(player.getGameProfile()))) return false;
+        }
+        return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(source);
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -59,72 +67,83 @@ public final class ManualCommands {
         root.then(explain());
         root.then(literal("stop").executes(c -> stop(c.getSource(), c.getSource().getPlayer() == null))
                 .then(literal("all").executes(c -> stop(c.getSource(), true))));
-        root.then(literal("back").executes(c -> {
-            var player = c.getSource().getPlayerOrException();
-            var failure = ManualTravel.back(player);
-            return message(player, failure, failure == null);
+        personal(root, SELF);
+        var target = argument("player", EntityArgument.player());
+        personal(target, TARGET);
+        target.then(literal("stop").executes(c -> {
+            var player = TARGET.player(c);
+            PlayerEvents.stop(player);
+            return TARGET.reply(c, player, Text.pick("Cleared personal scares.", "Личные события остановлены."), true);
         }));
-        root.then(literal("leave").then(argument("name", StringArgumentType.word()).executes(c -> {
-            var player = c.getSource().getPlayerOrException();
-            var visits = Visitors.KEY.find(player);
-            if (visits != null && visits.visitor(StringArgumentType.getString(c, "name")).map(visits::dismiss).orElse(false))
-                return 1;
-            return message(player, "No such fake visitor in your TAB list.", false);
-        })));
-        var chain = literal("chain").then(literal("stop").executes(c -> {
-            var viewer = c.getSource().getPlayerOrException();
-            var tab = Visitors.KEY.find(viewer);
-            if (tab != null && tab.stopStory(true)) return 1;
-            return message(viewer, Text.pick("No active visitor sequence.", "Сейчас нет цепочки событий с гостем."), false);
-        }));
-        for (var id : ALL) if (id.command != null) {
-            if (id.chain()) chain.then(literal(id.command.substring(6))
-                    .executes(c -> self(c.getSource().getPlayerOrException(), id))
-                    .then(argument("name", StringArgumentType.word()).executes(c ->
-                            self(c.getSource().getPlayerOrException(), EventCatalog.chain(id, StringArgumentType.getString(c, "name"))))));
-            else root.then(event(id));
-        }
-        root.then(chain);
+        root.then(literal("target").then(target));
         dispatcher.register(root);
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> event(EventId id) {
-        var node = literal(id.command).executes(c -> self(c.getSource().getPlayerOrException(), id));
+    private static void personal(ArgumentBuilder<CommandSourceStack, ?> root, EventCommands route) {
+        root.then(literal("back").executes(c -> {
+            var player = route.player(c);
+            var failure = ManualTravel.back(player);
+            return route.reply(c, player, failure, failure == null);
+        }));
+        root.then(literal("leave").then(argument("name", StringArgumentType.word()).executes(c -> {
+            var player = route.player(c);
+            var visits = Visitors.KEY.find(player);
+            if (visits != null && visits.visitor(StringArgumentType.getString(c, "name")).map(visits::dismiss).orElse(false))
+                return 1;
+            return route.reply(c, player, "No such fake visitor in your TAB list.", false);
+        })));
+        var chain = literal("chain").then(literal("stop").executes(c -> {
+            var viewer = route.player(c);
+            var tab = Visitors.KEY.find(viewer);
+            if (tab != null && tab.stopStory(true)) return 1;
+            return route.reply(c, viewer, Text.pick("No active visitor sequence.", "Сейчас нет цепочки событий с гостем."), false);
+        }));
+        for (var id : ALL) if (id.command != null && (route == SELF || id.personal())) {
+            if (id.chain()) chain.then(literal(id.command.substring(6))
+                    .executes(c -> route.start(c, EventCatalog.action(id)))
+                    .then(argument("name", StringArgumentType.word()).executes(c ->
+                            route.start(c, EventCatalog.chain(id, StringArgumentType.getString(c, "name"))))));
+            else root.then(event(id, route));
+        }
+        root.then(chain);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> event(EventId id, EventCommands route) {
+        var node = literal(id.command).executes(c -> route.start(c, EventCatalog.action(id)));
         switch (id) {
-            case BACKROOMS -> { return BackroomsCommands.command(); }
-            case WATCHER -> withReveals(node, (c, mode) -> watch(c.getSource(), id, null, mode))
+            case BACKROOMS -> { return BackroomsCommands.command(route); }
+            case WATCHER -> withReveals(node, (c, mode) -> watch(c, route, id, null, mode))
                     .then(literal("cancel").executes(c -> {
-                        var p = c.getSource().getPlayerOrException();
+                        var p = route.player(c);
                         var state = WatcherSession.KEY.find(p);
-                        boolean cancelled = state != null && state.cancelRequest(p);
-                        return message(p, cancelled ? "Pending watcher request cancelled." :
+                        boolean cancelled = state != null && state.cancelRequest(c.getSource().getPlayer());
+                        return route.reply(c, p, cancelled ? "Pending watcher request cancelled." :
                                 "You have no pending watcher request.", cancelled);
                     }));
-            case COPY -> withReveals(node, (c, mode) -> watch(c.getSource(), id,
-                    c.getSource().getPlayerOrException().getScoreboardName(), mode));
+            case COPY -> withReveals(node, (c, mode) -> watch(c, route, id, null, mode));
             // The first argument is a name, including "step" or "peek".
             case STARER -> node.then(withReveals(argument("name", StringArgumentType.word()), (c, mode) ->
-                    watch(c.getSource(), id, StringArgumentType.getString(c, "name"), mode)));
-            case STARE -> node.then(literal("watcher").executes(c -> self(c.getSource().getPlayerOrException(),
+                    watch(c, route, id, StringArgumentType.getString(c, "name"), mode)));
+            case STARE -> node.then(literal("watcher").executes(c -> route.start(c,
                     EventCatalog.testStare(c.getSource()))));
-            case SPLASH -> node.then(literal("splash").executes(c -> self(c.getSource().getPlayerOrException(), id)));
+            case SPLASH -> node.then(literal("splash").executes(c -> route.start(c, EventCatalog.action(id))));
             case JUMPSCARE -> {
                 for (int number : Jumpscares.ids()) node.then(literal(Integer.toString(number)).executes(c ->
-                        self(c.getSource().getPlayerOrException(), EventCatalog.scare(number))));
-                node.then(literal("pool").then(argument("designs", StringArgumentType.greedyString())
-                        .executes(c -> Jumpscares.setPool(c.getSource().getPlayerOrException(),
+                        route.start(c, EventCatalog.scare(number))));
+                if (route == SELF) node.then(literal("pool").then(argument("designs", StringArgumentType.greedyString())
+                        .executes(c -> Jumpscares.setPool(route.player(c),
                                 StringArgumentType.getString(c, "designs")))));
             }
             case TAB_JOIN -> {
                 var duration = argument("seconds", IntegerArgumentType.integer(1, 3600)).executes(c ->
-                        self(c.getSource().getPlayerOrException(), EventCatalog.join(
+                        route.start(c, EventCatalog.join(
                                 StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "seconds"))));
                 for (var mode : java.util.List.of(VisitorChat.Mode.SILENT, VisitorChat.Mode.NORMAL))
                     duration.then(literal(mode.name().toLowerCase(java.util.Locale.ROOT)).executes(c ->
-                            self(c.getSource().getPlayerOrException(), EventCatalog.join(StringArgumentType.getString(c, "name"),
+                            route.start(c, EventCatalog.join(StringArgumentType.getString(c, "name"),
                                     IntegerArgumentType.getInteger(c, "seconds"), mode))));
                 node.then(argument("name", StringArgumentType.word()).executes(c ->
-                        self(c.getSource().getPlayerOrException(), EventCatalog.join(StringArgumentType.getString(c, "name"), 0)))
+                        route.start(c, EventCatalog.join(StringArgumentType.getString(c, "name"), 0)))
                         .then(duration));
             }
             default -> {} // Simple commands come directly from the catalog.
@@ -132,10 +151,9 @@ public final class ManualCommands {
         return node;
     }
 
-    private static int watch(CommandSourceStack source, EventId id, String name, WatcherReveal.Kind mode)
+    private static int watch(CommandContext<CommandSourceStack> c, EventCommands route, EventId id, String name, WatcherReveal.Kind mode)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        var player = source.getPlayerOrException();
-        return self(player, EventCatalog.watch(id, source, name, id.options(WatcherOptions.class).radius(), mode));
+        return route.start(c, EventCatalog.watch(id, c.getSource(), name, id.options(WatcherOptions.class).radius(), mode));
     }
 
     private static int help(CommandSourceStack s) {

@@ -84,6 +84,7 @@ public final class LoadCheck {
         } finally {
             PlayerEvents.stop(player);
             server.getPlayerList().getPlayers().remove(player);
+            TestSettings.operator(player, false);
             player.level().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         }
         System.out.println("NIGHTCHECK OK config startup " + profile);

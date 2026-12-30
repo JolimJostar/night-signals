@@ -9,9 +9,17 @@ import static com.mars.serversidehorror.EventId.*;
 final class EventPolicy {
     static final String RETIRED = "Removed to protect player builds.";
 
+    static final String UNLISTED = "Player is outside the automatic event whitelist.";
+
+    static boolean eligible(ServerPlayer player) {
+        var names = Settings.current().eventWhitelist;
+        return names.isEmpty() || names.contains(player.getGameProfile().name());
+    }
+
     static String blocked(ServerPlayer player, EventId id, EventCause cause) {
         var session = PlayerEvents.find(player);
         if (session != null) return session.runtime.blocked(id, cause);
+        if (!cause.manual() && !eligible(player)) return UNLISTED;
         var reason = blocked(id, cause, player.level());
         return reason == null && id == STUCK_DOOR && !cause.manual() && doorCooldown(player)
                 ? "Door cooldown active." : reason;
@@ -24,6 +32,13 @@ final class EventPolicy {
     }
 
     static String blocked(EventId id, EventCause cause, ServerLevel level) {
+        if (!cause.manual() && !Settings.current().eventWhitelist.isEmpty()) {
+            // Chunk unload has no attributable player. Midnight needs an eligible viewer in this world.
+            if (id == DOOR_UNLOAD) return "Chunk unload has no triggering player.";
+            if (id == LONG_NIGHT && level.getServer().getPlayerList().getPlayers().stream()
+                    .noneMatch(p -> p.level() == level && p.isAlive() && !p.hasDisconnected() && eligible(p)))
+                return "No whitelisted player in this world.";
+        }
         return blocked(Settings.current(), id, cause, level.dimension().identifier().toString(), level.getGameTime());
     }
 

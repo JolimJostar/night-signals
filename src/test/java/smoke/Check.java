@@ -142,6 +142,9 @@ public final class Check {
         level.setBlockAndUpdate(low.above(),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(low.above(2),Blocks.AIR.defaultBlockState());
         try {
+            com.mars.serversidehorror.ModuleCheck.access(op, other, received, sounds);
+            TestSettings.operator(other, true);
+            received.clear();
             sounds.clear();
             run(op,"steps");
             run(op.withEntity(other),"steps");
@@ -211,6 +214,7 @@ public final class Check {
             checkPersonalEvents(op,p,other,at,received,sounds);
         } finally {
             server.getPlayerList().getPlayers().remove(other);
+            TestSettings.operator(other, false);
             PlayerEvents.stopAll();
         }
     }
@@ -584,14 +588,14 @@ public final class Check {
                 && java.util.List.of("placeSign","placeHead").stream()
                     .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
                 "sign and head commands and event IDs removed");
-        verify(root.getChildren().size()==30 && root.getChild("chain").getChildren().size()==5
+        verify(root.getChildren().size()==31 && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
             && root.getChild("chain").getChild("reconnect")==null && root.getChild("escalation")==null
             && root.getChild("explain").getChild("reconnect")==null && root.getChild("explain").getChild("preview")==null
             && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "30 commands and permissions, retired chain routes absent");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "31 commands and permissions, retired chain routes absent");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");
@@ -617,6 +621,7 @@ public final class Check {
                 else super.send(packet);
             }
         };
+        TestSettings.operator(p, true);
         server.getPlayerList().getPlayers().add(p);
         try {
             var at=new BlockPos(120,80,120);
@@ -773,6 +778,7 @@ public final class Check {
             System.out.println("NIGHTCHECK PASS");
         } finally {
             server.getPlayerList().getPlayers().remove(p);
+            TestSettings.operator(p, false);
         }
     }
 }

@@ -17,6 +17,84 @@ import static com.mars.serversidehorror.EventOutcome.Phase.*;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
 public final class ModuleCheck {
+    public static void access(CommandSourceStack op, ServerPlayer guest, List<Packet<?>> packets,
+                              List<ClientboundSoundPacket> sounds) throws Exception {
+        var server = op.getServer();
+        var commands = server.getCommands().getDispatcher();
+        var issuer = op.getPlayerOrException();
+        var name = guest.getGameProfile().name();
+        var prefix = "horror target " + name + " ";
+        var nonOp = op.withEntity(guest);
+        try (var config = new TestSettings()) {
+            PlayerEvents.stopAll();
+            config.only("sprint", "long_night", "door_unload", "stuck_door")
+                    .set("events.sprint.oneIn", 1).set("eventWhitelist", List.of(name)).apply();
+            for (var root : List.of("horror", "resetMessages", "listFakeJoiner", "removeFakeJoiner"))
+                require(!commands.getRoot().getChild(root).canUse(nonOp), "non-op blocked " + root);
+            for (var id : ALL) if (id.operator != null)
+                require(!commands.getRoot().getChild(id.operator).canUse(nonOp), "non-op alias " + id);
+            for (var denied : List.of("horror help", prefix + "steps", "fakeSteps @s")) {
+                try {
+                    commands.execute(denied, nonOp);
+                    throw new AssertionError("non-op ran " + denied);
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {}
+            }
+            NaturalEvents.tick(issuer);
+            NaturalEvents.tick(guest);
+            require(!EventRuntime.of(issuer).has(SPRINT) && EventRuntime.of(guest).has(SPRINT)
+                    && StuckDoor.KEY.find(issuer) == null && !EventPolicy.eligible(issuer),
+                    "only listed viewer rolls, even when the other is an op");
+            require(EventPolicy.natural(LONG_NIGHT, guest.level()) && !EventPolicy.natural(DOOR_UNLOAD, guest.level()),
+                    "eligible clock, unattributable unload blocked");
+            config.set("eventWhitelist", List.of("." + name, name.toLowerCase(java.util.Locale.ROOT))).apply();
+            NaturalEvents.tick(guest);
+            require(EventRuntime.of(guest).graceQueue.empty() && !EventPolicy.natural(LONG_NIGHT, guest.level())
+                    && !EventRuntime.of(guest).request(WATCHER, GAZE).accepted()
+                    && !EventRuntime.of(guest).request(EventCatalog.NIGHT_REACTION, NATURAL).accepted(),
+                    "names are exact, no grace collection, gaze or midnight for excluded players");
+            PlayerEvents.stopAll();
+            sounds.clear();
+            packets.clear();
+            require(commands.execute(prefix + "steps", op) == 1 && Footsteps.busy(guest) && !Footsteps.busy(issuer),
+                    "op targets unlisted guest");
+            PlayerEvents.tick();
+            require(sounds.isEmpty() && packets.stream().anyMatch(ClientboundSoundPacket.class::isInstance)
+                    && packets.stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),
+                    "target alone hears event, no command feedback");
+            require(commands.execute(prefix + "stop", server.createCommandSourceStack()) == 1 && !Footsteps.busy(guest),
+                    "console stops target");
+            packets.clear();
+            require(commands.execute(prefix + "watcher peek", op) == 1 && EventRuntime.of(guest).queued(WATCHER)
+                    && !EventRuntime.of(issuer).queued(WATCHER) && packets.isEmpty(),
+                    "watcher retries on the target without leaking feedback");
+            require(commands.execute(prefix + "watcher cancel", op) == 1 && !EventRuntime.of(guest).queued(WATCHER),
+                    "issuer can cancel a targeted watcher");
+            require(commands.execute(prefix + "join GuestProbe 30 silent", op) == 1
+                    && TestEvents.visitors(guest).size() == 1 && TestEvents.visitors(issuer).isEmpty(),
+                    "parameterized target dispatch");
+            config.set("events.steps.manual", false).apply();
+            require(commands.execute(prefix + "steps", op) == 0, "target respects manual veto");
+            PlayerEvents.stopAll();
+            config.only("sprint", "door_unload", "watcher").set("eventWhitelist", List.of(name)).apply();
+            var pending = EventRuntime.of(guest).request(WATCHER, NATURAL);
+            require(pending.queued(), "listed player can queue a natural watcher");
+            config.set("eventWhitelist", List.of(issuer.getGameProfile().name())).apply();
+            PlayerEvents.tick();
+            require(!pending.live(), "delayed natural request rechecks the whitelist");
+            PlayerEvents.stopAll();
+            config.set("eventWhitelist", List.of()).apply();
+            NaturalEvents.tick(issuer);
+            NaturalEvents.tick(guest);
+            require(EventRuntime.of(issuer).has(SPRINT) && EventRuntime.of(guest).has(SPRINT)
+                    && EventPolicy.natural(DOOR_UNLOAD, guest.level()), "empty whitelist restores all");
+            System.out.println("NIGHTCHECK OK event whitelist, OP access and targeted commands");
+        } finally {
+            PlayerEvents.stopAll();
+            packets.clear();
+            sounds.clear();
+        }
+    }
+
     private static List<String> aliases(EventId id) {
         return switch (id) {
             case WATCHER -> List.of("horror watcher pass", "spawnFakePlayer", "spawnFakePlayer @s Alex 32 true door");

@@ -20,6 +20,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `natural` | `true` | boolean | Allow automatic rolls and world hooks |
 | `manual` | `true` | boolean | Allow commands that start new activity |
 | `legacyCommands` | `true` | boolean | Allow old operator commands to start events |
+| `eventWhitelist` | `[]` | up to 4096 items from text | Exact player names allowed to trigger automatic events. Empty allows everyone. Does not grant commands |
 | `graceDays` | `3` | integer -1 to 2147483647 | Wait until world age exceeds this many 24,000-tick days. Use -1 to skip |
 | `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers to these dimension IDs. Empty allows all |
 | `naturalDimensions.exclude` | `[]` | up to 4096 items from text | Suppress all automatic activity in these dimensions. Manual tests stay available |

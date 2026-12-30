@@ -111,6 +111,7 @@ public final class BackroomsCheck {
         new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p,
                 CommonListenerCookie.createInitial(profile, false));
         p.snapTo(at.getX() + .5, at.getY(), at.getZ() + .5, 37, -10);
+        TestSettings.operator(p, true);
         server.getPlayerList().getPlayers().add(p);
         level.addNewPlayer(p);
         return p;
@@ -220,6 +221,7 @@ public final class BackroomsCheck {
                 data.set(p, null);
                 PlayerEvents.stop(p);
                 server.getPlayerList().getPlayers().remove(p);
+                TestSettings.operator(p, false);
                 p.level().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
             }
             world.setBlock(first, before, Block.UPDATE_NONE);

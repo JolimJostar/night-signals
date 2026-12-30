@@ -4,6 +4,7 @@
   "natural": true,
   "manual": true,
   "legacyCommands": true,
+  "eventWhitelist": [],
   "graceDays": 3,
   "naturalDimensions": {
     "include": [],

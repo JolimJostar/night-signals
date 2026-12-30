@@ -114,6 +114,7 @@ final class EventRuntime {
     String policy(EventId id, EventCause cause) {
         if (stopped || player.level() != level || !player.isAlive() || player.hasDisconnected())
             return "Viewer unavailable.";
+        if (!cause.manual() && !EventPolicy.eligible(player)) return EventPolicy.UNLISTED;
         return EventPolicy.blocked(Settings.current(), id, cause, dimension, level.getGameTime());
     }
 

@@ -1,12 +1,14 @@
-# Night Signals 0.5.16 for Minecraft Java 26.3
+# Night Signals 0.5.17 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.16.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.17.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
 [Configuration and migration](docs/configuration.md) · [Event directory](docs/events.md) · [All settings](docs/settings.md) · [Commands](COMMANDS.md) · [Development guide](docs/event-development.md)
 
 **Existing flat configurations work without conversion.** Night Signals reads `config/serversidehorror.json` on startup. New files use schema version 2. You can start with a [manual-only preset](examples/manual-only/serversidehorror.json) or keep a short file containing only your overrides. A malformed file stays untouched and disables new activity until fixed.
+
+Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specific-players) to select who can trigger automatic scares. With `"eventWhitelist": []`, everyone is eligible. Operators can target any online player with `/horror target Alex steps` and clear that player's session with `/horror target Alex stop`.
 
 Version 0.5.0 fixed a disk-loading error affecting saved mask cycles, door cooldowns, clock ownership, remembered skins, chat history and Backrooms return points. Existing records keep their names and load automatically. The fix cannot restore data an older server already overwrote.
 
@@ -205,13 +207,13 @@ Install Night Signals on the Fabric server. Players joining that server need no 
 * Java jumpscares use the particle limiter override. They remain visible on vanilla 26.3 with Particles set to Minimal. Other effects and the player's settings are unchanged.
 * With Geyser-Fabric on the same server, Night Signals checks the player's UUID through the Geyser API at the start of each scare. No custom Geyser extension is required. If the API is missing or unavailable, the Java pattern is used. A separate Geyser proxy alone does not expose this API to the Fabric server.
 * The Bedrock pattern sends one particle per point, with nearby points for wide areas and a maximum of 192 per reveal frame. Geyser maps the dust to built-in Bedrock particles. Bedrock controls final visibility and size. Java's override does not carry through.
-* Test an individual Bedrock player from the server console with `execute as .Nickname run horror jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. Both the particles and the cave sound target that player. The jumpscare uses two synchronized layers of the same cave sound on the Ambient channel. Footsteps and other ambient effects keep their usual levels.
+* Test an individual Bedrock player from the server console with `horror target .Nickname jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. Both the particles and the cave sound target that player. The jumpscare uses two synchronized layers of the same cave sound on the Ambient channel. Footsteps and other ambient effects keep their usual levels.
 
 ## Singleplayer
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can run the available subcommands with cheats off. Other players need gamemaster permissions. The older operator commands still use the standard permission checks.
+Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can run the available subcommands with cheats off. Other players must be operators with gamemaster permissions or higher, including for legacy commands.
 
 ## Dedicated server
 
@@ -223,7 +225,7 @@ Back up the world and stop the server before changing its mods. Keep a single Ni
 
 ## Server administration
 
-Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `execute as PlayerName run horror steps` with a connected player standing on solid ground. Run `horror stop all` to clear active effects server-wide. A command permission check protects the entire command tree.
+Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `horror target PlayerName steps` with a connected player standing on solid ground. Run `horror stop all` to clear active effects server-wide. A command permission check protects the entire command tree.
 
 ### Player memory
 

@@ -20,6 +20,7 @@ final class Settings {
 
     final boolean enabled, natural, manual, legacyCommands, legacy;
     final int graceDays;
+    final Set<String> eventWhitelist;
     final DimensionFilter naturalDimensions;
     final Capabilities capabilities;
     final Pacing pacing;
@@ -116,6 +117,7 @@ final class Settings {
         natural = r.flag("natural", true);
         manual = r.flag("manual", true);
         legacyCommands = r.flag("legacyCommands", true);
+        eventWhitelist = Set.copyOf(r.matching("eventWhitelist", List.of(), ConfigReader.NAME, "expected a player name"));
         graceDays = r.integer("graceDays", 3, -1, Integer.MAX_VALUE);
         naturalDimensions = new DimensionFilter(r.group("naturalDimensions"));
         capabilities = new Capabilities(r.group("capabilities"));

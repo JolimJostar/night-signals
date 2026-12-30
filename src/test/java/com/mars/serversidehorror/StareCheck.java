@@ -74,6 +74,7 @@ public final class StareCheck {
                 if (packet instanceof ClientboundSoundPacket sound) sounds.add(sound);
             }
         };
+        TestSettings.operator(player, true);
         server.getPlayerList().getPlayers().add(player);
         var command = op.withEntity(player);
         var dispatcher = server.getCommands().getDispatcher();
@@ -186,6 +187,7 @@ public final class StareCheck {
             PlayerEvents.stop(player);
             PlayerEvents.stop(witness);
             server.getPlayerList().getPlayers().remove(player);
+            TestSettings.operator(player, false);
             for (var mob : mobs) mob.discard();
             server.setDifficulty(difficulty, true);
             witness.snapTo(at, 0, 0);

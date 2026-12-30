@@ -1,9 +1,12 @@
 package com.mars.serversidehorror;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -11,12 +14,34 @@ import static com.mars.serversidehorror.EventCause.*;
 import static net.minecraft.commands.Commands.literal;
 
 /** Only command adapters know about issuers. Never send operator feedback to a target. */
-final class EventCommands {
-    static int self(ServerPlayer player, EventId id) { return self(player, EventCatalog.action(id)); }
+enum EventCommands {
+    SELF, TARGET;
 
-    static int self(ServerPlayer player, EventCatalog.Binding binding) {
-        var run = EventRuntime.of(player).request(binding, MANUAL);
-        return message(player, run.message(), run.accepted());
+    ServerPlayer player(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        return this == SELF ? context.getSource().getPlayerOrException() : EntityArgument.getPlayer(context, "player");
+    }
+
+    int start(CommandContext<CommandSourceStack> context, EventCatalog.Binding binding) throws CommandSyntaxException {
+        var viewer = player(context);
+        var run = EventRuntime.of(viewer).request(binding, MANUAL);
+        if (this == SELF) return message(viewer, run.message(), run.accepted());
+        // Watchers report placement and retries directly to the issuing source.
+        if (!run.accepted() || binding.id.family != EventId.Family.WATCHERS) {
+            String details = run.accepted() ? Text.pick("Accepted ", "Запрос принят · ") + binding.id.key
+                    : run.message();
+            return reply(context, viewer, details, run.accepted());
+        }
+        return 1;
+    }
+
+    int reply(CommandContext<CommandSourceStack> context, ServerPlayer viewer, String text, boolean success) {
+        if (this == SELF) return message(viewer, text, success);
+        if (text != null) {
+            var line = Component.literal("[" + viewer.getScoreboardName() + "] " + Text.tr(text));
+            if (success) context.getSource().sendSystemMessage(line);
+            else context.getSource().sendFailure(line);
+        }
+        return success ? 1 : 0;
     }
 
     static int message(ServerPlayer player, String text, boolean success) {

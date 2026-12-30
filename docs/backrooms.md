@@ -14,7 +14,7 @@ The event's `dimensions` and `excludedDimensions` refer to the source of the tri
 
 ## Travel
 
-Singleplayer owners can use these commands in Survival with cheats off. Guests and dedicated players need gamemaster permission. Rooms are shared. Each command moves just the caller.
+Singleplayer owners can use these commands in Survival with cheats off. Guests and dedicated players must be operators with gamemaster permissions or higher. Rooms are shared. Travel moves the caller or the one player selected by `/horror target <player> backrooms`. Use `/horror target <player> backrooms leave` to bring a guest back.
 
 | Command | Destination |
 | --- | --- |

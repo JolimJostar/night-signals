@@ -208,6 +208,16 @@ final class ConfigCheck {
         invalid("""
                 {"schemaVersion":2,"events":{"traps":{"enabled":true}}}
                 """);
+        require(defaults.settings().eventWhitelist.isEmpty(), "unrestricted by default");
+        for (var prefix : List.of("{\"schemaVersion\":2,", "{")) {
+            String field = prefix + "\"eventWhitelist\":";
+            var parsed = ConfigFile.parse(field + "[\"TestPlayer\"]}");
+            require(parsed.settings().eventWhitelist.equals(java.util.Set.of("TestPlayer"))
+                    && ConfigFile.parse(parsed.json()).settings().eventWhitelist.equals(parsed.settings().eventWhitelist),
+                    "event whitelist survives export");
+            invalid(field + "[\" \"]}");
+            invalid(field + "true}");
+        }
         var original = ConfigFile.object(Files.readString(old));
         require(original.size() == 63, "legacy fixture changed");
         var ignored = List.of("starer_list", "grace_period_applies_to_traps", "setting_up_new_traps_enable",

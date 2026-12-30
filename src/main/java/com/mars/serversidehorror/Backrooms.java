@@ -100,21 +100,15 @@ public final class Backrooms {
                 + VanillaBackrooms.FILE + Text.pick(" and restart.", " и перезапустите сервер.");
     }
 
-    static int escape(ServerPlayer player) {
+    static String escape(ServerPlayer player) {
         if (!inside(player.level()) || !player.isAlive())
-            return fail(player, "Emergency exit is only available in the Backrooms.");
+            return "Emergency exit is only available in the Backrooms.";
         var spawn = TeleportTransition.createDefault(player, TeleportTransition.DO_NOTHING);
         if (inside(spawn.newLevel())
                 || !move(player, spawn.newLevel(), spawn.position(), spawn.yRot(), spawn.xRot()))
-            return fail(player, "World spawn unavailable.");
+            return "World spawn unavailable.";
         player.level().getServer().overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).set(player, null);
-        player.sendSystemMessage(Text.component("Left the Backrooms for world spawn."));
-        return 1;
-    }
-
-    private static int fail(ServerPlayer player, String reason) {
-        player.sendSystemMessage(Text.component(reason));
-        return 0;
+        return null;
     }
 
     private static boolean inside(ServerLevel level) {
@@ -166,20 +160,19 @@ public final class Backrooms {
         return run.success(Text.tr(title) + " · /horror backrooms next · /horror backrooms leave");
     }
 
-    static int leave(ServerPlayer player) {
-        if (!inside(player.level())) return fail(player, "You are outside the Backrooms.");
-        if (!TravelSafety.ready(player)) return fail(player, "Stand up and dismount before travelling.");
+    static String leave(ServerPlayer player) {
+        if (!inside(player.level())) return "You are outside the Backrooms.";
+        if (!TravelSafety.ready(player)) return "Stand up and dismount before travelling.";
         var server = player.level().getServer();
         var data = server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
         var saved = data.get(player);
-        if (saved == null) return fail(player, "No saved return point. Use /horror backrooms spawn.");
+        if (saved == null) return "No saved return point. Use /horror backrooms spawn.";
         var destination = server.getLevel(saved.dimension());
         if (destination == null || !TravelSafety.clear(destination, saved.pos(), player.getAbilities().flying))
-            return fail(player, "Return point blocked. Use /horror backrooms spawn.");
-        if (!move(player, destination, saved.pos(), saved.yaw(), saved.pitch())) return fail(player, "Teleport failed.");
+            return "Return point blocked. Use /horror backrooms spawn.";
+        if (!move(player, destination, saved.pos(), saved.yaw(), saved.pitch())) return "Teleport failed.";
         data.set(player, null);
-        player.sendSystemMessage(Text.component("Returned from the Backrooms."));
-        return 1;
+        return null;
     }
 
     private static boolean move(ServerPlayer player, ServerLevel level, Vec3 target, float yaw, float pitch) {

@@ -67,7 +67,8 @@ public final class EventCatalog {
 
     static Binding watch(EventId id, CommandSourceStack source, String name, int radius, WatcherReveal.Kind mode) {
         if (id != WATCHER && id != STARER && id != COPY) throw new IllegalArgumentException(id.key);
-        return new Binding(id, run -> WatcherSession.request(run, source, name, radius, mode));
+        return new Binding(id, run -> WatcherSession.request(run, source,
+                id == COPY ? run.player.getScoreboardName() : name, radius, mode));
     }
 
     static Binding testStare(CommandSourceStack source) {
@@ -114,7 +115,7 @@ public final class EventCatalog {
 
     static void prepare(ServerPlayer player) {
         // Passive interception must exist before the first use packet. Other parts are lazy.
-        if (EventPolicy.blocked(Settings.current(), STUCK_DOOR, EventCause.NATURAL,
+        if (EventPolicy.eligible(player) && EventPolicy.blocked(Settings.current(), STUCK_DOOR, EventCause.NATURAL,
                 player.level().dimension().identifier().toString(), Long.MAX_VALUE) == null) StuckDoor.KEY.of(player);
     }
 
@@ -130,7 +131,7 @@ public final class EventCatalog {
 
     public static void doorChanged(ServerLevel level, BlockPos pos) { HauntedDoor.changed(level, pos); }
     public static void closedDoor(ServerPlayer player, BlockPos pos) {
-        if (!EventPolicy.natural(DOOR_REOPEN, player.level()) || !player.level().isLoaded(pos)
+        if (!EventPolicy.eligible(player) || !EventPolicy.natural(DOOR_REOPEN, player.level()) || !player.level().isLoaded(pos)
                 || !(player.level().getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) return;
         var close = new Binding(DOOR_REOPEN, run -> HauntedDoor.remember(run, pos));
         EventRuntime.of(player).request(close, EventCause.NATURAL);

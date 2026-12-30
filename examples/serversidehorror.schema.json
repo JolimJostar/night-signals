@@ -28,6 +28,17 @@
       "default": true,
       "description": "Allow old operator commands to start events"
     },
+    "eventWhitelist": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 4096,
+        "pattern": "^(?:[A-Za-z0-9_]{1,16}|[.][A-Za-z0-9_]{1,15})$"
+      },
+      "maxItems": 4096,
+      "default": [],
+      "description": "Exact player names allowed to trigger automatic events. Empty allows everyone. Does not grant commands"
+    },
     "graceDays": {
       "type": "integer",
       "minimum": -1,

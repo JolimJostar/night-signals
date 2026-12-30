@@ -82,6 +82,7 @@ public final class LightningCheck {
         float hp = target.getHealth(), otherHp = other.getHealth();
         var copper = Blocks.COPPER_BLOCK.weathering().oxidized().defaultBlockState();
         var rod = Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState();
+        TestSettings.operator(target, true);
         players.add(target);
         players.add(other);
         try (var config = new TestSettings()) {
@@ -190,6 +191,7 @@ public final class LightningCheck {
             PlayerEvents.stop(target);
             PlayerEvents.stop(other);
             players.remove(target);
+            TestSettings.operator(target, false);
             players.remove(other);
         }
     }

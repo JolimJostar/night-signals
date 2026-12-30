@@ -240,6 +240,7 @@ final class ConfigReference {
             case "enabled" -> "Master switch for new activity. Recovery stays available";
             case "natural" -> "Allow automatic rolls and world hooks";
             case "manual" -> "Allow commands that start new activity";
+            case "eventWhitelist" -> "Exact player names allowed to trigger automatic events. Empty allows everyone. Does not grant commands";
             case "legacyCommands" -> "Allow old operator commands to start events";
             case "graceDays" -> "Wait until world age exceeds this many 24,000-tick days. Use -1 to skip";
             case "naturalDimensions.include" -> "Restrict automatic triggers to these dimension IDs. Empty allows all";

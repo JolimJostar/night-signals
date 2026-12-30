@@ -8,6 +8,19 @@ Night Signals reads `config/serversidehorror.json` once at startup. On a dedicat
 
 A v2 file can be short. Unspecified values use the defaults, including automatic events and shared world effects. Each complete example below can stand alone. Merge the keys you want into one object.
 
+### Limit automatic events to specific players
+
+```json
+{
+  "schemaVersion": 2,
+  "eventWhitelist": ["Alex"]
+}
+```
+
+Add `eventWhitelist` at the top level of a v2 or legacy file. Match each online profile name exactly, including capitalization and any leading dot. Omit the field or use `[]` to let everyone trigger automatic events. Restart after editing. This setting leaves server admission, command permissions, world grace and existing event switches unchanged.
+
+Only listed players can trigger automatic personal events or collect rolls during grace. With a nonempty list, automatic long night requires a listed player in the Overworld. Chunk unload has no identifiable player, so it cannot reopen doors while the list is restricted. Shared time, real doors, mobs and nearby lightning remain visible to others. Operators can [target an online player](../COMMANDS.md#target-one-online-player) regardless of the list.
+
 ### Run only manual tests
 
 ```json

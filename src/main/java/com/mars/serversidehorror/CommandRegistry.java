@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -45,7 +44,7 @@ public final class CommandRegistry {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> operator(String name) {
-        return literal(name).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        return literal(name).requires(ManualCommands::canUse);
     }
 
     private static int selected(CommandContext<CommandSourceStack> c, EventCatalog.Binding binding)
