@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.14` | 26.3 | [0.5.14](night-signals-26.3-0.5.14.jar) | Separate walking footsteps and sprints from behind with independent commands and settings |
 | `v0.5.13` | 26.3 | [0.5.13](night-signals-26.3-0.5.13.jar) | Remove Overworld generation and locate changes, preserve Backrooms and event dungeon travel |
 | `v0.5.12` | 26.3 | [0.5.12](night-signals-26.3-0.5.12.jar) | Remove sign and player head hallucinations and their commands while keeping old settings readable |
 | `v0.5.11` | 26.3 | [0.5.11](night-signals-26.3-0.5.11.jar) | Use the closest door within 20 blocks of the current respawn bed for home signs |
