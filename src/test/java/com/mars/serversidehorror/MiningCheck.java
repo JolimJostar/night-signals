@@ -25,6 +25,60 @@ public final class MiningCheck {
         if (!ok) throw new AssertionError(label);
     }
 
+    public static void commands(net.minecraft.commands.CommandSourceStack op, ServerPlayer guest, BlockPos at,
+                                List<net.minecraft.network.protocol.Packet<?>> packets,
+                                List<ClientboundSoundPacket> sounds) throws Exception {
+        var issuer = op.getPlayerOrException();
+        var commands = op.getServer().getCommands().getDispatcher();
+        var level = guest.level();
+        var deck = at.above(3);
+        var before = level.getBlockState(deck);
+        String target = "horror target " + guest.getGameProfile().name() + " mining";
+        try (var config = new TestSettings()) {
+            PlayerEvents.stopAll();
+            config.isolate(MINING).set("eventWhitelist", List.of("SomeoneElse")).apply();
+            check(before.isAir(), "clear test deck site");
+            level.setBlock(deck, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_NONE);
+            issuer.snapTo(deck.above(), 0, 0);
+            guest.snapTo(deck.above(), 0, 0);
+            sounds.clear();
+            packets.clear();
+            check(commands.execute("horror mining", op) == 1, "manual mining above a raised deck");
+            check(sounds.size() == 1 && sounds.getFirst().getY() < at.getY() - 1 && packets.isEmpty(),
+                    "private first hit below the deck");
+            check(commands.execute("horror mining", op) == 0, "duplicate miner refused");
+            String busy = EventRuntime.of(issuer).lastFailure(MINING);
+            PlayerEvents.stop(issuer);
+            sounds.clear();
+            check(commands.execute(target, op) == 1, "target mining on raised deck");
+            check(packets.size() == 1 && packets.getFirst() instanceof ClientboundSoundPacket hit
+                    && hit.getSound().value() == SoundEvents.STONE_HIT && hit.getVolume() == 1f
+                    && hit.getSource() == SoundSource.BLOCKS, "command sends a clear immediate opening hit");
+            PlayerEvents.tick();
+            check(packets.size() == 1, "no duplicate hit on first tick");
+            for (int i = 1; i < 18; i++) PlayerEvents.tick();
+            check(sounds.isEmpty() && packets.stream().filter(ClientboundSoundPacket.class::isInstance).count() >= 4
+                    && packets.stream().noneMatch(net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class::isInstance),
+                    "target alone hears mining without command feedback");
+            PlayerEvents.stop(guest);
+            packets.clear();
+            issuer.snapTo(at.above(32), 0, 0);
+            check(commands.execute("horror mining", op) == 0
+                    && !busy.equals(EventRuntime.of(issuer).lastFailure(MINING)), "no tunnel differs from busy");
+            PlayerEvents.tick();
+            check(sounds.isEmpty() && packets.isEmpty() && level.getBlockState(deck).is(Blocks.OAK_PLANKS),
+                    "no floating miner, stale sounds or deck damage");
+            System.out.println("NIGHTCHECK OK raised mining commands, private audio and distinct refusals");
+        } finally {
+            PlayerEvents.stopAll();
+            issuer.snapTo(at, 0, 0);
+            guest.snapTo(at, 0, 0);
+            if (before.isAir()) level.setBlock(deck, before, Block.UPDATE_NONE);
+            packets.clear();
+            sounds.clear();
+        }
+    }
+
     private static void timing(ServerPlayer p, BlockPos at) {
         var pick=new ItemStack(Items.DIAMOND_PICKAXE);
         pick.enchant(p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY),5);

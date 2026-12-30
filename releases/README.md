@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.19` | 26.3 | [0.5.19](night-signals-26.3-0.5.19.jar) | Find deeper concealed tunnels under raised floors and send the opening hit immediately for mining commands |
 | `v0.5.18` | 26.3 | [0.5.18](night-signals-26.3-0.5.18.jar) | Remember sign text by author and place a real oak sign at the foot of their respawn bed |
 | `v0.5.17` | 26.3 | [0.5.17](night-signals-26.3-0.5.17.jar) | Restrict automatic events by player name and let operators target one online player |
 | `v0.5.16` | 26.3 | [0.5.16](night-signals-26.3-0.5.16.jar) | Queue personal rolls during grace, retry every five seconds for up to an hour per event |

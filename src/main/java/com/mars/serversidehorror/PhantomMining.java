@@ -57,9 +57,16 @@ public final class PhantomMining extends SessionPart {
 
     static boolean request(EventRun run) {
         var mining = KEY.of(run.player);
+        if (mining.busy()) return run.fail("Mining is already active. Wait for it to finish.");
         if (!mining.start(run.cause == EventCause.MANUAL))
-            return run.fail("Mining is already active or no solid tunnel is nearby.");
+            return run.fail("No concealed tunnel nearby. Try standing on solid ground or near a hillside.");
         mining.run = run;
+        // Commit the command's first swing before reporting success. Movement or a dig packet
+        // between the command and the next server tick must not swallow the opening sound.
+        if (mining.manual) {
+            mining.mineBlock(true);
+            run.success("Phantom mining started. Check the Blocks sound volume.");
+        }
         return run.start();
     }
 
@@ -119,7 +126,7 @@ public final class PhantomMining extends SessionPart {
             var behind = at.relative(player.getDirection().getOpposite(), options.manualDistance());
             for (int dy : new int[]{-2, -3, 0, -1, 1}) {
                 var candidate = behind.above(dy);
-                if (valid(candidate)) return candidate;
+                if (audible(candidate) && valid(candidate)) return candidate;
             }
         }
         // Reservoir sampling avoids a large list and still finds rare valid starts.
@@ -128,12 +135,30 @@ public final class PhantomMining extends SessionPart {
         int max = options.distance().max(), min = options.distance().min();
         for (var pos : BlockPos.betweenClosed(at.offset(-max, -3, -max), at.offset(max, 1, max))) {
             double d = distance2(pos);
-            if (d < min * min || d > max * max || !valid(pos)) continue;
+            if (d < min * min || d > max * max || (manual && !audible(pos)) || !valid(pos)) continue;
             int weight = natural(pos) ? 3 : 1;
             count += weight;
             if (random.nextInt(count)<weight) chosen = pos.immutable();
         }
-        return chosen;
+        if (chosen != null || !manual) return chosen;
+        // A deck, snow layer or raised floor can leave the entire shallow slice exposed.
+        // Probe four short lines below it. Keep both blocks hidden and within hearing range.
+        var behind = player.getDirection().getOpposite();
+        for (int depth = 4; depth <= 11; depth++) {
+            for (int radius = Math.min(12, options.manualDistance()); radius >= 3; radius--) {
+                var side = behind;
+                for (int i = 0; i < 4; i++, side = side.getClockWise()) {
+                    var base = at.relative(side, radius).below(depth);
+                    double d = distance2(base);
+                    if (d >= min * min && d <= max * max && audible(base) && valid(base)) return base;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean audible(BlockPos base) {
+        return player.getEyePosition().distanceToSqr(Vec3.atCenterOf(base)) <= 13 * 13;
     }
 
     boolean start(boolean preview) {
@@ -275,7 +300,7 @@ public final class PhantomMining extends SessionPart {
         return options.pitch() * (1 - options.pitchVariation() + random.nextFloat() * 2 * options.pitchVariation());
     }
 
-    private void mineBlock() {
+    private void mineBlock(boolean opening) {
         var pos = upper ? column.above() : column;
         var state = level.getBlockState(pos);
         if (age == 0 || material != state) {
@@ -287,7 +312,7 @@ public final class PhantomMining extends SessionPart {
         if (age < duration) {
             if (age % options.hitIntervalTicks() == 0)
                 sound(player,pos,type.getHitSound(),SoundSource.BLOCKS,
-                        options.volume()*options.hitVolume()*(type.getVolume()+1f)/8f,type.getPitch()*0.5f*pitch());
+                        options.volume()*options.hitVolume()*(type.getVolume()+1f)/(opening ? 2f : 8f),type.getPitch()*0.5f*pitch());
             age++;
             return;
         }
@@ -351,7 +376,7 @@ public final class PhantomMining extends SessionPart {
             upper = false;
             age = 0;
         }
-        if (column != null) mineBlock();
+        if (column != null) mineBlock(false);
     }
 
     void ending(int outcome) {

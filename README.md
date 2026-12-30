@@ -1,6 +1,6 @@
-# Night Signals 0.5.18 for Minecraft Java 26.3
+# Night Signals 0.5.19 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.18.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.19.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -158,7 +158,7 @@ Following Gaze, the miner’s endings and the four private visitor stories keep 
 
 ## Phantom mining
 
-Natural mining starts 6–12 blocks away. It skips outdoor daylight in the Overworld. Roofs and caves provide shelter, tree leaves alone do not. Use `/horror mining` to test in daylight. It tries seven blocks behind you first, then looks for another valid start.
+Natural mining starts 6–12 blocks away. It skips outdoor daylight in the Overworld. Roofs and caves provide shelter, tree leaves alone do not. Use `/horror mining` to test in daylight. It tries seven blocks behind you first, then looks for another valid start. If the shallow search fails, the command checks for hidden terrain down to 11 blocks below the player. The first strike must be within 13 blocks of the listener’s eyes. Both `/horror mining` and `/horror target Alex mining` send a stronger opening hit immediately on the Blocks channel, respecting configured volume and mutes. Only the selected player hears it. The command reports an existing miner separately from missing cover.
 
 Both blocks in each two-block-high section must be solid, breakable, dry and concealed behind opaque blocks. The miner rechecks cover, favors natural terrain and can take short detours around gaps and obstacles as it approaches. It stops if it runs out of routes, you move more than 14 blocks away, or it completes 18 sections. No blocks are removed.
 

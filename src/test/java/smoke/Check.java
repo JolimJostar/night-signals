@@ -142,6 +142,7 @@ public final class Check {
         level.setBlockAndUpdate(low.above(),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(low.above(2),Blocks.AIR.defaultBlockState());
         try {
+            com.mars.serversidehorror.MiningCheck.commands(op, other, at, received, sounds);
             com.mars.serversidehorror.ModuleCheck.access(op, other, received, sounds);
             TestSettings.operator(other, true);
             received.clear();
@@ -285,7 +286,7 @@ public final class Check {
         run(op,"jumpscare 1");
         run(op,"mining");
         PlayerEvents.tick();
-        verify(sounds.size()==3 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==0.25f
+        verify(sounds.size()==3 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==1f
                 && sounds.getLast().getSound().value().equals(Blocks.STONE.defaultBlockState().getSoundType().getHitSound())
                 && received.isEmpty(), "watcher, visitor, jumpscare and mining are private");
         run(second,"mining");
@@ -305,7 +306,10 @@ public final class Check {
         }
         PlayerEvents.tick();
         verify(mining(p) && mining(other), "identical mining positions have independent cooldowns");
-        PlayerEvents.tick();
+        // Commands swing immediately. Stop before the second player's tick-two break.
+        verify(received.stream().filter(ClientboundSoundPacket.class::isInstance)
+                .map(ClientboundSoundPacket.class::cast).noneMatch(pkt -> pkt.getSound().value()==SoundEvents.STONE_BREAK),
+                "second viewer still mid-swing before stop");
         verify(level.getBlockState(a).is(Blocks.TORCH) && level.getBlockState(b).is(Blocks.TORCH),
                 "both players keep their torches");
         level.setBlockAndUpdate(a,Blocks.AIR.defaultBlockState());
