@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.16` | 26.3 | [0.5.16](night-signals-26.3-0.5.16.jar) | Queue personal rolls during grace, retry every five seconds for up to an hour per event |
 | `v0.5.15` | 26.3 | [0.5.15](night-signals-26.3-0.5.15.jar) | Remove random event pairs and Reconnect, keep Following Gaze, mining endings and four visitor stories |
 | `v0.5.14` | 26.3 | [0.5.14](night-signals-26.3-0.5.14.jar) | Separate walking footsteps and sprints from behind with independent commands and settings |
 | `v0.5.13` | 26.3 | [0.5.13](night-signals-26.3-0.5.13.jar) | Remove Overworld generation and locate changes, preserve Backrooms and event dungeon travel |
