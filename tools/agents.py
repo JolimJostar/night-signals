@@ -33,6 +33,7 @@ AREAS = {
     "visitors": java("Visitors TabJoin ScriptedVisitor VisitorChat SharedChat VisitorChain Text", "ChatCheck ChainCheck") + [
         "src/main/resources/night-signals-chat.json", "src/main/resources/night-signals-ru.json"],
     "profiles": java("Profiles ProfileStore PlayerMemory", "PlayerMemoryCheck"),
+    "bed-sign": java("BedSign SignHistory mixin/SignTextMixin", "BedSignCheck"),
     "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
     "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
                        "mixin/InteractionAccessor", "StuckDoorCheck"),

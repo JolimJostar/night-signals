@@ -1,4 +1,9 @@
 {
+  "Sign history disabled.": "История табличек отключена.",
+  "Write a non-empty sign first.": "Сначала напишите что-нибудь на табличке.",
+  "Set your spawn at an intact bed in this dimension and load both halves.": "Установите точку возрождения на целой кровати в этом измерении. Обе половины должны быть загружены.",
+  "The foot of the bed needs a free space over solid ground.": "У изножья кровати нужно свободное место над твёрдым полом.",
+  "Placed a sign at the foot of the bed.": "У изножья кровати появилась табличка.",
   "Visitor messages disabled.": "Сообщения гостей отключены.",
   "The world is unavailable.": "Мир недоступен.",
   "Use a name of 1 to 16 characters.": "Укажите имя длиной от 1 до 16 символов.",

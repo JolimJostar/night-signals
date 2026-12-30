@@ -36,6 +36,8 @@ enum EventId {
     OTHER_YOU      (TICK,      VISITORS,  PRIVATE, "chain other_you",       null, 4_320_000),
     LAST_MESSAGE   (TICK,      VISITORS,  PRIVATE, "chain last_message",    null, 4_320_000),
 
+    BED_SIGN       (TICK,      HAUNTINGS, EDIT, "bedsign",    null,                   720_000),
+
     BEDROCK        (JOIN,      HAZARDS,   RELOCATE, "bedrock",  "joining_on_bedrock",      70),
     DUNGEON        (JOIN,      HAZARDS,   RELOCATE, "dungeon",  "joining_in_dungeon",     140),
     FIRE           (WAKE,      HAZARDS,   EDIT, "fire",     "burn_down_house",        100, "startRandomFire"),
@@ -107,7 +109,7 @@ enum EventId {
             default -> false;
         };
     }
-    boolean needsIdle() { return chain() || this == CHEST || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
+    boolean needsIdle() { return chain() || this == CHEST || this == BED_SIGN || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
     boolean pausesPacing() { return chain() || this == STUCK_DOOR || this == CHEST || this == STARE; }
     boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 }

@@ -31,6 +31,7 @@ public final class EventCatalog {
 
     private static PlayerAction handler(EventId id) {
         return switch (id) {
+            case BED_SIGN -> BedSign::request;
             case CHEST -> ChestLid::request;
             case TAB_JOIN -> TabJoin::request;
             case VISITOR -> ScriptedVisitor::request;
@@ -54,6 +55,10 @@ public final class EventCatalog {
             case LEGACY_SOUND -> SoundList::request;
             case DOOR_UNLOAD -> run -> run.fail("Only available from a world hook.");
         };
+    }
+
+    static boolean canCollect(EventId id, ServerPlayer player) {
+        return id != BED_SIGN || BedSign.hasSource(player);
     }
 
     private static PlayerAction sequence(EventId id, String name) {

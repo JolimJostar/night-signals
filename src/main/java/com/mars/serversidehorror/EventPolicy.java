@@ -51,6 +51,7 @@ final class EventPolicy {
         if (!id.supports(cause)) return "Unsupported trigger.";
         if (!rule.in(dimension)) return "Dimension excluded.";
         var caps = settings.capabilities;
+        if (id == BED_SIGN && !settings.privacy.recordSigns()) return "Sign history disabled.";
         if (id.chain() && !caps.visitorMessages()) return "Visitor messages disabled.";
         if (id.edits() && !caps.worldEdits()) return "World edits disabled.";
         if (id.family == Family.HAZARDS && !caps.hazards()) return "Hazards disabled.";

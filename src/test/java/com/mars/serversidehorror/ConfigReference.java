@@ -135,7 +135,7 @@ final class ConfigReference {
             out.append("Fields under ").append(code("events." + id.key)).append(" include ")
                     .append(String.join(", ", fieldList)).append(".\n");
             var tuning = fields(section).getAsJsonObject("tuning");
-            if (tuning == null) continue;
+            if (tuning == null || fields(tuning).size() == 0) continue;
             out.append("\nUse ").append(code("events." + id.key + ".tuning")).append(" for these settings.\n\n");
             table(out);
             describe(out, id, "", tuning);
@@ -181,6 +181,7 @@ final class ConfigReference {
 
     private static String purpose(EventId id) {
         return switch (id) {
+            case BED_SIGN -> "Place a real sign with one of the player’s own messages at the foot of their respawn bed";
             case CHEST -> "Open and close a private chest lid without touching its inventory";
             case TAB_JOIN -> "Show an offline name in the viewer's player list";
             case VOID_LOOP -> "Accelerating private void deaths followed by a departure";
@@ -255,6 +256,7 @@ final class ConfigReference {
             case "pacing.gazeWatcher" -> "Allow a Watcher during Following Gaze. The explicit test can still request one";
             case "pacing.graceEnabled" -> "Allow a personal break after a natural event starts";
             case "pacing.graceSeconds" -> "Length of the personal break in seconds";
+            case "privacy.recordSigns" -> "Save nonblank sign edits by author and allow their text on real bed signs";
             case "privacy.recordChat" -> "Save ordinary public player chat by speaker, including repeated lines";
             case "privacy.replayChat" -> "Ignored for compatibility. All TAB mimics use shared dialogue";
             case "privacy.historyLimit" -> "Newest recorded lines per player. Older settings above 50 count as 50";

@@ -55,7 +55,8 @@ public final class NaturalEvents {
             if (collecting) {
                 // Admission and terrain are checked on delivery. This plan already excludes world grace.
                 if (!runtime.graceQueue.contains(id) && !runtime.coolingDown(id) && !runtime.queued(id)
-                        && CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn()))
+                        && CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn())
+                        && EventCatalog.canCollect(id, runtime.player))
                     runtime.graceQueue.add(id);
                 continue;
             }

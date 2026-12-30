@@ -141,6 +141,11 @@
     "privacy": {
       "type": "object",
       "properties": {
+        "recordSigns": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save nonblank sign edits by author and allow their text on real bed signs"
+        },
         "recordChat": {
           "type": "boolean",
           "default": true,
@@ -4017,6 +4022,79 @@
           },
           "additionalProperties": false,
           "description": "A visitor repeats their greeting after leaving"
+        },
+        "bed_sign": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests and operator commands"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 720000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Place a real sign with one of the player’s own messages at the foot of their respawn bed"
         },
         "bedrock": {
           "type": "object",

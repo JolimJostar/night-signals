@@ -25,6 +25,7 @@
     "gazeWatcher": true
   },
   "privacy": {
+    "recordSigns": true,
     "recordChat": true,
     "historyLimit": 50,
     "rememberLocations": true,
@@ -698,6 +699,18 @@
       "tuning": {
         "speed": 1
       }
+    },
+    "bed_sign": {
+      "enabled": true,
+      "manual": true,
+      "natural": true,
+      "oneIn": 720000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
     },
     "bedrock": {
       "enabled": true,

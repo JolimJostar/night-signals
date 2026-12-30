@@ -26,7 +26,7 @@ public final class ManualCommands {
             One online player · /horror target <player> <event> [arguments] or /horror target <player> stop
             Watchers: watcher [step|pass|peek|door|random|cancel]
             One attempt: starer [name [mode]], copy [mode]
-            Hauntings: chest (private lid), reopen (real door), stare [watcher] (nearby mobs)
+            Hauntings: bedsign (real sign), chest (private lid), reopen (real door), stare [watcher] (nearby mobs)
             TAB: join [name] [seconds] [silent|normal], leave <name>, visitor
             Private sequences · chain <void|dimension|other_you|last_message> [name], chain stop
             Sound & vision: door, steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
@@ -40,7 +40,7 @@ public final class ManualCommands {
             Один игрок онлайн · /horror target <игрок> <событие> [аргументы] или /horror target <игрок> stop
             Наблюдатель · watcher [step|pass|peek|door|random|cancel]
             Одна попытка · starer [имя [режим]], copy [режим]
-            Странности · chest (крышка сундука), reopen (открыть дверь), stare [watcher] (взгляд мобов)
+            Странности · bedsign (настоящая табличка), chest (крышка сундука), reopen (открыть дверь), stare [watcher] (взгляд мобов)
             Список TAB · join [имя] [секунды] [silent|normal], leave <имя>, visitor
             Личные события · chain <void|dimension|other_you|last_message> [имя], chain stop
             Звуки и эффекты · door, steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night

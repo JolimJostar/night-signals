@@ -23,6 +23,7 @@ MODULES = {
     "TAB_JOIN": "TabJoin",
     "VOID_LOOP WRONG_DIMENSION OTHER_YOU LAST_MESSAGE": "VisitorChain",
     "VISITOR": "ScriptedVisitor",
+    "BED_SIGN": "BedSign SignHistory",
     "CHEST": "ChestLid",
     "STUCK_DOOR": "StuckDoor DoorTarget",
     "DOOR_REOPEN": "HauntedDoor",

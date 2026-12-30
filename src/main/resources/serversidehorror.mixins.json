@@ -10,6 +10,7 @@
     "ServerLevelMixin",
     "LevelChunkMixin",
     "ServerPlayerMixin",
+    "SignTextMixin",
     "MiningActionMixin",
     "MobStareMixin",
     "StareSoundMixin",

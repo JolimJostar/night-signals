@@ -18,6 +18,7 @@ interface Tuning {
             case MINING -> new Mining(r);
             case MIMIC -> new Mimic(r);
             case WATCHER, STARER, RANDOM_STARER, COPY -> new WatcherOptions(id, r);
+            case BED_SIGN -> new Plain();
             case CHEST -> new Chest(r);
             case DOOR_REOPEN -> new Reopen(r);
             case DOOR_UNLOAD -> new Unload(r);
@@ -39,6 +40,8 @@ interface Tuning {
         };
     }
 
+
+    record Plain() implements Tuning {}
 
     record Range(int min, int max) {
         Range(ConfigReader r, String field, int low, int high, int minValue, int maxValue) {

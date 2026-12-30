@@ -19,7 +19,7 @@ A v2 file can be short. Unspecified values use the defaults, including automatic
 
 Add `eventWhitelist` at the top level of a v2 or legacy file. Match each online profile name exactly, including capitalization and any leading dot. Omit the field or use `[]` to let everyone trigger automatic events. Restart after editing. This setting leaves server admission, command permissions, world grace and existing event switches unchanged.
 
-Only listed players can trigger automatic personal events or collect rolls during grace. With a nonempty list, automatic long night requires a listed player in the Overworld. Chunk unload has no identifiable player, so it cannot reopen doors while the list is restricted. Shared time, real doors, mobs and nearby lightning remain visible to others. Operators can [target an online player](../COMMANDS.md#target-one-online-player) regardless of the list.
+Only listed players can trigger automatic personal events or collect rolls during grace. With a nonempty list, automatic long night requires a listed player in the Overworld. Chunk unload has no identifiable player, so it cannot reopen doors while the list is restricted. Shared time, real doors, bed signs, mobs and nearby lightning remain visible to others. Operators can [target an online player](../COMMANDS.md#target-one-online-player) regardless of the list.
 
 ### Run only manual tests
 
@@ -165,6 +165,12 @@ Starting with 0.5.5, a new ordinary public line recorded in this world can be sp
 - At delivery the mimic checks the category and the visible audience. Exact repeats count once while at least one copy remains in the retained histories. The learned reaction pool skips the message that triggered the reply. If there is no suitable match the configured list supplies the line. An empty configured list still silences that category for the selected audience.
 - Set `events.tab_join.tuning.learnedOneIn` to `2` (default) to try a learned line half the time, `1` to try every time, or `0` to use only configured dialogue while recording continues. Larger values mean a one-in-N chance.
 - Set `privacy.recordChat` to `false` or use `-Dnightsignals.disableChatHistory=true` to stop both recording and reuse. Stored lines remain available if recording resumes. Use `/resetMessages` to clear all saved chat and the shared pool, including during a pending visit. This preserves locations, login statistics and authored lines.
+
+## Sign history
+
+`privacy.recordSigns` defaults to `true`. Tell players that written sign text can reappear on a real sign anyone can read. Night Signals saves every nonblank changed side by author UUID in the world's `serversidehorror/sign_history.dat`. It keeps the four lines and their vanilla filtered versions, without formatting or actions. Each saved edit has equal weight. There is no automatic expiry. Removing a sign or clearing chat leaves the stored writing intact.
+
+Set `privacy.recordSigns` to `false` to suspend recording and reuse while retaining the saved history. To keep recording but prevent placement, disable `events.bed_sign.enabled`. Set `events.bed_sign.natural` to `false` for manual placement only. The event respects `capabilities.worldEdits`. The automatic whitelist controls rolls independently of recording. The current respawn point comes from Minecraft. The event never uses a previous bed after a respawn change.
 
 ## Which switch wins?
 

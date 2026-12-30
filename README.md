@@ -1,6 +1,6 @@
-# Night Signals 0.5.17 for Minecraft Java 26.3
+# Night Signals 0.5.18 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.17.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.18.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -29,6 +29,7 @@ The descriptions below use the shipped defaults. Settings cover individual phase
 | `dungeon` | The room used to carve through solid deepslate | Require a 5×5×5 empty site with a one-block air gap around it. Skip the trip if no site fits |
 | Small and generated traps | Earlier releases could place cages, explosives and other hazards | Removed all trap generation, placement commands and templates |
 | `bedrock` | A platform could interfere with a nearby build | Reuse existing bedrock or add one isolated block in air. Keep the landing clear |
+| `bed_sign` | Furniture or a player could occupy the spot | Only add a standing sign in loaded air beyond the foot of an intact respawn bed with a sturdy floor and no player in the way |
 | `door_reopen` and `door_unload` | A delayed update could target a changed door or activate an observer | Change only the open state of a matching intact door. Preserve both halves and suppress neighbor updates |
 
 Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Travel never clears an obstructed return point.
@@ -66,6 +67,14 @@ After world grace, opening a closed, unpowered spruce, birch, dark oak, mangrove
 Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. The server sends invisible interaction targets to that player before the click. They cover both faces, so the Java client keeps the door closed. A click from beyond entity reach or before the targets arrive opens the door normally and skips the scare. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
 
 Use `/horror door`, stand a block or two away and aim briefly at an eligible door before clicking within 30 seconds. This skips random odds, grace and cooldown. [Stuck door settings](docs/settings.md#stuck_door) default to one in 200 eligible attempts and a saved 1,800-second cooldown per player. You can tune lock length, knock times, sounds and opaque materials independently of real door openings.
+
+## A sign at your bed
+
+Night Signals remembers each nonblank message you write on either side of a sign, including hanging signs. A successful edit saves the four lines under your UUID in this world. The original can be edited or broken later. Existing signs are not scanned. The mod ignores unchanged text, rejected edits and its own placements.
+
+The `bed_sign` event rolls once per eligible player tick with a default chance of 1 in 720,000. It picks one of your own saved edits at random and places a real oak sign one block past the foot of your current respawn bed, facing the pillow. Both halves and the spot must be loaded in your dimension. Anyone nearby can read, edit or break the sign. It lasts through logout and `/horror stop`.
+
+Test it with `/horror bedsign`. Set `privacy.recordSigns` to `false` to stop recording and reuse. See [sign history](docs/configuration.md#sign-history).
 
 ## Doors and chests
 

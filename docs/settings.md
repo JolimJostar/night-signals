@@ -34,6 +34,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `pacing.graceEnabled` | `true` | boolean | Allow a personal break after a natural event starts |
 | `pacing.graceSeconds` | `300` | integer 0 to 86400 | Length of the personal break in seconds |
 | `pacing.gazeWatcher` | `true` | boolean | Allow a Watcher during Following Gaze. The explicit test can still request one |
+| `privacy.recordSigns` | `true` | boolean | Save nonblank sign edits by author and allow their text on real bed signs |
 | `privacy.recordChat` | `true` | boolean | Save ordinary public player chat by speaker, including repeated lines |
 | `privacy.historyLimit` | `50` | integer 1 to 4096 | Newest recorded lines per player. Older settings above 50 count as 50 |
 | `privacy.rememberLocations` | `true` | boolean | Save the last known bed, personal respawn point and last logout position |
@@ -562,6 +563,12 @@ Use `events.last_message.tuning` for these settings.
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
 | `speed` | `1` | integer 1 to 4 | Sequence speed multiplier from 1 to 4 |
+
+## bed_sign
+
+Place a real sign with one of the player’s own messages at the foot of their respawn bed.
+
+Fields under `events.bed_sign` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## bedrock
 
