@@ -14,7 +14,6 @@
     "hazards": true,
     "travel": true,
     "sharedTime": true,
-    "structures": true,
     "privateSounds": true,
     "sprints": true,
     "visitorMessages": true
@@ -61,8 +60,7 @@
     "terrain": true,
     "weather": true,
     "time": true,
-    "travel": true,
-    "structures": true
+    "travel": true
   },
   "events": {
     "chest": {
@@ -941,31 +939,6 @@
         "boiler": true,
         "next": true,
         "room": true
-      }
-    },
-    "old_villages": {
-      "enabled": true,
-      "natural": false,
-      "worldGrace": false,
-      "dimensions": [],
-      "excludedDimensions": []
-    },
-    "structure_markers": {
-      "enabled": false,
-      "natural": false,
-      "worldGrace": false,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "excludedWorlds": [
-          "Renovating Villager Houses",
-          "Traps"
-        ],
-        "stoneStairs": true,
-        "oakStairs": true,
-        "plankStairs": true,
-        "observer": true,
-        "torch": true
       }
     }
   }

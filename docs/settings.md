@@ -23,11 +23,10 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `graceDays` | `3` | integer -1 to 2147483647 | Wait until world age exceeds this many 24,000-tick days. Use -1 to skip |
 | `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers and followers to these dimension IDs. Empty allows all |
 | `naturalDimensions.exclude` | `[]` | up to 4096 items from text | Suppress all automatic activity in these dimensions. Manual tests stay available |
-| `capabilities.worldEdits` | `true` | boolean | Allow real edits, generated structures and relocation platforms |
+| `capabilities.worldEdits` | `true` | boolean | Allow real edits and relocation platforms |
 | `capabilities.hazards` | `true` | boolean | Allow bedrock platforms and dungeons |
 | `capabilities.travel` | `true` | boolean | Allow new trips and relocations |
 | `capabilities.sharedTime` | `true` | boolean | Allow changes to the shared clock |
-| `capabilities.structures` | `true` | boolean | Allow mod structure generation and locate results |
 | `capabilities.privateSounds` | `true` | boolean | Allow private sound packets. Vanilla world and bolt sounds are separate |
 | `capabilities.sprints` | `true` | boolean | Allow sprint audio in walking and mining |
 | `capabilities.visitorMessages` | `true` | boolean | Allow join lines, departures and visitor speech |
@@ -67,7 +66,6 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `families.weather` | `true` | boolean | Enable all members of the weather family |
 | `families.time` | `true` | boolean | Enable all members of the time family |
 | `families.travel` | `true` | boolean | Enable all members of the travel family |
-| `families.structures` | `true` | boolean | Enable all members of the structures family |
 
 ## Common event fields
 
@@ -743,15 +741,3 @@ Use `events.backrooms.tuning` for these settings.
 | `boiler` | `true` | boolean | Allow the lower hotel boiler area |
 | `next` | `true` | boolean | Allow the next-level shortcut |
 | `room` | `true` | boolean | Allow the room shortcut |
-
-## old_villages
-
-Allow the old plains village in new terrain.
-
-Fields under `events.old_villages` include `enabled`, `natural`, `worldGrace`, `dimensions`, `excludedDimensions`.
-
-## structure_markers
-
-Removed to preserve furnaces, contents and adjacent blocks.
-
-Older settings are accepted for compatibility. No setting can restore this effect.

@@ -43,10 +43,10 @@ final class Settings {
     }
 
     record Capabilities(boolean worldEdits, boolean hazards, boolean travel, boolean sharedTime,
-                        boolean structures, boolean privateSounds, boolean sprints, boolean visitorMessages) {
+                        boolean privateSounds, boolean sprints, boolean visitorMessages) {
         Capabilities(ConfigReader r) {
             this(r.flag("worldEdits", true), r.flag("hazards", true), r.flag("travel", true),
-                    r.flag("sharedTime", true), r.flag("structures", true), r.flag("privateSounds", true),
+                    r.flag("sharedTime", true), r.flag("privateSounds", true),
                     r.flag("sprints", true), r.flag("visitorMessages", true));
         }
     }
@@ -99,7 +99,7 @@ final class Settings {
                     id.operator != null && (id.command == null || r.flag("operatorCommand", active)),
                     id.automatic() && r.flag("natural", id.defaultNatural()),
                     id.oneIn > 0 ? r.odds("oneIn", id.oneIn) : 0,
-                    id.automatic() && r.flag("worldGrace", id != OLD_VILLAGES && id != STRUCTURE_MARKERS),
+                    id.automatic() && r.flag("worldGrace", true),
                     id.follows() && r.flag("followUp", true),
                     id.follows() ? r.integer("followUpWeight", 1, 0, 1_000_000) : 0,
                     id.opens() && r.flag("startsEscalation", active),

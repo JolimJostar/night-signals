@@ -37,7 +37,7 @@ public final class EventCatalog {
             case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> sequence(id, null);
             case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
             case JUMPSCARE -> Jumpscares::request;
-            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE, STRUCTURE_MARKERS -> run -> run.fail(EventPolicy.RETIRED);
+            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE -> run -> run.fail(EventPolicy.RETIRED);
             case LIGHTNING -> CosmeticLightning::request;
             case STARE -> MobStare::request;
             case MINING -> PhantomMining::request;
@@ -52,8 +52,7 @@ public final class EventCatalog {
             case PREVIEW -> run -> EventRuntime.of(run.player).escalation.preview(run);
             case BACKROOMS -> Backrooms::request;
             case LEGACY_SOUND -> SoundList::request;
-            case DOOR_UNLOAD, OLD_VILLAGES ->
-                    run -> run.fail("Only available from a world hook.");
+            case DOOR_UNLOAD -> run -> run.fail("Only available from a world hook.");
         };
     }
 

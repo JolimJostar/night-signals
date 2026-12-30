@@ -1,4 +1,4 @@
-"""Compare legacy keys, scalar defaults, command roots and worldgen JSON with audited binaries.
+"""Compare legacy keys, scalar defaults, command roots and retired worldgen data with audited binaries.
 
 By default check the imported 1.20.1 release and last flat 26.3 release from the local archive.
 Pass a path to check the original Modrinth file ImvtSIzV instead. No binary is executed.
@@ -65,22 +65,18 @@ def verify(jar, expected, roots, fixture):
     aliases = roots & literals
     require({"setupNewTrap", "placeSign", "placeHead"} <= literals, f"Missing historical commands in {jar.name}")
     require(len(aliases) == 15, f"Expected 15 retained commands in {jar.name}, found {sorted(aliases)}")
-    count = removed = 0
     with ZipFile(jar) as archive:
-        for name in archive.namelist():
-            if name.startswith("data/") and name.endswith(".json"):
-                path = SOURCE / "resources" / name
-                if name.startswith("data/serversidehorror/") and "trap" in name:
-                    require(not path.exists(), f"Removed trap resource restored: {name}")
-                    removed += 1
-                    continue
-                local = path.read_text(encoding="utf-8")
-                require(json.loads(archive.read(name)) == json.loads(local), f"Changed reference data {name}")
-                count += 1
-    require(removed == 52, f"Expected 52 retired trap definitions in {jar.name}")
-    require(count > 0, "Missing worldgen data")
+        retired = [name for name in archive.namelist()
+                   if name.startswith("data/serversidehorror/") and name.endswith(".json")]
+    require(len(retired) == 65 and sum("trap" in name for name in retired) == 52,
+            f"Expected 52 trap and 13 other historical definitions in {jar.name}")
+    resources = SOURCE / "resources" / "data"
+    required = "serversidehorror/structure/rejoin_dungeon.nbt"
+    contents = {p.relative_to(resources).as_posix() for p in resources.rglob("*")
+                if p.is_file() and {"worldgen", "structure"}.intersection(p.relative_to(resources).parts)}
+    require(contents == {required}, f"Expected only the event dungeon template, found {sorted(contents)}")
     print(f"REFERENCE PASS {jar.name} - {len(checked)} keys, {scalars} scalar defaults, "
-          f"{len(aliases)} commands and {count} data files")
+          f"{len(aliases)} commands and {len(retired)} retired data files")
 
 
 def main():

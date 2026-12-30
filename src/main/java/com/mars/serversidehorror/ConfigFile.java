@@ -43,9 +43,14 @@ final class ConfigFile {
         // Drop removed sections before strict validation. Never rewrite the original file.
         if (!legacy) {
             if (input.get("events") instanceof JsonObject events)
-                for (var key : List.of("trap", "world_traps", "sign", "head", "self_head", "random_head"))
+                for (var key : List.of("trap", "world_traps", "sign", "head", "self_head", "random_head",
+                        "old_villages", "structure_markers"))
                     events.remove(key);
-            if (input.get("families") instanceof JsonObject families) families.remove("decor");
+            if (input.get("families") instanceof JsonObject families) {
+                families.remove("decor");
+                families.remove("structures");
+            }
+            if (input.get("capabilities") instanceof JsonObject caps) caps.remove("structures");
         }
         var reader = new ConfigReader(legacy ? LegacyConfig.translate(input, notes) : input);
         var settings = new Settings(reader, legacy);

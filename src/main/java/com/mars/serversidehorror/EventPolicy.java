@@ -41,7 +41,6 @@ final class EventPolicy {
         if (id.family == Family.HAZARDS && !caps.hazards()) return "Hazards disabled.";
         if (id.travels() && !caps.travel()) return "Travel disabled.";
         if (id.scope == Scope.CLOCK && !caps.sharedTime()) return "Shared time disabled.";
-        if (id.scope == Scope.WORLDGEN && !caps.structures()) return "Structures disabled.";
         if (!caps.privateSounds() && (id.family == Family.SOUNDS || id.family == Family.MOVEMENT))
             return "Private sounds disabled.";
         if (cause.manual()) {

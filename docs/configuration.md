@@ -17,7 +17,7 @@ A v2 file can be short. Unspecified values use the defaults, including automatic
 }
 ```
 
-This suppresses automatic rolls, follow-ups, automatic door changes and world generation by the mod. The full manual-only preset also turns off every individual automatic switch. Re-enable those switches too when leaving that preset. Manual tests can still make permanent changes. Use a disposable world for hazards.
+This suppresses automatic rolls, follow-ups and automatic door changes. The full manual-only preset also turns off every individual automatic switch. Re-enable those switches too when leaving that preset. Manual tests can still make permanent changes. Use a disposable world for hazards.
 
 ### Keep ambient effects and block world changes
 
@@ -28,8 +28,7 @@ This suppresses automatic rolls, follow-ups, automatic door changes and world ge
     "worldEdits": false,
     "hazards": false,
     "travel": false,
-    "sharedTime": false,
-    "structures": false
+    "sharedTime": false
   },
   "families": { "watchers": false },
   "events": {
@@ -175,6 +174,8 @@ Dimension lists use source dimension IDs. For example, Level 2 uses `serversideh
 ## Block protection
 
 No setting can enable `break_torches`, `replace_torches`, `leaves`, `fire` or `structure_markers`. The parser accepts the old fields, including `limits.maxQueuedEdits`, for compatibility. The old commands return zero and `/horror explain break_torches` reports the removal.
+
+Night Signals leaves Overworld generation and `/locate` to Minecraft. The reader ignores `old_villages_enable`, `events.old_villages`, `events.structure_markers`, `families.structures` and `capabilities.structures`. Existing village blocks stay in saved chunks. The dungeon event still uses its own template at a verified empty site. Backrooms generation stays in its separate dimensions.
 
 Night Signals ignores both old trap sections and the flat trap keys. Export drops them without modifying the input file. Existing traps in saved chunks remain in place and can still activate.
 

@@ -26,7 +26,6 @@ public abstract class MinecraftServerMixin{
     @Inject(at = @At("HEAD"), method = "stopServer")
     private void nightSignalsReset(CallbackInfo ci) {
         PlayerEvents.reset();
-        WorldRules.reset();
     }
 
     @Inject(at = @At("HEAD"), method = "tickServer")

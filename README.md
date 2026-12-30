@@ -29,7 +29,7 @@ The descriptions below use the shipped defaults. Settings cover individual phase
 | `bedrock` | A platform could interfere with a nearby build | Reuse existing bedrock or add one isolated block in air. Keep the landing clear |
 | `door_reopen` and `door_unload` | A delayed update could target a changed door or activate an observer | Change only the open state of a matching intact door. Preserve both halves and suppress neighbor updates |
 
-Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Old villages and Backrooms rooms generate as new terrain. Travel never clears an obstructed return point.
+Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Travel never clears an obstructed return point.
 
 Previously generated traps remain in place and can still activate. The update does not restore blocks lost before installation. For a world without shared placements or door openings, set `capabilities.worldEdits` to `false`. See [configuration](docs/configuration.md#block-protection) and [retired commands](COMMANDS.md#world-edits-and-hazards).
 
@@ -43,7 +43,9 @@ For command-only travel to Levels 0 through 5, [install the original Vanilla Bac
 
 Each player gets separate rolls for personal events, including fake visitors. Only the targeted player sees their fake joins, visitor messages, watchers and jumpscares or hears their phantom footsteps, mining and scare sounds. Only the intended viewer can scare a watcher away. Two players standing together can have different scares at the same time.
 
-Each player’s pending events clear on death, disconnect or dimension change. Constructed destinations and generated structures remain in the shared world.
+Each player’s pending events clear on death, disconnect or dimension change. Constructed destinations remain in the shared world.
+
+**Overworld generation** stays unchanged. Night Signals adds no villages or other structures to new chunks. Existing villages stay in place. The dungeon event still places a template in verified air. Backrooms terrain generates only in its own dimensions.
 
 **The Stare** is available in development builds with `/horror stare` or a natural roll. At least three eligible mobs within 32 blocks stop moving and silently track the player for 6–12 seconds. Other players see the same behavior. Combat can already be underway. You can hit or kill the mobs without changing the timer for the survivors. Bosses, wardens, sleeping mobs, riders, mounts, mobs with AI disabled and primed creepers stay out of the group.
 
@@ -215,9 +217,9 @@ Place the JAR in the Fabric instance's mods folder, remove earlier copies of Nig
 
 Back up the world and stop the server before changing its mods. Keep a single Night Signals JAR in `mods/` and remove any earlier Server-Side Horror JAR from that folder. Restart the server after installation or configuration changes.
 
-**To test manually**, copy [the manual-only configuration](examples/manual-only/serversidehorror.json) to `config/serversidehorror.json` before starting. Save any existing configuration first. The preset disables random events, join hazards and the mod's village generation. Manual commands can still permanently change the world. See [the command guide](COMMANDS.md).
+**To test manually**, copy [the manual-only configuration](examples/manual-only/serversidehorror.json) to `config/serversidehorror.json` before starting. Save any existing configuration first. The preset disables random events and join hazards. Manual commands can still permanently change the world. See [the command guide](COMMANDS.md).
 
-**To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include cosmetic lightning and dungeon teleports to clear sites. New structure generation affects newly generated chunks. Stop does not undo edits.
+**To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include cosmetic lightning and dungeon teleports to clear sites. Stop does not undo edits.
 
 ## Server administration
 
@@ -248,7 +250,7 @@ python build.py --test
 python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --profiles
 ```
 
-The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, world generation, all 17 remaining structure templates and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
+The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, Overworld registry checks, the dungeon template and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
 
 Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, and missing, mismatched or limited Backrooms data. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use. The optional room data stays outside the mod JAR.
 

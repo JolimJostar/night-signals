@@ -48,14 +48,12 @@ enum EventId {
     COPY           (COMMAND,   WATCHERS,  PRIVATE, ISOLATED, "copy",       null, 0),
     LEGACY_SOUND   (COMMAND,   SOUNDS,    PRIVATE, ISOLATED, null,         null, 0, "playScarySound"),
     PREVIEW        (COMMAND,   SCARES,    PRIVATE, ISOLATED, "escalation", null, 0),
-    BACKROOMS      (COMMAND,   TRAVEL,    TRIP,    ISOLATED, "backrooms",  null, 0),
-    OLD_VILLAGES   (GENERATION,STRUCTURES,WORLDGEN,ISOLATED, null,       "old_villages", 0),
-    STRUCTURE_MARKERS(GENERATION,STRUCTURES,WORLDGEN,ISOLATED, null,     null, 0);
+    BACKROOMS      (COMMAND,   TRAVEL,    TRIP,    ISOLATED, "backrooms",  null, 0);
 
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, TORCHES, HAZARDS,
-        TERRAIN, WEATHER, TIME, TRAVEL, STRUCTURES }
-    enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, COMMAND, GENERATION }
-    enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP, WORLDGEN }
+        TERRAIN, WEATHER, TIME, TRAVEL }
+    enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, COMMAND }
+    enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP }
     enum Flow { BOTH, OPENER, TERMINAL, ISOLATED }
 
     static final List<EventId> ALL = List.of(values());
@@ -102,13 +100,13 @@ enum EventId {
     // Stable IDs and old command spellings remain readable, with no executable effect.
     boolean retired() {
         return switch (this) {
-            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE, STRUCTURE_MARKERS -> true;
+            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE -> true;
             default -> false;
         };
     }
     boolean defaultNatural() { return automatic() && this != BEDROCK && !retired(); }
-    boolean personal() { return trigger != GENERATION && trigger != UNLOAD && trigger != MIDNIGHT; }
-    boolean edits() { return scope == EDIT || scope == WORLDGEN || scope == RELOCATE; }
+    boolean personal() { return trigger != UNLOAD && trigger != MIDNIGHT; }
+    boolean edits() { return scope == EDIT || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }
 
     boolean chain() {

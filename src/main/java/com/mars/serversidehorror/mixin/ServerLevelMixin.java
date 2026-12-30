@@ -1,6 +1,5 @@
 package com.mars.serversidehorror.mixin;
 
-import com.mars.serversidehorror.WorldRules;
 import com.mars.serversidehorror.NaturalEvents;
 import com.mars.serversidehorror.EventCatalog;
 import net.minecraft.core.BlockPos;
@@ -34,7 +33,6 @@ public abstract class ServerLevelMixin {
     private void tickServer(BooleanSupplier hasTimeLeft, CallbackInfo info) {
         ServerLevel self = (ServerLevel)(Object)this;
         if (self != self.getServer().overworld()) return;
-        WorldRules.age(self.getGameTime());
         NaturalEvents.clock(self);
     }
 }

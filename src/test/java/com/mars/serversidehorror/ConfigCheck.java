@@ -189,6 +189,16 @@ final class ConfigCheck {
             require(v2.tuning().equals(d.tuning()), "manual content " + id);
         }
         require(!legacy.settings().rule(FIRE).worldGrace(), "old fire grace exception");
+        var worldgen = ConfigFile.parse("""
+                {"schemaVersion":2,"families":{"structures":true},"capabilities":{"structures":true},
+                 "events":{"old_villages":{"enabled":true,"natural":true},"structure_markers":{"enabled":true,
+                 "tuning":{"observer":true}}}}
+                """);
+        require(worldgen.resolved().equals(defaults.resolved()), "retired generation options cannot change defaults");
+        require(!worldgen.resolved().getAsJsonObject("families").has("structures")
+                && !worldgen.resolved().getAsJsonObject("capabilities").has("structures")
+                && !worldgen.resolved().getAsJsonObject("events").has("old_villages")
+                && !worldgen.resolved().getAsJsonObject("events").has("structure_markers"), "worldgen removed from export");
         var previous = ConfigFile.parse("""
                 {"schemaVersion":2,"events":{"trap":{"enabled":true,"oneIn":1,"tuning":{"templates":[4,3,1]}},
                 "world_traps":{"enabled":true,"tuning":{"templates":[1,7,16]}}}}
@@ -204,7 +214,7 @@ final class ConfigCheck {
         var ignored = List.of("starer_list", "grace_period_applies_to_traps", "setting_up_new_traps_enable",
                 "setting_up_new_traps_chance", "traps_enable", "random_signs_chance", "random_signs_enable",
                 "random_signs_texts", "heads_from_list_chance", "heads_from_list_enable", "heads_from_list_list",
-                "random_heads_enable", "random_heads_chance");
+                "random_heads_enable", "random_heads_chance", "old_villages_enable");
         for (String key : original.keySet()) {
             var copy = original.deepCopy();
             var value = copy.get(key);
