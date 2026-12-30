@@ -30,6 +30,13 @@ class Verify {
         // before Minecraft opens any levels. Leave all three compressed records byte-for-byte intact.
         if ("legacy-upgrade".equals(System.getProperty("nightsignalsTest.profile"))) {
             var old = java.nio.file.Path.of("test-seed", "gametestworld");
+            // Only import the region holding the lamp fixture. GameTest regenerates the other chunks.
+            try (var files = java.nio.file.Files.walk(old)) {
+                var region = files.filter(p -> p.endsWith("region/r.-1.0.mca")).findFirst().orElseThrow();
+                var target = root.resolve(old.relativize(region));
+                java.nio.file.Files.createDirectories(target.getParent());
+                java.nio.file.Files.copy(region, target);
+            }
             try (var files = java.nio.file.Files.walk(old)) {
                 var records = files.filter(p -> p.getFileName().toString().endsWith(".dat")
                         && p.getParent().endsWith("serversidehorror")).toList();

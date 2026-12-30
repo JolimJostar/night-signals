@@ -40,7 +40,7 @@ final class ConfigReference {
 
                 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
                 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect
-                the Overworld. Worldgen covers new terrain. Rows marked **Removed** keep their old names
+                the Overworld. Rows marked **Removed** keep their old names
                 for compatibility. Commands refuse those effects even if an older file enables them.
 
                 ## Automatic defaults
@@ -216,8 +216,6 @@ final class ConfigReference {
             case DOOR_UNLOAD -> "Open eligible doors during chunk unload";
             case PREVIEW -> "Test the existing steps and jumpscare pair";
             case BACKROOMS -> "Visit a Backrooms level or room while preserving return access";
-            case OLD_VILLAGES -> "Allow the old plains village in new terrain";
-            case STRUCTURE_MARKERS -> "Removed to preserve furnaces, contents and adjacent blocks";
         };
     }
 
@@ -253,11 +251,10 @@ final class ConfigReference {
             case "graceDays" -> "Wait until world age exceeds this many 24,000-tick days. Use -1 to skip";
             case "naturalDimensions.include" -> "Restrict automatic triggers and followers to these dimension IDs. Empty allows all";
             case "naturalDimensions.exclude" -> "Suppress all automatic activity in these dimensions. Manual tests stay available";
-            case "capabilities.worldEdits" -> "Allow real edits, generated structures and relocation platforms";
+            case "capabilities.worldEdits" -> "Allow real edits and relocation platforms";
             case "capabilities.hazards" -> "Allow bedrock platforms and dungeons";
             case "capabilities.travel" -> "Allow new trips and relocations";
             case "capabilities.sharedTime" -> "Allow changes to the shared clock";
-            case "capabilities.structures" -> "Allow mod structure generation and locate results";
             case "capabilities.privateSounds" -> "Allow private sound packets. Vanilla world and bolt sounds are separate";
             case "capabilities.sprints" -> "Allow sprint audio in walking and mining";
             case "capabilities.visitorMessages" -> "Allow join lines, departures and visitor speech";
@@ -455,12 +452,6 @@ final class ConfigReference {
             case "boiler" -> "Allow the lower hotel boiler area";
             case "next" -> "Allow the next-level shortcut";
             case "room" -> "Allow the room shortcut";
-            case "excludedWorlds" -> "Save names where marker processing is disabled";
-            case "stoneStairs" -> "Replace a bedrock marker with cobblestone and stairs";
-            case "oakStairs" -> "Replace a structure void marker with cobblestone and oak stairs";
-            case "plankStairs" -> "Replace a structure block marker with oak planks and stairs";
-            case "observer" -> "Replace a jigsaw marker with an observer";
-            case "torch" -> "Replace a barrier marker with a torch";
             default -> throw new AssertionError("Unexplained option " + id + "." + key);
         };
     }

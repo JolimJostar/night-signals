@@ -91,7 +91,7 @@ Use a positive deadline. `sendIfReady` must return true only after delivery. For
 - `PlayerEvents` owns state by player object and level. Session stop must work on death, replacement, transfer, disconnect and shutdown. Always release server references. Send temporary entity removals and restore current block or inventory state only when the connection and world make that valid. A player may have changed the real block. Do not restore stale snapshots.
 - Saved design cycles, door cooldowns, profile data, travel returns and the shared clock have lifetimes beyond a single active request. Preserve data IDs and codec defaults for old saves. Keep the old room exits available when refusing new trips.
 - Use [ModSavedData.type](../src/main/java/com/mars/serversidehorror/ModSavedData.java) for new saved records. Minecraft 26.3 calls the data fixer on a disk read, even for the current data version. A null fixer breaks loading despite a successful codec round trip. Run `python build.py --profile legacy-upgrade` to load real 0.4.53 records, change them and reopen the files. Update the test when adding a new record.
-- Synchronous chunk unload, world generation and the one Overworld clock roll are world hooks. Apply the same `EventPolicy` without creating a pretend player. Worldgen workers may consult only immutable settings and the published age. `WorldRules` must agree with locate behavior. Owner-only reactions to a shared clock change are separate from the single physical pause.
+- Synchronous chunk unload and the one Overworld clock roll are world hooks. Apply the same `EventPolicy` without creating a pretend player. Keep custom generation confined to Backrooms dimensions. The Overworld has no mod structure sets or locate hooks. Owner-only reactions to a shared clock change are separate from the single physical pause.
 - Large ambient searches use `BlockSearch`, `ScanBudget` and `TerrainJob`. Copy mutable positions before retaining them. For searches that trace visibility, declare the maximum rays per matched block in `BlockSearch.advance` and call `budget.visible` for each ray. The cursor pauses before a candidate that cannot fit in this tick. Recheck the chosen block separately before writing. Never retain a chunk across ticks or load a neighbor for an ambient effect. Revalidate support, bounds, visibility, materials and a safe landing before mutation. Keep permanent writes separate from cleanup.
 
 ## Overlapping encounters and future chains
@@ -114,7 +114,7 @@ A future coordinator should consume outcomes and make decisions on a later serve
 | Delayed work | Test stale targets, timeout, a hard veto while queued, death, transfer, stop, repeat stop and disconnect |
 | World changes | Use a disposable world. Test an occupied last corner, adjacent blocks, inventories, late player placements and stop. Expect no partial edit or forced chunk load |
 | Timed behavior | Seed the session random source. Assert tick boundaries, success and failure outcomes, grace and cooldown. Keep timing benchmarks descriptive |
-| Save or worldgen | Test an actual disk round trip, an archived save and existing exits, missing optional data, generation and locate gates, negative coordinates and a fresh boot |
+| Save or worldgen | Test an actual disk round trip, an archived save and existing exits, missing optional data, vanilla registries and generation boundaries, negative coordinates and a fresh boot |
 
 ```powershell
 python tools/test_config.py

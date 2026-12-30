@@ -6,6 +6,12 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +23,7 @@ public final class SaveUpgradeCheck {
     private static final UUID ID = UUID.fromString("e9707784-dfed-4d0a-afab-776b4111be77");
     private static final SavedDataHorror.ScareCycle MASKS = new SavedDataHorror.ScareCycle(List.of(3, 6), 6);
     private static final long READY = 42000;
+    private static final BlockPos LAMP = new BlockPos(-75, 120, 53);
 
     private static ServerPlayer fixture(MinecraftServer server) {
         var player = new ServerPlayer(server, server.overworld(), new GameProfile(ID, "SeedProfile"),
@@ -39,6 +46,16 @@ public final class SaveUpgradeCheck {
         saves.computeIfAbsent(BackroomsReturns.TYPE).set(player, new BackroomsReturns.Origin(player));
         CommonClass.class.getMethod("rememberSkin", ServerPlayer.class).invoke(null, player);
         saves.saveAndJoin();
+        // Seed a real old village piece in an otherwise empty, negative-coordinate test chunk.
+        var world = server.overworld();
+        var lamp = server.getStructureTemplateManager().get(
+                Identifier.parse("serversidehorror:village_old/plains/decor/lamp")).orElseThrow();
+        for (var pos : BlockPos.betweenClosed(LAMP, LAMP.offset(lamp.getSize()).offset(-1,-1,-1)))
+            if (!world.isEmptyBlock(pos)) throw new AssertionError("Expected air for old village fixture");
+        var placement = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE);
+        if (!lamp.placeInWorld(world, LAMP, LAMP, placement, world.getRandom(), Block.UPDATE_NONE)
+                || !world.getBlockState(LAMP.above(4)).is(Blocks.LANTERN)) throw new AssertionError("old village lamp");
+        world.getChunkSource().save(true);
         System.out.println("NIGHTCHECK OK saved 0.4.53 data");
         System.out.println("NIGHTCHECK PASS");
     }
@@ -46,6 +63,11 @@ public final class SaveUpgradeCheck {
     static void verify(MinecraftServer server) throws IOException {
         var player = fixture(server);
         var saves = server.overworld().getDataStorage();
+        var world = server.overworld();
+        SettingsCheck.require(world.getBlockState(LAMP).is(Blocks.STONE_BRICKS)
+                && world.getBlockState(LAMP.above()).is(Blocks.OAK_FENCE)
+                && world.getBlockState(LAMP.above(4)).is(Blocks.LANTERN), "old village blocks survived upgrade");
+        System.out.println("NIGHTCHECK OK old village lamp preserved after upgrade");
         var data = saves.get(SavedDataHorror.TYPE);
         SettingsCheck.require(data != null && data.nightStart() == -1 && MASKS.equals(data.cycle(ID))
                 && data.doorReadyAt(ID) == READY && data.getPlayerMessages().equals(List.of("test-only synthetic line")),

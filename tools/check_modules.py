@@ -33,12 +33,10 @@ MODULES = {
     "WATCHER STARER RANDOM_STARER COPY": (
         "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
-    # Generated structures and operator locate checks use the same world policy.
-    "OLD_VILLAGES DUNGEON": "WorldRules",
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 # PREVIEW belongs to the director. Retired IDs have config and diagnostics, never a handler.
-RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE", "STRUCTURE_MARKERS"}
+RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE"}
 REGISTERED = {key for ids in MODULES for key in ids.split()} | {"PREVIEW"} | RETIRED
 SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateSound Profiles ProfileStore "
               "ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())

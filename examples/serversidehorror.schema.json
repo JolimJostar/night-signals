@@ -69,7 +69,7 @@
         "worldEdits": {
           "type": "boolean",
           "default": true,
-          "description": "Allow real edits, generated structures and relocation platforms"
+          "description": "Allow real edits and relocation platforms"
         },
         "hazards": {
           "type": "boolean",
@@ -85,11 +85,6 @@
           "type": "boolean",
           "default": true,
           "description": "Allow changes to the shared clock"
-        },
-        "structures": {
-          "type": "boolean",
-          "default": true,
-          "description": "Allow mod structure generation and locate results"
         },
         "privateSounds": {
           "type": "boolean",
@@ -337,11 +332,6 @@
           "type": "boolean",
           "default": true,
           "description": "Enable all members of the travel family"
-        },
-        "structures": {
-          "type": "boolean",
-          "default": true,
-          "description": "Enable all members of the structures family"
         }
       },
       "additionalProperties": false
@@ -5374,133 +5364,6 @@
           },
           "additionalProperties": false,
           "description": "Visit a Backrooms level or room while preserving return access"
-        },
-        "old_villages": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the event through any supported route"
-            },
-            "natural": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow this event on its automatic trigger"
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": false,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
-            }
-          },
-          "additionalProperties": false,
-          "description": "Allow the old plains village in new terrain"
-        },
-        "structure_markers": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false,
-              "description": "Allow the event through any supported route"
-            },
-            "natural": {
-              "type": "boolean",
-              "default": false,
-              "description": "Allow this event on its automatic trigger"
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": false,
-              "description": "Honor graceDays for natural starts and followers"
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "excludedWorlds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "maxLength": 4096
-                  },
-                  "maxItems": 4096,
-                  "default": [
-                    "Renovating Villager Houses",
-                    "Traps"
-                  ]
-                },
-                "stoneStairs": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "oakStairs": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "plankStairs": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "observer": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "torch": {
-                  "type": "boolean",
-                  "default": true
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "description": "Removed to preserve furnaces, contents and adjacent blocks",
-          "deprecated": true
         }
       },
       "additionalProperties": false

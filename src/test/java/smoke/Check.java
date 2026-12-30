@@ -542,22 +542,38 @@ public final class Check {
         var level=server.overworld();
         var manager=server.getStructureTemplateManager();
         var templates=manager.listTemplates().filter(k->k.getNamespace().equals("serversidehorror")).distinct().toList();
-        var structs=server.registryAccess().lookupOrThrow(Registries.STRUCTURE).keySet().stream().filter(k->k.getNamespace().equals("serversidehorror")).toList();
-        verify(templates.size()==17 && structs.size()==2,templates.size()+" templates and "+structs.size()+" structures");
-        for (var id:templates) if (manager.get(id).orElseThrow().getSize().getY()<1) throw new AssertionError(id);
+        var structures=server.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        var sets=server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
+        var pools=server.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
+        verify(templates.equals(java.util.List.of(Identifier.parse("serversidehorror:rejoin_dungeon"))),
+                "only the event dungeon template remains");
+        verify(java.util.stream.Stream.of(structures.keySet(),sets.keySet(),pools.keySet())
+                .flatMap(java.util.Collection::stream).noneMatch(k -> k.getNamespace().equals("serversidehorror")),
+                "no Night Signals worldgen structures, sets or pools");
+        verify(structures.keySet().contains(Identifier.parse("minecraft:village_plains"))
+                && sets.keySet().contains(Identifier.parse("minecraft:villages"))
+                && pools.keySet().contains(Identifier.parse("minecraft:village/plains/town_centers")),
+                "vanilla village, structure set and pool remain registered");
+        var fresh=level.getChunk(-7,5);
+        verify(java.util.stream.Stream.concat(fresh.getAllStarts().keySet().stream(),fresh.getAllReferences().keySet().stream())
+                .map(structures::getKey).noneMatch(k -> k.getNamespace().equals("serversidehorror")),
+                "fresh Overworld chunk has no Night Signals starts or references");
         var root=server.getCommands().getDispatcher().getRoot().getChild("horror");
         var source=server.createCommandSourceStack();
         verify(root.getChild("trap")==null && root.getChild("explain").getChild("trap")==null
                 && root.getChild("explain").getChild("world_traps")==null
                 && server.getCommands().getDispatcher().getRoot().getChild("setupNewTrap")==null,
                 "trap commands and event IDs removed");
-        verify(templates.stream().noneMatch(k->k.getPath().contains("trap"))
-                && structs.stream().noneMatch(k->k.getPath().contains("trap"))
-                && server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).keySet().stream()
-                    .noneMatch(k->k.toString().equals("serversidehorror:traps"))
-                && server.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).keySet().stream()
-                    .noneMatch(k->k.getNamespace().equals("serversidehorror") && k.getPath().contains("trap")),
-                "trap templates, structures, pools and set removed");
+        verify(root.getChild("explain").getChild("old_villages")==null
+                && root.getChild("explain").getChild("structure_markers")==null, "no generation event IDs");
+        for (var name : java.util.List.of("village_old_plains","rejoin_dungeon")) {
+            try {
+                server.getCommands().getDispatcher().execute("locate structure serversidehorror:"+name,source);
+                throw new AssertionError("locatable removed structure "+name);
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                verify(!structures.keySet().contains(Identifier.parse("serversidehorror:"+name)), "unregistered "+name);
+            }
+        }
         verify(java.util.List.of("sign","head","myhead","check").stream().allMatch(k -> root.getChild(k)==null)
                 && java.util.List.of("sign","head","self_head","random_head").stream()
                     .allMatch(k -> root.getChild("explain").getChild(k)==null)

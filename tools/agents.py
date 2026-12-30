@@ -40,8 +40,8 @@ AREAS = {
     "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
     "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns VanillaBackrooms",
                       "BackroomsCheck") + ["docs/backrooms.md", "tools/vanilla_backrooms.py"],
-    "worldgen": java("WorldRules mixin/StructureMixin mixin/LocateCommandMixin "
-                     "mixin/ServerPacksSourceMixin"),
+    "worldgen": java("mixin/ServerPacksSourceMixin") + [
+        "src/main/resources/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],
     "events": java("Escalation PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
                    "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck"),
     "catalog": java("EventCatalog EventId EventCause"),

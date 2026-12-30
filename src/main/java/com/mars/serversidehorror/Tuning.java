@@ -11,7 +11,7 @@ interface Tuning {
     default String unavailable(Settings.Capabilities caps) { return null; }
 
     static Tuning read(EventId id, ConfigReader rule) {
-        if (id == PREVIEW || id == OLD_VILLAGES) return None.INSTANCE;
+        if (id == PREVIEW) return None.INSTANCE;
         var r = rule.group("tuning");
         return switch (id) {
             case STEPS -> new Steps(r);
@@ -36,8 +36,7 @@ interface Tuning {
             case LEGACY_SOUND -> new Sounds(r);
             case LONG_NIGHT -> new Night(r);
             case BACKROOMS -> new Travel(r);
-            case STRUCTURE_MARKERS -> new Markers(r);
-            case PREVIEW, OLD_VILLAGES -> throw new AssertionError();
+            case PREVIEW -> throw new AssertionError();
         };
     }
 
@@ -332,16 +331,6 @@ interface Tuning {
         Travel(ConfigReader r) {
             this(r.selection("levels", List.of(0, 1, 2, 3, 4, 5)),
                     r.flag("boiler", true), r.flag("next", true), r.flag("room", true));
-        }
-    }
-
-    record Markers(List<String> excludedWorlds, boolean stoneStairs, boolean oakStairs, boolean plankStairs,
-                   boolean observer, boolean torch) implements Tuning {
-        Markers(ConfigReader r) {
-            this(r.strings("excludedWorlds", List.of("Renovating Villager Houses", "Traps"),
-                            s -> !s.isBlank(), "expected a world name"),
-                    r.flag("stoneStairs", true), r.flag("oakStairs", true), r.flag("plankStairs", true),
-                    r.flag("observer", true), r.flag("torch", true));
         }
     }
 }

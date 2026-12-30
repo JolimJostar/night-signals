@@ -90,6 +90,7 @@ final class LegacyConfig {
         consumed.addAll(List.of("random_signs_enable", "random_signs_chance", "random_signs_texts",
                 "heads_from_list_enable", "heads_from_list_chance", "heads_from_list_list",
                 "random_heads_enable", "random_heads_chance"));
+        consumed.add("old_villages_enable");
         consumed.add("starer_list");
         consumed.add("backrooms_extra_layouts");
         if (flat.keySet().stream().noneMatch(consumed::contains))

@@ -40,12 +40,10 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`legacy_sound`](settings.md#legacy_sound) | `sounds` | private | — | `playScarySound` | Play a sound from a list with /playScarySound |
 | [`preview`](settings.md#preview) | `scares` | private | `/horror escalation` | — | Test the existing steps and jumpscare pair |
 | [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
-| [`old_villages`](settings.md#old_villages) | `structures` | worldgen | — | — | Allow the old plains village in new terrain |
-| [`structure_markers`](settings.md#structure_markers) | `structures` | worldgen | — | — | Removed to preserve furnaces, contents and adjacent blocks |
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect
-the Overworld. Worldgen covers new terrain. Rows marked **Removed** keep their old names
+the Overworld. Rows marked **Removed** keep their old names
 for compatibility. Commands refuse those effects even if an older file enables them.
 
 ## Automatic defaults
@@ -84,7 +82,6 @@ Isolated effects do neither. The manual preview is a separate diagnostic.
 | `legacy_sound` | command | — | — | — | isolated | — |
 | `preview` | command | — | — | — | isolated | — |
 | `backrooms` | command | — | — | — | isolated | — |
-| `old_villages` | generation | yes | — | no | isolated | — |
 
 ## Flat config keys
 
@@ -115,4 +112,3 @@ event's `enabled` to block commands too. [Migration](configuration.md) covers in
 | `stuck_door` | `stuck_door_enable` | `stuck_door_chance` |
 | `door_reopen` | `haunted_doors_enable` | `door_reopen_chance` |
 | `door_unload` | `haunted_doors_enable` | `door_unload_chance` |
-| `old_villages` | `old_villages_enable` | — |

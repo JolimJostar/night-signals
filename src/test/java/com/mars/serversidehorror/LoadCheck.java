@@ -39,7 +39,7 @@ public final class LoadCheck {
             require(!STEPS.rule().dimensions().contains("minecraft:overworld"), "legacy unrestricted dimension");
         }
         if (profile.endsWith("manual")) {
-            for (var id : ALL) if (id != STRUCTURE_MARKERS || !profile.startsWith("legacy"))
+            for (var id : ALL)
                 require(!id.rule().natural() && !id.rule().followUp(), "manual profile " + id);
         }
         var at = new BlockPos(40, 80, 40);

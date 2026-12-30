@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.item.Items;
@@ -92,7 +91,7 @@ final class SettingsCheck {
         }
         for (var key : List.of("enabled", "natural", "manual", "legacyCommands", "escalation.enabled",
                 "capabilities.worldEdits", "capabilities.hazards", "capabilities.travel",
-                "capabilities.sharedTime", "capabilities.structures", "capabilities.privateSounds")) {
+                "capabilities.sharedTime", "capabilities.privateSounds")) {
             try (var config = new TestSettings()) {
                 for (var id : ALL) if (id.automatic()) config.set("events." + id.key + ".natural", true);
                 config.set(key, false).apply();
@@ -114,7 +113,6 @@ final class SettingsCheck {
                         case "capabilities.hazards" -> id.family == Family.HAZARDS;
                         case "capabilities.travel" -> id.travels();
                         case "capabilities.sharedTime" -> id == LONG_NIGHT;
-                        case "capabilities.structures" -> id.trigger == Trigger.GENERATION;
                         case "capabilities.privateSounds" -> id.family == Family.MOVEMENT || id.family == Family.SOUNDS;
                         default -> throw new AssertionError(key);
                     };
@@ -159,39 +157,21 @@ final class SettingsCheck {
             if (previous == null) System.clearProperty(key);
             else System.setProperty(key, previous);
         }
-        structures(level, at);
+        preserveFurnace(level, at);
         clock(level);
         System.out.println("NIGHTCHECK OK settings " + ALL.size() + " IDs, all policy sources, families, capabilities, privacy, world hooks");
     }
 
-    private static void structures(ServerLevel level, BlockPos at) {
-        var village = Identifier.parse("serversidehorror:village_old_plains");
-        var dimension = level.dimension().identifier();
+    private static void preserveFurnace(ServerLevel level, BlockPos at) {
         var pos = at.east(5);
         var neighbor = pos.south();
         var before = level.getBlockState(pos);
         var adjacent = level.getBlockState(neighbor);
-        WorldRules.age(level.getGameTime());
         try (var config = new TestSettings()) {
-            config.isolate(OLD_VILLAGES).set("graceDays", -1).apply();
-            for (var pool : List.of("traps", "small_traps")) {
-                int count = pool.equals("traps") ? 17 : 4;
-                for (int n = 1; n <= count; n++) {
-                    var id = Identifier.parse("serversidehorror:" + pool + "/trap_" + n);
-                    require(!WorldRules.generate(id, dimension) && !WorldRules.locate(level, id.toString()),
-                            "removed trap ID " + id);
-                }
-            }
-            require(WorldRules.generate(village, dimension), "village still available");
-            config.set("events.old_villages.enabled", false).apply();
-            require(!WorldRules.generate(village, dimension) && !WorldRules.locate(level, village.toString()), "village disabled");
-            config.isolate(STRUCTURE_MARKERS).set("enabled", false).apply();
-            require(WorldRules.generate(Identifier.parse("minecraft:village_plains"), dimension)
-                    && WorldRules.locate(level, "minecraft:village_plains"), "vanilla untouched");
+            config.only().apply();
             var furnace = Blocks.FURNACE.defaultBlockState();
             level.setBlockAndUpdate(pos, furnace);
             var entity = (AbstractFurnaceBlockEntity)level.getBlockEntity(pos);
-            config.set("enabled", true).set("events.structure_markers.natural", true).apply();
             level.setBlockAndUpdate(neighbor, Blocks.DIAMOND_BLOCK.defaultBlockState());
             for (var item : List.of(Items.BEDROCK, Items.STRUCTURE_VOID, Items.STRUCTURE_BLOCK, Items.JIGSAW, Items.BARRIER)) {
                 entity.setItem(0, item.getDefaultInstance());
