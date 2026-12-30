@@ -218,7 +218,7 @@ public final class EditCheck {
                     """).settings());
             for (var id : retired) require(!runtime.request(id, NATURAL).accepted(), "legacy veto " + id);
             for (int tick = 0; tick < 25; tick++) PlayerEvents.tick();
-            require(notices.stream().allMatch(n -> n.phase() == REJECTED) && runtime.escalation.available(),
+            require(notices.stream().allMatch(n -> n.phase() == REJECTED) && runtime.pacing.available(),
                     "no queued edits or grace");
             fixture.forEach((pos, state) -> require(level.getBlockState(pos) == state, "preserve " + pos));
             for (var pos : BlockPos.betweenClosed(at.offset(-8,-1,-8), at.offset(8,4,8)))

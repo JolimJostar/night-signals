@@ -17,7 +17,7 @@ A v2 file can be short. Unspecified values use the defaults, including automatic
 }
 ```
 
-This suppresses automatic rolls, follow-ups and automatic door changes. The full manual-only preset also turns off every individual automatic switch. Re-enable those switches too when leaving that preset. Manual tests can still make permanent changes. Use a disposable world for hazards.
+This suppresses automatic rolls and automatic door changes. The full manual-only preset also turns off every individual automatic switch. Re-enable those switches too when leaving that preset. Manual tests can still make permanent changes. Use a disposable world for hazards.
 
 ### Keep ambient effects and block world changes
 
@@ -42,7 +42,7 @@ This denies all apparition variants and all jumpscares, even through commands an
 
 ### Configure walking and sprinting separately
 
-`events.steps` controls walking. `events.sprint` controls fast footsteps behind the listener. Each has its own commands, cooldown, follow-up weight and automatic chance of 1 in 500,000 per eligible tick. The two rolls make separate encounters more frequent than the old combined roll. The director never pairs the walk with the sprint in either order.
+`events.steps` controls walking. `events.sprint` controls fast footsteps behind the listener. Each has its own commands, cooldown and automatic chance of 1 in 500,000 per eligible tick. The two rolls make separate encounters more frequent than the old combined roll.
 
 Older v2 files with `steps.tuning.walk`, pause settings or a nested `steps.tuning.sprint` load as two rules in memory. The sprint inherits the old event policy and its own sound and speed settings unless there is already an explicit `events.sprint` rule. The old walk and sprint switches still apply to their respective events. The pause between them is obsolete. The original file stays untouched.
 
@@ -55,7 +55,6 @@ Older v2 files with `steps.tuning.walk`, pause settings or a nested `steps.tunin
     "steps": { "enabled": false },
     "mining": {
       "oneIn": 600000,
-      "followUp": false,
       "cooldownSeconds": 900,
       "tuning": {
         "endings": [4, 0, 1, 0],
@@ -129,7 +128,7 @@ Set these values under `events.tab_join.tuning`. The mod checks `silentPercent` 
 
 Use 0 to skip an opportunity or 100 to take it whenever possible. Night runs from Overworld tick 13000 through 22999. Each viewer gets one potential responder and a six-second cooldown, including when the responder skips the line. Early reactions wait for the greeting window. A visitor leaves at least two seconds between lines and stops speaking after a goodbye. Manual dismissal skips the goodbye.
 
-Use `events.tab_join.tuning.chat` to silence ordinary TAB dialogue. The wider `capabilities.visitorMessages` switch also controls join and leave announcements and the five sequences below. The separate fictional `/horror visitor` event keeps its own script.
+Use `events.tab_join.tuning.chat` to silence ordinary TAB dialogue. The wider `capabilities.visitorMessages` switch also controls join and leave announcements and the four sequences below. The separate fictional `/horror visitor` event keeps its own script.
 
 ### Private visitor sequences
 
@@ -139,7 +138,6 @@ Each sequence is an independent event in the visitors family. The default chance
 | --- | --- | --- |
 | `void_loop` | `/horror chain void Alex` | Optional greeting at 8 seconds (`tuning.greetingPercent`, default 40). The first void death appears after 40–50 seconds. Four more follow at shorter intervals, then a burst of 5–10. The guest always leaves. |
 | `wrong_dimension` | `/horror chain dimension Alex` | Nether and End advancements appear, followed by a void death and departure at 16 seconds. |
-| `reconnect` | `/horror chain reconnect Alex` | Three joins and three departures. The guest asks if they are connected before leaving for the last time. |
 | `other_you` | `/horror chain other_you Alex` | The guest asks where you are, then says they see you. A matching figure can step out of cover 20–50 blocks away. If the search finds no safe entrance, the conversation still finishes. |
 | `last_message` | `/horror chain last_message Alex` | After a greeting and a void death the guest leaves TAB. The same greeting arrives 30 seconds later. |
 
@@ -162,18 +160,16 @@ Starting with 0.5.5, a new ordinary public line recorded in this world can be sp
 | Block all new activity, including commands | `enabled: false` at the root |
 | Block all variants of one family | For example, `families.watchers: false` |
 | Block one event on every route | `events.<id>.enabled: false` |
-| Allow commands only for this event | Set its `natural` and, if present, `followUp` to `false` |
+| Allow commands only for this event | Set its `natural` to `false`. For Watchers also disable `pacing.gazeWatcher` to disable the reveal during The Stare |
 | Prevent self tests and legacy commands for one event | Set its `manual` to `false` |
 | Keep the self test and block the old operator command | For events with both spellings, set `operatorCommand` to `false` |
-| Keep the operator command and block the self test | For events with both spellings, set `selfCommand` to `false`. This also blocks that step of the manual preview |
+| Keep the operator command and block the self test | For events with both spellings, set `selfCommand` to `false` |
 | Disable only the old operator event commands | `legacyCommands: false` at the root |
-| Keep one event from initiating a pair | Set its `startsEscalation` to `false` |
-| Disable all automatic pairs and keep personal breaks | `escalation.enabled: false` and `escalation.graceEnabled: true` |
 | Keep every automatic event out of a dimension | Add the dimension ID to `naturalDimensions.exclude` |
 | Restrict one event, including commands | Set its `dimensions` or `excludedDimensions`. Exclusions win |
 | Mute visitor arrival, departure and speech | `capabilities.visitorMessages: false` |
 
-A veto at any applicable layer wins. Commands still require the original permissions and a valid physical site. They skip automatic odds, world grace, personal grace and automatic reuse timers. Legacy target commands can use different physical checks or queue behavior from self tests. For example, `/horror lightning` fails indoors while `/hitPlayerLightning` can wait for the sky to clear. `/horror escalation` also requires both manual steps and manual jumpscares.
+A veto at any applicable layer wins. Commands still require the original permissions and a valid physical site. They skip automatic odds, world grace, personal grace and automatic reuse timers. Legacy target commands can use different physical checks or queue behavior from self tests. For example, `/horror lightning` fails indoors while `/hitPlayerLightning` can wait for the sky to clear.
 
 Dimension lists use source dimension IDs. For example, Level 2 uses `serversidehorror:vanilla_backrooms/level_2`. An empty include list allows all dimensions. Filtering an event never grants permission to use it in an unsupported world. Join hazards and the clock still require the Overworld. Use `backrooms.tuning.levels` under `events` for destination policy.
 
@@ -187,10 +183,10 @@ Night Signals ignores both old trap sections and the flat trap keys. Export drop
 
 ## Odds, time and shared effects
 
-- `oneIn` is a denominator per eligible trigger. A value of `1` forces an attempt. A zero skips the natural roll. Follow-up permission is independent. A roll can still fail when no suitable location or target exists. See [automatic defaults](events.md#automatic-defaults) for trigger units and order.
+- `oneIn` is a denominator per eligible trigger. A value of `1` forces an attempt. A zero skips the natural roll. A roll can still fail when no suitable location or target exists. See [automatic defaults](events.md#automatic-defaults) for trigger units and order.
 - `graceDays` counts 24,000-tick days of world age. At the default of 3, affected rolls begin after tick 72,000. Use `-1` for no world grace. Each automatic event can opt out with `worldGrace`.
-- A natural opener can schedule **one** different follower. The available follower kinds are watcher, mining, steps, sprint, mimic and jumpscare. Set `followUpWeight` on a follower to change its share of eligible draws. The default is 1. A weight of 3 gives three times the first-draw probability of a weight of 1, and zero excludes it. Failed attempts can fall through to another candidate. The director avoids repeating the opener or another watcher variant. Time spent waiting for a follower is bounded. The old two-event behavior and its manual preview remain the only sequences.
-- Personal grace is a break between automatic encounters. `cooldownSeconds` instead limits reuse of one event. Session timers clear on personal stop or session end. The stuck-door reuse timer persists in the world. Chest lids and stuck doors pause the personal director while active.
+- Automatic events never schedule a random second event. Following Gaze gives The Stare one Watcher attempt when `pacing.gazeWatcher` allows it. Mining endings and the four private visitor stories have their own scripts.
+- Personal grace begins when an automatic event starts. Set `pacing.graceSeconds` to change its 300-second duration, `pacing.graceEnabled` to switch it off globally, or `personalGrace` to opt one event out. `cooldownSeconds` instead limits reuse of one event. Session timers clear on personal stop or session end. The stuck-door reuse timer persists in the world. Chest lids, stuck doors, The Stare and visitor stories pause the timer while active.
 - A queued scan, pending scare or waiting bolt has not committed its effect. Failed attempts spend no mask or reuse delay. Once a real edit succeeds it stays in the world. `limits` bounds terrain searches, queues and retries. `scanBlocksPerTick` and `scanRaysPerTick` cap block visits and visibility tests across one viewer's deferred searches. The matching `PerServerTick` fields share a budget across viewers. Final placement checks run separately. A lower budget can make a search reach `scanTimeoutTicks` before it finishes. Decoration and operator sound searches reject a radius over `limits.maxRadius`. Template placement clamps its radius to that limit. Watcher and sound-effect geometry have separate bounds.
 - Allowlist values constrain commands too. A zero entry in a weight list removes that branch. Positions matter, especially the different orders in the mining `interrupt` and `endings` lists. Setting all weights to zero gives a quiet fallback where available. A disabled design, template or reveal cannot be forced by number or name.
 
@@ -207,7 +203,8 @@ python tools/test_config.py --validate "serversidehorror.v2.json"
 Export creates a complete v2 copy. It refuses to overwrite the output or change the input. Review the copy, preserve the original outside the instance and replace the active file only when ready. Keep the original for any downgrade. The previous binary understands only the original format. As with any upgrade, back up your save first. Version 0.5.0 reads the original three saved-data files on Minecraft 26.3. It cannot recover a missing or previously overwritten record.
 
 - A nonempty unversioned object with recognized flat keys uses the old reader. Missing mimic, stuck door, haunted doors and haunted chests switches inherit `fake_steps_enable` once during translation. Walking and sprinting both inherit the old step switch and chance. The door switch populates two independent rules. Explicit values win.
-- Flat enable flags map to automatic activity and applicable follow-ups. They keep manual tests available. The flat escalation switch controls both the pair and the personal break. An all-off flat preset also closes the global automatic gate.
+- Flat enable flags control automatic activity. Manual tests stay available. The old escalation switch controls the personal break and the Watcher cue during Following Gaze. An all-off flat preset also closes the global automatic gate.
+- Earlier v2 files keep their personal break settings. An explicit `pacing` value takes precedence. Old settings for random pairs, the escalation preview and Reconnect cannot restore them. A disabled escalation or a disabled or zero-weight Watcher follow-up keeps the gaze reveal off until explicitly enabled.
 - Flat and v2 files can still contain removed settings. [Block protection](../README.md#protecting-player-builds) takes precedence. Bedrock joins default to no natural rolls. Negative flat chance denominators become zero. Old timers are clamped to the supported range. [The mapping table](events.md#flat-config-keys) lists the chance and enable keys.
 - Old sign and player head settings are ignored, including the `decor` family. Flat visitor lines and sound lists migrate into the corresponding tuning sections. Visitor names also seed an independent TAB fallback list. Retired `starer_list` and `backrooms_extra_layouts` remain inert. The reader reports unrecognized legacy keys and filtered malformed names without logging message bodies.
 - Public chat recording defaults to on. Tell players about recording. Existing v2 files with `privacy.recordChat` set to `false` keep recording disabled. Old `privacy.replayChat` and `events.tab_join.tuning.replayOneIn` values are accepted and ignored. Flat files inherit the same recording default. The JVM option `-Dnightsignals.disableChatHistory=true` disables recording in all formats.

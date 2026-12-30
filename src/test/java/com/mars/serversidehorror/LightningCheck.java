@@ -107,7 +107,7 @@ public final class LightningCheck {
             var bolt = bolts(own).getFirst();
             verify(bolt.getX()==target.getX() && bolt.getY()==target.getY() && bolt.getZ()==target.getZ()
                     && level.getEntity(bolt.getId())==null && seen.equals(List.of(bolt))
-                    && own.equals(List.of(bolt)) && EventRuntime.of(target).escalation.available()
+                    && own.equals(List.of(bolt)) && EventRuntime.of(target).pacing.available()
                     && TestEvents.watchers(target)==0 && TestEvents.watchers(other)==0,
                     "only the shared bolt at exact coordinates, no watcher even with cover");
             PlayerEvents.stop(target);
@@ -152,24 +152,24 @@ public final class LightningCheck {
             level.setBlock(floor,rod,Block.UPDATE_NONE);
             level.setBlock(roof,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             settleLight(target);
-            config.only("lightning").set("events.lightning.oneIn",1).set("escalation.graceSeconds",26).apply();
+            config.only("lightning").set("events.lightning.oneIn",1).set("pacing.graceSeconds",26).apply();
             var state = EventRuntime.of(target);
             state.tick();
             PlayerEvents.tick();
-            verify(state.queued(LIGHTNING) && state.escalation.available() && bolts(own).isEmpty(),"pending under cover");
+            verify(state.queued(LIGHTNING) && state.pacing.available() && bolts(own).isEmpty(),"pending under cover");
             level.setBlock(roof,oldRoof,Block.UPDATE_NONE);
             settleLight(target);
             PlayerEvents.tick();
-            verify(!state.queued(LIGHTNING) && !state.escalation.available() && EventRuntime.of(other).escalation.available()
+            verify(!state.queued(LIGHTNING) && !state.pacing.available() && EventRuntime.of(other).pacing.available()
                     && bolts(own).size()==1 && bolts(own).getFirst().getId()!=bolt.getId()
                     && level.getEntities(EntityTypes.LIGHTNING_BOLT, b -> true).isEmpty() && seen.isEmpty()
                     && level.getBlockState(floor)==rod && TestEvents.watchers(target)==0,
                     "open sky starts only the target break, untracked viewer excluded, rod unchanged");
-            // Go beyond the maximum 500-tick follow-up delay, but stop before new rolls.
+            // Check every tick of personal grace before new rolls.
             for (int tick=1;tick<=520;tick++) {
                 state.tick();
                 PlayerEvents.tick();
-                if (state.escalation.available() != (tick==520))
+                if (state.pacing.available() != (tick==520))
                     throw new AssertionError("Incorrect lightning grace at tick "+tick);
             }
             verify(own.size()==2 && removed(own,bolts(own).getFirst().getId()) && seen.isEmpty()

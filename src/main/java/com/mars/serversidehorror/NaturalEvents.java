@@ -41,7 +41,7 @@ public final class NaturalEvents {
 
     static void roll(EventRuntime runtime, Trigger trigger) {
         var settings = Settings.current();
-        if (!settings.enabled || !settings.natural || !runtime.escalation.available()) return;
+        if (!settings.enabled || !settings.natural || !runtime.pacing.available()) return;
         var plan = runtime.plan(settings);
         var events = switch (trigger) {
             case TICK -> plan.ticks;

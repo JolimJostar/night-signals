@@ -33,7 +33,6 @@ public final class TestSettings implements AutoCloseable {
         for (var id : EventId.ALL) {
             var root = "events." + id.key;
             if (id.automatic()) set(root + ".natural", active.contains(id.key));
-            if (id.follows()) set(root + ".followUp", false);
         }
         return set("graceDays", -1);
     }

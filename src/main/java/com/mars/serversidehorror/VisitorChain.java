@@ -51,14 +51,6 @@ final class VisitorChain extends Visitors.Story {
                 at(260, this::death);
                 depart(320);
             }
-            case RECONNECT -> {
-                at(95, () -> leave(true));
-                at(155, this::join);
-                at(225, () -> leave(true));
-                at(265, this::join);
-                at(345, () -> chat(Text.pick("am i here?", "я тут?")));
-                depart(430);
-            }
             case OTHER_YOU -> {
                 at(240, () -> chat(Text.pick(tab.group() ? "where are you guys?" : "where are you?",
                         tab.group() ? "вы где?" : "ты где?")));

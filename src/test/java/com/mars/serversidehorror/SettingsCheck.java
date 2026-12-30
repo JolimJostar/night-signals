@@ -45,7 +45,7 @@ final class SettingsCheck {
                 require(allowed(id, NATURAL) == id.automatic(), "natural " + id);
                 require(allowed(id, MANUAL) == (id.command != null), "manual " + id);
                 require(allowed(id, OPERATOR) == (id.operator != null), "operator " + id);
-                require(allowed(id, FOLLOW_UP) == id.follows(), "follower " + id);
+                require(allowed(id, GAZE) == (id == WATCHER), "gaze route " + id);
                 config.set(key + ".dimensions", List.of("minecraft:the_nether")).apply();
                 for (var cause : EventCause.values()) require(!allowed(id, cause), "dimension " + id + cause);
                 config.set(key + ".dimensions", List.of("minecraft:overworld"))
@@ -59,37 +59,31 @@ final class SettingsCheck {
                 if (id.automatic()) {
                     config.set(key + ".natural", false).apply();
                     require(!allowed(id, NATURAL) && allowed(id, MANUAL) == (id.command != null), "manual only " + id);
-                    require(allowed(id, FOLLOW_UP) == id.follows(), "independent follow-up " + id);
+                    require(allowed(id, GAZE) == (id == WATCHER), "independent gaze " + id);
                     config.set(key + ".natural", true);
                     if (id.oneIn > 0) {
                         config.set(key + ".oneIn", 0).apply();
-                        require(!allowed(id, NATURAL) && allowed(id, FOLLOW_UP) == id.follows(), "zero odds " + id);
+                        require(!allowed(id, NATURAL) && allowed(id, GAZE) == (id == WATCHER), "zero odds " + id);
                         config.set(key + ".oneIn", 1);
                     }
                 }
                 if (id.supportsManual()) {
                     config.set(key + ".manual", false).apply();
-                    require(!allowed(id, MANUAL) && !allowed(id, EventCause.PREVIEW) && !allowed(id, OPERATOR)
+                    require(!allowed(id, MANUAL) && !allowed(id, OPERATOR)
                             && allowed(id, NATURAL) == id.automatic(), "manual disable " + id);
                     config.set(key + ".manual", true);
                 }
                 if (id.command != null && id.operator != null) {
                     config.set(key + ".selfCommand", false).apply();
-                    require(!allowed(id, MANUAL) && !allowed(id, EventCause.PREVIEW)
+                    require(!allowed(id, MANUAL)
                             && allowed(id, OPERATOR), "operator only " + id);
                     config.set(key + ".selfCommand", true).set(key + ".operatorCommand", false).apply();
                     require(allowed(id, MANUAL) && !allowed(id, OPERATOR), "self only " + id);
                     config.set(key + ".operatorCommand", true);
                 }
-                if (id.follows()) {
-                    config.set(key + ".followUpWeight", 0).apply();
-                    require(!allowed(id, FOLLOW_UP) && allowed(id, NATURAL), "zero follow-up weight " + id);
-                    config.set(key + ".followUpWeight", 1).set(key + ".followUp", false).apply();
-                    require(!allowed(id, FOLLOW_UP) && allowed(id, NATURAL), "no followers " + id);
-                }
             }
         }
-        for (var key : List.of("enabled", "natural", "manual", "legacyCommands", "escalation.enabled",
+        for (var key : List.of("enabled", "natural", "manual", "legacyCommands", "pacing.gazeWatcher",
                 "capabilities.worldEdits", "capabilities.hazards", "capabilities.travel",
                 "capabilities.sharedTime", "capabilities.privateSounds")) {
             try (var config = new TestSettings()) {
@@ -99,16 +93,15 @@ final class SettingsCheck {
                     boolean supported = switch (cause) {
                         case MANUAL -> id.command != null;
                         case OPERATOR -> id.operator != null;
-                        case PREVIEW -> id == STEPS || id == JUMPSCARE;
                         case NATURAL -> id.automatic();
-                        case FOLLOW_UP -> id.follows();
+                        case GAZE -> (id == WATCHER);
                     };
                     boolean veto = switch (key) {
                         case "enabled" -> true;
                         case "manual" -> cause.manual();
                         case "legacyCommands" -> cause == OPERATOR;
                         case "natural" -> !cause.manual();
-                        case "escalation.enabled" -> cause == FOLLOW_UP;
+                        case "pacing.gazeWatcher" -> cause == GAZE;
                         case "capabilities.worldEdits" -> id.edits();
                         case "capabilities.hazards" -> id.family == Family.HAZARDS;
                         case "capabilities.travel" -> id.travels();
@@ -132,7 +125,7 @@ final class SettingsCheck {
         try (var config = new TestSettings()) {
             config.set("naturalDimensions.include", List.of("minecraft:overworld"))
                     .set("naturalDimensions.exclude", List.of("minecraft:overworld")).apply();
-            for (var id : ALL) require(!allowed(id, NATURAL) && !allowed(id,FOLLOW_UP)
+            for (var id : ALL) require(!allowed(id, NATURAL) && !allowed(id,GAZE)
                     && allowed(id,MANUAL) == (id.command != null && !id.retired()), "dimension-wide automatic veto " + id);
             config.set("naturalDimensions.exclude", List.of()).apply();
             require(allowed(STEPS, NATURAL) && EventPolicy.blocked(Settings.current(), STEPS, NATURAL,

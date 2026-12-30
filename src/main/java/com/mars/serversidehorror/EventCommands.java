@@ -59,7 +59,6 @@ final class EventCommands {
                     .append(reason(source, id, MANUAL));
             if (id.operator != null) text.append("\n/").append(id.operator).append(" · ")
                     .append(reason(source, id, OPERATOR));
-            if (id.follows()) text.append(Text.pick("\nFollow-up · ", "\nПродолжение · ")).append(reason(source, id, FOLLOW_UP));
             if (state != null) {
                 if (state.runtime.has(id)) text.append(state.runtime.queued(id) ? Text.pick("\nQueued", "\nВ очереди") : Text.pick("\nActive", "\nАктивно"));
                 var last = state.runtime.lastFailure(id);

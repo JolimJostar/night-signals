@@ -126,7 +126,7 @@ final class WatcherSession extends SessionPart {
             else source.sendSystemMessage(line);
         }
 
-        /** True if another attempt should be scheduled. Follow-ups and visible self tests are single shots. */
+        /** True if another attempt should be scheduled. Directed gaze requests bypass this retry loop. */
         boolean attempt() {
             var options = run.id.options(WatcherOptions.class);
             int limit = switch (run.cause) {

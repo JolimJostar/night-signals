@@ -92,12 +92,6 @@ public final class ChainCheck {
             require(system(packets, "получил достижение") == 2 && system(packets, "выпал из мира") == 1
                     && count(packets, ClientboundAddEntityPacket.class) == 0 && !part.playing(), "cosmetic dimension trip");
             packets.clear();
-            cmd.execute("horror chain reconnect Ash", source);
-            ticks(430);
-            require(count(packets, ClientboundPlayerInfoUpdatePacket.class) == 3
-                    && count(packets, ClientboundPlayerInfoRemovePacket.class) == 3
-                    && chat(packets).equals(List.of("я тут?")) && !part.playing(), "three balanced connections");
-            packets.clear();
             cmd.execute("horror chain last_message Ash", source);
             ticks(899);
             require(chat(packets).equals(List.of("ку")) && part.entries().isEmpty() && part.playing()
@@ -115,14 +109,12 @@ public final class ChainCheck {
             ticks(220);
             require(count(packets, ClientboundRemoveEntitiesPacket.class) == 1
                     && !part.playing() && part.entries().isEmpty(), "glimpse removed and TAB cleared");
-            for (String key : List.of("last_message", "reconnect")) {
-                cmd.execute("horror chain " + key + " Ash", source);
-                ticks(key.equals("reconnect") ? 110 : 320);
-                EventCatalog.realJoin("aSH");
-                packets.clear();
-                ticks(920);
-                require(!part.playing() && packets.isEmpty(), "real join cancels hidden guest " + key);
-            }
+            cmd.execute("horror chain last_message Ash", source);
+            ticks(320);
+            EventCatalog.realJoin("aSH");
+            packets.clear();
+            ticks(920);
+            require(!part.playing() && packets.isEmpty(), "real join cancels hidden guest");
             cmd.execute("horror join Pine 120 silent", source);
             cmd.execute("horror chain void Ash", source);
             require(cmd.execute("horror chain stop", source) == 1 && !part.playing()
@@ -147,19 +139,20 @@ public final class ChainCheck {
             try {
                 storage.set(ProfileStore.TYPE, new ProfileStore(List.of(new com.mojang.authlib.GameProfile(
                         java.util.UUID.randomUUID(), "NaturalTest"))));
-                cfg.only("reconnect").set("privacy.readPlayerFiles", false).set("events.reconnect.oneIn", 1).apply();
+                cfg.only("wrong_dimension").set("events.wrong_dimension.enabled", true)
+                        .set("privacy.readPlayerFiles", false).set("events.wrong_dimension.oneIn", 1).apply();
                 packets.clear();
                 NaturalEvents.tick(viewer);
-                require(part.playing() && part.visitor("NaturalTest").isPresent(), "natural reconnect uses offline profile");
-                ticks(430);
-                require(!part.playing() && system(packets, "NaturalTest покинул игру") == 3,
+                require(part.playing() && part.visitor("NaturalTest").isPresent(), "natural dimension story uses offline profile");
+                ticks(320);
+                require(!part.playing() && system(packets, "NaturalTest покинул игру") == 1,
                         "natural sequence ends without another chain");
             } finally {
                 storage.set(ProfileStore.TYPE, original);
             }
             cfg.set("capabilities.visitorMessages", false).apply();
             require(cmd.execute("horror chain void Ash", source) == 0, "global silence blocks sequence");
-            System.out.println("NIGHTCHECK OK five private visitor chains, silent and normal visits, goodbye and scoped cancellation");
+            System.out.println("NIGHTCHECK OK four private visitor chains, silent and normal visits, goodbye and scoped cancellation");
         } finally {
             PlayerEvents.stop(player);
             PlayerEvents.stop(viewer);

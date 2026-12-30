@@ -42,10 +42,11 @@ final class ConfigFile {
         var notes = new ArrayList<String>();
         // Drop removed sections before strict validation. Never rewrite the original file.
         if (!legacy) {
+            migratePacing(input);
             if (input.get("events") instanceof JsonObject events) {
                 splitSteps(events);
                 for (var key : List.of("trap", "world_traps", "sign", "head", "self_head", "random_head",
-                        "old_villages", "structure_markers"))
+                        "old_villages", "structure_markers", "preview", "reconnect"))
                     events.remove(key);
             }
             if (input.get("families") instanceof JsonObject families) {
@@ -60,6 +61,37 @@ final class ConfigFile {
         required.add("schemaVersion");
         reader.schema.add("required", required);
         return new Parsed(settings, reader.resolved, reader.schema, legacy, List.copyOf(notes));
+    }
+
+    // Preserve personal breaks and explicit gaze vetoes, discarding obsolete pair settings.
+    private static void migratePacing(JsonObject input) {
+        var reader = new ConfigReader(input);
+        var old = reader.group("escalation");
+        var pacing = new JsonObject();
+        boolean gaze = old.flag("enabled", true);
+        if (input.remove("escalation") instanceof JsonObject previous) {
+            for (var key : List.of("graceEnabled", "graceSeconds"))
+                if (previous.has(key)) pacing.add(key, previous.get(key));
+            for (var key : previous.keySet())
+                old.require(key, List.of("enabled", "graceEnabled", "graceSeconds", "minDelayTicks",
+                        "maxDelayTicks", "maxWaitTicks", "previewDelayTicks").contains(key), "unknown setting");
+        }
+        if (input.get("events") instanceof JsonObject events) {
+            var watcher = reader.group("events").group("watcher");
+            gaze &= watcher.flag("followUp", true) && watcher.integer("followUpWeight", 1, 0, 1_000_000) > 0;
+            for (var entry : events.entrySet()) {
+                if (!(entry.getValue() instanceof JsonObject rule)) continue;
+                rule.remove("followUp");
+                rule.remove("followUpWeight");
+                rule.remove("startsEscalation");
+            }
+        }
+        if (!gaze) pacing.addProperty("gazeWatcher", false);
+        if (input.get("pacing") instanceof JsonObject current) {
+            pacing.entrySet().forEach(e -> {
+                if (!current.has(e.getKey())) current.add(e.getKey(), e.getValue());
+            });
+        } else if (!input.has("pacing") && !pacing.isEmpty()) input.add("pacing", pacing);
     }
 
     // Combined v2 files stored the sprint under steps. Copy its policy before applying the walk switch.

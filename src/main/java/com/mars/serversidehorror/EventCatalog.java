@@ -34,7 +34,7 @@ public final class EventCatalog {
             case CHEST -> ChestLid::request;
             case TAB_JOIN -> TabJoin::request;
             case VISITOR -> ScriptedVisitor::request;
-            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> sequence(id, null);
+            case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> sequence(id, null);
             case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
             case JUMPSCARE -> Jumpscares::request;
             case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE -> run -> run.fail(EventPolicy.RETIRED);
@@ -50,7 +50,6 @@ public final class EventCatalog {
             case LONG_NIGHT -> NightClock::request;
             case STUCK_DOOR -> StuckDoor::request;
             case DOOR_REOPEN -> HauntedDoor::request;
-            case PREVIEW -> run -> EventRuntime.of(run.player).escalation.preview(run);
             case BACKROOMS -> Backrooms::request;
             case LEGACY_SOUND -> SoundList::request;
             case DOOR_UNLOAD -> run -> run.fail("Only available from a world hook.");
@@ -72,7 +71,7 @@ public final class EventCatalog {
     }
 
     static Binding testStare(CommandSourceStack source) {
-        return new Binding(STARE, run -> EventRuntime.of(run.player).escalation
+        return new Binding(STARE, run -> EventRuntime.of(run.player).pacing
                 .previewGaze(run, source, () -> MobStare.request(run, true)));
     }
 

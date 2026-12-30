@@ -25,7 +25,7 @@ public final class ModuleCheck {
             case COPY -> List.of("horror copy step");
             case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "horror join Guest 2 silent",
                     "horror join Guest 2 normal", "addFakeJoiner Guest");
-            case VOID_LOOP, WRONG_DIMENSION, RECONNECT, OTHER_YOU, LAST_MESSAGE -> List.of("horror " + id.command + " Guest");
+            case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> List.of("horror " + id.command + " Guest");
             case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare pool all", "particleJumpScare @s");
             case LIGHTNING -> List.of("hitPlayerLightning @s");
             case MINING -> List.of("fakeMining @s");
@@ -63,7 +63,6 @@ public final class ModuleCheck {
                 require(runtime.has(SPRINT) && !runtime.has(STEPS), "natural sprint with walk disabled");
                 for (int i = 0; i < 19; i++) PlayerEvents.tick();
                 require(!runtime.has(SPRINT) && sounds.size() == 6, "natural sprint finishes independently");
-                require(STEPS.sameEncounter(SPRINT) && SPRINT.sameEncounter(STEPS), "no automatic walk/sprint pair");
                 PlayerEvents.stop(player);
                 sounds.clear();
             }
@@ -202,7 +201,7 @@ public final class ModuleCheck {
             }
         }
         require(notices.stream().allMatch(n -> n.phase() == REJECTED), "no effects on disabled commands");
-        require(runtime.escalation.available(), "failed requests did not pace");
+        require(runtime.pacing.available(), "failed requests did not pace");
         try (var config = new TestSettings()) {
             config.set("legacyCommands", false).apply();
             require(dispatcher.execute("fakeSteps @s", op) == 0 && dispatcher.execute("setLongNight", op) == 0,
@@ -212,7 +211,7 @@ public final class ModuleCheck {
             require(dispatcher.execute("horror stop", op) == 1 && !Footsteps.busy(player), "recover while disabled");
             require(dispatcher.execute("horror stop all", op) == 1, "global stop available");
             config.set("enabled", true).set("legacyCommands", true).set("events.steps.selfCommand", false).apply();
-            require(dispatcher.execute("horror steps", op) == 0 && dispatcher.execute("horror escalation", op) == 0
+            require(dispatcher.execute("horror steps", op) == 0
                     && dispatcher.execute("fakeSteps @s", op) == 1, "operator only walk");
             PlayerEvents.stop(player);
             config.set("events.steps.selfCommand", true).set("events.steps.operatorCommand", false).apply();
@@ -264,7 +263,7 @@ public final class ModuleCheck {
             require(!runtime.has(TAB_JOIN) && runtime.has(VISITOR), "independent visitor lifetime");
             require(dispatcher.execute("horror leave NoChat", op) == 1 && other.phase() == CANCELLED, "TAB dismissal");
             require(dispatcher.execute("horror join " + player.getScoreboardName(), op) == 0, "real name protection");
-            require(runtime.escalation.available(), "manual effects never start an automatic pair");
+            require(runtime.pacing.available(), "manual effects never start personal grace");
         } finally {
             PlayerEvents.stop(player);
             sounds.clear();

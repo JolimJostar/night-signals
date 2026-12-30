@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 import static com.mars.serversidehorror.EventId.*;
 
-/** A single policy for hooks, commands, delayed work and the fixed follow-up director. */
+/** A single policy for hooks, commands, delayed work and Following Gaze. */
 final class EventPolicy {
     static final String RETIRED = "Removed to protect player builds.";
 
@@ -44,11 +44,6 @@ final class EventPolicy {
         if (!caps.privateSounds() && (id.family == Family.SOUNDS || id.family == Family.MOVEMENT))
             return "Private sounds disabled.";
         if (cause.manual()) {
-            if (cause == EventCause.PREVIEW) {
-                var preview = settings.rule(PREVIEW);
-                if (!settings.family(PREVIEW.family) || !preview.enabled() || !preview.manual()
-                        || !preview.in(dimension)) return "Preview disabled.";
-            }
             if (!settings.manual || !rule.manual()) return "Manual triggers disabled.";
             if (cause == EventCause.OPERATOR) {
                 if (!settings.legacyCommands) return "Legacy commands disabled.";
@@ -57,11 +52,12 @@ final class EventPolicy {
         } else {
             if (!settings.natural) return "Automatic events disabled.";
             if (!settings.naturalDimensions.allows(dimension)) return "Automatic events excluded here.";
-            if (cause == EventCause.FOLLOW_UP) {
-                if (!settings.escalation.enabled() || !rule.followUp()) return "Follow-ups disabled.";
-                if (rule.followUpWeight() == 0) return "Follow-up weight is zero.";
-            } else if (!rule.natural()) return "Natural trigger disabled.";
-            else if (id.oneIn > 0 && rule.oneIn() == 0) return "Natural chance is zero.";
+            if (cause == EventCause.GAZE) {
+                if (!settings.pacing.gazeWatcher()) return "Gaze watcher disabled.";
+            } else {
+                if (!rule.natural()) return "Natural trigger disabled.";
+                if (id.oneIn > 0 && rule.oneIn() == 0) return "Natural chance is zero.";
+            }
             if (rule.worldGrace() && !settings.graceOver(gameTime)) return "World grace is active.";
         }
         return rule.tuning().unavailable(caps);

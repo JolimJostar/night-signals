@@ -22,7 +22,7 @@ final class EventRuntime {
     final ServerPlayer player;
     final ServerLevel level;
     final String dimension;
-    final Escalation escalation;
+    final EventPacing pacing;
     final ScanBudget scans = new ScanBudget();
     private final List<EventRun> live = new ArrayList<>();
     private final EnumMap<EventId,Long> readyAt = new EnumMap<>(EventId.class);
@@ -30,7 +30,7 @@ final class EventRuntime {
     private final List<Consumer<EventOutcome>> observers = new ArrayList<>();
     private long sequence, tick;
     private boolean stopped;
-    private int dispatchDepth, transitionDepth;
+    private int dispatchDepth;
     private ArrayDeque<EventOutcome> notices;
     private NaturalEvents.Plan plan;
 
@@ -41,7 +41,7 @@ final class EventRuntime {
         player = session.owner;
         level = player.level();
         dimension = level.dimension().identifier().toString();
-        escalation = new Escalation(this);
+        pacing = new EventPacing(this);
     }
 
     static EventRuntime of(ServerPlayer player) { return PlayerEvents.of(player).runtime; }
@@ -115,7 +115,7 @@ final class EventRuntime {
     }
 
     String conflicts(EventId id, EventCause cause) {
-        if (cause == NATURAL && !escalation.available()) return "Personal grace or follow-up active.";
+        if (cause == NATURAL && !pacing.available()) return "Personal grace active.";
         if (!cause.manual() && readyAt.getOrDefault(id, 0L) > tick) return "Event cooldown active.";
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
@@ -130,7 +130,7 @@ final class EventRuntime {
         String reason = policy(run.id, run.cause);
         if (reason != null) return reason;
         if (run.queued() && run.cause == NATURAL) {
-            if (!escalation.available()) return "Another encounter began.";
+            if (!pacing.available()) return "Another encounter began.";
             if (run.id.needsIdle() && !idle(run)) return "Another encounter is active.";
         }
         return null;
@@ -151,15 +151,10 @@ final class EventRuntime {
         return false;
     }
 
-    boolean busy() {
-        for (var run : live) if (run.id.delaysFollowUp()) return true;
-        return false;
-    }
-
     private boolean idle(EventRun except) {
         for (var run : live) {
             if (run == except) continue;
-            if (run.id.delaysFollowUp() || run.id == LIGHTNING || run.id == JUMPSCARE
+            if (run.id.family == Family.MOVEMENT || run.id == MINING || run.id == LIGHTNING || run.id == JUMPSCARE
                     || run.started() && (run.id.family == Family.WATCHERS || run.id.pausesPacing())) return false;
         }
         return true;
@@ -174,24 +169,16 @@ final class EventRuntime {
             int seconds = run.id.rule().cooldownSeconds();
             if (!run.manual() && seconds != 0 && run.id != STUCK_DOOR) readyAt.put(run.id, tick + 20L * seconds);
         } else if (reason != null) lastFailure.put(run.id, reason);
-        if (observers.isEmpty()) {
-            if (!stopped) escalation.changed(run);
-            return;
-        }
-        // Preview completion can be nested inside a child's start. Preserve the actual order.
+        if (!stopped) pacing.changed(run);
+        if (observers.isEmpty()) return;
         enqueue(run, run.phase(), reason);
-        transitionDepth++;
-        try {
-            if (!stopped) escalation.changed(run);
-        } finally {
-            if (--transitionDepth == 0 && delivering.get() == null) deliver();
-        }
+        if (delivering.get() == null) deliver();
     }
 
     void discovery(EventRun run) {
         if (stopped || observers.isEmpty()) return;
         enqueue(run, DISCOVERED, null);
-        if (transitionDepth == 0) deliver();
+        if (delivering.get() == null) deliver();
     }
 
     private void enqueue(EventRun run, EventOutcome.Phase phase, String reason) {
@@ -220,7 +207,7 @@ final class EventRuntime {
 
     void tick() {
         tick++;
-        if (!stopped && !paused() && escalation.tick()) NaturalEvents.roll(this, Trigger.TICK);
+        if (!stopped && !paused() && pacing.tick()) NaturalEvents.roll(this, Trigger.TICK);
     }
 
     void stop() {

@@ -21,7 +21,7 @@ final class Visitors extends SessionPart {
 
     interface Glimpse { boolean expired(); }
 
-    // The name remains reserved even between reconnects and after the last TAB removal.
+    // The name remains reserved after TAB removal until the final message.
     abstract static class Story {
         final Visitors tab;
         final EventRun run;

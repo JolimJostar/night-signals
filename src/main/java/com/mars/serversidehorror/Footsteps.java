@@ -33,7 +33,7 @@ public final class Footsteps extends SessionPart {
         options = STEPS.options(Tuning.Steps.class);
         var origin = player.blockPosition();
         walk.clear();
-        if (request.cause == EventCause.MANUAL || request.cause == EventCause.PREVIEW) {
+        if (request.cause == EventCause.MANUAL) {
             var direction = player.getDirection().getOpposite();
             for (int i = options.manualLength(); i > 0; i--) {
                 var column = origin.relative(direction, i);

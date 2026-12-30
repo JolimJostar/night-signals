@@ -27,7 +27,6 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | — | Nearby mobs silently face you even during combat, then resume together |
 | [`void_loop`](settings.md#void_loop) | `visitors` | private | `/horror chain void` | — | Accelerating private void deaths followed by a departure |
 | [`wrong_dimension`](settings.md#wrong_dimension) | `visitors` | private | `/horror chain dimension` | — | Private Nether and End advancements, void death and departure |
-| [`reconnect`](settings.md#reconnect) | `visitors` | private | `/horror chain reconnect` | — | Repeated private disconnects and reconnects |
 | [`other_you`](settings.md#other_you) | `visitors` | private | `/horror chain other_you` | — | Messages and a brief matching apparition where cover permits |
 | [`last_message`](settings.md#last_message) | `visitors` | private | `/horror chain last_message` | — | A visitor repeats their greeting after leaving |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | — | Move to an Overworld bedrock platform |
@@ -39,7 +38,6 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`door_unload`](settings.md#door_unload) | `hauntings` | edit | — | — | Open eligible doors during chunk unload |
 | [`copy`](settings.md#copy) | `watchers` | private | `/horror copy` | — | Use the viewer's appearance while keeping watcher behavior |
 | [`legacy_sound`](settings.md#legacy_sound) | `sounds` | private | — | `playScarySound` | Play a sound from a list with /playScarySound |
-| [`preview`](settings.md#preview) | `scares` | private | `/horror escalation` | — | Test the existing steps and jumpscare pair |
 | [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
@@ -50,44 +48,40 @@ for compatibility. Commands refuse those effects even if an older file enables t
 ## Automatic defaults
 
 Odds are per eligible trigger. Disabled rolls keep their configured odds for later use.
-An opener can request one different follower. Terminal encounters can start personal grace without a follower.
-Isolated effects do neither. The manual preview is a separate diagnostic.
 
-| ID | Trigger | Natural | One in | World grace | Pair role | Personal grace |
-| --- | --- | --- | --- | --- | --- | --- |
-| `chest` | tick | yes | 72000 | yes | terminal | yes |
-| `tab_join` | tick | yes | 720000 | yes | opener | yes |
-| `visitor` | tick | yes | 720000 | yes | opener | yes |
-| `watcher` | tick | yes | 120000 | yes | opener or follower | yes |
-| `starer` | tick | yes | 420000 | yes | opener | yes |
-| `random_starer` | tick | yes | 420000 | yes | opener | yes |
-| `jumpscare` | tick | yes | 1080000 | yes | opener or follower | yes |
-| `lightning` | tick | yes | 1800000 | yes | terminal | yes |
-| `mining` | tick | yes | 500000 | yes | opener or follower | yes |
-| `steps` | tick | yes | 500000 | yes | opener or follower | yes |
-| `sprint` | tick | yes | 500000 | yes | opener or follower | yes |
-| `mimic` | tick | yes | 720000 | yes | opener or follower | yes |
-| `splash` | tick | yes | 1000000 | yes | terminal | yes |
-| `stare` | tick | yes | 720000 | yes | terminal | yes |
-| `void_loop` | tick | yes | 4320000 | yes | terminal | yes |
-| `wrong_dimension` | tick | yes | 4320000 | yes | terminal | yes |
-| `reconnect` | tick | yes | 4320000 | yes | terminal | yes |
-| `other_you` | tick | yes | 4320000 | yes | terminal | yes |
-| `last_message` | tick | yes | 4320000 | yes | terminal | yes |
-| `bedrock` | join | no | 70 | yes | opener | yes |
-| `dungeon` | join | yes | 140 | yes | opener | yes |
-| `long_night` | midnight | yes | 75 | yes | opener | yes |
-| `stuck_door` | use | yes | 200 | yes | terminal | yes |
-| `door_reopen` | close | yes | 250 | yes | terminal | yes |
-| `door_unload` | unload | yes | 500 | yes | isolated | — |
-| `copy` | command | — | — | — | isolated | — |
-| `legacy_sound` | command | — | — | — | isolated | — |
-| `preview` | command | — | — | — | isolated | — |
-| `backrooms` | command | — | — | — | isolated | — |
+| ID | Trigger | Natural | One in | World grace | Personal grace |
+| --- | --- | --- | --- | --- | --- |
+| `chest` | tick | yes | 72000 | yes | yes |
+| `tab_join` | tick | yes | 720000 | yes | yes |
+| `visitor` | tick | yes | 720000 | yes | yes |
+| `watcher` | tick | yes | 120000 | yes | yes |
+| `starer` | tick | yes | 420000 | yes | yes |
+| `random_starer` | tick | yes | 420000 | yes | yes |
+| `jumpscare` | tick | yes | 1080000 | yes | yes |
+| `lightning` | tick | yes | 1800000 | yes | yes |
+| `mining` | tick | yes | 500000 | yes | yes |
+| `steps` | tick | yes | 500000 | yes | yes |
+| `sprint` | tick | yes | 500000 | yes | yes |
+| `mimic` | tick | yes | 720000 | yes | yes |
+| `splash` | tick | yes | 1000000 | yes | yes |
+| `stare` | tick | yes | 720000 | yes | yes |
+| `void_loop` | tick | yes | 4320000 | yes | yes |
+| `wrong_dimension` | tick | yes | 4320000 | yes | yes |
+| `other_you` | tick | yes | 4320000 | yes | yes |
+| `last_message` | tick | yes | 4320000 | yes | yes |
+| `bedrock` | join | no | 70 | yes | yes |
+| `dungeon` | join | yes | 140 | yes | yes |
+| `long_night` | midnight | yes | 75 | yes | yes |
+| `stuck_door` | use | yes | 200 | yes | yes |
+| `door_reopen` | close | yes | 250 | yes | yes |
+| `door_unload` | unload | yes | 500 | yes | — |
+| `copy` | command | — | — | — | — |
+| `legacy_sound` | command | — | — | — | — |
+| `backrooms` | command | — | — | — | — |
 
 ## Flat config keys
 
-An old enable flag controls natural activity and, where supported, follow-ups. Use the new
+An old enable flag controls natural activity. Use the new
 event's `enabled` to block commands too. [Migration](configuration.md) covers inheritance, lists and exceptions.
 
 | ID | Old enable key | Old chance key |

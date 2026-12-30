@@ -46,11 +46,9 @@ final class ConfigReference {
                 ## Automatic defaults
 
                 Odds are per eligible trigger. Disabled rolls keep their configured odds for later use.
-                An opener can request one different follower. Terminal encounters can start personal grace without a follower.
-                Isolated effects do neither. The manual preview is a separate diagnostic.
 
-                | ID | Trigger | Natural | One in | World grace | Pair role | Personal grace |
-                | --- | --- | --- | --- | --- | --- | --- |
+                | ID | Trigger | Natural | One in | World grace | Personal grace |
+                | --- | --- | --- | --- | --- | --- |
                 """);
         for (var id : ALL) {
             if (id.retired()) continue;
@@ -58,14 +56,13 @@ final class ConfigReference {
             out.append("| ").append(code(id.key)).append(" | ").append(lower(id.trigger)).append(" | ")
                     .append(flag(entry, "natural")).append(" | ").append(id.oneIn == 0 ? "—" : id.oneIn)
                     .append(" | ").append(flag(entry, "worldGrace")).append(" | ")
-                    .append(id.follows() ? "opener or follower" : lower(id.flow)).append(" | ")
                     .append(flag(entry, "personalGrace")).append(" |\n");
         }
         out.append("""
 
                 ## Flat config keys
 
-                An old enable flag controls natural activity and, where supported, follow-ups. Use the new
+                An old enable flag controls natural activity. Use the new
                 event's `enabled` to block commands too. [Migration](configuration.md) covers inheritance, lists and exceptions.
 
                 | ID | Old enable key | Old chance key |
@@ -188,7 +185,6 @@ final class ConfigReference {
             case TAB_JOIN -> "Show an offline name in the viewer's player list";
             case VOID_LOOP -> "Accelerating private void deaths followed by a departure";
             case WRONG_DIMENSION -> "Private Nether and End advancements, void death and departure";
-            case RECONNECT -> "Repeated private disconnects and reconnects";
             case OTHER_YOU -> "Messages and a brief matching apparition where cover permits";
             case LAST_MESSAGE -> "A visitor repeats their greeting after leaving";
             case VISITOR -> "Show a fictional visitor with optional scripted speech";
@@ -215,7 +211,6 @@ final class ConfigReference {
             case STUCK_DOOR -> "Briefly block one viewer's use of an eligible door";
             case DOOR_REOPEN -> "Remember and reopen a real closed door";
             case DOOR_UNLOAD -> "Open eligible doors during chunk unload";
-            case PREVIEW -> "Test the existing steps and jumpscare pair";
             case BACKROOMS -> "Visit a Backrooms level or room while preserving return access";
         };
     }
@@ -223,15 +218,12 @@ final class ConfigReference {
     private static String rule(String key) {
         return switch (key) {
             case "enabled" -> "Allow the event through any supported route";
-            case "manual" -> "Allow self tests, operator commands and applicable preview steps";
-            case "selfCommand" -> "Allow the self command, its variants and applicable preview steps";
+            case "manual" -> "Allow self tests and operator commands";
+            case "selfCommand" -> "Allow the self command and its variants";
             case "operatorCommand" -> "Allow the legacy operator command for this event";
             case "natural" -> "Allow this event on its automatic trigger";
             case "oneIn" -> "Roll once per eligible trigger. Zero skips this roll only";
-            case "worldGrace" -> "Honor graceDays for natural starts and followers";
-            case "followUp" -> "Allow selection as the second event, independently of oneIn and natural";
-            case "followUpWeight" -> "Relative weight among eligible followers. Zero removes this choice";
-            case "startsEscalation" -> "Allow a natural success to request a different follower";
+            case "worldGrace" -> "Honor graceDays for natural starts";
             case "personalGrace" -> "Apply the personal break when this event ends a sequence";
             case "cooldownSeconds" -> "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door";
             case "dimensions" -> "Eligible source dimensions. Empty allows all";
@@ -246,11 +238,11 @@ final class ConfigReference {
         return switch (key) {
             case "schemaVersion" -> "Required version for nested settings";
             case "enabled" -> "Master switch for new activity. Recovery stays available";
-            case "natural" -> "Allow automatic rolls, follow-ups and world hooks";
+            case "natural" -> "Allow automatic rolls and world hooks";
             case "manual" -> "Allow commands that start new activity";
             case "legacyCommands" -> "Allow old operator commands to start events";
             case "graceDays" -> "Wait until world age exceeds this many 24,000-tick days. Use -1 to skip";
-            case "naturalDimensions.include" -> "Restrict automatic triggers and followers to these dimension IDs. Empty allows all";
+            case "naturalDimensions.include" -> "Restrict automatic triggers to these dimension IDs. Empty allows all";
             case "naturalDimensions.exclude" -> "Suppress all automatic activity in these dimensions. Manual tests stay available";
             case "capabilities.worldEdits" -> "Allow real edits and relocation platforms";
             case "capabilities.hazards" -> "Allow bedrock platforms and dungeons";
@@ -259,12 +251,9 @@ final class ConfigReference {
             case "capabilities.privateSounds" -> "Allow private sound packets. Vanilla world and bolt sounds are separate";
             case "capabilities.sprints" -> "Allow the sprint event and the mining sprint ending";
             case "capabilities.visitorMessages" -> "Allow join lines, departures and visitor speech";
-            case "escalation.enabled" -> "Allow the fixed two-event encounter";
-            case "escalation.graceEnabled" -> "Allow the personal break independently of follow-ups";
-            case "escalation.graceSeconds" -> "Length of the personal break in seconds";
-            case "escalation.minDelayTicks", "escalation.maxDelayTicks" -> "Delay before looking for a follower";
-            case "escalation.maxWaitTicks" -> "Wait limit after the delay, including queued follower time";
-            case "escalation.previewDelayTicks" -> "Delay before the jumpscare in /horror escalation";
+            case "pacing.gazeWatcher" -> "Allow a Watcher during Following Gaze. The explicit test can still request one";
+            case "pacing.graceEnabled" -> "Allow a personal break after a natural event starts";
+            case "pacing.graceSeconds" -> "Length of the personal break in seconds";
             case "privacy.recordChat" -> "Save ordinary public player chat by speaker, including repeated lines";
             case "privacy.replayChat" -> "Ignored for compatibility. All TAB mimics use shared dialogue";
             case "privacy.historyLimit" -> "Newest recorded lines per player. Older settings above 50 count as 50";

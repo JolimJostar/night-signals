@@ -42,7 +42,7 @@ public final class IsolationCheck {
                 tested.add(event);
             }
             require(tested.size() == ALL.size(), "missing event isolation fixture");
-            System.out.println("NIGHTCHECK OK isolated event handlers, world hooks and preview dependency veto");
+            System.out.println("NIGHTCHECK OK isolated event handlers, world hooks and policy checks");
         } finally {
             PlayerEvents.stop(player);
             NightClock.release(world);
@@ -59,7 +59,7 @@ public final class IsolationCheck {
         ScanBudget.beginTick();
         try (var config = new TestSettings()) {
             config.isolate(id).set("graceDays", -1).set("privacy.resolveTextures", false)
-                    .set("escalation.enabled", false);
+                    .set("pacing.gazeWatcher", false);
             switch (id) {
                 case DUNGEON -> {
                     config.set("events.dungeon.tuning.floorY", -24);
@@ -81,8 +81,6 @@ public final class IsolationCheck {
             for (int i = 0; i < 180 && run.queued(); i++) PlayerEvents.tick();
             if (id.retired()) {
                 require(!run.accepted() && EventPolicy.RETIRED.equals(run.message()), "retired in isolation " + id);
-            } else if (id == PREVIEW) {
-                require(!run.accepted(), "preview cannot force a disabled child");
             } else {
                 require(run.started(), "isolated " + id + " failed, " + run.phase() + " " + run.message());
                 if (id.travels()) require(ManualTravel.back(player) == null, "isolated return " + id);

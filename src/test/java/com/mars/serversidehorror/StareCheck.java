@@ -217,9 +217,9 @@ public final class StareCheck {
                 PlayerEvents.stop(owner);
                 owner.snapTo(at, 0, 0);
                 WatcherCheck.trunks(owner, at, !test.equals("empty") && !test.equals("noCover"));
-                config.set("natural", !forced).set("events.watcher.followUp", !forced && !test.equals("veto"))
+                config.set("natural", !forced)
                         .set("events.watcher.enabled", !test.equals("off"))
-                        .set("escalation.enabled", !forced && !test.equals("disabled"))
+                        .set("pacing.gazeWatcher", !forced && !test.equals("disabled") && !test.equals("veto"))
                         .set("events.watcher.tuning.reveals", test.equals("doorsOnly") ? List.of(0, 1, 0) : List.of(1, 99, 0))
                         .set("events.stare.tuning.followingGazePercent", forced || test.equals("normal") ? 0 : 100).apply();
                 var state = PlayerEvents.of(owner);
@@ -269,7 +269,7 @@ public final class StareCheck {
                 var start = new Vec3(spawn.getX(), spawn.getY(), spawn.getZ());
                 require(path.concealed(start) && state.runtime.has(WATCHER) && outcomes.stream().filter(o ->
                         o.id() == WATCHER && o.phase() == EventOutcome.Phase.STARTED &&
-                        o.cause() == (natural ? EventCause.FOLLOW_UP : EventCause.MANUAL)).count() == 1, "one hidden start");
+                        o.cause() == (natural ? EventCause.GAZE : EventCause.MANUAL)).count() == 1, "one hidden start");
                 var codec = new VecDeltaCodec();
                 codec.setBase(start);
                 advance(group, 79);
