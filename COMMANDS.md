@@ -21,7 +21,7 @@ Manual tests skip automatic odds, world grace and personal cooldowns. They still
 ## Check a rule
 
 - `/horror explain` reports the loaded config format and global switches.
-- `/horror explain steps` reports that event's trigger, odds, command routes, personal queue position if waiting and recent failure in the current session. Substitute any [event ID](docs/events.md), for example `break_torches` or `tab_join`.
+- `/horror explain steps` reports that event's trigger, odds, command routes, personal queue position if waiting and recent failure in the current session. Substitute any [event ID](docs/events.md), for example `bed_sign` or `tab_join`.
 - The diagnostic never attempts an effect. A permitted event can still need a clear view, loaded terrain, an unoccupied name or another physical condition.
 - `/horror stop`, `/horror stop all`, dismissals and return commands remain available to authorized users when new events are off.
 
@@ -59,7 +59,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Also works as `/horror target Alex mining`. Checks below raised floors and bypasses daylight. The selected player hears the first hit immediately on the Blocks channel. If there is no concealed tunnel, try solid ground or a hillside. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Use it within 30 seconds. Aim briefly first on Java. Tap directly on Bedrock. Wait for three heavy blows and click again after 2.1 seconds. |
-| `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only the target hears [one splash](README.md#water-splash) on the Ambient channel in Java or the Players channel through Geyser. No watcher or follow-up. |
+| `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only the target hears [one splash](README.md#water-splash) on the Ambient channel in Java or the Players channel through Geyser. |
 | `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Наблюдатель появился.** (English **Watcher spawned.**) Retries check further candidates. Move or turn to restart near your aim. The success message names the reveal. |
 | `/horror watcher step` | Walk out of hiding and stand watching. |
 | `/horror watcher pass` | Cross between two hiding places. With only one usable hiding place the request waits for a crossing. |
@@ -82,7 +82,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
 | `/horror stare` | In development builds, freeze at least three nearby mobs within 32 blocks for 6–12 seconds, even in combat. All players see the same mobs. Following Gaze has a 10% chance. |
 | `/horror stare watcher` | Force Following Gaze once, even with the manual-only preset. Stand near at least three eligible mobs with trees or walls 20–50 blocks behind either shoulder. Both self commands must be enabled. If placement fails, the issuer receives the reason and the mobs look at an empty spot. |
-| `/horror lightning` | Show a harmless bolt at your feet. Nearby players can see and hear it. There is no watcher or follow-up. Under cover the command fails without queuing a strike. |
+| `/horror lightning` | Show a harmless bolt at your feet. Nearby players can see and hear it. Under cover the command fails without queuing a strike. |
 | `/horror night` | Pauses the shared Overworld clock at midnight for everyone. Ends naturally or with `/horror stop all`. |
 | `/horror stop` | Clears your active scares and personal grace period. Long night continues. From the server console without a player, this clears all effects. |
 | `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |
@@ -100,8 +100,18 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
 | `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |
 
-**Removed to protect player builds.** `/horror torches`, `/horror redstone`, `/horror leaves` and `/horror fire` return zero without changing the world. The same applies to `/breakTorches`, `/replaceTorches`, `/removeLeaves` and `/startRandomFire`. Old settings cannot restore these effects. See the [full list of changes](README.md#protecting-player-builds).
+## Operator commands
 
 The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. See the [event directory](docs/events.md) for each operator command's rule.
 
-The original [operator commands](BEHAVIOR.md#operator-commands) are also registered. The legacy visitor commands `addFakeJoiner`, `listFakeJoiner` and `removeFakeJoiner` operate on the executing player’s visitors. From the console they cover all connected players. Public chat recording is on by default. Any TAB mimic can repeat suitable new public messages from the shared pool. Use `/resetMessages` to clear recorded chat and learned lines. See [server settings](README.md#server-administration).
+| Command | Effect |
+| --- | --- |
+| `/fakeSteps <targets>`, `/fakeSprint <targets>`, `/fakeMining <targets>` | Start a private walk, sprint or mining encounter |
+| `/playScarySound <targets> <radius>` | Play a configured sound near each target |
+| `/particleJumpScare <targets>` | Request a jumpscare for each target |
+| `/setLongNight` | Pause the shared Overworld clock |
+| `/addFakeJoiner <name>` | Add a private TAB guest |
+| `/listFakeJoiner` | List active guests with their UUIDs |
+| `/removeFakeJoiner <uuid>` | Dismiss a listed guest |
+
+The three guest commands apply to your own visitors in game and to all connected players from the console. Public chat recording is on by default. Any TAB mimic can repeat suitable new public messages from the shared pool. Use `/resetMessages` to clear recorded chat and learned lines. See [server settings](README.md#server-administration).

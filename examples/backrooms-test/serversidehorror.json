@@ -33,8 +33,7 @@
     "rememberSkins": true,
     "readPlayerFiles": true,
     "resolveTextures": true,
-    "useRememberedSkins": true,
-    "replayChat": false
+    "useRememberedSkins": true
   },
   "limits": {
     "scanBlocksPerTick": 8192,
@@ -42,7 +41,6 @@
     "scanRaysPerTick": 256,
     "scanRaysPerServerTick": 2048,
     "maxRadius": 128,
-    "maxQueuedEdits": 256,
     "watcherSearchesPerTick": 4,
     "scanTimeoutTicks": 7200
   },
@@ -53,9 +51,7 @@
     "movement": true,
     "scares": true,
     "sounds": true,
-    "torches": true,
     "hazards": true,
-    "terrain": true,
     "weather": true,
     "time": true,
     "travel": true
@@ -118,8 +114,7 @@
         "minReactionTicks": 40,
         "maxReactionTicks": 160,
         "minGoodbyeTicks": 40,
-        "maxGoodbyeTicks": 160,
-        "replayOneIn": 0
+        "maxGoodbyeTicks": 160
       }
     },
     "visitor": {
@@ -351,53 +346,6 @@
         "minLookAlignment": 0.99985
       }
     },
-    "break_torches": {
-      "enabled": false,
-      "manual": false,
-      "selfCommand": false,
-      "operatorCommand": false,
-      "natural": false,
-      "oneIn": 720000,
-      "worldGrace": true,
-      "personalGrace": false,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "minRadius": 10,
-        "maxRadius": 30,
-        "clusterRadius": 15,
-        "intervalTicks": 11,
-        "manualRadius": 10,
-        "manualHeight": 6,
-        "manualLimit": 12,
-        "drops": true
-      }
-    },
-    "replace_torches": {
-      "enabled": false,
-      "manual": false,
-      "selfCommand": false,
-      "operatorCommand": false,
-      "natural": false,
-      "oneIn": 720000,
-      "worldGrace": true,
-      "personalGrace": false,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "minRadius": 30,
-        "maxRadius": 60,
-        "clusterRadius": 15,
-        "intervalTicks": 11,
-        "manualRadius": 10,
-        "manualHeight": 6,
-        "manualLimit": 12,
-        "volume": 1.0,
-        "pitch": 0.8
-      }
-    },
     "lightning": {
       "enabled": true,
       "manual": true,
@@ -586,26 +534,6 @@
         "shriekPitch": 1.0
       }
     },
-    "leaves": {
-      "enabled": false,
-      "manual": false,
-      "selfCommand": false,
-      "operatorCommand": false,
-      "natural": false,
-      "oneIn": 2000000,
-      "worldGrace": true,
-      "personalGrace": false,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "minRadius": 30,
-        "maxRadius": 100,
-        "manualRadius": 12,
-        "perTick": 32,
-        "maxBlocks": 8192
-      }
-    },
     "splash": {
       "enabled": true,
       "manual": true,
@@ -741,24 +669,6 @@
         "floorY": -59,
         "entities": true,
         "maxCandidates": 2048
-      }
-    },
-    "fire": {
-      "enabled": false,
-      "manual": false,
-      "selfCommand": false,
-      "operatorCommand": false,
-      "natural": false,
-      "oneIn": 100,
-      "worldGrace": true,
-      "personalGrace": false,
-      "cooldownSeconds": 0,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "radius": 8,
-        "volume": 1.0,
-        "pitch": 1.0
       }
     },
     "long_night": {

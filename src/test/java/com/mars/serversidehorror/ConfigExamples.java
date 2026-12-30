@@ -51,11 +51,18 @@ public final class ConfigExamples {
             var entry = manual.getAsJsonObject("events").getAsJsonObject(id.key);
             if (id.automatic()) entry.addProperty("natural", false);
         }
+        var travel = manual.deepCopy();
+        travel.addProperty("natural", true);
+        var backrooms = travel.getAsJsonObject("events").getAsJsonObject("backrooms");
+        backrooms.addProperty("natural", true);
+        backrooms.addProperty("worldGrace", false);
+        backrooms.addProperty("personalGrace", false);
         var docs = examples.resolveSibling("docs");
         var reference = new ConfigReference(defaults);
         String settings = reference.settings(); // also annotates the schema
-        var content = Map.of(examples.resolve("serversidehorror.json"), defaults.json(),
-                examples.resolve("manual-only/serversidehorror.json"), ConfigFile.parse(manual.toString()).json(),
+        var content = Map.of(examples.resolve("serversidehorror.json"), reference.example(defaults),
+                examples.resolve("manual-only/serversidehorror.json"), reference.example(ConfigFile.parse(manual.toString())),
+                examples.resolve("backrooms-test/serversidehorror.json"), reference.example(ConfigFile.parse(travel.toString())),
                 docs.resolve("settings.md"), settings,
                 docs.resolve("events.md"), reference.events(),
                 examples.resolve("serversidehorror.schema.json"), ConfigReader.JSON.toJson(defaults.schema()) + "\n");

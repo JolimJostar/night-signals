@@ -11,7 +11,7 @@ Use the designated integration checkout and its `AGENTS.md`. For every completed
 
 - Check `git status -sb`, `git worktree list`, `python tools/agents.py list` and the release history. Coordinate one writer for main and release files. Preserve uncommitted changes. If they overlap, integrate in a clean worktree from the agreed commit and reconcile with the owner before updating main.
 - For each ready task compare the recorded head with `git rev-parse agent/<name>`. Inspect `git diff --stat <base> <head>` and the full diff. Check promised tests, command behavior and any cross-feature dependencies. If the tip moved, review and refresh the handoff.
-- Merge the reviewed SHA in dependency order, e.g. `git merge --no-ff --no-edit <head>`. Preserve ancestry so `finish` can verify inclusion. Review conflicts with the file owner. Confirm the combined lifecycle, command wiring, escalation and docs. Test the integrated code. From main release each completed claim with `python tools/agents.py finish <name>`. No branch rewriting is needed.
+- Merge the reviewed SHA in dependency order, e.g. `git merge --no-ff --no-edit <head>`. Preserve ancestry so `finish` can verify inclusion. Review conflicts with the file owner. Confirm the combined lifecycle, command wiring, event pacing and docs. Test the integrated code. From main release each completed claim with `python tools/agents.py finish <name>`. No branch rewriting is needed.
 
 ## Verify a build
 

@@ -191,7 +191,7 @@
         "replayChat": {
           "type": "boolean",
           "default": false,
-          "description": "Ignored for compatibility. All TAB mimics use shared dialogue"
+          "deprecated": true
         }
       },
       "additionalProperties": false
@@ -239,7 +239,7 @@
           "minimum": 1,
           "maximum": 4096,
           "default": 256,
-          "description": "Retired torch queue limit, ignored"
+          "deprecated": true
         },
         "watcherSearchesPerTick": {
           "type": "integer",
@@ -294,7 +294,7 @@
         "torches": {
           "type": "boolean",
           "default": true,
-          "description": "Retired family, ignored"
+          "deprecated": true
         },
         "hazards": {
           "type": "boolean",
@@ -304,7 +304,7 @@
         "terrain": {
           "type": "boolean",
           "default": true,
-          "description": "Retired family, ignored"
+          "deprecated": true
         },
         "weather": {
           "type": "boolean",
@@ -683,7 +683,7 @@
                   "minimum": 0,
                   "maximum": 2147483647,
                   "default": 0,
-                  "description": "Ignored for compatibility. Use learnedOneIn for the shared pool"
+                  "deprecated": true
                 }
               },
               "additionalProperties": false
@@ -1982,52 +1982,43 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the event through any supported route"
+              "default": false
             },
             "manual": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow self tests and operator commands"
+              "default": false
             },
             "selfCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the self command and its variants"
+              "default": false
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the legacy operator command for this event"
+              "default": false
             },
             "natural": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow this event on its automatic trigger"
+              "default": false
             },
             "oneIn": {
               "type": "integer",
               "minimum": 0,
               "maximum": 2147483647,
-              "default": 720000,
-              "description": "Roll once per eligible trigger. Zero skips this roll only"
+              "default": 720000
             },
             "worldGrace": {
               "type": "boolean",
-              "default": true,
-              "description": "Honor graceDays for natural starts"
+              "default": true
             },
             "personalGrace": {
               "type": "boolean",
-              "default": false,
-              "description": "Apply the personal break when this event ends a sequence"
+              "default": false
             },
             "cooldownSeconds": {
               "type": "integer",
               "minimum": 0,
               "maximum": 86400,
-              "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "default": 0
             },
             "dimensions": {
               "type": "array",
@@ -2037,8 +2028,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
+              "default": []
             },
             "excludedDimensions": {
               "type": "array",
@@ -2048,8 +2038,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
+              "default": []
             },
             "tuning": {
               "type": "object",
@@ -2105,7 +2094,6 @@
             }
           },
           "additionalProperties": false,
-          "description": "Removed to preserve standing and wall torches",
           "deprecated": true
         },
         "replace_torches": {
@@ -2113,52 +2101,43 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the event through any supported route"
+              "default": false
             },
             "manual": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow self tests and operator commands"
+              "default": false
             },
             "selfCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the self command and its variants"
+              "default": false
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the legacy operator command for this event"
+              "default": false
             },
             "natural": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow this event on its automatic trigger"
+              "default": false
             },
             "oneIn": {
               "type": "integer",
               "minimum": 0,
               "maximum": 2147483647,
-              "default": 720000,
-              "description": "Roll once per eligible trigger. Zero skips this roll only"
+              "default": 720000
             },
             "worldGrace": {
               "type": "boolean",
-              "default": true,
-              "description": "Honor graceDays for natural starts"
+              "default": true
             },
             "personalGrace": {
               "type": "boolean",
-              "default": false,
-              "description": "Apply the personal break when this event ends a sequence"
+              "default": false
             },
             "cooldownSeconds": {
               "type": "integer",
               "minimum": 0,
               "maximum": 86400,
-              "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "default": 0
             },
             "dimensions": {
               "type": "array",
@@ -2168,8 +2147,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
+              "default": []
             },
             "excludedDimensions": {
               "type": "array",
@@ -2179,8 +2157,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
+              "default": []
             },
             "tuning": {
               "type": "object",
@@ -2244,7 +2221,6 @@
             }
           },
           "additionalProperties": false,
-          "description": "Removed to prevent torch conversion and redstone activation",
           "deprecated": true
         },
         "lightning": {
@@ -3359,52 +3335,43 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the event through any supported route"
+              "default": false
             },
             "manual": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow self tests and operator commands"
+              "default": false
             },
             "selfCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the self command and its variants"
+              "default": false
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the legacy operator command for this event"
+              "default": false
             },
             "natural": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow this event on its automatic trigger"
+              "default": false
             },
             "oneIn": {
               "type": "integer",
               "minimum": 0,
               "maximum": 2147483647,
-              "default": 2000000,
-              "description": "Roll once per eligible trigger. Zero skips this roll only"
+              "default": 2000000
             },
             "worldGrace": {
               "type": "boolean",
-              "default": true,
-              "description": "Honor graceDays for natural starts"
+              "default": true
             },
             "personalGrace": {
               "type": "boolean",
-              "default": false,
-              "description": "Apply the personal break when this event ends a sequence"
+              "default": false
             },
             "cooldownSeconds": {
               "type": "integer",
               "minimum": 0,
               "maximum": 86400,
-              "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "default": 0
             },
             "dimensions": {
               "type": "array",
@@ -3414,8 +3381,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
+              "default": []
             },
             "excludedDimensions": {
               "type": "array",
@@ -3425,8 +3391,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
+              "default": []
             },
             "tuning": {
               "type": "object",
@@ -3466,7 +3431,6 @@
             }
           },
           "additionalProperties": false,
-          "description": "Removed to preserve foliage and the blocks it supports",
           "deprecated": true
         },
         "splash": {
@@ -4282,52 +4246,43 @@
           "properties": {
             "enabled": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the event through any supported route"
+              "default": false
             },
             "manual": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow self tests and operator commands"
+              "default": false
             },
             "selfCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the self command and its variants"
+              "default": false
             },
             "operatorCommand": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow the legacy operator command for this event"
+              "default": false
             },
             "natural": {
               "type": "boolean",
-              "default": false,
-              "description": "Allow this event on its automatic trigger"
+              "default": false
             },
             "oneIn": {
               "type": "integer",
               "minimum": 0,
               "maximum": 2147483647,
-              "default": 100,
-              "description": "Roll once per eligible trigger. Zero skips this roll only"
+              "default": 100
             },
             "worldGrace": {
               "type": "boolean",
-              "default": true,
-              "description": "Honor graceDays for natural starts"
+              "default": true
             },
             "personalGrace": {
               "type": "boolean",
-              "default": false,
-              "description": "Apply the personal break when this event ends a sequence"
+              "default": false
             },
             "cooldownSeconds": {
               "type": "integer",
               "minimum": 0,
               "maximum": 86400,
-              "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "default": 0
             },
             "dimensions": {
               "type": "array",
@@ -4337,8 +4292,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
+              "default": []
             },
             "excludedDimensions": {
               "type": "array",
@@ -4348,8 +4302,7 @@
                 "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
               },
               "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
+              "default": []
             },
             "tuning": {
               "type": "object",
@@ -4377,7 +4330,6 @@
             }
           },
           "additionalProperties": false,
-          "description": "Removed to prevent fire spread",
           "deprecated": true
         },
         "long_night": {

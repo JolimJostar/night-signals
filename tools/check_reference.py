@@ -31,11 +31,17 @@ def disassemble(jar, name):
 
 
 def commands():
-    # The generated directory comes from EventId and is checked against the live command tree in GameTest.
+    # Include blocked compatibility aliases in the binary audit, never in the public command list.
+    catalog = (JAVA / "EventId.java").read_text(encoding="utf-8")
+    aliases = set(re.findall(r',\s*[0-9_]+,\s*"(\w+)"\s*\)', catalog))
     directory = (ROOT / "docs/events.md").read_text(encoding="utf-8")
-    roots = {columns[5].strip().strip("`") for line in directory.splitlines()
+    documented = {columns[5].strip().strip("`") for line in directory.splitlines()
              if line.startswith("| [") and "](settings.md#" in line
              and (columns := line.split("|"))[5].strip().startswith("`")}
+    blocked = {"breakTorches", "replaceTorches", "removeLeaves", "startRandomFire"}
+    require(aliases == documented | blocked and documented.isdisjoint(blocked),
+            "Active command list differs from EventId. Check the directory and compatibility aliases.")
+    roots = aliases.copy()
     controls = (JAVA / "CommandRegistry.java").read_text(encoding="utf-8")
     roots.update(re.findall(r'operator\("(\w+)"\)', controls))
     require(roots.isdisjoint({"setupNewTrap", "placeSign", "placeHead"}), "Removed commands must stay absent")

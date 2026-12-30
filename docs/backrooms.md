@@ -44,4 +44,4 @@ Use `/horror backrooms next` to tour 0 through 5, the boiler floor, then 0. The 
 
 ## Upgrading an existing save
 
-The saved dimension IDs remain `serversidehorror:vanilla_backrooms/level_0` through `level_5`. The old data JAR is ignored. Previously generated chunks and player builds stay in place. Only new chunks get the new layout and working thresholds. At boundaries, old walls and floor heights can interrupt new passages. Use `/horror backrooms room` to explore farther out or the crouch gesture to leave. Pre-0.4.53 dimensions remain available for recovery. No world reset is needed.
+The saved dimension IDs remain `serversidehorror:vanilla_backrooms/level_0` through `level_5`. Previously generated chunks and player builds stay in place. Only new chunks get the new layout and working thresholds. At boundaries, old walls and floor heights can interrupt new passages. Use `/horror backrooms room` to explore farther out or the crouch gesture to leave. Older dimensions remain available for recovery. No world reset is needed.

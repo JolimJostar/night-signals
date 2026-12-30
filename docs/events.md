@@ -15,14 +15,11 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`starer`](settings.md#starer) | `watchers` | private | `/horror starer` | `spawnFakePlayer` | Stage a visible-name apparition |
 | [`random_starer`](settings.md#random_starer) | `watchers` | private | — | — | Roll an independent appearance from eligible profiles |
 | [`jumpscare`](settings.md#jumpscare) | `scares` | private | `/horror jumpscare` | `particleJumpScare` | Display a particle design, play a cue or use both |
-| [`break_torches`](settings.md#break_torches) | `torches` | edit | `/horror torches` | `breakTorches` | Removed to preserve standing and wall torches |
-| [`replace_torches`](settings.md#replace_torches) | `torches` | edit | `/horror redstone` | `replaceTorches` | Removed to prevent torch conversion and redstone activation |
 | [`lightning`](settings.md#lightning) | `weather` | tracked | `/horror lightning` | `hitPlayerLightning` | Show a cosmetic strike without a world entity |
 | [`mining`](settings.md#mining) | `sounds` | private | `/horror mining` | `fakeMining` | Simulate a hidden miner, including optional retreat, torch or sprint |
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a nearby walk along a fixed path |
 | [`sprint`](settings.md#sprint) | `movement` | private | `/horror sprint` | `fakeSprint` | Rush up behind the viewer, following turns and movement |
 | [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | — | Echo the viewer's real step rhythm |
-| [`leaves`](settings.md#leaves) | `terrain` | edit | `/horror leaves` | `removeLeaves` | Removed to preserve foliage and the blocks it supports |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | — | Play a private splash at an open water surface |
 | [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | — | Nearby mobs silently face you even during combat, then resume together |
 | [`void_loop`](settings.md#void_loop) | `visitors` | private | `/horror chain void` | — | Accelerating private void deaths followed by a departure |
@@ -32,7 +29,6 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`bed_sign`](settings.md#bed_sign) | `hauntings` | edit | `/horror bedsign` | — | Place a real sign with one of the player’s own messages at the foot of their respawn bed |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | — | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | — | Build a dungeon in empty space and move the viewer inside |
-| [`fire`](settings.md#fire) | `hazards` | edit | `/horror fire` | `startRandomFire` | Removed to prevent fire spread |
 | [`long_night`](settings.md#long_night) | `time` | clock | `/horror night` | `setLongNight` | Pause and release the shared Overworld clock |
 | [`stuck_door`](settings.md#stuck_door) | `hauntings` | private | `/horror door` | — | Briefly block one viewer's use of an eligible door |
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | — | Remember and reopen a real closed door |
@@ -43,8 +39,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect
-the Overworld. Rows marked **Removed** keep their old names
-for compatibility. Commands refuse those effects even if an older file enables them.
+the Overworld. Mob encounters affect nearby creatures that other players can see.
 
 ## Automatic defaults
 
@@ -83,8 +78,7 @@ Odds are per eligible trigger. Disabled rolls keep their configured odds for lat
 
 ## Flat config keys
 
-An old enable flag controls natural activity. Use the new
-event's `enabled` to block commands too. [Migration](configuration.md) covers inheritance, lists and exceptions.
+Flat enable flags control automatic activity. Set `events.<id>.enabled` to false to block commands too. [Migration](configuration.md) covers inheritance, lists and exceptions.
 
 | ID | Old enable key | Old chance key |
 | --- | --- | --- |
@@ -95,17 +89,13 @@ event's `enabled` to block commands too. [Migration](configuration.md) covers in
 | `starer` | `starer_enable` | `starer_chance` |
 | `random_starer` | `random_starer_enable` | `random_starer_chance` |
 | `jumpscare` | `jumpscare_enable` | `jumpscare_chance` |
-| `break_torches` | `break_torches_enable` | `break_torches_chance` |
-| `replace_torches` | `replace_torches_enable` | `replace_torches_chance` |
 | `lightning` | `random_lightning_enable` | `random_lightning_chance` |
 | `mining` | `fake_mining_enable` | `fake_mining_chance` |
 | `steps` | `fake_steps_enable` | `fake_steps_chance` |
 | `mimic` | `mimic_steps_enable` | `mimic_steps_chance` |
-| `leaves` | `removing_leaves_enable` | `removing_leaves_chance` |
 | `splash` | `scary_sound_enable` | `scary_sound_chance` |
 | `bedrock` | `joining_on_bedrock_enable` | `joining_on_bedrock_chance` |
 | `dungeon` | `joining_in_dungeon_enable` | `joining_in_dungeon_chance` |
-| `fire` | `burn_down_house_enable` | `burn_down_house_chance_per_wake_up` |
 | `long_night` | `long_night_enable` | `long_night_chance` |
 | `stuck_door` | `stuck_door_enable` | `stuck_door_chance` |
 | `door_reopen` | `haunted_doors_enable` | `door_reopen_chance` |
