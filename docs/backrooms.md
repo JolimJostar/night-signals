@@ -1,16 +1,28 @@
-# Vanilla Backrooms on Night Signals 26.3
+# Backrooms
 
-## Install the room data
+Night Signals generates six shared dimensions and a boiler floor using built-in terrain code and vanilla blocks. No second mod, resource pack, template JAR or download is needed. [Vanilla Backrooms](https://modrinth.com/mod/vanilla_backrooms) and [The Backrooms](https://modrinth.com/mod/backrooms-server) inspired the layout. The rooms are original. There are no special loot tables, drinks or keys.
 
-Use [Vanilla Backrooms 0.1.2 for Minecraft 1.21.11](https://modrinth.com/mod/vanilla_backrooms/version/3VkwneNB) by Fawnoculus and OrdenEnderman (GPL-3.0). Put the unmodified file `Vanilla-Backrooms-0.1.2+1.21.11.jar` in the Minecraft **config** directory beside `mods`. Keep the 1.21.11 JAR out of `mods`. Only Night Signals runs on 26.3. On a dedicated server, only the server needs this file.
+## Survival
 
-From this checkout, `python tools/vanilla_backrooms.py "<path to Minecraft>/config"` downloads and verifies that release. Restart Minecraft or the server after installation. The startup log should report `Vanilla Backrooms loaded 132 templates from 44 pools`. A missing or changed file disables entry and leaves the exit commands available. Night Signals makes no network requests to install room data at runtime.
+With automatic events enabled, three successful suffocation hits during one continuous encounter inside an Overworld block trigger a Level 0 entry attempt. Damage still applies. Getting clear resets the count. Entry requires safe nearby footing for the return trip. The mod never digs out the player or replaces a block to make space.
+
+Look for **black floor tiles between golden lights**. Step on them to advance to the next enabled level. The route runs from 0 through 5, down to the boiler room, then back outside. If the boiler is disabled, the hotel exit returns you directly. The last enabled destination always leads back to the first saved outside location.
+
+**Crouch and look straight up for five seconds** to leave without commands. This works even if new entries are disabled. If the saved position is blocked or missing, this gesture uses the emergency spawn exit.
+
+For a quick test in a separate instance, use the [Backrooms test preset](../examples/backrooms-test/serversidehorror.json) as `config/serversidehorror.json` and restart. It keeps manual commands on, enables only Backrooms for automatic events and skips both grace checks for travel. In Survival, enter with `/horror backrooms` and walk east to X 72, Z 22 in a freshly generated lobby. The marked floor leads to the garage. For the remaining levels, look near X 14, Z 8. Test the crouch exit from any floor.
+
+## Generation
+
+Level 0 opens in a 48 × 48 atrium with a clear 20 × 20 center. Outside, each 48 × 48 area has a one-in-three chance of partitioned rooms and open doorways. The others use open halls assembled from 4 × 4 cells with pillars, short walls, turns and occasional repeated patterns. The generator connects walkable floor within each chunk and aligns openings across chunk edges. Each area outside the atrium has a threshold near its center.
+
+The garage, utility halls, station, office, hotel and boiler floor use mirrored 32 × 32 groups with a marked passage in each. The hotel and boiler share a dimension. Terrain generation writes only inside the chunk being built.
 
 ## Entry controls
 
-In [v2 settings](settings.md#backrooms), `events.backrooms.enabled` controls new visits. Its `tuning.levels` lists destinations from 0 to 5. The `boiler`, `room` and `next` switches can disable the shortcuts independently. The next-level command skips unavailable levels. `capabilities.travel` also gates the bedrock and dungeon relocations.
+In [v2 settings](settings.md#backrooms), use `events.backrooms.tuning.noclip`, `suffocationHits` and `automaticTransitions` to control survival travel. The event's `oneIn` applies once per qualifying suffocation encounter. A value of zero disables natural travel. Automatic entry and crossings respect the event whitelist, grace settings, source dimension filters and travel policy. Include the level dimensions as well as the Overworld if using an allowlist. Manual-only configurations keep automatic travel off.
 
-The event's `dimensions` and `excludedDimensions` refer to the source of the trip. Use `naturalDimensions.exclude` for quiet rooms where manual tests should still work, for example `serversidehorror:vanilla_backrooms/level_2`. Restart after editing. Existing dimensions remain available for saved players. The leave and emergency spawn commands still work if new visits are disabled or room data is unavailable.
+`events.backrooms.enabled` controls new visits. Its `tuning.levels` lists destinations from 0 to 5. The `boiler` switch controls the lower floor. The `room` and `next` switches control the respective commands. The next-level command skips unavailable levels. `capabilities.travel` also gates the bedrock and dungeon relocations. Restart after editing.
 
 ## Travel
 
@@ -26,16 +38,10 @@ Singleplayer owners can use these commands in Survival with cheats off. Guests a
 | `/horror backrooms 5` | Terror Hotel |
 | `/horror backrooms boiler` | Boiler floor beneath the Level 5 hotel |
 
-Use `/horror backrooms next` to tour 0 through 5, the boiler floor, then 0. The longer selector works too, for example `/horror backrooms level 3`. Use `/horror backrooms room` near the entrance to jump out to segment 16, then continue east one segment per command. Repeated rooms are possible. Each level has a fixed entrance pool.
+Use `/horror backrooms next` to tour 0 through 5, the boiler floor, then 0. The longer selector works too, for example `/horror backrooms level 3`. Use `/horror backrooms room` near the entrance to jump out to segment 16, then continue east one segment per command. Repeated rooms are possible.
 
 `/horror backrooms leave` returns to the first saved outside location. If it is blocked, clear the obstruction or use `/horror backrooms spawn` for an emergency exit to world spawn.
 
 ## Upgrading an existing save
 
-Each level starts fresh in `serversidehorror:vanilla_backrooms/level_0` through `level_5`. Old dimensions stay on disk. If you log in inside an older layout, run a numbered command to travel directly to the corresponding new level or use `leave`. The previous mixing option is ignored. No save reset is needed.
-
-## How close is the generation?
-
-Night Signals reads the original weighted pools and structure templates directly from the verified archive. The 26.3 generator places 48 by 48 segments with the original distance bands, parking regions, rotation rules and nested rooms. It places the part of each structure inside each chunk as terrain generates. The old custom layouts and extra pool are gone.
-
-This is a generation adapter. The 1.21.11 Java code never runs. Exact random choices, particularly nested rooms, can differ for a given seed. Lights use lit vanilla lamps without flickering, sky panels use light blue concrete, and transition and command markers are inert. The adapter skips entity and block entity data such as sign text and inventories. Travel remains command-only. There are no automatic level changes or survival entry triggers.
+The saved dimension IDs remain `serversidehorror:vanilla_backrooms/level_0` through `level_5`. The old data JAR is ignored. Previously generated chunks and player builds stay in place. Only new chunks get the new layout and working thresholds. At boundaries, old walls and floor heights can interrupt new passages. Use `/horror backrooms room` to explore farther out or the crouch gesture to leave. Pre-0.4.53 dimensions remain available for recovery. No world reset is needed.

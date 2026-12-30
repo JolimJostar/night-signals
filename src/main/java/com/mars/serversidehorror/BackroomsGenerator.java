@@ -22,18 +22,17 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-/** A chunk-local adapter for the upstream 48-block grid. Adjacent chunks select the
- * same plan without a shared RNG, persistent marker blocks or writes to neighbours. */
+/** Only writes the generating chunk. Old pre-0.4.53 dimensions remain exit-only. */
 final class BackroomsGenerator extends FlatLevelSource {
+    static final int SIDE = 48;
+    static final int BOILER_Y = -12;
     final BackroomsLevel level;
-    final VanillaBackrooms source;
     private final long seed;
 
-    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level, VanillaBackrooms source) {
-        super(settings(registries, source != null));
+    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level) {
+        super(settings(registries, level != null));
         this.level = level;
         this.seed = seed;
-        this.source = source;
     }
 
     private static FlatLevelGeneratorSettings settings(RegistryAccess registries, boolean active) {
@@ -50,24 +49,18 @@ final class BackroomsGenerator extends FlatLevelSource {
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random,
             StructureManager structures, BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> neighbors) {
         var terrain = super.buildTerrain(chunk, blender, random, structures, biomes, region, neighbors);
-        if (source == null) return terrain;
+        if (level == null) return terrain;
         return terrain.thenApply(this::place);
     }
 
     private ChunkAccess place(ChunkAccess chunk) {
-        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
-        int side = VanillaBackrooms.SIDE;
-        int rx = Math.floorDiv(x0,side), rz = Math.floorDiv(z0,side);
-        var pos = new BlockPos.MutableBlockPos();
-        for (var piece : source.plan(level, seed, rx, rz)) {
-            int px = rx * side + piece.x(), pz = rz * side + piece.z();
-            int width = piece.template().width;
-            for (int z = Math.max(z0,pz); z < Math.min(z0+16,pz+width); z++)
-                for (int x = Math.max(x0,px); x < Math.min(x0+16,px+width); x++)
-                    for (int y = 0; y < piece.template().height; y++) {
-                        var state = piece.state(x-px,y,z-pz);
-                        chunk.setBlockState(pos.set(x,piece.y()+y,z), state);
-                    }
+        if (level == BackroomsLevel.LOBBY) {
+            LobbyLayout.generate(chunk, seed);
+        } else {
+            // The hotel threshold's backing block is embedded in the boiler ceiling.
+            if (level == BackroomsLevel.HOTEL)
+                new BackroomsWings(chunk, seed, BackroomsWings.Floor.BOILER).build();
+            new BackroomsWings(chunk, seed, BackroomsWings.Floor.valueOf(level.name())).build();
         }
         return chunk;
     }

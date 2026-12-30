@@ -21,9 +21,9 @@ public final class LoadCheck {
         require(config.enabled != disabled, "startup enabled " + profile);
         require(ConfigFile.status().startsWith("legacy") == profile.startsWith("legacy"), "startup format " + profile);
         require(ConfigFile.status().startsWith("invalid") == profile.equals("invalid"), "invalid status " + profile);
-        boolean noData = profile.equals("missing") || profile.equals("mismatch");
+        boolean standalone = profile.equals("missing") || profile.equals("mismatch");
         for (var level : BackroomsLevel.values()) {
-            boolean active = !disabled && !noData && (!profile.equals("limited") || level.number == 2);
+            boolean active = !disabled && (!profile.equals("limited") || level.number == 2);
             require((server.getLevel(level.key) != null) == active, "startup dimensions " + profile + level);
         }
         var legacy = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse("serversidehorror:backrooms_1")));
@@ -71,7 +71,14 @@ public final class LoadCheck {
                 for (int i = 0; i < 100; i++) NaturalEvents.tick(player);
                 for (var id : ALL) require(!state.has(id), "unexpected automatic event " + id);
             }
-            if (disabled || noData || profile.equals("limited")) {
+            if (standalone) {
+                require(BackroomsCheck.command(player, "") == 1 && BackroomsLevel.current(player.level()) == BackroomsLevel.LOBBY,
+                        "standalone lobby " + profile);
+                require(BackroomsCheck.command(player, " 5") == 1 && BackroomsCheck.command(player, " boiler") == 1
+                        && player.getY() < 1 && BackroomsCheck.command(player, " leave") == 1 && player.level() == level,
+                        "standalone hotel and return " + profile);
+            }
+            if (disabled || profile.equals("limited")) {
                 require(BackroomsCheck.command(player, "") == 0 && player.level() == level, "unexpected entry " + profile);
                 if (profile.equals("limited")) {
                     require(BackroomsCheck.command(player, " 2") == 1 && BackroomsCheck.command(player, " leave") == 1,

@@ -898,6 +898,11 @@
     "backrooms": {
       "enabled": true,
       "manual": true,
+      "natural": false,
+      "oneIn": 1,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
       "dimensions": [],
       "excludedDimensions": [],
       "tuning": {
@@ -911,7 +916,10 @@
         ],
         "boiler": true,
         "next": true,
-        "room": true
+        "room": true,
+        "noclip": true,
+        "suffocationHits": 3,
+        "automaticTransitions": true
       }
     }
   }

@@ -2,6 +2,11 @@ package com.mars.serversidehorror.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
 import com.mars.serversidehorror.NaturalEvents;
+import com.mars.serversidehorror.EventCatalog;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.mars.serversidehorror.PlayerMemory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,10 +21,17 @@ public class ServerPlayerMixin {
         if (player.connection != null) PlayerMemory.respawnChanged(player);
     }
 
+    @Inject(method = "hurtServer", at = @At("RETURN"))
+    private void nightSignalsWall(ServerLevel world, DamageSource damage, float amount,
+                                  CallbackInfoReturnable<Boolean> result) {
+        if (result.getReturnValueZ() && damage.is(DamageTypes.IN_WALL))
+            EventCatalog.suffocating((ServerPlayer)(Object)this);
+    }
+
     @Inject(method = "tick", at = @At("TAIL"))
     private void tick(CallbackInfo ci) {
         ServerPlayer self = (ServerPlayer)(Object)this;
-        if (self.isAlive() && !self.hasDisconnected()) NaturalEvents.tick(self);
+        if (self.isAlive() && !self.hasDisconnected() && !EventCatalog.backroomsTick(self)) NaturalEvents.tick(self);
     }
 
     @Inject(method = "stopSleepInBed", at = @At("TAIL"))

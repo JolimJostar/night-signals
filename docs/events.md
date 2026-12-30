@@ -39,7 +39,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`door_unload`](settings.md#door_unload) | `hauntings` | edit | — | — | Open eligible doors during chunk unload |
 | [`copy`](settings.md#copy) | `watchers` | private | `/horror copy` | — | Use the viewer's appearance while keeping watcher behavior |
 | [`legacy_sound`](settings.md#legacy_sound) | `sounds` | private | — | `playScarySound` | Play a sound from a list with /playScarySound |
-| [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Visit a Backrooms level or room while preserving return access |
+| [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | — | Enter through suffocation or commands and cross marked floors between Backrooms levels |
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect
@@ -79,7 +79,7 @@ Odds are per eligible trigger. Disabled rolls keep their configured odds for lat
 | `door_unload` | unload | yes | 500 | yes | — |
 | `copy` | command | — | — | — | — |
 | `legacy_sound` | command | — | — | — | — |
-| `backrooms` | command | — | — | — | — |
+| `backrooms` | noclip | yes | 1 | yes | yes |
 
 ## Flat config keys
 

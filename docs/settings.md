@@ -719,9 +719,9 @@ Use `events.legacy_sound.tuning` for these settings.
 
 ## backrooms
 
-Visit a Backrooms level or room while preserving return access.
+Enter through suffocation or commands and cross marked floors between Backrooms levels.
 
-Fields under `events.backrooms` include `enabled`, `manual`, `dimensions`, `excludedDimensions`.
+Fields under `events.backrooms` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 Use `events.backrooms.tuning` for these settings.
 
@@ -731,3 +731,6 @@ Use `events.backrooms.tuning` for these settings.
 | `boiler` | `true` | boolean | Allow the lower hotel boiler area |
 | `next` | `true` | boolean | Allow the next-level shortcut |
 | `room` | `true` | boolean | Allow the room shortcut |
+| `noclip` | `true` | boolean | Allow survival entry after sustained Overworld suffocation |
+| `suffocationHits` | `3` | integer 1 to 10 | Consecutive successful in-wall hits before one entry roll |
+| `automaticTransitions` | `true` | boolean | Walk over a marked black threshold to advance or return |

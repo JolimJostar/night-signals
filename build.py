@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "build"
-DIST = OUT / "libs" / "night-signals-26.3-0.5.20.jar"
+DIST = OUT / "libs" / "night-signals-26.3-0.5.21.jar"
 SERVER_URL = "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar"
 SERVER_SHA = "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64"
 
@@ -132,16 +132,14 @@ def test(files, temp, smoke, api=None, profile="", content=None):
     if api:
         shutil.copy2(api, mods)
     (game / "server.properties").write_text("level-name=temporary\n", encoding="utf-8")
-    from tools.vanilla_backrooms import NAME, dependency
     config = game / "config"
     config.mkdir()
     path = config / "serversidehorror.json"
     if content is not None:
         path.write_bytes(content)
     if profile == "mismatch":
-        (config / NAME).write_bytes(b"wrong artifact")
-    elif profile != "missing":
-        shutil.copy2(dependency(OUT / "dependencies"), config)
+        # A leftover data-only JAR from older installs must be ignored.
+        (config / "Vanilla-Backrooms-0.1.2+1.21.11.jar").write_bytes(b"wrong artifact")
     shutil.copy2(smoke, mods)
     label = (("api-" if api else "") + profile) if profile else ("api" if api else "loader")
     mod = mods / "night-signals.jar"

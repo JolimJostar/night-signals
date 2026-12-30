@@ -25,83 +25,161 @@ public final class BackroomsCheck {
     }
 
     private static void generation(MinecraftServer server) {
-        var lobby = BackroomsLevel.LOBBY;
-        check(VanillaBackrooms.pool(lobby, 0, 0, 0).equals("level_0/start"), "start");
-        check(VanillaBackrooms.pool(lobby, 0, -2, 0).equals("level_0/ring0"), "inner ring");
-        check(VanillaBackrooms.pool(lobby, 0, -2, 1).equals("level_0/ring1"), "radial threshold");
-        check(VanillaBackrooms.pool(lobby, 0, 19, 0).equals("level_0/ring9"), "outer ring");
-        check(VanillaBackrooms.pool(BackroomsLevel.HOTEL, 0, 17, 0).equals("level_5/ring4"), "hotel edge");
+        int suites=0, count=0, open=0;
+        for (int x=-16;x<=16;x++) for (int z=-16;z<=16;z++) {
+            var plan=new LobbyLayout(2468,x,z);
+            var repeat=new LobbyLayout(2468,x,z);
+            var east=new LobbyLayout(2468,x+1,z);
+            var south=new LobbyLayout(2468,x,z+1);
+            int crossX=0,crossZ=0;
+            for (int n=0;n<16;n++) {
+                if (!plan.wall(15,n) && !east.wall(0,n)) crossX++;
+                if (!plan.wall(n,15) && !south.wall(n,0)) crossZ++;
+            }
+            check(crossX>=3 && crossZ>=3,"broken lobby seam "+x+","+z);
+            var reach=new java.util.HashSet<Integer>();
+            var queue=new java.util.ArrayDeque<Integer>();
+            queue.add(136);
+            while (!queue.isEmpty()) {
+                int i=queue.remove();
+                if (plan.wall(i%16,i/16) || !reach.add(i)) continue;
+                if (i%16>0) queue.add(i-1);
+                if (i%16<15) queue.add(i+1);
+                if (i>=16) queue.add(i-16);
+                if (i<240) queue.add(i+16);
+            }
+            for (int i=0;i<256;i++) {
+                boolean wall=plan.wall(i%16,i/16);
+                check(wall==repeat.wall(i%16,i/16),"non-deterministic layout");
+                check(wall!=reach.contains(i),"isolated lobby floor");
+            }
+            if (plan.suite()) suites++;
+            open+=reach.size();
+            count++;
+        }
+        check(suites>count/5 && suites<count/2 && open>count*256*0.68 && open<count*256*0.93,
+                "mix of suites and halls with room to walk");
+        System.out.println("NIGHTCHECK OK lobby connectivity "+count+" chunks, "+suites+" suites, "
+                +open*100/(count*256)+"% open");
         for (var area : BackroomsLevel.values()) {
-            var world = server.getLevel(area.key);
-            check(world != null && BackroomsLevel.current(world) == area, "missing " + area);
-            var source = ((BackroomsGenerator)world.getChunkSource().getGenerator()).source;
-            check(source != null, "missing data");
-            var seen = new HashSet<String>();
-            boolean parking = false, nested = false;
-            for (int x = -25; x <= 25; x++) for (int z = -25; z <= 25; z++) {
-                var plan = source.plan(area, 2468, x, z);
-                var parent = plan.getFirst();
-                check(plan.equals(source.plan(area, 2468, x, z)), "generation depends on order");
-                check(parent.y() + parent.template().anchor == 1, "wrong jigsaw height");
-                seen.add(parent.template().key);
-                if (parent.template().key.contains("/parking/")) {
-                    parking = true;
-                    check(parent.rotation() == 0, "rotated garage");
+            var world=server.getLevel(area.key);
+            check(world!=null && BackroomsLevel.current(world)==area,"missing "+area);
+            for (var start : new int[]{0,-48}) {
+                int lights=0;
+                var chunks = new HashSet<net.minecraft.world.level.ChunkPos>();
+                int feet=area==BackroomsLevel.OFFICE ? 1 : 2;
+                for (int x=start;x<start+48;x++) for (int z=start;z<start+48;z++) {
+                    var pos=new BlockPos(x,feet,z);
+                    var chunk=world.getChunkAt(pos);
+                    chunks.add(chunk.getPos());
+                    check(!chunk.getBlockState(pos.below()).isAir(),"floor "+area);
+                    for (int y=feet;y<=feet+8;y++) {
+                        var state=chunk.getBlockState(pos.atY(y));
+                        if (state.getLightEmission()>0) lights++;
+                        check(!state.is(Blocks.COMMAND_BLOCK) && !state.is(Blocks.JIGSAW)
+                                && !state.is(Blocks.CHEST) && !state.is(Blocks.BARREL),"marker or loot");
+                        if (area==BackroomsLevel.LOBBY && x>=14 && x<34 && z>=14 && z<34 && y<8)
+                            check(state.isAir(),"cramped spawn "+pos);
+                    }
                 }
-                if (area == BackroomsLevel.UTILITY) check(parent.rotation() == 0, "rotated pipes");
-                if (plan.size() > 1) {
-                    nested = true;
-                    check(plan.size() == 5, "missing child");
-                    for (var p : plan.subList(1,5)) check(p.template().width == 23 &&
-                            (p.x()==1 || p.x()==24) && (p.z()==1 || p.z()==24), "child outside frame");
-                }
+                check(chunks.size()==9 && lights>0,"incomplete or unlit "+area);
+                check(Backrooms.landing(world,area,start/48,start/48,false)!=null,"unsafe landing "+area);
             }
-            check(seen.size() > 4, "insufficient variety " + area);
-            if (area == BackroomsLevel.GARAGE) check(parking, "missing parking");
-            if (area == lobby || area == BackroomsLevel.GARAGE) check(nested, "missing multirooms");
-            var home = source.plan(area, world.getSeed(), 0, 0);
-            check(home.getFirst().template().key.equals("level_" + area.number + "/start"), "wrong start");
-            inspect(world, home, 0, 0);
-            inspect(world, source.plan(area, world.getSeed(), -3, 2), -3, 2);
-            if (nested) {
-                boolean placed = false;
-                for (int x = 0; x <= 48 && !placed; x++) for (int z = 0; z <= 48; z++) {
-                    var plan = source.plan(area, world.getSeed(), x, z);
-                    if (plan.size() != 5) continue;
-                    inspect(world, plan, x, z);
-                    placed = true;
-                    break;
-                }
-                check(placed, "missing nested room in test world");
-            }
-            System.out.println("NIGHTCHECK OK original pools " + area + " distinct roots " + seen.size());
+            System.out.println("NIGHTCHECK OK independent terrain "+area);
         }
     }
 
-    private static void inspect(ServerLevel world, java.util.List<VanillaBackrooms.Piece> plan, int rx, int rz) {
-        var chunks = new HashSet<net.minecraft.world.level.ChunkPos>();
-        int lights = 0;
-        for (int x = 0; x < 48; x++) for (int z = 0; z < 48; z++) {
-            var pos = new BlockPos(rx*48+x, 1, rz*48+z);
-            var chunk = world.getChunkAt(pos);
-            chunks.add(chunk.getPos());
-            var parent = plan.getFirst();
-            for (int y = parent.y(); y < parent.y() + parent.template().height; y++) {
-                var expected = parent.state(x,y-parent.y(),z);
-                for (var p : plan.subList(1,plan.size())) {
-                    int u=x-p.x(), v=y-p.y(), w=z-p.z();
-                    if (u>=0 && u<23 && w>=0 && w<23 && v>=0 && v<4) expected = p.state(u,v,w);
-                }
-                var actual = chunk.getBlockState(pos.atY(y));
-                check(!actual.is(Blocks.JIGSAW) && !actual.is(Blocks.COMMAND_BLOCK), "active marker");
-                if (actual.getLightEmission() > 0) lights++;
-                if (expected != actual && !(expected.isAir() && actual.isAir()))
-                    throw new AssertionError(parent.template().key + " " + pos.atY(y) + " expected " + expected + " got " + actual);
+    private static boolean travelTick(ServerPlayer p) {
+        boolean moved=EventCatalog.backroomsTick(p);
+        if (p.isChangingDimension()) p.hasChangedDimension();
+        return moved;
+    }
+
+    private static void cross(ServerPlayer p, int x, int y, int z) {
+        var feet=new BlockPos(x,y,z);
+        var world=p.level();
+        world.getChunkAt(feet);
+        check(BackroomsSurvival.marked(world,feet.below()) && world.isEmptyBlock(feet)
+                && world.isEmptyBlock(feet.above()),"threshold "+feet+" in "+world.dimension());
+        p.snapTo(x+0.5,y,z+0.5,0,0);
+        p.setOnGround(true);
+        check(travelTick(p) && (p.level()!=world || p.getY()!=y),"automatic crossing "+world.dimension());
+    }
+
+    private static void survival(ServerPlayer p, ServerPlayer other, BlockPos start) {
+        var world=p.level();
+        var server=world.getServer();
+        var data=world.getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
+        var head=start.above();
+        var old=world.getBlockState(head);
+        var floor=start.east().below();
+        var before=world.getBlockState(floor);
+        var health=p.getHealth();
+        try (var config=new TestSettings()) {
+            TestSettings.operator(p,false);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            config.only("backrooms").isolate(EventId.BACKROOMS).set("manual",false)
+                    .set("events.backrooms.tuning.suffocationHits",2).apply();
+            world.setBlock(head,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            world.setBlock(floor,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+            p.snapTo(start,0,0);
+            check(p.isInWall(),"real suffocation");
+            config.set("eventWhitelist",java.util.List.of("SomeoneElse")).apply();
+            for (int i=0;i<2;i++) {
+                EventCatalog.suffocating(p);
+                check(!travelTick(p),"whitelist must gate entry");
             }
+            config.set("eventWhitelist",java.util.List.of()).set("events.backrooms.tuning.noclip",false).apply();
+            for (int i=0;i<2;i++) {
+                EventCatalog.suffocating(p);
+                check(!travelTick(p),"noclip switch");
+            }
+            config.set("events.backrooms.tuning.noclip",true).apply();
+            for (int i=0;i<2;i++) {
+                p.damageCooldownTime=0; // Simulate successive damage windows in this single GameTest tick.
+                check(p.hurtServer(world,world.damageSources().inWall(),1),"accepted in-wall hit "+i);
+                check(travelTick(p)==(i==1),"sustained wall damage "+i);
+            }
+            check(BackroomsLevel.current(p.level())==BackroomsLevel.LOBBY && other.level()==world,
+                    "survival entry is personal");
+            var returnPoint=data.get(p);
+            check(returnPoint!=null && TravelSafety.clear(world,returnPoint.pos(),false),"clear return");
+            config.set("events.backrooms.tuning.automaticTransitions",false).apply();
+            p.snapTo(72.5,2,22.5,0,0);
+            p.setOnGround(true);
+            check(!travelTick(p),"automatic transition switch");
+            config.set("events.backrooms.tuning.automaticTransitions",true).apply();
+            p.setOnGround(false);
+            check(!travelTick(p),"airborne above threshold");
+            cross(p,72,2,22);
+            for (int i=1;i<=5;i++) {
+                check(BackroomsLevel.current(p.level()).number==i && data.get(p).equals(returnPoint),
+                        "progress and saved origin "+i);
+                cross(p,14,i==4 ? 1 : 2,8);
+            }
+            check(p.getY()<1 && BackroomsLevel.current(p.level())==BackroomsLevel.HOTEL,"boiler transition");
+            cross(p,14,BackroomsGenerator.BOILER_Y,8);
+            check(p.level()==world && p.position().equals(returnPoint.pos()) && data.get(p)==null
+                    && world.getBlockState(head).is(Blocks.STONE),"automatic safe exit");
+            var lobby=server.getLevel(BackroomsLevel.LOBBY.key);
+            data.set(p,returnPoint);
+            check(p.teleportTo(lobby,24,2,24,java.util.Set.of(),0,-90,true),"emergency setup");
+            p.hasChangedDimension();
+            config.set("enabled",false).apply();
+            p.setShiftKeyDown(true);
+            for (int i=0;i<99;i++) travelTick(p);
+            check(p.level()==lobby,"short crouch");
+            travelTick(p);
+            check(p.level()==world && data.get(p)==null,"non-operator recovery after disable");
+            System.out.println("NIGHTCHECK OK survival noclip, all automatic transitions, safe return and unprivileged recovery");
+        } finally {
+            world.setBlock(head,old,Block.UPDATE_NONE);
+            world.setBlock(floor,before,Block.UPDATE_NONE);
+            p.setShiftKeyDown(false);
+            p.setHealth(health);
+            TestSettings.operator(p,true);
+            PlayerEvents.stop(p);
         }
-        check(chunks.size()==9, "incomplete segment");
-        if (rx == 0 && rz == 0) check(lights > 0, "dark entrance");
-        System.out.println("NIGHTCHECK OK placed " + plan.getFirst().template().key + " lights " + lights);
     }
 
     static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
@@ -109,7 +187,9 @@ public final class BackroomsCheck {
         var level = server.overworld();
         var p = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p,
-                CommonListenerCookie.createInitial(profile, false));
+                CommonListenerCookie.createInitial(profile, false)) {
+            @Override public boolean hasClientLoaded() { return true; }
+        };
         p.snapTo(at.getX() + .5, at.getY(), at.getZ() + .5, 37, -10);
         TestSettings.operator(p, true);
         server.getPlayerList().getPlayers().add(p);
@@ -214,6 +294,7 @@ public final class BackroomsCheck {
                 check(command(a, " leave") == 1 && origin.equals(new BackroomsReturns.Origin(a)), "return " + step);
             }
             check(command(a, " boiler") == 1 && command(a, " spawn") == 1 && a.level() == world, "spawn exit");
+            survival(a,b,first);
             System.out.println("NIGHTCHECK OK all six levels plus boiler, tour, room, direct and return");
             System.out.println("NIGHTCHECK OK Level 0 two players, saved return, blocked destination, emergency exit");
         } finally {

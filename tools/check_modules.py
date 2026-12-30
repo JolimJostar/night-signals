@@ -31,7 +31,7 @@ MODULES = {
     "DUNGEON": "DungeonEntry",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
-    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns VanillaBackrooms",
+    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout BackroomsWings BackroomsSurvival",
     "WATCHER STARER RANDOM_STARER COPY": (
         "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),

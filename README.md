@@ -1,6 +1,6 @@
-# Night Signals 0.5.20 for Minecraft Java 26.3
+# Night Signals 0.5.21 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.20.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.21.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -38,7 +38,7 @@ Previously generated traps remain in place and can still activate. The update do
 
 ## Backrooms
 
-For command-only travel to Levels 0 through 5, [install the original Vanilla Backrooms room data](docs/backrooms.md) in `config`. Enter with `/horror backrooms`, tour with `/horror backrooms next` or go straight to the lower floor of the Level 5 hotel with `/horror backrooms boiler`. Use `/horror backrooms leave` to return. The new dimensions keep older rooms separate.
+[Backrooms](docs/backrooms.md) generates Levels 0–5 and the boiler floor inside Night Signals. With automatic events enabled, sustained suffocation can send you to Level 0. Step on black floor tiles flanked by golden lights to advance. Crouch and look straight up for five seconds to leave. Test with `/horror backrooms`, `/horror backrooms next` and `/horror backrooms leave`.
 
 ## Multiplayer events
 
@@ -265,7 +265,7 @@ python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --pr
 
 The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, Overworld registry checks, the dungeon template and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
 
-Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, and missing, mismatched or limited Backrooms data. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use. The optional room data stays outside the mod JAR.
+Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, restricted Backrooms routes and successful entry with absent or obsolete room archives. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 

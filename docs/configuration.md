@@ -106,6 +106,8 @@ The miner can end quietly or retreat on arrival, with relative weights of four t
 
 Automatic events run only in the Overworld. Manual tests remain possible elsewhere, except for this visitor in the End. The fictional visitor chooses from its own messages. An empty message list makes a silent entry. Each visitor type has its own `minMessageTicks` and `maxMessageTicks`. A visitor who leaves before the minimum stays silent. A positive `manualDelayTicks` overrides this range for a scripted self-test. Backrooms travel skips omitted levels. Existing saves and exits remain accessible.
 
+[Backrooms](backrooms.md) needs no separate data file. Under `events.backrooms.tuning`, `noclip` enables Overworld entry after `suffocationHits` accepted hits (default 3). Set `automaticTransitions` to false to disable marked floors. A global Overworld-only filter also prevents automatic crossings inside the levels. Crouching while looking straight up for five seconds still works for recovery.
+
 ### Visitor dialogue
 
 The first startup creates [config/night-signals-chat.json](../src/main/resources/night-signals-chat.json). Edit that separate UTF-8 file and restart. Russian applies to everyone by default. Use `"language": "en"` for English.

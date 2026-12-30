@@ -48,11 +48,11 @@ enum EventId {
 
     COPY           (COMMAND,   WATCHERS,  PRIVATE, "copy",       null, 0),
     LEGACY_SOUND   (COMMAND,   SOUNDS,    PRIVATE, null,         null, 0, "playScarySound"),
-    BACKROOMS      (COMMAND,   TRAVEL,    TRIP, "backrooms",  null, 0);
+    BACKROOMS      (NOCLIP,    TRAVEL,    TRIP, "backrooms",  null, 1);
 
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, TORCHES, HAZARDS,
         TERRAIN, WEATHER, TIME, TRAVEL }
-    enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, COMMAND }
+    enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, NOCLIP, COMMAND }
     enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP }
 
     static final List<EventId> ALL = List.of(values());

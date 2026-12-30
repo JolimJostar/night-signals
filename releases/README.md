@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.21` | 26.3 | [0.5.21](night-signals-26.3-0.5.21.jar) | Built-in Backrooms, spacious Level 0, survival noclipping and automatic transitions |
 | `v0.5.20` | 26.3 | [0.5.20](night-signals-26.3-0.5.20.jar) | Handle Bedrock taps directly for stuck doors and keep Java interaction targets |
 | `v0.5.19` | 26.3 | [0.5.19](night-signals-26.3-0.5.19.jar) | Find deeper concealed tunnels under raised floors and send the opening hit immediately for mining commands |
 | `v0.5.18` | 26.3 | [0.5.18](night-signals-26.3-0.5.18.jar) | Remember sign text by author and place a real oak sign at the foot of their respawn bed |

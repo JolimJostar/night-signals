@@ -328,13 +328,16 @@ interface Tuning {
         }
     }
 
-    record Travel(List<Integer> levels, boolean boiler, boolean next, boolean room) implements Tuning {
+    record Travel(List<Integer> levels, boolean boiler, boolean next, boolean room,
+                  boolean noclip, int suffocationHits, boolean automaticTransitions) implements Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
             return levels.isEmpty() ? "No Backrooms levels enabled." : null;
         }
         Travel(ConfigReader r) {
             this(r.selection("levels", List.of(0, 1, 2, 3, 4, 5)),
-                    r.flag("boiler", true), r.flag("next", true), r.flag("room", true));
+                    r.flag("boiler", true), r.flag("next", true), r.flag("room", true),
+                    r.flag("noclip", true), r.integer("suffocationHits", 3, 1, 10),
+                    r.flag("automaticTransitions", true));
         }
     }
 }

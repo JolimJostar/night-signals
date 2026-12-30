@@ -118,6 +118,17 @@ public final class EventCatalog {
     static final Binding NEXT_ROOM = new Binding(BACKROOMS, Backrooms::nextRoom);
     static final Binding NIGHT_REACTION = new Binding(LONG_NIGHT, run -> true);
 
+    public static void suffocating(ServerPlayer player) {
+        if (EventPolicy.blocked(player, BACKROOMS, EventCause.NATURAL) == null)
+            BackroomsSurvival.hit(player);
+    }
+
+    public static boolean backroomsTick(ServerPlayer player) {
+        var level = player.level();
+        if (!BackroomsSurvival.tickPlayer(player)) return player.level() != level;
+        return EventRuntime.of(player).request(BACKROOMS, EventCause.NATURAL).started();
+    }
+
     static void prepare(ServerPlayer player) {
         // Passive interception must exist before the first use packet. Other parts are lazy.
         if (EventPolicy.eligible(player) && EventPolicy.blocked(Settings.current(), STUCK_DOOR, EventCause.NATURAL,
