@@ -36,6 +36,25 @@ test('each outcome gets one independent 100-point roll', () => {
   assert.throws(()=>Chain.roll(missed,[true,true],101));
 });
 
+test('editing a chance uses only that outcome’s quiet share and preserves its other choices',()=>{
+  const d = Chain.sample();
+  const [found,r] = d.rules;
+  const before = structuredClone(found);
+  const steps = structuredClone(r.choices[1]);
+  assert.equal(Chain.setChance(r,0,100),90);
+  assert.equal(Chain.remaining(r),0);
+  assert.deepEqual(r.choices[1],steps);
+  assert.equal(Chain.roll(r,[true,true],90).target,'mining');
+  assert.equal(Chain.roll(r,[true,true],91).target,'steps');
+  assert.equal(Chain.setChance(r,0,-5),0);
+  assert.equal(Chain.setChance(r,1,33.7),34);
+  assert.equal(Chain.remaining(r),66);
+  assert.throws(()=>Chain.setChance(r,1,NaN));
+  assert.deepEqual(found,before);
+  assert.deepEqual(Chain.validate(JSON.parse(JSON.stringify(d))),d);
+  assert.match(Chain.proposal(d),/34% → Walking footsteps/);
+});
+
 test('a shared event has one set of outcomes regardless of how it was reached',()=>{
   const d = Chain.sample();
   const watcher = Chain.addOutcome(d,'watcher','Player approaches');

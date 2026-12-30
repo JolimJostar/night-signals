@@ -6,7 +6,7 @@ Open [index.html](index.html) in a modern browser with the JavaScript and CSS fi
 
 1. Pick an event in the library. The number beside an event counts the outcomes you have defined. The source card shows the normal trigger or the default odds per eligible tick from the [event directory](../../docs/events.md).
 2. Select **Use suggested outcomes** or **Add outcome**. Click an outcome heading to rename it. Describe distinct ways the event could end. For example, distinguish discovering a mimic from leaving it undiscovered until the shriek.
-3. Use **Add follow-up** or drag an event onto an outcome. Set its chance, delay in seconds, required conditions and notes. New choices start at 25% or the remaining percentage, whichever is smaller.
+3. Use **Add follow-up** or drag an event onto an outcome. Drag the slider or type a percentage directly on the follow-up card. Each choice can use the remaining **End quietly** percentage. Other choices keep their odds. Use the side panel to set delay in seconds, required conditions and notes. New choices start at 25% or the remaining percentage, whichever is smaller.
 4. Open the arrow beside a choice to edit that event’s own outcomes. The same rules apply wherever that event is reached. Use **Network** to review all sources in the draft.
 5. Select **Test roll** to try the current event. Choose what happened, uncheck the effects whose conditions are unavailable, then roll. Continue from the result to decide the next outcome. The preview uses the conditions you supply and displays the delay without making you wait.
 
