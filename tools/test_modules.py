@@ -62,7 +62,8 @@ class Boundaries(unittest.TestCase):
 
     def test_allow_local_and_shared_code(self):
         for source, target in (("PhantomMining", "StepAudio$Sprint"), ("WatcherPath", "WatcherDoors"),
-                               ("TabJoin", "Visitors"), ("EventCatalog", "Footsteps"), ("StuckDoor", "EventRun")):
+                               ("TabJoin", "Visitors"), ("EventCatalog", "Footsteps"), ("StuckDoor", "EventRun"),
+                               ("StuckDoor", "GeyserPlayers"), ("Jumpscares", "GeyserPlayers")):
             self.assertFalse(violation(source, target), (source, target))
         self.assertFalse(foreign_id("WatcherSession", "RANDOM_STARER"))
         with self.assertRaises(ValueError):

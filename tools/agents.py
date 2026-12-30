@@ -25,7 +25,7 @@ AREAS = {
     "sprint": java("SprintSteps"),
     "mimic": java("MimicSteps"),
     "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
-    "particles": java("Jumpscares GeyserPlayers") + ["src/main/resources/night-signals-masks.json"],
+    "particles": java("Jumpscares") + ["src/main/resources/night-signals-masks.json"],
     "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),
@@ -47,7 +47,7 @@ AREAS = {
     "events": java("EventPacing GraceQueue PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
                    "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck GraceQueueCheck"),
     "catalog": java("EventCatalog EventId EventCause"),
-    "platform": java("platform/Services platform/FabricPlatformHelper platform/services/IPlatformHelper")
+    "platform": java("GeyserPlayers platform/Services platform/FabricPlatformHelper platform/services/IPlatformHelper")
                 + ["src/main/resources/META-INF/services/com.mars.serversidehorror.platform.services.IPlatformHelper"],
     "hooks": java("Constants ServersideHorror mixin/ServerPlayerMixin mixin/MinecraftServerMixin "
                   "mixin/PlayerListMixin mixin/ServerLevelMixin") + ["src/main/resources/serversidehorror.mixins.json"],

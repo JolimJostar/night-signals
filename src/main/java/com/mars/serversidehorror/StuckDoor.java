@@ -2,6 +2,7 @@ package com.mars.serversidehorror;
 
 import com.mars.serversidehorror.mixin.CombatAccessor;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
@@ -32,7 +33,7 @@ final class StuckDoor extends SessionPart {
     private int armed, age;
     private Leaf first, second;
     private DoorTarget target;
-    private boolean locked;
+    private boolean locked, directInput;
     private int digDelay;
     private BlockPos released, releasedPartner;
     private Boolean nextRoll;
@@ -46,7 +47,7 @@ final class StuckDoor extends SessionPart {
         return PlayerEvents.first(KEY, door -> door.player != player && door.level == player.level() && door.holds(pos));
     }
 
-    static boolean blockDoor(ServerPlayer player, BlockPos pos, BlockState state) {
+    static boolean blockDoor(ServerPlayer player, BlockPos pos, BlockState state, BooleanSupplier startNatural) {
         if (state.getValue(DoorBlock.OPEN) || !((DoorBlock)state.getBlock()).type().canOpenByHand()) return false;
         var lower = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
         var other = heldByOther(player, lower);
@@ -55,13 +56,13 @@ final class StuckDoor extends SessionPart {
             return false;
         }
         var door = KEY.find(player);
-        return door != null && door.use(lower);
+        return door != null && door.use(lower, startNatural);
     }
 
     static boolean request(EventRun run) {
         var door = KEY.of(run.player);
         if (run.manual()) return door.arm(run);
-        if (door.locked || door.target == null || !door.valid()) return false;
+        if (door.locked || door.first == null || !door.valid()) return false;
         var world = run.player.level().getServer().overworld();
         var saved = world.getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
         long now = world.getLevelData().getGameTime();
@@ -155,22 +156,38 @@ final class StuckDoor extends SessionPart {
         return EventPolicy.blocked(player, STUCK_DOOR, EventCause.NATURAL) == null;
     }
 
-    // A block packet means vanilla already predicted an opening. Never start a
-    // scare on that path. Keep a server guard for stray packets during a lock.
-    boolean use(BlockPos lower) {
+    // Touch clients can send a block use without ever targeting a Java Interaction.
+    // Detection may lag login. Remember a positive match only for this player session.
+    private boolean usesBlockInput() {
+        if (!directInput) directInput = player.getGameProfile().name().startsWith(".")
+                || GeyserPlayers.isBedrock(player.getUUID());
+        return directInput;
+    }
+
+    private boolean use(BlockPos lower, BooleanSupplier startNatural) {
         if (locked) {
             if (!valid()) { cancel(); return false; }
             if (!covers(lower)) return false;
-            first.correct(player);
-            if (second!=null) second.correct(player);
-            return true;
-        }
-        released=releasedPartner=null;
-        if (eligible(lower) && available()) {
-            nextRoll=null;
+        } else {
+            boolean retry = lower.equals(released) || lower.equals(releasedPartner);
+            released = releasedPartner = null;
+            if (retry || !eligible(lower) || !available()) return false;
+            var roll = nextRoll;
+            nextRoll = null;
             cancel();
+            // A Java block click that beat the target packets must still open normally.
+            if (!usesBlockInput() || !selectLeaves(lower)) return false;
+            if (armed > 0) engage(run);
+            else {
+                boolean won = roll != null ? roll : CommonClass.chanceOneIn(
+                        PlayerEvents.random(player), STUCK_DOOR.rule().oneIn());
+                if (!won || !startNatural.getAsBoolean()) { cancel(); return false; }
+            }
         }
-        return false;
+        // Correct any locally predicted opening for this player, including the other leaf.
+        first.correct(player);
+        if (second != null) second.correct(player);
+        return true;
     }
 
     private boolean eligible(BlockPos lower) {
@@ -204,22 +221,27 @@ final class StuckDoor extends SessionPart {
         }
         if (covers(lower) && valid()) return;
         cancel();
+        if (!usesBlockInput() && selectLeaves(lower))
+            target=new DoorTarget(player,lower,second==null ? null : second.pos);
+    }
+
+    private boolean selectLeaves(BlockPos lower) {
         var leaf=new Leaf(lower,level.getBlockState(lower));
         var facing=leaf.state.getValue(DoorBlock.FACING);
         var hinge=leaf.state.getValue(DoorBlock.HINGE);
         var across=lower.relative(hinge==DoorHingeSide.LEFT ? facing.getClockWise() : facing.getCounterClockWise());
-        if (!level.isLoaded(across)) return;
+        if (!level.isLoaded(across)) return false;
         var neighbor=level.getBlockState(across);
         Leaf partner=null;
         if (neighbor.getBlock() instanceof DoorBlock && neighbor.getValue(DoorBlock.FACING)==facing
                 && neighbor.getValue(DoorBlock.HINGE)!=hinge) {
             partner=new Leaf(across,neighbor);
-            if (!options().doubleDoors() || !partner.valid(level)) return;
+            if (!options().doubleDoors() || !partner.valid(level)) return false;
         }
 
         first=leaf;
         second=partner;
-        target=new DoorTarget(player,lower,partner==null ? null : partner.pos);
+        return true;
     }
 
     /** True only when a new natural request is needed for the prepared target. */
@@ -260,6 +282,12 @@ final class StuckDoor extends SessionPart {
         }
         if (digDelay>0) { digDelay--; return; }
         if (!locked) {
+            // Bedrock taps identify their own block, independently of the camera or Java entity reach.
+            if (directInput) {
+                if (released != null && !released.closerToCenterThan(player.position(), 6))
+                    released = releasedPartner = null;
+                return;
+            }
             // Even a forced 100% roll with no cooldown must allow the next click.
             if (released!=null) {
                 var aim=aimedDoor();

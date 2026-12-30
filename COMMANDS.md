@@ -1,6 +1,6 @@
-# Night Signals 0.5.19 · singleplayer and server commands for 26.3
+# Night Signals 0.5.20 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.19.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.20.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -9,6 +9,7 @@ The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicat
 Use `/horror target <player> <event> [arguments]` in game or omit the slash at the server console. The target can be outside the [automatic event whitelist](docs/configuration.md#limit-automatic-events-to-specific-players) and needs no permissions. Without `target`, personal commands apply to the caller.
 
 - `/horror target Alex steps` starts footsteps for Alex.
+- `/horror target .Nickname door` arms a stuck door for that online player. Use the exact name shown in TAB.
 - `/horror target Alex jumpscare 7` selects design 7.
 - `/horror target Alex watcher peek` checks cover around Alex. Reports go to the issuer. Use `/horror target Alex watcher cancel` to cancel your pending attempt.
 - `/horror target Alex stop` clears only Alex's session. Use `/horror target Alex back` for hazard returns or `/horror target Alex backrooms leave` for Backrooms returns.
@@ -57,7 +58,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror sprint` | Six fast steps approach from eight to three blocks behind you. Turn or move to hear them follow. Use `/fakeSprint <targets>` for other players. |
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Also works as `/horror target Alex mining`. Checks below raised floors and bypasses daylight. The selected player hears the first hit immediately on the Blocks channel. If there is no concealed tunnel, try solid ground or a hillside. |
-| `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Aim briefly and click within 30 seconds. Wait for three heavy blows and click again after 2.1 seconds. |
+| `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Use it within 30 seconds. Aim briefly first on Java. Tap directly on Bedrock. Wait for three heavy blows and click again after 2.1 seconds. |
 | `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only you hear [one splash](README.md#water-splash). No watcher or follow-up. |
 | `/horror watcher` | Request a [watcher](README.md#watchers) with the natural 20–50 block search and a hidden name tag. It favors cover near your crosshair and checks up to 15 blocks above and below you. Each failed check explains why in private chat. It retries every 5 seconds until you see **Наблюдатель появился.** (English **Watcher spawned.**) Retries check further candidates. Move or turn to restart near your aim. The success message names the reveal. |
 | `/horror watcher step` | Walk out of hiding and stand watching. |

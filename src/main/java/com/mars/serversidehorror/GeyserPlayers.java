@@ -37,7 +37,7 @@ final class GeyserPlayers {
         if (warned) return;
         warned = true;
         System.getLogger("Night Signals").log(System.Logger.Level.WARNING,
-                "Geyser detection unavailable. Using Java jumpscare particles.", e);
+                "Geyser detection unavailable. Using fallback client behavior.", e);
     }
 
     private GeyserPlayers() {}

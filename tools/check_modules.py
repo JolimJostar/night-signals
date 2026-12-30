@@ -17,7 +17,7 @@ MODULES = {
     "MINING": "PhantomMining",
     "STARE": "MobStare",
     "LIGHTNING": "CosmeticLightning",
-    "JUMPSCARE": "Jumpscares GeyserPlayers",
+    "JUMPSCARE": "Jumpscares",
     "SPLASH": "WaterSplash",
     "LEGACY_SOUND": "SoundList",
     "TAB_JOIN": "TabJoin",
@@ -41,7 +41,7 @@ OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE"}
 REGISTERED = {key for ids in MODULES for key in ids.split()} | RETIRED
 SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateSound Profiles ProfileStore "
-              "ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
+              "GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConfig Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}

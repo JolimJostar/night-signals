@@ -1,6 +1,7 @@
 package com.mars.serversidehorror;
 
 import com.mojang.authlib.GameProfile;
+import org.geysermc.geyser.api.GeyserApi.Session;
 import com.mojang.serialization.JsonOps;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -67,7 +68,7 @@ final class StuckDoorCheck {
         var server=level.getServer();
         var saved=server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
         long before=saved.doorReadyAt(p.getUUID());
-        var profile=new GameProfile(UUID.randomUUID(),"DoorTester");
+        var profile=new GameProfile(UUID.randomUUID(),".DoorTester");
         var other=new ServerPlayer(server,level,profile,ClientInformation.createDefault());
         var packets=new ArrayList<Packet<?>>();
         new ServerGamePacketListenerImpl(server,new Connection(PacketFlow.SERVERBOUND),other,
@@ -214,8 +215,86 @@ final class StuckDoorCheck {
                     "no immediate rearm while still aiming");
             click(p,left);
             check(level.getBlockState(left).getValue(DoorBlock.OPEN),"first retry opens after release");
+            // Geyser can deliver a door block use directly, without a prior entity interaction.
+            PlayerEvents.stop(p);
+            Session.bedrock=p.getUUID();
+            config.set("events.stuck_door.natural",false).apply();
+            place(level,left,door);
+            sent.clear();
+            packets.clear();
+            sounds.clear();
+            try {
+                check(server.getCommands().getDispatcher().execute("horror door",op)==1,"Bedrock arm");
+            } catch (Exception e) { throw new AssertionError(e); }
+            advance(2);
+            click(p,right.above());
+            check(StuckDoor.KEY.of(p).active() && !level.getBlockState(right).getValue(DoorBlock.OPEN),
+                    "Bedrock block tap locks a door without an entity click");
+            check(sent.stream().noneMatch(ClientboundAddEntityPacket.class::isInstance), "no Bedrock hitboxes");
+            var corrected=new HashSet<BlockPos>();
+            for (var packet : sent) if (packet instanceof ClientboundBlockUpdatePacket change) {
+                check(!change.getBlockState().getValue(DoorBlock.OPEN),"correct closed state");
+                corrected.add(change.getPos());
+            }
+            check(corrected.equals(Set.of(left,left.above(),right,right.above())),"correct both door leaves");
+            advance(19);
+            click(p,left);
+            check(sounds.isEmpty() && !level.getBlockState(left).getValue(DoorBlock.OPEN),"no early knock or opening");
+            advance(1);
+            check(sounds.size()==1 && sounds.getFirst().getX()==right.getX()+0.5,"knocks at tapped door");
+            advance(21);
+            check(sounds.size()==3 && StuckDoor.KEY.of(p).active() && packets.stream().noneMatch(q ->
+                    q instanceof ClientboundSoundPacket || q instanceof ClientboundBlockUpdatePacket),
+                    "private Bedrock lock through tick 41");
+            config.set("events.stuck_door.natural",true).apply();
+            advance(1);
+            click(p,left);
+            check(level.getBlockState(left).getValue(DoorBlock.OPEN),"retry opens through forced odds");
+            place(level,left,door);
+            PlayerEvents.stop(p);
+            saved.setDoorReadyAt(p.getUUID(),0);
+            EventRuntime.of(p);
+            p.snapTo(at,180,0); // The touch location need not be the Java crosshair target.
+            click(p,left);
+            check(StuckDoor.KEY.of(p).active() && saved.doorReadyAt(p.getUUID())==
+                    server.overworld().getLevelData().getGameTime()+36000,"natural first Bedrock tap and cooldown");
+            click(other,right);
+            check(!StuckDoor.KEY.of(p).active() && level.getBlockState(right).getValue(DoorBlock.OPEN),
+                    "another viewer releases a Bedrock lock");
+            place(level,right,door.setValue(DoorBlock.HINGE,DoorHingeSide.RIGHT));
+            PlayerEvents.stop(p);
+            EventRuntime.of(p);
+            click(p,left);
+            check(level.getBlockState(left).getValue(DoorBlock.OPEN),"Bedrock respects saved cooldown");
+            saved.setDoorReadyAt(p.getUUID(),0);
+            place(level,left,door);
+            place(level,right,door.setValue(DoorBlock.HINGE,DoorHingeSide.RIGHT).setValue(DoorBlock.POWERED,true));
+            click(p,left);
+            check(level.getBlockState(left).getValue(DoorBlock.OPEN) && saved.doorReadyAt(p.getUUID())==0,
+                    "invalid partner skips Bedrock roll");
+            // A proxy may expose the Bedrock name prefix without a local Geyser session.
+            Session.bedrock=null;
+            PlayerEvents.stop(other);
+            place(level,left,door);
+            level.setBlock(right.above(),Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            level.setBlock(right,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            try {
+                check(server.getCommands().getDispatcher().execute("horror target .DoorTester door",op)==1,
+                        "operator arms a dot-prefixed target");
+            } catch (Exception e) { throw new AssertionError(e); }
+            packets.clear();
+            click(other,left);
+            check(StuckDoor.KEY.of(other).active() && !level.getBlockState(left).getValue(DoorBlock.OPEN)
+                    && packets.stream().filter(ClientboundBlockUpdatePacket.class::isInstance).count()==2,
+                    "dot-prefixed Bedrock single door without the local API");
+            PlayerEvents.stop(other);
+            packets.clear();
+            advance(45);
+            check(packets.stream().noneMatch(ClientboundSoundPacket.class::isInstance), "no knocks after stop");
+            System.out.println("NIGHTCHECK OK Bedrock direct door taps, private corrections, knocks, release and cooldown");
             System.out.println("NIGHTCHECK stuck door PASS: pre-click targets, stale clicks, 20/27/35, release 42, double doors, privacy, combat, cooldown and cancellation");
         } finally {
+            Session.bedrock=null;
             p.setLastHurtByMob(null);
             p.setLastHurtMob(null);
             PlayerEvents.stop(p);

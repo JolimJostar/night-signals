@@ -131,7 +131,8 @@ public final class EventCatalog {
     }
 
     public static boolean blockDoor(ServerPlayer player, BlockPos pos, BlockState state) {
-        return StuckDoor.blockDoor(player, pos, state);
+        return StuckDoor.blockDoor(player, pos, state,
+                () -> EventRuntime.of(player).request(STUCK_DOOR, EventCause.NATURAL).started());
     }
 
     public static void doorChanged(ServerLevel level, BlockPos pos) { HauntedDoor.changed(level, pos); }

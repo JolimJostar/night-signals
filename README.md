@@ -1,6 +1,6 @@
-# Night Signals 0.5.19 for Minecraft Java 26.3
+# Night Signals 0.5.20 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.19.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.20.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -64,9 +64,11 @@ Use `/horror stop` in game to clear your own events. Use `/horror stop all` or t
 
 After world grace, opening a closed, unpowered spruce, birch, dark oak, mangrove, pale oak, crimson or warped door has a 1 in 200 chance to fail. Combat and other active scares suppress the roll. Both leaves of a double door must qualify.
 
-Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. The server sends invisible interaction targets to that player before the click. They cover both faces, so the Java client keeps the door closed. A click from beyond entity reach or before the targets arrive opens the door normally and skips the scare. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
+Only the player who tried the door hears three heavy blows at 1.00, 1.35 and 1.75 seconds. Both leaves stay shut for that player until 2.10 seconds. Click again to open normally. Extra clicks never extend the delay. For Java players the server sends invisible interaction targets before the click. They cover both faces, so the Java client keeps the door closed. A click from beyond entity reach or before the targets arrive opens the door normally and skips the scare. Another player can open it immediately, ending the effect. Leaving the area, entering combat, breaking or powering the door also cancels it.
 
-Use `/horror door`, stand a block or two away and aim briefly at an eligible door before clicking within 30 seconds. This skips random odds, grace and cooldown. [Stuck door settings](docs/settings.md#stuck_door) default to one in 200 eligible attempts and a saved 1,800-second cooldown per player. You can tune lock length, knock times, sounds and opaque materials independently of real door openings.
+On Bedrock, tap the door directly. Night Signals recognizes a local Geyser session or a player name with the server’s leading dot. It checks the door that was tapped, keeps it closed on the server and sends the current state of both halves to that player. Double doors receive the same correction on both sides. No invisible targets or crosshair delay are needed on this path.
+
+Use `/horror door`, stand a block or two away and use an eligible door within 30 seconds. On Java aim briefly before clicking. An operator can use `/horror target .Nickname door` for a Bedrock player with that exact online name. This skips random odds, grace and cooldown. [Stuck door settings](docs/settings.md#stuck_door) default to one in 200 eligible attempts and a saved 1,800-second cooldown per player. You can tune lock length, knock times, sounds and opaque materials independently of real door openings.
 
 ## A sign at your bed
 
