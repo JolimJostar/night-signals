@@ -60,6 +60,8 @@ final class EventCommands {
             if (id.operator != null) text.append("\n/").append(id.operator).append(" · ")
                     .append(reason(source, id, OPERATOR));
             if (state != null) {
+                int place = state.runtime.graceQueue.position(id);
+                if (place > 0) text.append(Text.pick("\nPersonal queue position · ", "\nМесто в личной очереди · ")).append(place);
                 if (state.runtime.has(id)) text.append(state.runtime.queued(id) ? Text.pick("\nQueued", "\nВ очереди") : Text.pick("\nActive", "\nАктивно"));
                 var last = state.runtime.lastFailure(id);
                 if (last != null) text.append(Text.pick("\nLast failure · ", "\nПоследний отказ · ")).append(Text.tr(last));

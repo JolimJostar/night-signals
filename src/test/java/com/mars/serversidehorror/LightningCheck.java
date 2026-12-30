@@ -152,7 +152,8 @@ public final class LightningCheck {
             level.setBlock(floor,rod,Block.UPDATE_NONE);
             level.setBlock(roof,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             settleLight(target);
-            config.only("lightning").set("events.lightning.oneIn",1).set("pacing.graceSeconds",26).apply();
+            config.only("lightning").set("events.lightning.oneIn",1)
+                    .set("events.lightning.cooldownSeconds",60).set("pacing.graceSeconds",26).apply();
             var state = EventRuntime.of(target);
             state.tick();
             PlayerEvents.tick();
@@ -165,7 +166,7 @@ public final class LightningCheck {
                     && level.getEntities(EntityTypes.LIGHTNING_BOLT, b -> true).isEmpty() && seen.isEmpty()
                     && level.getBlockState(floor)==rod && TestEvents.watchers(target)==0,
                     "open sky starts only the target break, untracked viewer excluded, rod unchanged");
-            // Check every tick of personal grace before new rolls.
+            // The cooldown suppresses subsequent rolls throughout this strike's grace window.
             for (int tick=1;tick<=520;tick++) {
                 state.tick();
                 PlayerEvents.tick();

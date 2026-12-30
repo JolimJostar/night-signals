@@ -9,7 +9,7 @@ Manual tests skip automatic odds, world grace and personal cooldowns. They still
 ## Check a rule
 
 - `/horror explain` reports the loaded config format and global switches.
-- `/horror explain steps` reports that event's trigger, odds, command routes and recent failure in the current session. Substitute any [event ID](docs/events.md), for example `break_torches` or `tab_join`.
+- `/horror explain steps` reports that event's trigger, odds, command routes, personal queue position if waiting and recent failure in the current session. Substitute any [event ID](docs/events.md), for example `break_torches` or `tab_join`.
 - The diagnostic never attempts an effect. A permitted event can still need a clear view, loaded terrain, an unoccupied name or another physical condition.
 - `/horror stop`, `/horror stop all`, dismissals and return commands remain available to authorized users when new events are off.
 

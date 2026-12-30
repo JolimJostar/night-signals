@@ -268,6 +268,7 @@ public final class Check {
             BlockPos at, java.util.List<Packet<?>> received, java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var level = p.level();
         com.mars.serversidehorror.SplashCheck.run(op,p,other,at,received,sounds);
+        com.mars.serversidehorror.GraceQueueCheck.run(op,p,other,at,received,sounds);
         checkTabVisitors(op,p,other,received);
         var second = op.withEntity(other);
         WatcherCheck.trunks(p,at,true);

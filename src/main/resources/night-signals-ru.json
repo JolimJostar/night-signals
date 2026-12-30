@@ -65,6 +65,7 @@
   "Interrupted.": "Прервано.",
   "Execution failed.": "Не удалось выполнить запрос.",
   "Viewer unavailable.": "Игрок недоступен.",
+  "Grace queue entry expired.": "Истекло время ожидания события в личной очереди.",
   "Personal grace active.": "Действует личная пауза.",
   "Event cooldown active.": "Событие пока нельзя запустить снова.",
   "Footsteps already active.": "Шаги уже слышны.",
