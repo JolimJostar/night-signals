@@ -17,7 +17,7 @@ MODULES = {
     "MINING": "PhantomMining",
     "STARE": "MobStare",
     "LIGHTNING": "CosmeticLightning",
-    "JUMPSCARE": "Jumpscares",
+    "JUMPSCARE": "Jumpscares ScareMask",
     "SPLASH": "WaterSplash",
     "LEGACY_SOUND": "SoundList",
     "TAB_JOIN": "TabJoin",
@@ -46,7 +46,8 @@ CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConf
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
 ADAPTERS = {"ServersideHorror", "CommandRegistry", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
-ACCESSORS = {"mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor"}
+ACCESSORS = {"mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
+             "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 
 
 def group(name):

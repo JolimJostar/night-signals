@@ -14,7 +14,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`watcher`](settings.md#watcher) | `watchers` | private | `/horror watcher` | `spawnFakePlayer` | Approach from cover with the name tag hidden by default |
 | [`starer`](settings.md#starer) | `watchers` | private | `/horror starer` | `spawnFakePlayer` | Stage a visible-name apparition |
 | [`random_starer`](settings.md#random_starer) | `watchers` | private | — | — | Roll an independent appearance from eligible profiles |
-| [`jumpscare`](settings.md#jumpscare) | `scares` | private | `/horror jumpscare` | `particleJumpScare` | Display a particle design, play a cue or use both |
+| [`jumpscare`](settings.md#jumpscare) | `scares` | private | `/horror jumpscare` | `particleJumpScare` | Flash a private mask at the edge of vision or in the distance |
 | [`lightning`](settings.md#lightning) | `weather` | tracked | `/horror lightning` | `hitPlayerLightning` | Show a cosmetic strike without a world entity |
 | [`mining`](settings.md#mining) | `sounds` | private | `/horror mining` | `fakeMining` | Simulate a hidden miner, including optional retreat, torch or sprint |
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | `fakeSteps` | Play a nearby walk along a fixed path |

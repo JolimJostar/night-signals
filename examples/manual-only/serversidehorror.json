@@ -335,13 +335,13 @@
         ],
         "particles": true,
         "sound": true,
+        "cueWithMask": false,
         "volume": 1.5,
         "pitch": 1.0,
         "stableTicks": 6,
         "retryTicks": 10,
         "timeoutTicks": 1200,
         "customPool": true,
-        "overrideLimiter": true,
         "maxMovement": 0.03,
         "minLookAlignment": 0.99985
       }

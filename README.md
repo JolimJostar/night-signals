@@ -1,6 +1,6 @@
-# Night Signals 0.5.22 for Minecraft Java 26.3
+# Night Signals 0.5.23 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.22.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.23.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -196,22 +196,21 @@ The [mimic](docs/settings.md#mimic) has its own odds, timing and responses. A vi
 
 ## Jumpscare rotation
 
-Automatic scares wait for six steady ticks of both position and camera direction. If a block would obscure the chosen pattern, the cue and particles wait together. The request expires after 1,200 ticks by default. A blocked or expired attempt and a sound-only cue preserve the saved rotation. The `/horror jumpscare` command still plays immediately.
+Each visual scare picks one of two placements with equal odds. **Peripheral** flashes appear high to the left or right, about 42 degrees off aim. **Distant** flashes appear about 12 blocks away, slightly to one side. The mask stays fixed in the world when you turn. The server removes all its pieces together after two full ticks for peripheral flashes or three for distant flashes. At 20 ticks per second that is about 100 or 150 milliseconds. Commands allow the current partial tick to finish. Frame rate, field of view and network timing affect what you see.
 
-Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A numbered command always shows the requested design and counts it toward the cycle if it belongs to the pool.
+Automatic scares wait for six steady ticks of position and camera direction. A blocked side can use the opposite side. Random placement can also try the other mode. If neither fits, the cue and visual wait together for up to 1,200 ticks by default. Manual commands try immediately and report a blocked view. Failed attempts and sound-only cues leave the rotation intact.
+
+Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A successful numbered command counts the requested design toward the cycle if it belongs to the pool.
 
 The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. The [command guide](COMMANDS.md#jumpscare-designs) lists all five designs. Their original numbers are preserved for saved games.
 
-Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the server's enabled designs and resume your saved cycle. The server can restrict design IDs, disable custom pools or let Java's Minimal particle setting apply.
+Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the server's enabled designs and resume your saved cycle. The server can restrict design IDs or disable custom pools.
 
-## Java and Bedrock particles
+## Private mask displays
 
-Install Night Signals on the Fabric server. Players joining that server need no client mod or resource pack. For solo play, Prism loads the same JAR for the integrated server.
+The server sends temporary text displays only to the viewer. It creates no world entities and changes no blocks. Replacing a flash or running `/horror stop` clears the active displays immediately. Java particle settings have no effect. A local Geyser API enables a smaller pattern of at most 192 displays. Bedrock rendering depends on the bridge. A missing or unavailable API uses the full pattern.
 
-* Java jumpscares use the particle limiter override. They remain visible on vanilla 26.3 with Particles set to Minimal. Other effects and the player's settings are unchanged.
-* With Geyser-Fabric on the same server, Night Signals checks the player's UUID through the Geyser API at the start of each scare. No custom Geyser extension is required. If the API is missing or unavailable, the Java pattern is used. A separate Geyser proxy alone does not expose this API to the Fabric server.
-* The Bedrock pattern sends one particle per point, with nearby points for wide areas and a maximum of 192 per reveal frame. Geyser maps the dust to built-in Bedrock particles. Bedrock controls final visibility and size. Java's override does not carry through.
-* Test an individual Bedrock player from the server console with `horror target .Nickname jumpscare 7`, using their exact online name. Repeat with design 1 to check the broadest shapes. Both the particles and the cave sound target that player. The jumpscare uses two synchronized layers of the same cave sound on the Ambient channel. Footsteps and other ambient effects keep their usual levels.
+Flashes are silent by default. Under `events.jumpscare.tuning`, set `cueWithMask` to `true` to include the private cave sound when `sound` is enabled. The existing `particles` key controls the visual. Set it to `false` for audio-only scares. Existing files can still contain `overrideLimiter`, which has no effect on displays.
 
 ## Singleplayer
 

@@ -1,6 +1,6 @@
-# Night Signals 0.5.22 · singleplayer and server commands for 26.3
+# Night Signals 0.5.23 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.22.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.23.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -33,17 +33,23 @@ Manual tests skip automatic odds, world grace and personal cooldowns. They still
 
 ## Jumpscare designs
 
-[Particle handling](README.md#java-and-bedrock-particles) is automatic for Java and locally connected Geyser players. The same commands and rotation work on both editions.
+Try these in open space. Each [private flash](README.md#private-mask-displays) disappears all at once and stays fixed if you turn. Add a design number after either mode or omit it to draw from your pool.
 
-Use `/horror jumpscare` for a random design. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. A numbered command always shows that design, even if already seen. It marks the design as seen in any active pool that includes it. Repeating a numbered command does not consume an additional slot in an unfinished cycle. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
+| Command | What to watch for |
+| --- | --- |
+| `/horror jumpscare peripheral 3` | Bloodshot near the upper left or right edge for two full ticks. |
+| `/horror jumpscare distant 4` | Splinter about 12 blocks ahead for three full ticks. |
+| `/horror target Alex jumpscare distant` | Only Alex sees the distant flash. |
+
+Use `/horror jumpscare` for a random design and placement. A number alone still randomizes placement. An explicit mode tries both sides and fails if neither is clear. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. A numbered command can repeat a design. It marks the design as seen in any active pool that includes it. Repeating a numbered command does not consume an additional slot in an unfinished cycle. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
 
 | Command | Design | Reveal |
 |---|---|---|
 | `/horror jumpscare 1` | Split mask | The original dark mask appears instantly. |
-| `/horror jumpscare 3` | Bloodshot | A single red eye opens around a vertical pupil. |
-| `/horror jumpscare 4` | [Splinter](screenshots/04-splinter.png) | A cracked skull opens its jaws between curved spines. |
-| `/horror jumpscare 6` | The Swarm | Ten amber eyes open in waves. |
-| `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | A tear opens in the air and five eyes peer through it. |
+| `/horror jumpscare 3` | Bloodshot | A single red eye with a vertical pupil. |
+| `/horror jumpscare 4` | [Splinter](screenshots/04-splinter.png) | A cracked skull between curved spines. |
+| `/horror jumpscare 6` | The Swarm | Ten amber eyes. |
+| `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | Five eyes peer through a tear in the air. |
 
 Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only IDs enabled on this server. This selection also applies to automatic jumpscares. Use `/horror jumpscare pool all` or `/horror jumpscare pool default` to resume your saved rotation over the server's allowed designs. Reordering the same pool keeps its progress. A server can disable overrides. Changing the pool never enables automatic scares.
 

@@ -25,7 +25,7 @@ AREAS = {
     "sprint": java("SprintSteps"),
     "mimic": java("MimicSteps"),
     "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
-    "particles": java("Jumpscares") + ["src/main/resources/night-signals-masks.json"],
+    "particles": java("Jumpscares ScareMask mixin/DisplayAccessor mixin/TextDisplayAccessor") + ["src/main/resources/night-signals-masks.json"],
     "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),

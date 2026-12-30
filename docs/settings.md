@@ -287,7 +287,7 @@ Use `events.random_starer.tuning` for these settings.
 
 ## jumpscare
 
-Display a particle design, play a cue or use both.
+Flash a private mask at the edge of vision or in the distance.
 
 Fields under `events.jumpscare` include `enabled`, `manual`, `selfCommand`, `operatorCommand`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -296,15 +296,15 @@ Use `events.jumpscare.tuning` for these settings.
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
 | `designs` | `[1,3,4,6,7]` | up to 5 distinct items from `[1,3,4,6,7]` | Allowed design IDs for draws, session pools and numbered tests |
-| `particles` | `true` | boolean | Show the mask. Audio-only scares preserve the saved draw |
-| `sound` | `true` | boolean | Play the private cave cue |
+| `particles` | `true` | boolean | Show a removable display mask. Audio-only scares preserve the saved draw |
+| `sound` | `true` | boolean | Allow the private cave cue, including audio-only playback |
+| `cueWithMask` | `false` | boolean | Also play the enabled cue during a visual flash |
 | `volume` | `1.5` | number 0.0 to 2.0 | Cue volume. A second layer carries the part above 1 |
 | `pitch` | `1.0` | number 0.5 to 2.0 | Sound pitch multiplier |
 | `stableTicks` | `6` | integer 1 to 1200 | Steady view required before a deferred scare |
 | `retryTicks` | `10` | integer 1 to 1200 | Interval between clear-view checks |
 | `timeoutTicks` | `1200` | integer 1 to 72000 | Deadline for this pending request or timed effect |
 | `customPool` | `true` | boolean | Allow per-session subsets of the designs |
-| `overrideLimiter` | `true` | boolean | Allow mask particles to bypass Java's Minimal particle setting |
 | `maxMovement` | `0.03` | number 0.0 to 1.0 | Maximum eye displacement during the steady-view wait |
 | `minLookAlignment` | `0.99985` | number 0.0 to 1.0 | Minimum look direction dot product for a steady view. One requires exact aim |
 

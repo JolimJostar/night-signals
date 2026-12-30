@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.23` | 26.3 | [0.5.23](night-signals-26.3-0.5.23.jar) | Replace close-up jumpscares with peripheral and distant flashes that disappear instantly |
 | `v0.5.22` | 26.3 | [0.5.22](night-signals-26.3-0.5.22.jar) | Keep water splashes audible with Presence Footsteps and measure range from raised banks correctly |
 | `v0.5.21` | 26.3 | [0.5.21](night-signals-26.3-0.5.21.jar) | Built-in Backrooms, spacious Level 0, survival noclipping and automatic transitions |
 | `v0.5.20` | 26.3 | [0.5.20](night-signals-26.3-0.5.20.jar) | Handle Bedrock taps directly for stuck doors and keep Java interaction targets |

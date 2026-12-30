@@ -6,6 +6,8 @@
   "mixins": [
     "MinecraftServerMixin",
     "PlayerAccessor",
+    "DisplayAccessor",
+    "TextDisplayAccessor",
     "PlayerListMixin",
     "ServerLevelMixin",
     "LevelChunkMixin",

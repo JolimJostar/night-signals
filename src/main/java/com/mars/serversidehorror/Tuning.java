@@ -237,7 +237,7 @@ interface Tuning {
         }
     }
 
-    record Scare(List<Integer> designs, boolean particles, boolean sound, float volume, float pitch, int stableTicks,
+    record Scare(List<Integer> designs, boolean particles, boolean sound, boolean cueWithMask, float volume, float pitch, int stableTicks,
                  int retryTicks, int timeoutTicks, boolean customPool, boolean overrideLimiter,
                  double maxMovement, double minLookAlignment) implements Tuning {
         static final List<Integer> IDS = List.of(1, 3, 4, 6, 7);
@@ -248,7 +248,8 @@ interface Tuning {
                     ? null : "No jumpscare output enabled.";
         }
         Scare(ConfigReader r) {
-            this(r.selection("designs", IDS), r.flag("particles", true), r.flag("sound", true), (float)r.decimal("volume", 1.5, 0, 2),
+            this(r.selection("designs", IDS), r.flag("particles", true), r.flag("sound", true),
+                    r.flag("cueWithMask", false), (float)r.decimal("volume", 1.5, 0, 2),
                     r.pitch("pitch", 1), r.integer("stableTicks", 6, 1, 1200), r.integer("retryTicks", 10, 1, 1200),
                     r.integer("timeoutTicks", 1200, 1, 72000), r.flag("customPool", true),
                     r.flag("overrideLimiter", true), r.decimal("maxMovement", 0.03, 0, 1),

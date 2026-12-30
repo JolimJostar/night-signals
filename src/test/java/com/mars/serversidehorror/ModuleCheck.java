@@ -7,7 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 
@@ -64,6 +66,18 @@ public final class ModuleCheck {
             require(commands.execute(prefix + "stop", server.createCommandSourceStack()) == 1 && !Footsteps.busy(guest),
                     "console stops target");
             packets.clear();
+            require(commands.execute(prefix + "jumpscare distant 4", op) == 1
+                    && EventRuntime.of(guest).has(JUMPSCARE) && !EventRuntime.of(issuer).has(JUMPSCARE)
+                    && packets.size() == 1 && packets.getFirst() instanceof ClientboundBundlePacket,
+                    "only the selected viewer receives the distant mask");
+            config.set("events.jumpscare.enabled", false).apply();
+            PlayerEvents.tick();
+            require(!EventRuntime.of(guest).has(JUMPSCARE) && packets.size() == 2
+                    && packets.getLast() instanceof ClientboundRemoveEntitiesPacket removed
+                    && removed.entityIds().size() > 1 && commands.execute(prefix + "jumpscare peripheral", op) == 0,
+                    "disable immediately removes a target flash and rejects another");
+            config.set("events.jumpscare.enabled", true).apply();
+            packets.clear();
             require(commands.execute(prefix + "watcher peek", op) == 1 && EventRuntime.of(guest).queued(WATCHER)
                     && !EventRuntime.of(issuer).queued(WATCHER) && packets.isEmpty(),
                     "watcher retries on the target without leaking feedback");
@@ -104,7 +118,8 @@ public final class ModuleCheck {
             case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "horror join Guest 2 silent",
                     "horror join Guest 2 normal", "addFakeJoiner Guest");
             case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> List.of("horror " + id.command + " Guest");
-            case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare pool all", "particleJumpScare @s");
+            case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare peripheral 3",
+                    "horror jumpscare distant", "horror jumpscare pool all", "particleJumpScare @s");
             case LIGHTNING -> List.of("hitPlayerLightning @s");
             case MINING -> List.of("fakeMining @s");
             case STEPS -> List.of("fakeSteps @s");
@@ -123,7 +138,7 @@ public final class ModuleCheck {
     }
 
     public static void run(CommandSourceStack op, BlockPos at, List<ClientboundSoundPacket> sounds,
-                           List<ClientboundLevelParticlesPacket> dust) throws Exception {
+                           List<ClientboundAddEntityPacket> displays) throws Exception {
         var player = op.getPlayerOrException();
         var rng = PlayerEvents.of(player).random;
         try {
@@ -144,7 +159,7 @@ public final class ModuleCheck {
                 PlayerEvents.stop(player);
                 sounds.clear();
             }
-            TuningCheck.run(op, at, sounds, dust);
+            TuningCheck.run(op, at, sounds, displays);
             RuntimeCheck.run(player, at);
             EditCheck.run(op, at);
         } finally {

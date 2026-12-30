@@ -1904,12 +1904,17 @@
                 "particles": {
                   "type": "boolean",
                   "default": true,
-                  "description": "Show the mask. Audio-only scares preserve the saved draw"
+                  "description": "Show a removable display mask. Audio-only scares preserve the saved draw"
                 },
                 "sound": {
                   "type": "boolean",
                   "default": true,
-                  "description": "Play the private cave cue"
+                  "description": "Allow the private cave cue, including audio-only playback"
+                },
+                "cueWithMask": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Also play the enabled cue during a visual flash"
                 },
                 "volume": {
                   "type": "number",
@@ -1954,7 +1959,7 @@
                 "overrideLimiter": {
                   "type": "boolean",
                   "default": true,
-                  "description": "Allow mask particles to bypass Java's Minimal particle setting"
+                  "deprecated": true
                 },
                 "maxMovement": {
                   "type": "number",
@@ -1975,7 +1980,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Display a particle design, play a cue or use both"
+          "description": "Flash a private mask at the edge of vision or in the distance"
         },
         "break_torches": {
           "type": "object",

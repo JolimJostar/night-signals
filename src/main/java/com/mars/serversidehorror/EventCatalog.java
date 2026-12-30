@@ -104,7 +104,9 @@ public final class EventCatalog {
         });
     }
 
-    static Binding scare(int design) { return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design)); }
+    static Binding scare(int design, Jumpscares.Mode mode) {
+        return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design, mode));
+    }
     static Binding join(String name, int seconds) { return join(name, seconds, VisitorChat.Mode.AUTO); }
     static Binding join(String name, int seconds, VisitorChat.Mode mode) {
         return new Binding(TAB_JOIN, run -> TabJoin.named(run, name, seconds, mode));

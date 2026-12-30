@@ -3,7 +3,7 @@ package com.mars.serversidehorror;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -16,19 +16,19 @@ import static com.mars.serversidehorror.SettingsCheck.require;
 /** Drive complete runs. A disabled sibling must not be used as a helper or see a lifecycle notification. */
 final class TuningCheck {
     static void run(CommandSourceStack op, BlockPos at, List<ClientboundSoundPacket> sounds,
-                    List<ClientboundLevelParticlesPacket> dust) throws Exception {
+                    List<ClientboundAddEntityPacket> displays) throws Exception {
         var viewer = op.getPlayerOrException();
         try {
             viewer.snapTo(at, 0, 0);
             movement(viewer, sounds);
             mimic(viewer, at, sounds);
-            scares(viewer, sounds, dust);
+            scares(viewer, sounds, displays);
             retries(op);
         } finally {
             PlayerEvents.stop(viewer);
             viewer.snapTo(at, 0, 0);
             sounds.clear();
-            dust.clear();
+            displays.clear();
         }
         System.out.println("NIGHTCHECK OK independent sprint owners, output channels, saved cycles and separate retry slots");
     }
@@ -114,7 +114,7 @@ final class TuningCheck {
     }
 
     private static void scares(ServerPlayer player, List<ClientboundSoundPacket> sounds,
-                               List<ClientboundLevelParticlesPacket> dust) {
+                               List<ClientboundAddEntityPacket> displays) {
         try (var config = new TestSettings()) {
             config.only().set("events.jumpscare.tuning.particles", false)
                     .set("events.jumpscare.tuning.stableTicks", 2)
@@ -123,20 +123,19 @@ final class TuningCheck {
             var before = saved.cycle(player.getUUID());
             var runtime = EventRuntime.of(player);
             sounds.clear();
-            dust.clear();
+            displays.clear();
             var queued = runtime.request(JUMPSCARE, OPERATOR);
             PlayerEvents.tick();
             require(queued.phase() == QUEUED && sounds.isEmpty(), "deferred sound waits for stability");
             PlayerEvents.tick();
             require(queued.phase() == COMPLETED && runtime.request(JUMPSCARE, MANUAL).phase() == COMPLETED
-                    && sounds.size() == 2 && sounds.getFirst().getVolume() == 0.5f && dust.isEmpty()
+                    && sounds.size() == 2 && sounds.getFirst().getVolume() == 0.5f && displays.isEmpty()
                     && saved.cycle(player.getUUID()).equals(before), "cue only leaves mask history unchanged");
             config.set("capabilities.privateSounds", false).apply();
             require(runtime.request(JUMPSCARE, MANUAL).phase() == REJECTED, "no output, no encounter");
             config.set("events.jumpscare.tuning.particles", true).set("events.jumpscare.tuning.overrideLimiter", false).apply();
-            require(runtime.request(JUMPSCARE, MANUAL).started() && sounds.size() == 2 && !dust.isEmpty(),
+            require(runtime.request(JUMPSCARE, MANUAL).started() && sounds.size() == 2 && !displays.isEmpty(),
                     "global sound veto leaves the mask visible");
-            require(dust.stream().noneMatch(ClientboundLevelParticlesPacket::overrideLimiter), "respect particle preference");
         } finally {
             PlayerEvents.stop(player);
             Jumpscares.disconnected(player);

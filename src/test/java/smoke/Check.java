@@ -11,6 +11,8 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.world.entity.EntityTypes;
 import org.geysermc.geyser.api.GeyserApi.Session;
 import com.mars.serversidehorror.Jumpscares;
 import com.mars.serversidehorror.Footsteps;
@@ -50,73 +52,78 @@ public final class Check {
         verify(source.getServer().getCommands().getDispatcher().execute("horror "+command,source)==1,command);
     }
 
-    private static void checkBursts(CommandSourceStack op, ServerPlayer player,
-                                    java.util.List<ClientboundLevelParticlesPacket> dust,
-                                    java.util.List<ClientboundSoundPacket> sounds) throws Exception {
-        var javaCounts = java.util.Map.of(1,38, 3,464, 4,1396, 6,261, 7,1604);
+    private static void checkFlashes(CommandSourceStack op, ServerPlayer player,
+                                     java.util.List<ClientboundAddEntityPacket> displays,
+                                     java.util.List<ClientboundRemoveEntitiesPacket> removals,
+                                     java.util.List<ClientboundLevelParticlesPacket> dust,
+                                     java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var dispatcher=op.getServer().getCommands().getDispatcher();
         var commands=dispatcher.getRoot().getChild("horror").getChild("jumpscare");
-        verify(Jumpscares.count()==5 && commands.getChildren().size()==6, "five designs and pool command");
+        verify(Jumpscares.count()==5 && commands.getChildren().size()==8 && commands.getChild("classic")==null,
+                "five designs, pool and two flash commands");
+        PlayerEvents.stop(player);
+        displays.clear();
         dust.clear();
         sounds.clear();
         for (int id : new int[]{2,5,8}) {
             verify(commands.getChild(Integer.toString(id))==null && !show(player,id)
                     && dispatcher.execute("horror jumpscare pool 1 "+id,op)==0
-                    && dust.isEmpty() && sounds.isEmpty(), "removed design unavailable "+id);
+                    && displays.isEmpty() && sounds.isEmpty(), "removed design unavailable "+id);
         }
-        for (int id : new int[]{1,3,4,6,7}) {
-            int original=0, optimized=0, peak=0;
-            boolean[] timing=new boolean[8];
+        try {
             for (boolean bedrock : new boolean[]{false,true}) {
-                Session.bedrock=bedrock ? player.getUUID() : UUID.randomUUID();
-                sounds.clear();
-                int packets=0;
-                for (int tick=0;tick<8;tick++) {
-                    dust.clear();
-                    if (tick==0) run(op,"jumpscare "+id);
-                    else PlayerEvents.tick();
-                    if (!bedrock) timing[tick]=!dust.isEmpty();
-                    else if (timing[tick]==dust.isEmpty()) throw new AssertionError("Reveal timing changed");
-                    packets+=dust.size();
-                    if (bedrock) peak=Math.max(peak,dust.size());
-                    var positions=new java.util.HashSet<net.minecraft.world.phys.Vec3>();
-                    for (var pkt : dust) {
-                        if (pkt.overrideLimiter()==bedrock || pkt.alwaysShow()) throw new AssertionError("particle flags");
-                        if (bedrock) {
-                            if (pkt.count()!=1 || pkt.xDist()!=0 || pkt.yDist()!=0 || pkt.zDist()!=0)
-                                throw new AssertionError("Bedrock dust must be a single point");
-                            if (!positions.add(new net.minecraft.world.phys.Vec3((float)pkt.x(),(float)pkt.y(),(float)pkt.z())))
-                                throw new AssertionError("duplicate Bedrock point");
-                            optimized++;
-                        } else original+=pkt.count();
-                    }
+                Session.bedrock=bedrock ? player.getUUID() : null;
+                for (int id : new int[]{1,3,4,6,7}) for (boolean edge : new boolean[]{false,true}) {
+                    displays.clear();
+                    removals.clear();
+                    player.setYRot(0);
+                    player.setXRot(0);
+                    run(op,"jumpscare "+(edge?"peripheral ":"distant ")+id);
+                    var eye=player.getEyePosition();
+                    var ids=new java.util.HashSet<Integer>();
+                    verify(!displays.isEmpty() && displays.size()<1024 && (!bedrock || displays.size()<=192)
+                            && displays.stream().allMatch(d -> ids.add(d.getId()) && player.level().getEntity(d.getId())==null
+                            && (edge ? Math.abs(d.getX()-eye.x)>2 && d.getY()>eye.y+.7 && d.getZ()-eye.z>2.5
+                                : d.getZ()-eye.z>11 && d.getZ()-eye.z<13)),
+                            "private world-space display "+id+" "+(edge?"edge":"distant")+" pieces "+displays.size());
+                    player.setYRot(95);
+                    for (int tick=1;tick<=(edge?2:3);tick++) PlayerEvents.tick();
+                    verify(removals.isEmpty() && displays.size()==ids.size(),"fixed until deadline");
+                    PlayerEvents.tick();
+                    verify(removals.size()==1 && removals.getFirst().entityIds().size()==ids.size()
+                            && ids.containsAll(removals.getFirst().entityIds()),"one exact removal");
                 }
-                if (sounds.size()!=2 || sounds.getFirst().getVolume()!=1f || sounds.getLast().getVolume()!=0.5f
-                        || sounds.stream().anyMatch(pkt -> pkt.getSeed()!=sounds.getFirst().getSeed()
-                            || pkt.getSource()!=SoundSource.AMBIENT || pkt.getPitch()!=1f
-                            || !pkt.getSound().equals(SoundEvents.AMBIENT_CAVE)
-                            || pkt.getX()!=sounds.getFirst().getX() || pkt.getY()!=sounds.getFirst().getY()
-                            || pkt.getZ()!=sounds.getFirst().getZ()))
-                    throw new AssertionError("jumpscare sound layers for design "+id);
-                if (!bedrock && packets!=javaCounts.get(id)) throw new AssertionError("Java packet count "+packets);
             }
-            verify(peak<=192 && optimized>0 && optimized<original && (id!=1 || optimized>38),
-                    "design "+id+" Java particles "+original+" Bedrock events "+optimized+" peak "+peak);
+            verify(dust.isEmpty() && sounds.isEmpty(),"no lingering dust or default cue");
+            player.setYRot(0);
+            player.setXRot(90);
+            displays.clear();
+            var saved=player.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
+            var before=saved.cycle(player.getUUID());
+            verify(dispatcher.execute("horror jumpscare",op)==0 && displays.isEmpty()
+                    && saved.cycle(player.getUUID()).equals(before),"blocked flash preserves rotation");
+            player.setXRot(0);
+            Session.unavailable=true;
+            removals.clear();
+            run(op,"jumpscare 4");
+            verify(displays.size()>192,"Java fallback if the Geyser API throws");
+            var first=displays.getFirst().getId();
+            displays.clear();
+            Session.unavailable=false;
+            run(op,"jumpscare 4");
+            verify(removals.size()==1 && removals.getFirst().entityIds().contains(first)
+                    && displays.size()<=192,"replacement clears old IDs and Geyser detection recovers");
+            run(op,"stop");
+            PlayerEvents.tick();
+            verify(removals.size()==2 && removals.getLast().entityIds().contains(displays.getFirst().getId()),
+                    "stop removes the replacement immediately");
+        } finally {
+            Session.bedrock=null;
+            Session.unavailable=false;
+            PlayerEvents.stop(player);
+            player.setYRot(0);
+            player.setXRot(0);
         }
-        dust.clear();
-        Session.unavailable=true;
-        run(op,"jumpscare 1");
-        verify(dust.size()==38 && dust.stream().allMatch(ClientboundLevelParticlesPacket::overrideLimiter),
-                "Java fallback if the Geyser API throws");
-        Session.unavailable=false;
-        dust.clear();
-        run(op,"jumpscare 7");
-        verify(!dust.isEmpty() && dust.stream().allMatch(p -> p.count()==1), "Bedrock detection recovers");
-        Session.bedrock=null;
-        PlayerEvents.stopAll();
-        dust.clear();
-        PlayerEvents.tick();
-        verify(dust.isEmpty(),"stop cancels Bedrock burst");
     }
 
     private static void checkFootsteps(CommandSourceStack op, ServerPlayer p, BlockPos at,
@@ -286,7 +293,7 @@ public final class Check {
         run(op,"jumpscare 1");
         run(op,"mining");
         PlayerEvents.tick();
-        verify(sounds.size()==3 && sounds.getFirst().getVolume()==1f && sounds.getLast().getVolume()==1f
+        verify(sounds.size()==1 && sounds.getLast().getVolume()==1f
                 && sounds.getLast().getSound().value().equals(Blocks.STONE.defaultBlockState().getSoundType().getHitSound())
                 && received.isEmpty(), "watcher, visitor, jumpscare and mining are private");
         run(second,"mining");
@@ -615,11 +622,16 @@ public final class Check {
         var connection=new Connection(PacketFlow.SERVERBOUND);
         var sounds = new java.util.ArrayList<ClientboundSoundPacket>();
         var dust = new java.util.ArrayList<ClientboundLevelParticlesPacket>();
+        var displays = new java.util.ArrayList<ClientboundAddEntityPacket>();
+        var removals = new java.util.ArrayList<ClientboundRemoveEntitiesPacket>();
         var updates=new java.util.ArrayList<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket>();
         var listener=new ServerGamePacketListenerImpl(server,connection,p,CommonListenerCookie.createInitial(profile,false)) {
             @Override public void send(Packet<?> packet) {
                 if (packet instanceof ClientboundLevelParticlesPacket pkt && pkt.particle() instanceof DustParticleOptions)
                     dust.add(pkt);
+                else if (packet instanceof ClientboundAddEntityPacket pkt && pkt.getType()==EntityTypes.TEXT_DISPLAY)
+                    displays.add(pkt);
+                else if (packet instanceof ClientboundRemoveEntitiesPacket pkt) removals.add(pkt);
                 else if (packet instanceof ClientboundBundlePacket bundle) bundle.subPackets().forEach(this::send);
                 else if (packet instanceof ClientboundSoundPacket pkt) sounds.add(pkt);
                 else if (packet instanceof net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket pkt) updates.add(pkt);
@@ -636,13 +648,13 @@ public final class Check {
             p.snapTo(at,0,0);
             var op=source.withEntity(p).withPermission(LevelBasedPermissionSet.GAMEMASTER);
             run(op,"help");
-            com.mars.serversidehorror.ModuleCheck.run(op,at,sounds,dust);
+            com.mars.serversidehorror.ModuleCheck.run(op,at,sounds,displays);
             dust.clear();
             updates.clear();
             com.mars.serversidehorror.LightningCheck.run(op,at);
             com.mars.serversidehorror.StareCheck.run(op,at);
             com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);
-            com.mars.serversidehorror.EventCheck.run(p,at,sounds,dust);
+            com.mars.serversidehorror.EventCheck.run(p,at,sounds,displays);
             checkFootsteps(op,p,at,sounds);
             checkCycles();
             var bag = new Jumpscares.Rotation();
@@ -675,7 +687,7 @@ public final class Check {
             for (int i=0;i<5;i++) preferred.add(bag.next());
             verify(preferred.equals(java.util.Set.of(1,3,4,6,7)), "restored default pool");
             run(op,"jumpscare");
-            checkBursts(op, p, dust, sounds);
+            checkFlashes(op, p, displays, removals, dust, sounds);
             run(op,"steps");
             run(op,"mining");
             verify(Footsteps.busy(p) && mining(p),"footsteps and mining queued");

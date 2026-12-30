@@ -7,7 +7,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import static com.mars.serversidehorror.MimicSteps.Phase.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -21,20 +21,20 @@ public final class EventCheck {
     }
 
     public static void run(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
-                           List<ClientboundLevelParticlesPacket> dust) {
+                           List<ClientboundAddEntityPacket> displays) {
         var saved=PlayerEvents.of(p).random;
         try {
             PlayerEvents.of(p).random=RandomSource.create(19);
             StuckDoorCheck.run(p,at,sounds);
             walks(p,at,sounds);
             mimic(p,at,sounds);
-            reveal(p,at,sounds,dust);
+            reveal(p,at,sounds,displays);
         } finally {
             if (PlayerEvents.find(p) != null) PlayerEvents.find(p).random = saved;
             p.snapTo(at,0,0);
             PlayerEvents.stop(p);
             sounds.clear();
-            dust.clear();
+            displays.clear();
         }
     }
 
@@ -283,35 +283,35 @@ public final class EventCheck {
     }
 
     private static void reveal(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
-                              List<ClientboundLevelParticlesPacket> dust) {
+                              List<ClientboundAddEntityPacket> displays) {
         sounds.clear();
-        dust.clear();
+        displays.clear();
         var events=EventRuntime.of(p);
         var wall=at.south().above();
         var level=p.level();
         var previous=level.getBlockState(wall);
         try (var config = new TestSettings()) {
-            config.only("jumpscare").set("pacing.graceSeconds",2).apply();
+            config.only("jumpscare").set("pacing.graceSeconds",2).set("events.jumpscare.tuning.cueWithMask",true).apply();
             Jumpscares.setPool(p,"7");
             require(events.request(JUMPSCARE,EventCause.NATURAL).queued(),"natural reveal queued");
             config.set("events.jumpscare.oneIn",Integer.MAX_VALUE).apply();
             level.setBlock(wall,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
             for(int i=0;i<35;i++) frame(events);
-            require(dust.isEmpty() && sounds.isEmpty() && events.queued(JUMPSCARE),"waits at wall including sound");
+            require(displays.isEmpty() && sounds.isEmpty() && events.queued(JUMPSCARE),"waits at wall including sound");
             level.setBlock(wall,previous,Block.UPDATE_NONE);
-            for(int i=0;i<18;i++) { p.setYRot(4*i); frame(events); }
-            require(dust.isEmpty(),"rotation postponed");
+            for(int i=0;i<18;i++) { p.setYRot(4*(i+1)); frame(events); }
+            require(displays.isEmpty(),"rotation postponed");
             for(int i=0;i<18;i++) { p.snapTo(at.east(i%2),0,0); frame(events); }
-            require(dust.isEmpty(),"motion postponed");
-            p.snapTo(at,0,0);
-            // The Seam extends below foot level at zero pitch. A clear wall alone is insufficient.
+            require(displays.isEmpty(),"motion postponed");
+            p.snapTo(at,0,80);
+            // Looking into the floor blocks both modes and both sides.
             for(int i=0;i<24;i++) frame(events);
-            require(events.queued(JUMPSCARE) && dust.isEmpty() && sounds.isEmpty(),"floor clips lower strands");
+            require(events.queued(JUMPSCARE) && displays.isEmpty() && sounds.isEmpty(),"no fallback through floor");
             p.setXRot(-10);
             for(int i=0;i<6;i++) frame(events);
-            require(dust.isEmpty(),"requires six steady intervals");
+            require(displays.isEmpty(),"requires six steady intervals");
             frame(events);
-            require(!dust.isEmpty() && sounds.size()==2 && !events.queued(JUMPSCARE),"single cue and reveal");
+            require(!displays.isEmpty() && sounds.size()==2 && !events.queued(JUMPSCARE),"single cue and reveal");
             for(int i=0;i<39;i++) frame(events);
             require(!events.pacing.available(),"grace period");
             frame(events);

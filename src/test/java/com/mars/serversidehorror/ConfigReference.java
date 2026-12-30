@@ -16,7 +16,7 @@ final class ConfigReference {
         // The server still reads these fields in existing files. Keep validation, skip authoring help.
         for (var id : ALL) if (id.retired()) event(id).addProperty("deprecated", true);
         for (String key : java.util.List.of("families.torches", "families.terrain", "limits.maxQueuedEdits",
-                "privacy.replayChat", "events.tab_join.tuning.replayOneIn")) {
+                "privacy.replayChat", "events.tab_join.tuning.replayOneIn", "events.jumpscare.tuning.overrideLimiter")) {
             var spec = schema;
             for (String part : key.split("[.]")) spec = fields(spec).getAsJsonObject(part);
             spec.addProperty("deprecated", true);
@@ -213,7 +213,7 @@ final class ConfigReference {
             case STARER -> "Stage a visible-name apparition";
             case RANDOM_STARER -> "Roll an independent appearance from eligible profiles";
             case COPY -> "Use the viewer's appearance while keeping watcher behavior";
-            case JUMPSCARE -> "Display a particle design, play a cue or use both";
+            case JUMPSCARE -> "Flash a private mask at the edge of vision or in the distance";
             case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE -> throw new AssertionError(id);
             case LIGHTNING -> "Show a cosmetic strike without a world entity";
             case STARE -> "Nearby mobs silently face you even during combat, then resume together";
@@ -363,10 +363,10 @@ final class ConfigReference {
             case "rememberSites" -> "Recent locations to avoid. Zero disables memory";
             case "avoidRepeatTicks" -> "Location penalty lifetime. Zero disables it";
             case "designs" -> "Allowed design IDs for draws, session pools and numbered tests";
-            case "particles" -> "Show the mask. Audio-only scares preserve the saved draw";
-            case "sound" -> "Play the private cave cue";
+            case "particles" -> "Show a removable display mask. Audio-only scares preserve the saved draw";
+            case "sound" -> "Allow the private cave cue, including audio-only playback";
+            case "cueWithMask" -> "Also play the enabled cue during a visual flash";
             case "stableTicks" -> "Steady view required before a deferred scare";
-            case "overrideLimiter" -> "Allow mask particles to bypass Java's Minimal particle setting";
             case "maxMovement" -> "Maximum eye displacement during the steady-view wait";
             case "minLookAlignment" -> "Minimum look direction dot product for a steady view. One requires exact aim";
             case "customPool" -> "Allow per-session subsets of the designs";
