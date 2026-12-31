@@ -699,7 +699,7 @@ Use `events.copy.tuning` for these settings.
 
 ## backrooms
 
-Enter through suffocation or commands and cross marked floors between Backrooms levels.
+Enter through suffocation or commands and use Vanilla Backrooms exits.
 
 Fields under `events.backrooms` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -708,9 +708,9 @@ Use `events.backrooms.tuning` for these settings.
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
 | `levels` | `[0,1,2,3,4,5]` | up to 6 distinct items from `[0,1,2,3,4,5]` | Level numbers available for new visits. Exits remain accessible |
-| `boiler` | `true` | boolean | Allow the lower hotel boiler area |
+| `boiler` | `true` | boolean | Allow command travel to the lower hotel boiler area |
 | `next` | `true` | boolean | Allow the next-level shortcut |
 | `room` | `true` | boolean | Allow the room shortcut |
 | `noclip` | `true` | boolean | Allow survival entry after sustained Overworld suffocation |
 | `suffocationHits` | `3` | integer 1 to 10 | Consecutive successful in-wall hits before one entry roll |
-| `automaticTransitions` | `true` | boolean | Walk over a marked black threshold to advance or return |
+| `automaticTransitions` | `true` | boolean | Use the original noclip blocks and weighted destinations |

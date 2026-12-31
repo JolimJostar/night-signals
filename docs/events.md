@@ -36,7 +36,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | Remember and reopen a real closed door |
 | [`door_unload`](settings.md#door_unload) | `hauntings` | edit | — | Open eligible doors during chunk unload |
 | [`copy`](settings.md#copy) | `watchers` | private | `/horror copy` | Use the viewer's appearance while keeping watcher behavior |
-| [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | Enter through suffocation or commands and cross marked floors between Backrooms levels |
+| [`backrooms`](settings.md#backrooms) | `travel` | trip | `/horror backrooms` | Enter through suffocation or commands and use Vanilla Backrooms exits |
 
 Private effects go to one viewer. Tracked flashes can reach nearby viewers. Edits persist in the shared world.
 Relocation places blocks and moves the player. A trip moves between rooms or dimensions. Clock changes affect

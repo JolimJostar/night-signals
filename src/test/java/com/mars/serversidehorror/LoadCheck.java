@@ -17,9 +17,9 @@ public final class LoadCheck {
         boolean disabled = profile.equals("disabled") || invalid;
         require(config.enabled != disabled, "startup enabled " + profile);
         require(ConfigFile.status().startsWith("invalid") == invalid, "invalid status " + profile);
-        boolean standalone = profile.equals("missing");
+        boolean unavailable = profile.equals("missing") || profile.equals("mismatch");
         for (var level : BackroomsLevel.values()) {
-            boolean active = !disabled && (!profile.equals("limited") || level.number == 2);
+            boolean active = !disabled && !unavailable && (!profile.equals("limited") || level.number == 2);
             require((server.getLevel(level.key) != null) == active, "startup dimensions " + profile + level);
         }
         if (profile.equals("save")) SaveCheck.verify(server);
@@ -52,14 +52,7 @@ public final class LoadCheck {
                 for (int i = 0; i < 100; i++) NaturalEvents.tick(player);
                 for (var id : ALL) require(!state.has(id), "unexpected automatic event " + id);
             }
-            if (standalone) {
-                require(BackroomsCheck.command(player, "") == 1 && BackroomsLevel.current(player.level()) == BackroomsLevel.LOBBY,
-                        "standalone lobby " + profile);
-                require(BackroomsCheck.command(player, " 5") == 1 && BackroomsCheck.command(player, " boiler") == 1
-                        && player.getY() < 1 && BackroomsCheck.command(player, " leave") == 1 && player.level() == level,
-                        "standalone hotel and return " + profile);
-            }
-            if (disabled || profile.equals("limited")) {
+            if (unavailable || disabled || profile.equals("limited")) {
                 require(BackroomsCheck.command(player, "") == 0 && player.level() == level, "unexpected entry " + profile);
                 if (profile.equals("limited")) {
                     require(BackroomsCheck.command(player, " 2") == 1 && BackroomsCheck.command(player, " leave") == 1,

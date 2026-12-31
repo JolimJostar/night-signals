@@ -189,7 +189,7 @@ final class ConfigReference {
             case STUCK_DOOR -> "Briefly block one viewer's use of an eligible door";
             case DOOR_REOPEN -> "Remember and reopen a real closed door";
             case DOOR_UNLOAD -> "Open eligible doors during chunk unload";
-            case BACKROOMS -> "Enter through suffocation or commands and cross marked floors between Backrooms levels";
+            case BACKROOMS -> "Enter through suffocation or commands and use Vanilla Backrooms exits";
         };
     }
 
@@ -406,9 +406,9 @@ final class ConfigReference {
             case "reminderVolume" -> "Private cue for the closer outside normal hearing range";
             case "noclip" -> "Allow survival entry after sustained Overworld suffocation";
             case "suffocationHits" -> "Consecutive successful in-wall hits before one entry roll";
-            case "automaticTransitions" -> "Walk over a marked black threshold to advance or return";
+            case "automaticTransitions" -> "Use the original noclip blocks and weighted destinations";
             case "levels" -> "Level numbers available for new visits. Exits remain accessible";
-            case "boiler" -> "Allow the lower hotel boiler area";
+            case "boiler" -> "Allow command travel to the lower hotel boiler area";
             case "next" -> "Allow the next-level shortcut";
             case "room" -> "Allow the room shortcut";
             default -> throw new AssertionError("Unexplained option " + id + "." + key);

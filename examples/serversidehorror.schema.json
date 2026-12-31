@@ -4727,7 +4727,7 @@
                 "boiler": {
                   "type": "boolean",
                   "default": true,
-                  "description": "Allow the lower hotel boiler area"
+                  "description": "Allow command travel to the lower hotel boiler area"
                 },
                 "next": {
                   "type": "boolean",
@@ -4754,14 +4754,14 @@
                 "automaticTransitions": {
                   "type": "boolean",
                   "default": true,
-                  "description": "Walk over a marked black threshold to advance or return"
+                  "description": "Use the original noclip blocks and weighted destinations"
                 }
               },
               "additionalProperties": false
             }
           },
           "additionalProperties": false,
-          "description": "Enter through suffocation or commands and cross marked floors between Backrooms levels"
+          "description": "Enter through suffocation or commands and use Vanilla Backrooms exits"
         }
       },
       "additionalProperties": false
