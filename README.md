@@ -1,6 +1,6 @@
-# Night Signals 0.5.49 for Minecraft Java 26.3
+# Night Signals 0.5.50 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.49.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.50.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -12,7 +12,7 @@ Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specif
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows automatic and manual starts for mining. Setting `events.mining.enabled` to `false` blocks both. Setting just `events.mining.natural` to `false` still allows manual starts. Family switches and shared capability limits apply to every entry point.
 
-A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. They target one player and stop at three hearts. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
+A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. At three hearts the horde tries to surround its target about one block away. It follows as you move, spares your last half-heart and attacks again if you heal. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
 
 Use `/horror archer` for the separate [archer event](docs/configuration.md#archer). Nearby mobs turn toward the shooter. It fires a guided arrow when spotted or after three seconds in position. A hit inflicts five seconds of Poison II. The archer runs for cover when spotted and otherwise despawns four to five seconds after firing. Automatic archer encounters are off by default.
 

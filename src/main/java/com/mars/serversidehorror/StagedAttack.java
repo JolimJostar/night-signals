@@ -23,20 +23,16 @@ final class StagedAttack extends Encounter {
         return true;
     }
 
-    static void ceaseFire(ServerPlayer p) {
-        var part = KEY.find(p);
-        if (part != null && part.wave != null) part.wave.ceaseFire();
-    }
-
     @Override void advance(boolean low) {
-        if (wave != null) {
-            if (!wave.done()) return;
+        // The clock runs during pursuit. Release the attackers only when the scene actually starts
+        // or the normal fight ends (escape, defeat or timeout).
+        if (wave != null && wave.done(low)) {
             wave.release(true);
             wave = null;
             if (!low) { finish(); return; }
         }
         if (low) tryMimic();
-        else if (++recovery >= 100) finish();
+        else if (wave == null && ++recovery >= 100) finish();
     }
 
     @Override void stop(boolean connected) {

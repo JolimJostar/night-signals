@@ -562,7 +562,7 @@ Use `events.knocking.tuning` for these settings.
 
 ## staged_attack
 
-Real monsters flank one player and watch the killing mimic after three seconds at three hearts or less.
+Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic.
 
 Fields under `events.staged_attack` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 

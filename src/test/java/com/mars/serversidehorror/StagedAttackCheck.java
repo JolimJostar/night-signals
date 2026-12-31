@@ -178,34 +178,57 @@ public final class StagedAttackCheck {
                     .findFirst().orElseThrow();
             skeleton.performRangedAttack(p, 1);
             require(!client.all(ClientboundAddEntityPacket.class).isEmpty(), "skeleton fires");
-            p.setHealth(7);
+            p.setHealth(5);
             enderman.snapTo(at.north(), 0, 0);
             var attackGoal = enderman.getGoalSelector().getAvailableGoals().stream().map(g -> g.getGoal())
                     .filter(MeleeAttackGoal.class::isInstance).findFirst().orElseThrow();
             attackGoal.start();
             attackGoal.tick();
-            require(p.getHealth() == 6, "real melee stops at three hearts " + p.getHealth());
-            require(!enderman.isCreepy() && !enderman.hasBeenStaredAt() && !enderman.isAngry()
-                    && enderman.getPersistentAngerTarget() == null && enderman.getAttributeValue(speed) < angrySpeed,
-                    "all Enderman anger cleared immediately");
-            for (var mob : live) {
-                require(mob.isIgnoringBlockTriggers() && mob.getNavigation().isDone(), "safe and stopped");
-                mob.setTarget(p);
-                for (int i = 0; i < 10; i++) mob.aiStep();
-                require(level.getEntity(mob.getId()) == mob && mob.getTarget() == null && !mob.isAggressive()
-                        && !mob.isNoAi() && mob.isAlive(), "wander without reacquiring a player");
-            }
-            require(!enderman.isCreepy() && !enderman.isAngry() && enderman.getAttributeValue(speed) < angrySpeed,
-                    "target rejection keeps the Enderman calm");
-            require(!AttackWave.marked(monsters.getFirst()) && monsters.getFirst().isNoAi(), "unrelated monsters unchanged");
+            require(p.getHealth() == 1 && enderman.isAngry() && enderman.getTarget() == p,
+                    "melee protects the last half heart without releasing the horde " + p.getHealth());
+            var arrows = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == ARROW).toList();
+            skeleton.performRangedAttack(p, 1);
             tick(p);
-            require(p.getHealth() == 6, "pending skeleton shots canceled");
-            System.out.println("NIGHTCHECK OK real attackers, Enderman anger, immediate three-heart release and no reacquisition");
-            for (int i = 1; i < 60; i++) tick(p);
+            require(arrows.size() == 1 && client.all(ClientboundAddEntityPacket.class).stream()
+                            .filter(a -> a.getType() == ARROW).count() == 1
+                    && client.all(ClientboundRemoveEntitiesPacket.class).stream()
+                            .anyMatch(packet -> packet.entityIds().contains(arrows.getFirst().getId())),
+                    "no follow-up or in-flight arrow at half a heart");
+            for (int i = 1; i < 60; i++) {
+                if (i == 28) {
+                    require(p.getHealth() == 1, "hold at half a heart");
+                    p.getFoodData().setFoodLevel(20);
+                    p.getFoodData().setSaturation(8);
+                    for (int food = 0; food < 10; food++) p.getFoodData().tick(p);
+                    require(p.getHealth() > 1, "vanilla saturation healed the player");
+                    p.snapTo(at.east(2), 0, 0);
+                    p.setOnGround(true);
+                }
+                tick(p);
+                for (var mob : live) {
+                    mob.tickCount++;
+                    mob.aiStep();
+                }
+                require(p.isAlive() && p.getHealth() >= 1, "no lethal horde hit");
+            }
+            var offsets = live.stream().map(m -> m.position().subtract(p.position())).toList();
+            require(offsets.stream().filter(v -> v.horizontalDistance() < 1.8).count() >= live.size() - 1
+                    && offsets.stream().anyMatch(v -> v.x < -.5) && offsets.stream().anyMatch(v -> v.x > .5)
+                    && offsets.stream().anyMatch(v -> v.z < -.5) && offsets.stream().anyMatch(v -> v.z > .5),
+                    "attackers follow the moving player from all sides " + offsets);
+            require(p.getHealth() == 1 && live.stream().allMatch(m -> m.isAlive() && m.getTarget() == p
+                    && m.isIgnoringBlockTriggers()) && enderman.isAngry(),
+                    "saturation prompts another nonlethal hit and close pursuit " + p.getHealth());
+            require(!AttackWave.marked(monsters.getFirst()) && monsters.getFirst().isNoAi(), "unrelated monsters unchanged");
+            System.out.println("NIGHTCHECK OK half-heart floor, saturation, moving surround and pending arrow cancellation");
             require(!MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "three seconds without a shooter");
             tick(p);
             require(MimicScene.active(p) && live.stream().allMatch(StagedAttackCheck::watching),
                     "the survivors watch the mimic instead of disappearing");
+            require(!enderman.isCreepy() && !enderman.hasBeenStaredAt() && !enderman.isAngry()
+                    && enderman.getPersistentAngerTarget() == null && enderman.getAttributeValue(speed) < angrySpeed
+                    && live.stream().allMatch(m -> m.getTarget() == null && !m.isAggressive()),
+                    "clear anger and release targets at the mimic handoff");
             var killer = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == PLAYER)
                     .findFirst().orElseThrow();
             var codec = new VecDeltaCodec();
@@ -226,6 +249,30 @@ public final class StagedAttackCheck {
             require(live.stream().allMatch(Entity::isRemoved) && wave(p).isEmpty(), "alone on disconnect");
             require(MimicDeath.rejoin(p), "saved login return");
             System.out.println("NIGHTCHECK OK horde tracks moving mimic until actual disconnect, no observers");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start ranged pressure");
+            var shooters = wave(p);
+            var bowUser = shooters.stream().filter(AbstractSkeleton.class::isInstance).map(AbstractSkeleton.class::cast)
+                    .findFirst().orElseThrow();
+            p.setHealth(2);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.ABSORPTION, 200));
+            require(p.getAbsorptionAmount() == 4, "four points of absorption");
+            tick(p);
+            bowUser.performRangedAttack(p, 1);
+            for (int i = 0; i < 10; i++) tick(p);
+            require(p.getHealth() == 2 && p.getAbsorptionAmount() == 0, "skeleton spends absorption first");
+            p.damageCooldownTime = 0;
+            bowUser.performRangedAttack(p, 1);
+            for (int i = 0; i < 10; i++) tick(p);
+            require(p.getHealth() == 1 && p.isAlive(), "skeleton cannot finish the player");
+            p.removeEffect(MobEffects.ABSORPTION);
+            p.heal(7);
+            tick(p);
+            require(shooters.stream().allMatch(m -> m.getTarget() == p), "healing above three hearts keeps pursuit");
+            require(commands.execute("horror stop", source) == 1
+                    && shooters.stream().allMatch(m -> m.getTarget() == null && !m.isAggressive()),
+                    "manual stop also releases the surrounding horde");
+            System.out.println("NIGHTCHECK OK skeleton half-heart floor, absorption, healing and manual release");
             reset(client, at);
             require(commands.execute(attack, source) == 1, "start escape");
             var pursuers = wave(p);

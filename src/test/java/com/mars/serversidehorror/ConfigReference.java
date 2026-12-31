@@ -179,7 +179,7 @@ final class ConfigReference {
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a nearby walk along a fixed path";
             case SPRINT -> "Rush up behind the viewer, following turns and movement";
-            case STAGED_ATTACK -> "Real monsters flank one player and watch the killing mimic after three seconds at three hearts or less";
+            case STAGED_ATTACK -> "Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic";
             case ARCHER -> "A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted";
             case MIMIC_DEATH -> "Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait";
             case MIMIC -> "Echo the viewer's real step rhythm";

@@ -3780,7 +3780,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Real monsters flank one player and watch the killing mimic after three seconds at three hearts or less"
+          "description": "Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic"
         },
         "archer": {
           "type": "object",

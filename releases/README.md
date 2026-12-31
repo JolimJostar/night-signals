@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.50` | 26.3 | [0.5.50](night-signals-26.3-0.5.50.jar) | Hordes surround a low-health target and spare the last half-heart |
 | `v0.5.49` | 26.3 | [0.5.49](night-signals-26.3-0.5.49.jar) | Separate archer event and surviving hordes that watch the mimic and disappear out of view |
 | `v0.5.48` | 26.3 | [0.5.48](night-signals-26.3-0.5.48.jar) | Timed guided shots, nearby mobs watching the archer and renewed pursuit until out of sight |
 | `v0.5.47` | 26.3 | [0.5.47](night-signals-26.3-0.5.47.jar) | Update the Russian Level 0 guide to warn against building a base in a changing maze. Requires the [room archive](../docs/backrooms.md#room-data). |
