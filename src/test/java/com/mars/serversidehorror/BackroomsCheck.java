@@ -3,6 +3,8 @@ package com.mars.serversidehorror;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
@@ -24,6 +26,37 @@ public final class BackroomsCheck {
         if (!ok) throw new AssertionError("Backrooms: " + message);
     }
 
+    private static void signs(VanillaBackrooms rooms, boolean russian) {
+        var found = new HashSet<String>();
+        var designs = new HashSet<String>();
+        int signs = 0, exits = 0, backs = 0, blank = 0;
+        for (var level : new BackroomsLevel[]{BackroomsLevel.LOBBY, BackroomsLevel.STATION}) {
+            for (int x = -25; x <= 25; ++x) for (int z = -25; z <= 25; ++z) {
+                var root = rooms.plan(level,2468,x,z).getFirst().template();
+                if (root.signs.isEmpty() || !found.add(root.key)) continue;
+                for (var sign : root.signs.values()) {
+                    signs++;
+                    StringBuilder design = new StringBuilder();
+                    for (var side : java.util.List.of(DataComponents.SIGN_TEXT_FRONT, DataComponents.SIGN_TEXT_BACK)) {
+                        var lines = sign.get(side).getMessages(false).stream().map(Component::getString).toList();
+                        check(lines.size() == 4, "sign line count");
+                        String text = String.join("\n",lines);
+                        design.append(text).append('|');
+                        if (!text.isBlank() && side == DataComponents.SIGN_TEXT_BACK) backs++;
+                        if (text.isBlank() && side == DataComponents.SIGN_TEXT_FRONT) blank++;
+                        if (lines.contains(russian ? "ВЫХОД" : "EXIT")) exits++;
+                        check(text.codePoints().noneMatch(c -> russian ? c < 128 && Character.isLetter(c)
+                                : Character.UnicodeScript.of(c) == Character.UnicodeScript.CYRILLIC), "sign language " + text);
+                    }
+                    designs.add(design.toString());
+                }
+            }
+        }
+        check(found.size() == 9 && signs == 282 && designs.size() == 32 && blank == 26 && backs == 7 && exits == 8,
+                "sign coverage " + found + " " + signs + " " + designs.size() + " " + blank + " " + backs + " " + exits);
+        System.out.println("NIGHTCHECK OK 282 Backrooms signs, both faces, " + (russian ? "ru" : "en"));
+    }
+
     private static void generation(MinecraftServer server) {
         var lobby = BackroomsLevel.LOBBY;
         check(VanillaBackrooms.pool(lobby, 0, 0, 0).equals("level_0/start"), "start");
@@ -36,6 +69,16 @@ public final class BackroomsCheck {
             check(world != null && BackroomsLevel.current(world) == area, "missing " + area);
             var source = ((BackroomsGenerator)world.getChunkSource().getGenerator()).source;
             check(source != null, "missing data");
+            if (area == lobby) {
+                var language = Text.language();
+                try {
+                    signs(source, Text.ru());
+                    Text.install(Text.parse(Text.pick("{\"language\":\"ru\"}", "{\"language\":\"en\"}")));
+                    signs(VanillaBackrooms.load(), Text.ru());
+                } finally {
+                    Text.install(language);
+                }
+            }
             var seen = new HashSet<String>();
             boolean parking = false, nested = false;
             for (int x = -25; x <= 25; x++) for (int z = -25; z <= 25; z++) {
@@ -162,7 +205,7 @@ public final class BackroomsCheck {
                     var pos = new BlockPos(rx*48+x,room.y()+v,rz*48+z);
                     if (world.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity entity)
                         sign |= entity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT)
-                                .getMessages(false).stream().anyMatch(line -> line.getString().contains("EXIT"));
+                                .getMessages(false).stream().anyMatch(line -> line.getString().equals(Text.pick("EXIT", "ВЫХОД")));
                 }
             }
             check(count == expected && (area.number != 0 || sign), "exit volume or signs " + name + " " + count);

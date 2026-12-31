@@ -147,8 +147,13 @@ final class VanillaBackrooms {
 
         private static SignText text(CompoundTag tag) {
             var messages = tag.getListOrEmpty("messages");
+            // Translate a complete face so the translation can reflow across the four lines.
+            String[] original = new String[4];
+            for (int i = 0; i < 4; i++) original[i] = messages.getStringOr(i, "");
+            String[] localized = Text.tr(String.join("\n", original)).split("\n", -1);
+            if (localized.length != 4) localized = original;
             List<Component> lines = new ArrayList<>(4);
-            for (int i = 0; i < 4; i++) lines.add(Component.literal(messages.getStringOr(i, "")));
+            for (String line : localized) lines.add(Component.literal(line));
             return new SignText(lines, lines, DyeColor.byName(tag.getStringOr("color", "black"), DyeColor.BLACK),
                     tag.getBooleanOr("has_glowing_text", false));
         }
