@@ -126,7 +126,7 @@ final class Apparitions {
         fake.draw(true);
         return new AttackLookout() {
             // Draw for a full second while hidden. Hold aim for eight ticks once fully exposed.
-            private int drawing = 20, aiming, followThrough = -1;
+            private int drawing = 20, aiming;
 
             public boolean expired() {
                 if (!level.isLoaded(fake.blockPosition())) return true;
@@ -135,8 +135,6 @@ final class Apparitions {
                     return false;
                 }
                 drawing = 0;
-                if (followThrough == 0) return watcher.retreat(owner, fake);
-                if (followThrough > 0) followThrough--;
                 if (watcher.expired(owner, fake)) return true;
                 if (watcher.standing() && fake.isUsingItem()) {
                     watcher.aim(owner, fake);
@@ -149,7 +147,7 @@ final class Apparitions {
             public Vec3 firingPoint() { return watcher.standing() && aiming >= 8 ? eyes() : null; }
             public void releaseBow() {
                 fake.draw(false);
-                followThrough = 6;
+                watcher.bowReleased();
             }
             public void remove() { watcher.remove(owner, fake); }
         };

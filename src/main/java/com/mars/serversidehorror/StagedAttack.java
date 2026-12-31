@@ -168,7 +168,10 @@ final class StagedAttack extends SessionPart {
             if (lowTicks > 0 && lookout == null) return;
             Vec3 from = lookout == null ? fallback() : lookout.firingPoint();
             if (from != null && AttackArrow.clear(run, from, player.getBoundingBox().getCenter())) {
-                if (lookout != null) lookout.releaseBow();
+                if (lookout != null) {
+                    lookout.releaseBow();
+                    elapsed = 0; // Leave time for discovery and escape even after a delayed shot.
+                }
                 shot = new AttackArrow(run, from, null);
                 fired = true;
                 return;

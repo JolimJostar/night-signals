@@ -26,11 +26,14 @@ import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 /** A fake player seen by just one viewer. */
 final class Watcher {
     private final WatcherOptions options;
+    private final int lifetime;
     private int remaining, focus, reaction;
+    private boolean shot;
 
     Watcher(WatcherOptions options, net.minecraft.util.RandomSource random) {
         this.options = options;
-        remaining = options.lifetime().roll(random::nextInt);
+        lifetime = options.lifetime().roll(random::nextInt);
+        remaining = lifetime;
     }
 
     static boolean inFocus(Vec3 look, Vec3 offset, WatcherOptions options) {
@@ -316,7 +319,7 @@ final class Watcher {
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
         if (distance>64) return true;
-        if (fake.position().distanceToSqr(owner.position())<=options.flightRadius()*options.flightRadius()
+        if (!shot && fake.position().distanceToSqr(owner.position())<=options.flightRadius()*options.flightRadius()
                 && (reveal==null || !reveal.finishDoorway())) return flee(owner,fake);
         if (reveal!=null) {
             var result=reveal.tick(owner,fake);
@@ -326,8 +329,8 @@ final class Watcher {
             track(owner,fake,offset);
             return false;
         }
-        if (reaction>0) return --reaction==0 && flee(owner,fake);
-        if (--remaining<=0) {
+        if (reaction>0) return (shot || --reaction==0) && flee(owner,fake);
+        if (!shot && --remaining<=0) {
             // A collision ray can hit glass or hide only the eyes. Let the
             // escape check the full silhouette for a watcher still in front.
             if (owner.getLookAngle().dot(offset)<0) return true;
@@ -336,8 +339,12 @@ final class Watcher {
         }
         boolean visible = owner.hasLineOfSight(fake);
         if (visible && inFocus(owner.getLookAngle(),offset,options)) {
-            if (++focus>=options.focusTicks()) reaction=options.reactionTicks();
+            if (++focus>=options.focusTicks()) {
+                if (shot) return flee(owner,fake);
+                reaction=options.reactionTicks();
+            }
         } else focus=0;
+        if (shot && --remaining<=0) return true;
         if (visible && remaining%2==0 && !fake.isUsingItem()) track(owner,fake,offset);
         return false;
     }
@@ -348,9 +355,10 @@ final class Watcher {
         return escape.tick();
     }
 
-    // A shot forces flight even when unnoticed.
-    boolean retreat(ServerPlayer owner, ServerPlayer fake) {
-        return escape == null ? flee(owner, fake) : escape.tick();
+    // Give the shooter its full lifetime after release. Keep any gaze already earned during aim.
+    void bowReleased() {
+        shot = true;
+        remaining = lifetime;
     }
 
     void aim(ServerPlayer owner, ServerPlayer fake) {

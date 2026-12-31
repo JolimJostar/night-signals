@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.45` | 26.3 | [0.5.45](night-signals-26.3-0.5.45.jar) | The shooter waits after firing and runs for cover when spotted |
 | `v0.5.44` | 26.3 | [0.5.44](night-signals-26.3-0.5.44.jar) | Share one temporary maze until the last player leaves. Add a Level 0 respawn bed hall and four explorer notes. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.43` | 26.3 | [0.5.43](night-signals-26.3-0.5.43.jar) | Larger hordes, five seconds of Poison II and a three-second low-health requirement for the killing mimic |
 | `v0.5.42` | 26.3 | [0.5.42](night-signals-26.3-0.5.42.jar) | The horde watches the archer draw, shoot and run for cover |
