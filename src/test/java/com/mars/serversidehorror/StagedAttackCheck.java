@@ -5,12 +5,17 @@ import java.util.ArrayList;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Enderman;
@@ -85,6 +90,94 @@ public final class StagedAttackCheck {
         throw new AssertionError("archer was never removed");
     }
 
+    private static void checkWeapons(MimicDeathCheck.Capture client, BlockPos at, TestSettings config,
+                                     CommandSourceStack source) throws Exception {
+        var p = client.player;
+        var registry = p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var power = registry.getOrThrow(Enchantments.POWER);
+        var sharpness = registry.getOrThrow(Enchantments.SHARPNESS);
+        var probe = SKELETON.create(p.level(), EntitySpawnReason.EVENT);
+        var bow = new ItemStack(Items.BOW);
+        bow.enchant(power, 5);
+        p.setItemSlot(EquipmentSlot.MAINHAND, bow);
+        p.doTick();
+        require(!AttackGear.weapon(p, probe, true).isEnchanted(), "a powerful weapon alone leaves the wave plain");
+        p.getFoodData().setFoodLevel(16);
+        p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+        p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+        p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        p.doTick();
+        require(!AttackGear.weapon(p, probe, true).isEnchanted(), "iron armor with a plain player bow leaves the horde bow plain");
+        p.setItemSlot(EquipmentSlot.MAINHAND, bow);
+        p.doTick();
+        require(EnchantmentHelper.getItemEnchantmentLevel(power, AttackGear.weapon(p, probe, true)) == 1,
+                "player Power raises the mob's projected damage taken and earns Power I");
+        p.getItemBySlot(EquipmentSlot.CHEST).enchant(registry.getOrThrow(Enchantments.PROJECTILE_PROTECTION), 4);
+        require(EnchantmentHelper.getItemEnchantmentLevel(power, AttackGear.weapon(p, probe, true)) == 3,
+                "projectile protection reduces incoming damage and raises Power to III");
+        var zombie = ZOMBIE.create(p.level(), EntitySpawnReason.EVENT);
+        var wood = new ItemStack(Items.WOODEN_SWORD);
+        p.setItemSlot(EquipmentSlot.MAINHAND, wood);
+        p.doTick();
+        require(AttackGear.weapon(p, zombie, false).isEmpty(), "a slow kill leaves the zombie unarmed");
+        wood.enchant(registry.getOrThrow(Enchantments.SMITE), 5);
+        require(EnchantmentHelper.getItemEnchantmentLevel(sharpness, AttackGear.weapon(p, zombie, false)) == 1,
+                "Smite against undead makes the same zombie carry Sharpness I");
+
+        var sword = new ItemStack(Items.NETHERITE_SWORD);
+        sword.enchant(sharpness, 5);
+        p.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
+        p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.NETHERITE_LEGGINGS));
+        p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.NETHERITE_BOOTS));
+        for (var slot : java.util.List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET))
+            p.getItemBySlot(slot).enchant(registry.getOrThrow(Enchantments.PROTECTION), 4);
+        p.doTick();
+        reset(client, at);
+        config.set("events.staged_attack.enabled", true).apply();
+        var commands = p.level().getServer().getCommands().getDispatcher();
+        require(commands.execute("horror attack", source) == 1, "armored ambush");
+        var group = wave(p);
+        var melee = group.stream().filter(Zombie.class::isInstance).findFirst().orElseThrow();
+        var archer = group.stream().filter(m -> m.getMainHandItem().is(Items.BOW))
+                .map(AbstractSkeleton.class::cast).findFirst().orElseThrow();
+        require(melee.getMainHandItem().is(Items.STONE_SWORD)
+                && EnchantmentHelper.getItemEnchantmentLevel(sharpness, melee.getMainHandItem()) == 5
+                && EnchantmentHelper.getItemEnchantmentLevel(power, archer.getMainHandItem()) == 5,
+                "Power V and Sharpness V for protected netherite");
+        require(p.getHealth() == 20 && sword.getDamageValue() == 0 && group.stream().allMatch(m ->
+                m.getArmorValue() == m.getAttributeBaseValue(Attributes.ARMOR)
+                && (!(m instanceof Enderman) || m.getMainHandItem().isEmpty())), "weapons only, harmless estimate");
+
+        // Remove defenses after spawn to measure both weapons without mitigation.
+        p.getInventory().clearContent();
+        p.doTick();
+        melee.tick();
+        melee.snapTo(at.north(), 0, 0);
+        var goal = melee.getGoalSelector().getAvailableGoals().stream().map(g -> g.getGoal())
+                .filter(MeleeAttackGoal.class::isInstance).findFirst().orElseThrow();
+        goal.start();
+        goal.tick();
+        require(p.getHealth() == 10, "stone sword and Sharpness counted once " + p.getHealth());
+        p.setHealth(20);
+        p.damageCooldownTime = 0;
+        archer.performRangedAttack(p, 1);
+        for (int i = 0; i < 10; i++) tick(p);
+        require(p.getHealth() == 10, "Power V changes actual horde shot " + p.getHealth());
+        p.damageCooldownTime = 0;
+        archer.performRangedAttack(p, 1);
+        for (int i = 0; i < 10; i++) tick(p);
+        require(p.getHealth() == 1 && p.isAlive(), "Power V respects the last half-heart");
+        require(commands.execute("horror stop", source) == 1, "end equipped ambush");
+        p.getFoodData().setFoodLevel(20);
+        p.getFoodData().setSaturation(8);
+        reset(client, at);
+        System.out.println("NIGHTCHECK OK horde weapon estimates, Sharpness and Power hits, half-heart floor");
+    }
+
     public static void run(CommandSourceStack op, BlockPos at) throws Exception {
         var level = op.getLevel();
         var server = level.getServer();
@@ -134,7 +227,7 @@ public final class StagedAttackCheck {
             }
             config.set("events.staged_attack.enabled", false).apply();
             require(commands.execute(attack, source) == 0 && commands.execute("horror target WaveProbe attack", op) == 0, "attack switch");
-            config.set("events.staged_attack.enabled", true).apply();
+            checkWeapons(client, at, config, source);
             p.setHealth(10);
             require(commands.execute(attack, source) == 0, "refuse already hurt player");
             reset(client, at);
