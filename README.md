@@ -1,6 +1,6 @@
-# Night Signals 0.5.52 for Minecraft Java 26.3
+# Night Signals 0.5.53 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.52.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.53.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -108,7 +108,7 @@ The mod records the last disconnect time when `privacy.rememberLogins` is enable
 | `login_cave` | 1 in 100 | You return to a dry cave in loaded terrain within 300 blocks of logout. |
 | `login_shift` | 1 in 12 | You return 3–8 blocks from where you left. |
 | `login_shuffle` | 1 in 10 | Hotbar stacks move. Sometimes a backpack stack trades places with one on the hotbar. All items keep their counts and data. |
-| `login_chest` | 1 in 8 | The nearest free, unblocked ordinary chest within 16 blocks of where you appear closes after 0.7 seconds. Only you see the lid. |
+| `login_chest` | 1 in 8 | You appear beside a randomly chosen ordinary chest within 32 blocks of logout, facing it as the lid closes. Only you see the animation. |
 
 Rolls stop at the first accepted event. Moving away cancels pending searches. The mod never digs a destination. If no safe spot is available or the complete mining kit will not fit, the cave visit is skipped.
 
