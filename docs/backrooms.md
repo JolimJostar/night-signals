@@ -14,6 +14,10 @@ Only the interior wall columns of Level 0 multirooms change. Inside the four ori
 
 The 26.3 adapter uses vanilla client blocks and literal sign text. It represents active lights with lit lamps, flickering lights with their saved lamp state and sky panels with light blue concrete. It skips template entities, inventory contents and executable data. It does not run the original mod's item, inventory or lamp-tick code. Seeded room choices can differ from the 1.21.11 mod. The garage, utility and office arrivals stand on the floor one block above the nominal coordinates.
 
+## Sign language
+
+New rooms use the server language in `config/night-signals-chat.json`. Choose `ru` for Russian or `en` for the original English and restart. Both faces use the same language for every viewer. The arrows, symbols and blank signs stay in place. Previously generated signs and player text stay untouched.
+
 ## Survival and exits
 
 With automatic events enabled, three successful suffocation hits during one continuous encounter inside an Overworld block trigger a Level 0 entry attempt. Damage still applies. Getting clear resets the count. Entry requires safe nearby footing for the return trip. The mod never digs out the player or replaces a block to make space.
