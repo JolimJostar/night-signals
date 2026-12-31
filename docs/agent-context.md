@@ -60,7 +60,7 @@ Timings and content here describe the shipped defaults. Keep supported overrides
 
 ## Backrooms pacing and routes
 
-`LobbyRoutes` plans markers from a bounded template grid per visit. `MazeClock` persists per visitor across the six levels. `NaturalEvents` owns the weighted choices and `EventCatalog` coordinates the independent Level 0 timer and mask requests. `Overstay` owns `RoomLights` and `ShadowPursuit`. Every pursuit display and crack must be removed for all tracking viewers on teardown. `PASSING` shares Watcher movement with separate search state, default client skins and a 12-block minimum. See `MazeCheck`, `BackroomsCheck` and `IsolationCheck`.
+`LobbyRoutes` plans markers from a bounded template grid per visit. `MazeClock` persists per visitor across the six levels. `NaturalEvents` owns the weighted choices and `EventCatalog` coordinates the independent Level 0 timer and mask requests. `Overstay` owns `RoomLights` and `ShadowPursuit`. `Forgotten` builds the shared pose and display packets for the pursuit. Every pursuit display and crack must be removed for all tracking viewers on teardown. `PASSING` shares Watcher movement with separate search state, default client skins and a 12-block minimum. See `MazeCheck`, `BackroomsCheck` and `IsolationCheck`.
 
 ## Evidence and handoff
 

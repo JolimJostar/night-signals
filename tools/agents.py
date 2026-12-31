@@ -46,7 +46,7 @@ AREAS = {
     "scans": java("ScanBudget BlockSearch TerrainJob"),
     "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
     "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival "
-                      "Overstay ShadowPursuit RoomLights MazeClock LobbyRoutes BackroomsVisit BedRoom BackroomsArchive LobbyFragments mixin/PlayerPlacementMixin "
+                      "Overstay ShadowPursuit Forgotten RoomLights MazeClock LobbyRoutes BackroomsVisit BedRoom BackroomsArchive LobbyFragments mixin/PlayerPlacementMixin "
                       "mixin/BackroomsBlockMixin mixin/BackroomsServerAccess mixin/BedUseMixin",
                       "MazeCheck BackroomsCheck") + ["docs/backrooms.md"],
     "worldgen": java("mixin/ServerPacksSourceMixin") + [
