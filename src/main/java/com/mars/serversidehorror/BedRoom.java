@@ -39,9 +39,7 @@ final class BedRoom {
         var pos = new BlockPos.MutableBlockPos();
         for (int x=x0; x<x0+16; x++) for (int z=z0; z<z0+16; z++) {
             int u = x-48;
-            boolean wall = ((u==0 || u==47) && !opening(z)) || ((z==0 || z==47) && !opening(u))
-                    || (u==12 || u==23 || u==35) && z%12>=3 && z%12<=8
-                    || (z==12 || z==23 || z==35) && u%12>=3 && u%12<=8;
+            boolean wall = wall(u,z);
             var inner = (wall ? Blocks.STRIPPED_BAMBOO_BLOCK : Blocks.AIR).defaultBlockState();
             var birch = Blocks.STRIPPED_BIRCH_WOOD.defaultBlockState()
                     .setValue(AXIS, (u+z)%2==0 ? Direction.Axis.Z : Direction.Axis.X);
@@ -54,11 +52,23 @@ final class BedRoom {
         }
     }
 
+    static boolean reserved(int x,int z) {
+        for (int a : CENTERS) for (int b : CENTERS)
+            if (Math.abs(x-a)<=4 && Math.abs(z-b)<=4) return true;
+        return false;
+    }
+
+    static boolean wall(int u,int z) {
+        return ((u==0 || u==47) && !opening(z)) || ((z==0 || z==47) && !opening(u))
+                || (u==12 || u==23 || u==35) && z%12>=3 && z%12<=8
+                || (z==12 || z==23 || z==35) && u%12>=3 && u%12<=8;
+    }
+
     private static boolean opening(int n) { return n>=7 && n<=10 || n>=37 && n<=40; }
 
     private static void guide(BackroomsVisit.MazeLevel lobby) {
         var notes = notes();
-        int[] xs = {20,22,23,25,26,28};
+        int[] xs = {20,22,23,25,26,28,30};
         var state = Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,
                 RotationSegment.convertToSegment(Direction.NORTH));
         for (int i=0; i<notes.length; i++) {
@@ -66,8 +76,8 @@ final class BedRoom {
             if (!lobby.isEmptyBlock(pos) || !state.canSurvive(lobby,pos) || TravelSafety.occupied(lobby,pos,pos)
                     || !lobby.setBlock(pos,state,Placement.FLAGS)
                     || !(lobby.getBlockEntity(pos) instanceof SignBlockEntity sign)) continue;
-            // Facing south from spawn, east is on the reader's left.
-            sign.setText(note(notes[notes.length-1-i]), SignTextSlot.FRONT);
+            // Reverse the six main boards when facing south. The torch hint stands alone.
+            sign.setText(note(notes[i==notes.length-1 ? i : notes.length-2-i]), SignTextSlot.FRONT);
             sign.setText(note(notes[i]), SignTextSlot.BACK);
             sign.setWaxed(true);
         }
@@ -81,7 +91,8 @@ final class BedRoom {
             Text.pick("The maze\nchanges\nevery time.\n", "\nлабиринт каждый\nраз меняется\n"),
             Text.pick("\nI followed\nthe signs\n", "\nЯ следовал за\nтабличками и\n"),
             Text.pick("and found\nsomething like\na portal.\n", "нашел что-то\nтипо вроде\nпортала\n"),
-            Text.pick("Don't stay in\none place too\nlong. God be\nwith you.", "Не задерживайся\nна одном месте,\nбог в помощь\n")
+            Text.pick("Don't stay in\none place too\nlong. God be\nwith you.", "Не задерживайся\nна одном месте,\nбог в помощь\n"),
+            Text.pick("Follow the\ntorches. I left\nthem along\nthe way.", "Если увидишь\nфакел, иди туда.\nЯ оставлял их\nпо пути.")
         };
     }
 

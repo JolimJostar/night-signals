@@ -34,8 +34,11 @@ public final class IsolationCheck {
             for (var b : BlockPos.betweenClosed(at.offset(-55,-3,-55), at.offset(55,-1,55)))
                 world.setBlock(b, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
             WatcherCheck.trunks(player, at, true);
+            // Keep a clear crossing between two pillars for the anonymous passer.
+            for (int dx : new int[]{-2,2}) for (int dy=0;dy<3;dy++)
+                world.setBlock(at.offset(dx,dy,17),Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
             // The dedicated fixtures exercise these effects in isolation via their real hooks.
-            var tested = EnumSet.of(LOGIN_SHIFT, LOGIN_SHUFFLE, LOGIN_CHEST, LOGIN_CAVE, STAGED_ATTACK, ARCHER, MIMIC_DEATH, BED_SIGN, CHEST, KNOCKING, SPLASH, STARE, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS);
+            var tested = EnumSet.of(LOGIN_SHIFT, LOGIN_SHUFFLE, LOGIN_CHEST, LOGIN_CAVE, STAGED_ATTACK, ARCHER, MIMIC_DEATH, BED_SIGN, CHEST, KNOCKING, SPLASH, STARE, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS, OVERSTAY);
             for (var event : ALL) {
                 if (tested.contains(event)) continue;
                 check(player, at, event);

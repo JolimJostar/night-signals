@@ -1,6 +1,6 @@
-# Night Signals 0.5.50 for Minecraft Java 26.3
+# Night Signals 0.5.51 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.50.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.51.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -12,7 +12,7 @@ Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specif
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows automatic and manual starts for mining. Setting `events.mining.enabled` to `false` blocks both. Setting just `events.mining.natural` to `false` still allows manual starts. Family switches and shared capability limits apply to every entry point.
 
-A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. At three hearts the horde tries to surround its target about one block away. It follows as you move, spares your last half-heart and attacks again if you heal. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
+A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. The horde pursues its target behind cover for up to 30 seconds. Get more than 35 blocks from every surviving attacker to escape. Their attacks spare your last half-heart. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
 
 Use `/horror archer` for the separate [archer event](docs/configuration.md#archer). Nearby mobs turn toward the shooter. It fires a guided arrow when spotted or after three seconds in position. A hit inflicts five seconds of Poison II. The archer runs for cover when spotted and otherwise despawns four to five seconds after firing. Automatic archer encounters are off by default.
 
@@ -37,7 +37,9 @@ Set `capabilities.worldEdits` to `false` to prevent shared placements and door o
 
 ## Backrooms
 
-[Backrooms](docs/backrooms.md) reads the verified Vanilla Backrooms 0.1.2 archive in `config`. All six levels keep the original spawn rooms and noclip exits. Everyone shares one temporary maze until the last player leaves. Take your gear with you. Each new visit resets all six levels and everything left behind. Level 0 has 36 template room types, four explorer notes across six boards and a [hall east of spawn](docs/backrooms.md#the-bed-hall) that copies the area around visitors' respawn beds. Each visit scatters [pieces of other players' Overworld builds and their messages](docs/backrooms.md#fragments-of-the-overworld) in Level 0. Breaking blocks gives no items or XP. Fatal damage returns you to your respawn point with your inventory and XP. Level 0 multirooms use Server Backrooms wall patterns. Authored guide and room signs use the [server language](docs/backrooms.md#sign-language) on both sides of signs. With automatic travel enabled, sustained suffocation can send you to Level 0. Try it with `/horror backrooms`, `/horror backrooms room` and `/horror backrooms leave`.
+[Backrooms scares](docs/backrooms.md#encounters) are harmless. Follow the exit arrows and torches in Level 0. Move on when the ceiling lights start flickering. The black figure can follow you through barricades and disappears on contact. Try `/horror passing` near an intersection to see an anonymous adventurer cross between hiding places.
+
+[Backrooms](docs/backrooms.md) reads the verified Vanilla Backrooms 0.1.2 archive in `config`. All six levels keep the original spawn rooms and noclip exits. Everyone shares one temporary maze until the last player leaves. Take your gear with you. Each new visit resets all six levels and everything left behind. Level 0 has 36 template room types, five explorer notes across seven boards and a [hall east of spawn](docs/backrooms.md#the-bed-hall) that copies the area around visitors' respawn beds. Each visit scatters [pieces of other players' Overworld builds and their messages](docs/backrooms.md#fragments-of-the-overworld) in Level 0. Breaking blocks gives no items or XP. Fatal damage returns you to your respawn point with your inventory and XP. Level 0 multirooms use Server Backrooms wall patterns. Authored guide and room signs use the [server language](docs/backrooms.md#sign-language) on both sides of signs. With automatic travel enabled, sustained suffocation can send you to Level 0. Try it with `/horror backrooms`, `/horror backrooms room` and `/horror backrooms leave`.
 
 ## Multiplayer events
 

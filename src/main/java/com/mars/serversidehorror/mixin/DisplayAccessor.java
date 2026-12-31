@@ -7,6 +7,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(Display.class)
 public interface DisplayAccessor {
+    @Accessor("DATA_POS_ROT_INTERPOLATION_DURATION_ID")
+    static EntityDataAccessor<Integer> getMovementTicks() { throw new AssertionError(); }
+
     @Accessor("DATA_SCALE_ID")
     static EntityDataAccessor<org.joml.Vector3fc> getScale() { throw new AssertionError(); }
 

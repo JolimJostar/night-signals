@@ -23,6 +23,9 @@ final class EventRuntime {
     final ServerLevel level;
     final String dimension;
     final EventPacing pacing;
+    MazeClock maze;
+    private boolean escalating;
+    private boolean roomTick;
     final GraceQueue graceQueue = new GraceQueue();
     final ScanBudget scans = new ScanBudget();
     private final List<EventRun> live = new ArrayList<>();
@@ -119,6 +122,9 @@ final class EventRuntime {
     boolean coolingDown(EventId id) { return readyAt.getOrDefault(id, 0L) > tick; }
 
     String conflicts(EventId id, EventCause cause) {
+        if (cause == NATURAL && id == BACKROOMS && EventPolicy.maze(dimension)) return null;
+        if (roomTick && (id == OVERSTAY || id == JUMPSCARE))
+            return coolingDown(id) ? "Event cooldown active." : null;
         if (cause == NATURAL && !pacing.available()) return "Personal grace active.";
         if (!cause.manual() && coolingDown(id)) return "Event cooldown active.";
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
@@ -141,6 +147,7 @@ final class EventRuntime {
         String reason = policy(run.id, run.cause);
         if (reason != null) return reason;
         if (run.queued() && run.cause == NATURAL) {
+            if (escalating) return "Another encounter began.";
             if (!pacing.available() || (graceQueue.owns(run) && live.size() > 1))
                 return "Another encounter began.";
             if (run.id.needsIdle() && !idle(run)) return "Another encounter is active.";
@@ -184,6 +191,12 @@ final class EventRuntime {
             if (!run.manual() && seconds != 0 && run.id != STUCK_DOOR) readyAt.put(run.id, tick + 20L * seconds);
         } else if (reason != null) lastFailure.put(run.id, reason);
         if (!stopped) {
+            if (maze != null && run.cause == NATURAL && run.phase() == STARTED && !roomTick
+                    && run.id != BACKROOMS && run.id != OVERSTAY) {
+                maze.previous = run.id;
+                maze.grace = 1200;
+                maze.schedule(random());
+            }
             pacing.changed(run);
             graceQueue.changed(run);
         }
@@ -227,6 +240,17 @@ final class EventRuntime {
     void tick() {
         tick++;
         if (stopped) return;
+        if (EventPolicy.maze(dimension)) {
+            if (maze == null) maze = EventCatalog.clock(player);
+            if (maze == null || player.isSpectator()) return;
+            if (maze.grace > 0) maze.grace--;
+            roomTick = true;
+            try { escalating = EventCatalog.overstay(this); }
+            finally { roomTick = false; }
+            if (!escalating && --maze.due <= 0 && maze.grace == 0
+                    && live.stream().allMatch(run -> run.id == OVERSTAY)) NaturalEvents.maze(this,maze);
+            return;
+        }
         boolean started = NaturalEvents.lowHealth(this);
         if (!started && !pacing.available() && !paused()) pacing.tick();
         NaturalEvents.roll(this, Trigger.TICK);

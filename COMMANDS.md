@@ -1,6 +1,6 @@
-# Night Signals 0.5.50 · singleplayer and server commands for 26.3
+# Night Signals 0.5.51 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.50.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.51.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -75,6 +75,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror watcher random` | Same as `/horror watcher`. The natural roll can substitute a step if a crossing is unavailable. |
 | `/horror watcher cancel` | Cancel your pending request. This leaves active watchers and other events alone. |
 | `/horror starer` | One immediate attempt at 20–50 blocks with a random skin and visible name. Choose a name with `/horror starer Alex` and optionally a reveal with `/horror starer Alex peek`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
+| `/horror passing` | An anonymous adventurer walks or runs across a visible gap 12–30 blocks ahead. Stand facing a corridor with cover on both sides. The figure flees immediately within 12 blocks. |
 | `/horror copy` | One immediate attempt at 20–50 blocks with your current skin, armor and both held items. Append a mode, for example `/horror copy step`. |
 | `/horror join` | A fake TAB visitor and join message. A known offline player can also [roam in view of nearby players](README.md#fake-joins-in-tab). Defaults to an offline player, falling back to a fictional name. A visitor may stay silent, greet you, ask a question, request sleep, react or say goodbye. Edit [visitor dialogue](docs/configuration.md#visitor-dialogue) to change the lines. |
 | `/horror join EchoVale 30` | Test a 30-second visit from EchoVale. TAB and chat stay private. Try public chat for a possible reaction. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
@@ -115,7 +116,7 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 |---|---|
 | `/horror reopen` | Aim at a closed, unpowered hand-operated door within 24 blocks. Stay nearby for two seconds. It opens for everyone and stays open. |
 | `/horror dungeon` | Looks for a 5×5×5 empty volume with an extra block of air on all sides at the configured floor height (default Y=-59). Builds a room and moves you inside only if it fits. Overworld only. |
-| `/horror attack` | Start a [staged attack](docs/configuration.md#staged-attack) above five hearts in darkness or near three monsters. At three hearts the horde closes in. Its hits spare your last half-heart. Staying at or below three hearts for three seconds can trigger a mimic death. Survivors watch the mimic until disconnect. Use `/horror target <player> attack` for another player. |
+| `/horror attack` | Start a [staged attack](docs/configuration.md#staged-attack) above five hearts in darkness or near three monsters. The horde follows behind cover for up to 30 seconds. Get more than 35 blocks from every attacker to escape. Its hits spare your last half-heart. Staying at or below three hearts for three seconds can trigger a mimic death. Survivors watch the mimic until disconnect. Use `/horror target <player> attack` for another player. |
 | `/horror archer` | Start the [archer](docs/configuration.md#archer) alone on dry ground above five hearts. It fires a guided arrow when spotted or after three seconds in position. A hit gives five seconds of Poison II. Use `/horror target <player> archer` for another player. |
 | `/horror mimicdeath` | At three hearts or less in survival, bypass the natural delay and 5% chance to stage a private death and **disconnect** after three seconds on Java. Stand on clear ground away from lava and drops. Reconnect to return about ten blocks away with your original items and XP. See [low-health mimic](docs/configuration.md#enable-the-low-health-mimic). |
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |

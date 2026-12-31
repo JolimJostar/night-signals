@@ -2,6 +2,10 @@
 
 This is the Fabric mod for Minecraft 26.3. Work from the checkout assigned to the task. Read [project context](docs/agent-context.md) for the code map, gameplay decisions and test coverage. Use the user's current instructions to resolve changes to those decisions. Treat chat exports, example configs and old plans as reference material.
 
+## Clarify unclear requirements
+
+If a requested behavior, interaction, setting or design is unclear, ask the user before implementing the affected part. Offer concrete options and a recommendation when useful. Keep working on independent parts that are already clear.
+
 ## Choose a workflow
 
 - [Parallel work](skills/night-signals-parallel/SKILL.md) covers planning, assigning files, worktrees, dependencies and handoff. Use it when work overlaps with another agent or thread.

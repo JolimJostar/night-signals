@@ -36,7 +36,8 @@ final class Apparitions {
             return WatcherResult.failed("Use a name of 1 to 16 characters.");
         var site = Watcher.find(target, radius, requested, search, options);
         if (site.plan()==null) return WatcherResult.failed(site.reason());
-        var appearance = WatcherAppearance.choose(ProfileStore.of(server), target, name, options).orElse(null);
+        var appearance = run.id == EventId.PASSING ? WatcherAppearance.adventurer(run.random)
+                : WatcherAppearance.choose(ProfileStore.of(server), target, name, options).orElse(null);
         if (appearance == null) return WatcherResult.failed("No eligible player skin is available.");
         GameProfile profile = appearance.profile();
         // Name-based teams must never hide a real player or another watcher.

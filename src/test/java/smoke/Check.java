@@ -604,14 +604,14 @@ public final class Check {
                 && java.util.List.of("placeSign","placeHead").stream()
                     .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
                 "sign and head commands and event IDs removed");
-        verify(root.getChildren().size()==33 && root.getChild("archer")!=null && root.getChild("away").getChildren().size()==4 && root.getChild("attack")!=null && root.getChild("mimicdeath")!=null && root.getChild("knock").getChildren().size()==2 && root.getChild("bedsign")!=null && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
+        verify(root.getChildren().size()==34 && root.getChild("passing")!=null && root.getChild("archer")!=null && root.getChild("away").getChildren().size()==4 && root.getChild("attack")!=null && root.getChild("mimicdeath")!=null && root.getChild("knock").getChildren().size()==2 && root.getChild("bedsign")!=null && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
             && root.getChild("chain").getChild("reconnect")==null && root.getChild("escalation")==null
             && root.getChild("explain").getChild("reconnect")==null && root.getChild("explain").getChild("preview")==null
             && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "33 commands and permissions, retired chain routes absent");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "34 commands and permissions, retired chain routes absent");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.setLongNight(true);

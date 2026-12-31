@@ -15,6 +15,8 @@ enum EventId {
     CHEST           (TICK,       HAUNTINGS, PRIVATE,  "chest",               72_000),
     TAB_JOIN        (TICK,       VISITORS,  TRACKED,  "join",                720_000),
     VISITOR         (TICK,       VISITORS,  PRIVATE,  "visitor",             720_000),
+    PASSING         (ROOM,       WATCHERS,  PRIVATE,  "passing",              0),
+    OVERSTAY        (ROOM,       SCARES,    TRACKED,  null,                   0),
     WATCHER         (TICK,       WATCHERS,  PRIVATE,  "watcher",             120_000),
     STARER          (TICK,       WATCHERS,  PRIVATE,  "starer",              420_000),
     RANDOM_STARER   (TICK,       WATCHERS,  PRIVATE,  null,                  420_000),
@@ -57,7 +59,7 @@ enum EventId {
 
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, HAZARDS,
         WEATHER, TIME, TRAVEL }
-    enum Trigger { TICK, JOIN, MIDNIGHT, USE, CLOSE, UNLOAD, NOCLIP, LOW_HEALTH, COMMAND }
+    enum Trigger { ROOM, TICK, JOIN, MIDNIGHT, USE, CLOSE, UNLOAD, NOCLIP, LOW_HEALTH, COMMAND }
     enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP }
 
     static final List<EventId> ALL = List.of(values());

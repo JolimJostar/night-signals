@@ -30,6 +30,7 @@ final class BackroomsGenerator extends FlatLevelSource {
     static final int BEDROCK_LAYERS = 112;
     final BackroomsLevel level;
     final VanillaBackrooms source;
+    final LobbyRoutes routes;
     private final long seed;
     private final LobbyFragments fragments;
 
@@ -40,6 +41,7 @@ final class BackroomsGenerator extends FlatLevelSource {
         this.level = level;
         this.seed = seed;
         this.source = source;
+        routes = source!=null && level==BackroomsLevel.LOBBY ? new LobbyRoutes(source,seed,fragments) : null;
     }
 
     private static FlatLevelGeneratorSettings settings(RegistryAccess registries) {
@@ -57,6 +59,23 @@ final class BackroomsGenerator extends FlatLevelSource {
         var terrain = super.buildTerrain(chunk, blender, random, structures, biomes, region, neighbors);
         if (source == null) return terrain;
         return terrain.thenApply(this::place);
+    }
+
+    // Return template fixtures, independent of any later construction in the visit.
+    List<BlockPos> lamps(int rx,int rz) {
+        var fixtures = new java.util.ArrayList<BlockPos>();
+        boolean hall = rx==1 && rz==0;
+        var piece = hall ? null : source.plan(level,seed,rx,rz).getFirst();
+        for (int x=0;x<48;x++) for (int z=0;z<48;z++) {
+            if (hall) {
+                if (x%4==2 && z%4==2) fixtures.add(new BlockPos(rx*48+x,8,rz*48+z));
+            } else for (int y=5;y<=6;y++) {
+                int v = y-piece.y();
+                if (v>=0 && v<piece.template().height && piece.state(x,v,z).is(Blocks.REDSTONE_LAMP))
+                    fixtures.add(new BlockPos(rx*48+x,y,rz*48+z));
+            }
+        }
+        return fixtures;
     }
 
     boolean exitAt(BlockPos pos) {
@@ -96,8 +115,10 @@ final class BackroomsGenerator extends FlatLevelSource {
                         }
                     }
         }
-        if (level == BackroomsLevel.LOBBY && (rx!=0 || rz!=0) && !plan.getFirst().template().exits)
+        if (level == BackroomsLevel.LOBBY && (rx!=0 || rz!=0) && !plan.getFirst().template().exits) {
             fragments.scatter(chunk,seed,rx,rz);
+            routes.place(chunk,rx,rz);
+        }
         return chunk;
     }
 }

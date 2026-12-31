@@ -21,7 +21,8 @@
   "pacing": {
     "graceEnabled": true,
     "graceSeconds": 300,
-    "gazeWatcher": true
+    "gazeWatcher": true,
+    "backroomsOnly": false
   },
   "privacy": {
     "recordSigns": true,
@@ -157,6 +158,27 @@
         "announceJoin": true,
         "announceLeave": true
       }
+    },
+    "passing": {
+      "enabled": true,
+      "manual": true,
+      "natural": true,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
+    },
+    "overstay": {
+      "enabled": true,
+      "natural": true,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
     },
     "watcher": {
       "enabled": true,

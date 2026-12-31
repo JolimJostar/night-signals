@@ -146,6 +146,7 @@
   "Cleared all active scares and released long night. World edits remain.": "Все активные события остановлены, долгая ночь завершена. Изменения мира сохранены.",
   "Cleared your scares. Use /horror stop all to end a shared long night.": "Ваши события остановлены. Чтобы завершить долгую ночь для всех, введите /horror stop all.",
   "Allowed by policy": "Разрешено настройками",
+  "ROOM": "В Закулисье",
   "TICK": "Каждый такт",
   "JOIN": "При входе",
   "MIDNIGHT": "В полночь",

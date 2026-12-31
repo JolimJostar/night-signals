@@ -33,6 +33,28 @@ public final class NaturalEvents {
             roll(EventRuntime.of(player), Trigger.JOIN, away);
     }
 
+    private record Choice(EventId id, int weight) {}
+    private static final Choice[] MAZE = {
+        new Choice(MIMIC,23), new Choice(STARER,18), new Choice(MINING,18), new Choice(STEPS,15),
+        new Choice(PASSING,12), new Choice(SPRINT,7), new Choice(WATCHER,4),
+        new Choice(JUMPSCARE,3)
+    };
+
+    static void maze(EventRuntime runtime, MazeClock clock) {
+        // Rejections or expired terrain searches get a short retry, never a second full interval.
+        clock.due = 100;
+        var choices = new java.util.ArrayList<Choice>();
+        for (var c : MAZE) if (runtime.blocked(c.id,NATURAL) == null) choices.add(c);
+        if (choices.size() > 1) choices.removeIf(c -> c.id == clock.previous);
+        int sum = choices.stream().mapToInt(Choice::weight).sum();
+        if (sum == 0) return;
+        int roll = runtime.random().nextInt(sum);
+        for (var choice : choices) if ((roll -= choice.weight) < 0) {
+            runtime.request(choice.id,NATURAL);
+            return;
+        }
+    }
+
     static boolean lowHealth(EventRuntime runtime) {
         var rule = MIMIC_DEATH.rule();
         return rule.enabled() && rule.natural() && Settings.current().natural

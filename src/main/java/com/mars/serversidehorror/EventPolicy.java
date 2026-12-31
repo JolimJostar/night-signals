@@ -8,6 +8,10 @@ import static com.mars.serversidehorror.EventId.*;
 /** A single policy for hooks, commands, delayed work and Following Gaze. */
 final class EventPolicy {
 
+    static boolean maze(String dimension) {
+        return dimension.startsWith(Constants.MOD_ID + ":vanilla_backrooms/level_");
+    }
+
     static final String UNLISTED = "Player is outside the automatic event whitelist.";
 
     static boolean eligible(ServerPlayer player) {
@@ -42,6 +46,9 @@ final class EventPolicy {
     }
 
     static String blocked(Settings settings, EventId id, EventCause cause, String dimension, long gameTime) {
+        boolean maze = maze(dimension);
+        if (maze && (id.family == Family.HAZARDS || id.requiresAbsence() || id.scope == Scope.RELOCATE))
+            return Text.pick("Unsafe encounter blocked in the Backrooms.", "Опасные события в Закулисье запрещены.");
         if (!settings.enabled) return "Night Signals is disabled.";
         if (!settings.family(id.family)) return "Event family disabled.";
         var rule = settings.rule(id);
@@ -60,6 +67,7 @@ final class EventPolicy {
         if (cause.manual()) {
             if (!settings.manual || !rule.manual()) return "Manual triggers disabled.";
         } else {
+            if (!maze && settings.pacing.backroomsOnly() && id != BACKROOMS) return "Dimension excluded.";
             if (!settings.natural) return "Automatic events disabled.";
             if (!settings.naturalDimensions.allows(dimension)) return "Automatic events excluded here.";
             if (cause == EventCause.GAZE) {
@@ -68,7 +76,7 @@ final class EventPolicy {
                 if (!rule.natural()) return "Natural trigger disabled.";
                 if (id.oneIn > 0 && rule.oneIn() == 0) return "Natural chance is zero.";
             }
-            if (rule.worldGrace() && !settings.graceOver(gameTime)) return "World grace is active.";
+            if (!maze && rule.worldGrace() && !settings.graceOver(gameTime)) return "World grace is active.";
         }
         return rule.tuning().unavailable(caps);
     }

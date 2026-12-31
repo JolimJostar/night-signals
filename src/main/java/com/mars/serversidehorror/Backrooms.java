@@ -180,6 +180,7 @@ public final class Backrooms {
         if (!move(player, destination, landing, player.getYRot(), player.getXRot())) return run.fail("Teleport failed.");
         if (outside) server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).set(player, origin);
         if (destination instanceof BackroomsVisit.MazeLevel maze) {
+            if (outside) maze.trip.clocks.remove(player.getUUID());
             maze.trip.entered = true;
             if (target == BackroomsLevel.LOBBY) maze.trip.rooms.prepare(maze, player);
         }

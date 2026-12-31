@@ -37,7 +37,13 @@ public final class EventCatalog {
             case TAB_JOIN -> TabJoin::request;
             case VISITOR -> ScriptedVisitor::request;
             case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> sequence(id, null);
-            case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
+            case OVERSTAY -> run -> {
+                if (BackroomsLevel.current(run.player.level()) != BackroomsLevel.LOBBY)
+                    return run.fail("Dimension excluded.");
+                var gen=(BackroomsGenerator)run.player.level().getChunkSource().getGenerator();
+                return Overstay.request(run,gen::lamps);
+            };
+            case PASSING, WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
             case JUMPSCARE -> Jumpscares::request;
             case LIGHTNING -> CosmeticLightning::request;
             case STARE -> MobStare::request;
@@ -128,6 +134,22 @@ public final class EventCatalog {
         var level = player.level();
         if (!BackroomsSurvival.tickPlayer(player)) return player.level() != level;
         return EventRuntime.of(player).request(BACKROOMS, EventCause.NATURAL).started();
+    }
+
+    static MazeClock clock(ServerPlayer player) {
+        if (!(player.level() instanceof BackroomsVisit.MazeLevel maze)) return null;
+        return maze.trip.clocks.computeIfAbsent(player.getUUID(), unused -> new MazeClock(PlayerEvents.random(player)));
+    }
+
+    // The room effect reports only timing. The normal dispatcher owns all mask requests.
+    static boolean overstay(EventRuntime runtime) {
+        if (BackroomsLevel.current(runtime.level) != BackroomsLevel.LOBBY
+                || runtime.player.isSpectator() || runtime.policy(OVERSTAY, EventCause.NATURAL) != null) return false;
+        var room = Overstay.KEY.of(runtime.player);
+        if (room.advance() && !runtime.has(OVERSTAY)) runtime.request(OVERSTAY, EventCause.NATURAL);
+        if (room.flashDue() && !runtime.has(JUMPSCARE))
+            runtime.request(scare(0, Jumpscares.Mode.RANDOM), EventCause.NATURAL);
+        return room.escalated();
     }
 
     static void prepare(ServerPlayer player) {

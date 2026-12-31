@@ -13,6 +13,10 @@ record WatcherOptions(int radius, int minDistance, int verticalRange, int column
                       Weights reveals, int doorOneIn, double revealSpeed, int maxActive,
                       boolean hideNameTag, boolean randomOnline, boolean randomOffline, boolean selfFallback,
                       boolean useDoors, int doorHoldTicks, float doorVolume, int rememberSites, int avoidRepeatTicks) implements Tuning {
+    static final WatcherOptions PASSING = new WatcherOptions(30, 12, 6, 128, 24, 12, 6, 15, 10,
+            12, 8, new Range(80, 100), 3, 40, 0, 1, false, false, false, List.of(),
+            new Weights(List.of(0, 1, 0)), 0, 1, 1, true, false, false, false, false, 4, 0, 4, 2400);
+
     // A brief, silent step from cover before the arrow. No door interaction.
     static final WatcherOptions ARCHER = new WatcherOptions(32, 20, 10, 96, 12, 18, 6, 15, 10,
             12, 8, new Range(80, 100), 0, 0, 0, 1, true, true, false, List.of(),

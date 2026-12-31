@@ -84,7 +84,8 @@ public final class PhantomMining extends SessionPart {
         if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) return false;
         var state = level.getBlockState(pos);
         return !state.isAir() && state.getFluidState().isEmpty() && state.isCollisionShapeFullBlock(level,pos)
-                && state.getDestroySpeed(level,pos) >= 0;
+                && (state.getDestroySpeed(level,pos) >= 0 || state.is(Blocks.BEDROCK)
+                    && EventPolicy.maze(level.dimension().identifier().toString()));
     }
 
     // Only faces on the viewer's side can be visible. Require a full layer
@@ -306,7 +307,8 @@ public final class PhantomMining extends SessionPart {
         if (age == 0 || material != state) {
             age = 0;
             material = state;
-            duration = breakTicks(state,level,pos);
+            // Level 0 has a bedrock subfloor. Simulate a stone pick rhythm below it, sound only.
+            duration = breakTicks(state.is(Blocks.BEDROCK) ? Blocks.STONE.defaultBlockState() : state,level,pos);
         }
         var type = material.getSoundType();
         if (age < duration) {

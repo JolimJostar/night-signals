@@ -33,6 +33,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `pacing.graceEnabled` | `true` | boolean | Allow a personal break after a natural event starts |
 | `pacing.graceSeconds` | `300` | integer 0 to 86400 | Length of the personal break in seconds |
 | `pacing.gazeWatcher` | `true` | boolean | Allow a Watcher during Following Gaze. The explicit test can still request one |
+| `pacing.backroomsOnly` | `false` | boolean | Limit automatic scares to the Backrooms while keeping entry and manual commands available |
 | `privacy.recordSigns` | `true` | boolean | Save nonblank sign edits by author and allow their text on real bed signs |
 | `privacy.recordChat` | `true` | boolean | Save ordinary public player chat by speaker, including repeated lines |
 | `privacy.historyLimit` | `50` | integer 1 to 50 | Newest recorded lines per player |
@@ -150,6 +151,18 @@ Use `events.visitor.tuning` for these settings.
 | `chat` | `true` | boolean | Allow this visitor to speak |
 | `announceJoin` | `true` | boolean | Show the arrival message |
 | `announceLeave` | `true` | boolean | Show the departure message |
+
+## passing
+
+An anonymous adventurer crosses a gap and flees at close range.
+
+Fields under `events.passing` include `enabled`, `manual`, `natural`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+## overstay
+
+Level 0 lights fail, masks flash and a harmless shared figure pursues the lingering visitor.
+
+Fields under `events.overstay` include `enabled`, `natural`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## watcher
 
@@ -562,7 +575,7 @@ Use `events.knocking.tuning` for these settings.
 
 ## staged_attack
 
-Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic.
+A horde pursues for up to 30 seconds, spares the last half-heart and steps back to watch the mimic.
 
 Fields under `events.staged_attack` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 

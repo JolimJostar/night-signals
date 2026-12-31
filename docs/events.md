@@ -11,6 +11,8 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`chest`](settings.md#chest) | `hauntings` | private | `/horror chest` | Open and close a private chest lid without touching its inventory |
 | [`tab_join`](settings.md#tab_join) | `visitors` | tracked | `/horror join` | Show an offline name in TAB with a shared roaming double in loaded chunks |
 | [`visitor`](settings.md#visitor) | `visitors` | private | `/horror visitor` | Show a fictional visitor with optional scripted speech |
+| [`passing`](settings.md#passing) | `watchers` | private | `/horror passing` | An anonymous adventurer crosses a gap and flees at close range |
+| [`overstay`](settings.md#overstay) | `scares` | tracked | — | Level 0 lights fail, masks flash and a harmless shared figure pursues the lingering visitor |
 | [`watcher`](settings.md#watcher) | `watchers` | private | `/horror watcher` | Approach from cover with the name tag hidden by default |
 | [`starer`](settings.md#starer) | `watchers` | private | `/horror starer` | Stage a visible-name apparition |
 | [`random_starer`](settings.md#random_starer) | `watchers` | private | — | Roll an independent appearance from eligible profiles |
@@ -28,7 +30,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`last_message`](settings.md#last_message) | `visitors` | private | `/horror chain last_message` | A visitor repeats their greeting after leaving |
 | [`bed_sign`](settings.md#bed_sign) | `hauntings` | edit | `/horror bedsign` | Place a real sign with one of the player’s own messages at the foot of their respawn bed |
 | [`knocking`](settings.md#knocking) | `sounds` | private | `/horror knock` | Knock at a door or window and always respond when the listener investigates |
-| [`staged_attack`](settings.md#staged_attack) | `hazards` | trip | `/horror attack` | Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic |
+| [`staged_attack`](settings.md#staged_attack) | `hazards` | trip | `/horror attack` | A horde pursues for up to 30 seconds, spares the last half-heart and steps back to watch the mimic |
 | [`archer`](settings.md#archer) | `hazards` | trip | `/horror archer` | A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted |
 | [`mimic_death`](settings.md#mimic_death) | `hazards` | trip | `/horror mimicdeath` | Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | Move to an Overworld bedrock platform |
@@ -57,6 +59,8 @@ Odds are per eligible trigger. Disabled rolls keep their configured odds for lat
 | `chest` | tick | yes | 72000 | yes | yes |
 | `tab_join` | tick | yes | 720000 | yes | yes |
 | `visitor` | tick | yes | 720000 | yes | yes |
+| `passing` | room | yes | — | yes | yes |
+| `overstay` | room | yes | — | yes | yes |
 | `watcher` | tick | yes | 120000 | yes | yes |
 | `starer` | tick | yes | 420000 | yes | yes |
 | `random_starer` | tick | yes | 420000 | yes | yes |

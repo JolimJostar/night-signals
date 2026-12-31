@@ -28,12 +28,14 @@ final class WatcherSession extends SessionPart {
     static boolean request(EventRun run) {
         String name = run.id == COPY ? run.player.getScoreboardName() : null;
         return request(run, run.cause == EventCause.MANUAL ? run.player.createCommandSourceStack() : null,
-                name, run.id.options(WatcherOptions.class).radius(), null);
+                name, run.id.options(WatcherOptions.class).radius(),
+                run.id == PASSING || run.id == STARER && !run.manual()
+                    && EventPolicy.maze(run.player.level().dimension().identifier().toString()) ? WatcherReveal.Kind.PASS : null);
     }
 
     static boolean request(EventRun run, CommandSourceStack source, String name, int radius, WatcherReveal.Kind mode) {
         var options = run.id.options(WatcherOptions.class);
-        if (name == null && !options.randomOnline() && !options.randomOffline() && !options.selfFallback())
+        if (run.id != PASSING && name == null && !options.randomOnline() && !options.randomOffline() && !options.selfFallback())
             return run.fail("No random appearance sources enabled.");
         if (WatcherAppearance.excluded(name) || options.excludes(name))
             return run.fail("That skin is disabled for watchers and starers.");
@@ -177,8 +179,9 @@ final class WatcherSession extends SessionPart {
         var watcher = new Watcher(options, run.random);
         watchers.put(fake, new Active(watcher, run));
         if (plan == null) return;
-        watcher.silentRoute = search.placement.directed();
+        watcher.silentRoute = search.placement.directed() || run.id == PASSING;
         watcher.reveal = new WatcherReveal(owner, plan, options);
+        if (run.id == PASSING) watcher.passing(run.random.nextInt(100));
         search.remember(plan, owner.level().getGameTime(), options);
         if (hide) {
             watcher.hideName(owner, fake);

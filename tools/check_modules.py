@@ -35,14 +35,15 @@ MODULES = {
     "DUNGEON": "DungeonEntry",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
-    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival BackroomsVisit BedRoom BackroomsArchive LobbyFragments",
-    "WATCHER STARER RANDOM_STARER COPY": (
+    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout LobbyRoutes VanillaBackrooms BackroomsSurvival BackroomsVisit BedRoom BackroomsArchive LobbyFragments",
+    "OVERSTAY": "Overstay ShadowPursuit RoomLights",
+    "PASSING WATCHER STARER RANDOM_STARER COPY": (
         "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 REGISTERED = {key for ids in MODULES for key in ids.split()}
-SHARED = set(("MimicScene MimicRun Encounter Horde AttackArrow AttackLookout BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
+SHARED = set(("MazeClock MimicScene MimicRun Encounter Horde AttackArrow AttackLookout BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
               "RoamingVisitor VisitorRoute VisualGear SafeFooting ChestView GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
@@ -50,7 +51,7 @@ RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCom
 ADAPTERS = {"ServersideHorror", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents",
             "mixin.BackroomsBlockMixin", "mixin.BedUseMixin", "mixin.PlayerPlacementMixin"}
 ACCESSORS = {"mixin.BackroomsServerAccess", "mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
-             "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
+             "mixin.BlockDisplayAccessor", "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 
 
 def group(name):

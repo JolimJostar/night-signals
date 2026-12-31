@@ -105,6 +105,7 @@ public final class BackroomsVisit {
     static final class Trip {
         final long seed = ThreadLocalRandom.current().nextLong();
         final Map<BackroomsLevel, MazeLevel> worlds = new EnumMap<>(BackroomsLevel.class);
+        final Map<UUID,MazeClock> clocks = new HashMap<>();
         final BedRoom rooms = new BedRoom();
         final LobbyFragments fragments;
         boolean entered;

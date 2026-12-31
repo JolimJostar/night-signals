@@ -52,10 +52,10 @@ final class Settings {
         }
     }
 
-    record Pacing(boolean graceEnabled, int graceSeconds, boolean gazeWatcher) {
+    record Pacing(boolean graceEnabled, int graceSeconds, boolean gazeWatcher, boolean backroomsOnly) {
         Pacing(ConfigReader r) {
             this(r.flag("graceEnabled", true), r.integer("graceSeconds", 300, 0, 86400),
-                    r.flag("gazeWatcher", true));
+                    r.flag("gazeWatcher", true), r.flag("backroomsOnly", false));
         }
     }
 

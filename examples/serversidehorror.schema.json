@@ -129,6 +129,11 @@
           "type": "boolean",
           "default": true,
           "description": "Allow a Watcher during Following Gaze. The explicit test can still request one"
+        },
+        "backroomsOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Limit automatic scares to the Backrooms while keeping entry and manual commands available"
         }
       },
       "additionalProperties": false
@@ -836,6 +841,133 @@
           },
           "additionalProperties": false,
           "description": "Show a fictional visitor with optional scripted speech"
+        },
+        "passing": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow manual starts"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "An anonymous adventurer crosses a gap and flees at close range"
+        },
+        "overstay": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Level 0 lights fail, masks flash and a harmless shared figure pursues the lingering visitor"
         },
         "watcher": {
           "type": "object",
@@ -3780,7 +3912,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic"
+          "description": "A horde pursues for up to 30 seconds, spares the last half-heart and steps back to watch the mimic"
         },
         "archer": {
           "type": "object",

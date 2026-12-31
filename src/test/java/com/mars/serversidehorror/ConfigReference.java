@@ -169,6 +169,8 @@ final class ConfigReference {
             case OTHER_YOU -> "Messages and a brief matching apparition where cover permits";
             case LAST_MESSAGE -> "A visitor repeats their greeting after leaving";
             case VISITOR -> "Show a fictional visitor with optional scripted speech";
+            case PASSING -> "An anonymous adventurer crosses a gap and flees at close range";
+            case OVERSTAY -> "Level 0 lights fail, masks flash and a harmless shared figure pursues the lingering visitor";
             case WATCHER -> "Approach from cover with the name tag hidden by default";
             case STARER -> "Stage a visible-name apparition";
             case RANDOM_STARER -> "Roll an independent appearance from eligible profiles";
@@ -179,7 +181,7 @@ final class ConfigReference {
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a nearby walk along a fixed path";
             case SPRINT -> "Rush up behind the viewer, following turns and movement";
-            case STAGED_ATTACK -> "Real monsters surround their target at three hearts, spare the last half-heart and watch the killing mimic";
+            case STAGED_ATTACK -> "A horde pursues for up to 30 seconds, spares the last half-heart and steps back to watch the mimic";
             case ARCHER -> "A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted";
             case MIMIC_DEATH -> "Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait";
             case MIMIC -> "Echo the viewer's real step rhythm";
@@ -232,6 +234,7 @@ final class ConfigReference {
             case "capabilities.privateSounds" -> "Allow private sound packets. Vanilla world and bolt sounds are separate";
             case "capabilities.sprints" -> "Allow the sprint event and the mining sprint ending";
             case "capabilities.visitorMessages" -> "Allow join lines, departures and visitor speech";
+            case "pacing.backroomsOnly" -> "Limit automatic scares to the Backrooms while keeping entry and manual commands available";
             case "pacing.gazeWatcher" -> "Allow a Watcher during Following Gaze. The explicit test can still request one";
             case "pacing.graceEnabled" -> "Allow a personal break after a natural event starts";
             case "pacing.graceSeconds" -> "Length of the personal break in seconds";

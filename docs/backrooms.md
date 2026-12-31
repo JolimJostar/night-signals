@@ -12,7 +12,7 @@ Everyone on the server shares one maze across Levels 0–5 and the boiler room. 
 
 **Take everything you want to keep.** You can build, drop items and store equipment during a visit. When the last player leaves, the server detaches the levels, closes their chunks and deletes that visit's storage, including every block and item left behind. The next visit can start while the old files finish closing. A normal shutdown ends the visit. A crash can leave an unused folder under `night-signals-visits`. The game creates a new folder each time and never reopens an old one.
 
-Four notes from an earlier explorer stand just south of the Level 0 starting point. Read the six boards from left to right. The two longer messages each fill a pair. The notes describe the changing maze and a possible portal beyond the signs.
+Five notes from an earlier explorer stand just south of the Level 0 starting point. Read the seven boards from left to right. The two longer messages each fill a pair. The notes describe the changing maze and a possible portal beyond the signs. The last board on the main approach explains the torches.
 
 ### Fragments of the Overworld
 
@@ -46,6 +46,47 @@ The 26.3 adapter uses vanilla client blocks and literal sign text. It represents
 New rooms use the server language in `config/night-signals-chat.json`. Choose `ru` for Russian or `en` for English and restart. Both faces use the same language for every viewer. The arrows, symbols and blank signs stay in place. Previously generated signs and player text stay untouched.
 
 The gallery IDs refer to the original review. Common 05 and Epic 03/05 use the revised lines on S02, S08, S15–S17, S20, S21 and S26. New rooms omit the sign blocks for S04, S12–S14 and S23–S25.
+
+## Finding a way out
+
+In Level 0, follow the oak wall signs and look for a wall torch two to four blocks inside a branch at a junction. Handwritten Overworld memories can contradict the guide. The server predicts walkable paths to the original exit drops using the visit seed, including rotated templates and copied build footprints. It skips uncertain directions, never loads a distant chunk to search and leaves the start, bed hall and exit rooms untouched. Routes describe the generated maze. If someone builds a wall later, the arrows stay where they were.
+
+| Walking distance to an exit | Target sign spacing in blocks | Torch chance at a suitable junction |
+|---|---|---|
+| 400 or more | 45–70 | 20% |
+| 250–399 | 35–55 | 20% |
+| 100–249 | 25–45 | 30% |
+| 50–99 | 20–30 | 40% |
+| Under 50 | 10–15 | 50% |
+
+Spacing is approximate. A marker needs a clear face on a solid wall, with room to follow the arrow. Each segment draws a sign count using the target spacing.
+
+## Encounters
+
+Across all six levels, ordinary scares start after at least one quiet minute. Two independent delays of up to four minutes each give a five-minute average between opportunities, including that quiet minute. The clock follows each visitor through level changes. An unavailable site costs a short retry. Successful ordinary encounters avoid immediate repeats when alternatives are available. Scares never hold up a noclip exit. The world-age grace period applies outside the maze.
+
+| Ordinary scare | Selection weight |
+|---|---:|
+| Echoed steps (`mimic`) | 23 |
+| Familiar player crossing (`starer`) | 18 |
+| Hidden miner | 18 |
+| Footsteps | 15 |
+| Passing Player | 12 |
+| Sprint | 7 |
+| Watcher | 4 |
+| Mask flash | 3 |
+
+Set `pacing.backroomsOnly` to true to restrict automatic scares to the maze while retaining automatic entry and manual tests elsewhere. Enable the desired events and their natural triggers. The global switch, event whitelist, families, capabilities and dimension filters still apply. Inside the maze, zero odds disable an ordinary scare. Positive odds use the weights above. Hazard events, including the archer, staged attacks and the disconnecting mimic, are blocked here even by command.
+
+`/horror passing` shows a nameless adventurer with a random default skin and matching copper, iron, gold, diamond or netherite gear. Half wear helmets. A pickaxe goes with a torch and a sword goes with a shield. They walk 55% of the time, run 30% and stop to look for the other 15%. A player coming within 12 blocks sends them running for cover immediately.
+
+### Staying too long in Level 0
+
+Each 48 × 48 room has a personal timer. The ceiling lights flicker after 30 seconds and go out at 60. At 90 seconds ordinary rolls pause and increasingly frequent mask flashes ignore personal grace. Spend ten consecutive seconds outside the room to reset it. Other players keep their own lighting. Torches keep working.
+
+At 120 seconds a cave sound announces a black figure. Nearby players see it, but it follows only the visitor who summoned it, even into another room. It starts at 2.5 blocks per second, then speeds up to 4, 5.5, 7 and 8 at 15-second intervals. If it cannot find a route it waits at the barrier, makes a low sound after five seconds, watches for three, simulates four seconds of mining, then goes silent for two seconds before passing through. Repeated barriers or a full minute of pursuit let it phase freely. The cracks are temporary and no blocks change.
+
+The figure disappears harmlessly on contact. Lighting returns and the room timer rests for a minute. Leaving Level 0, disconnecting or stopping the event clears the pursuit. No destination dimension is required.
 
 ## Inventory and recovery
 

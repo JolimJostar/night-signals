@@ -156,6 +156,7 @@ final class WatcherReveal {
     private final VecDeltaCodec codec=new VecDeltaCodec();
     private final Vec3 initialLook;
     private int waypoint=1,age;
+    double passingSpeed;
     private boolean crossingDoor,urgent;
 
     Vec3 gazePoint(ServerPlayer fake) {
@@ -198,12 +199,12 @@ final class WatcherReveal {
         } else if (!target.equals(path.neighbor(previous,dx,dz))) return Result.FLEE;
         var end=Vec3.atBottomCenterOf(target);
         var delta=end.subtract(feet);
-        double speed=urgent ? path.options.escapeSpeed()/20 : plan.kind.speed*path.options.revealSpeed()*Math.min(1,0.7+0.1*age++);
+        double speed=passingSpeed>0 ? passingSpeed/20 : urgent ? path.options.escapeSpeed()/20 : plan.kind.speed*path.options.revealSpeed()*Math.min(1,0.7+0.1*age++);
         var next=WatcherPath.stride(fake,end,speed);
         // A player already looking at the hiding place should see the walk.
         // A new turn toward an exposed watcher can still interrupt it.
         var offset=fake.getEyePosition().subtract(owner.getEyePosition());
-        if (plan.kind!=Kind.DOOR && Watcher.inFocus(owner.getLookAngle(),offset,path.options) && !Watcher.inFocus(initialLook,offset,path.options)
+        if (passingSpeed==0 && plan.kind!=Kind.DOOR && Watcher.inFocus(owner.getLookAngle(),offset,path.options) && !Watcher.inFocus(initialLook,offset,path.options)
                 && owner.hasLineOfSight(fake)) return Result.STAND;
         if (!doors.fits(fake,fake.getBoundingBox().move(next.subtract(feet)),door)) return Result.FLEE;
         move(owner,fake,next,delta);

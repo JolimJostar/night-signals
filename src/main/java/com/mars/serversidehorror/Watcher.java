@@ -29,6 +29,12 @@ final class Watcher {
     private final int lifetime;
     private int remaining, focus, reaction;
     private boolean shot;
+    private int crossing = -1, glance, strides;
+
+    void passing(int roll) {
+        crossing = roll;
+        reveal.passingSpeed = roll >= 55 && roll < 85 ? 5.6 : 3.4;
+    }
 
     Watcher(WatcherOptions options, net.minecraft.util.RandomSource random) {
         this.options = options;
@@ -229,6 +235,7 @@ final class Watcher {
                 if (horizontal<options.minDistance() && edges.contains(center)) close=true;
                 continue;
             }
+            if (options == WatcherOptions.PASSING && look.dot(delta) < horizontal*.55) continue;
             if (placement.directed() && !Double.isFinite(
                     placement.columnPenalty(look, origin, Vec3.atBottomCenterOf(center), options))) continue;
             // Include the sight ray and adjacent cover in the loaded-area check.
@@ -316,6 +323,20 @@ final class Watcher {
 
     boolean expired(ServerPlayer owner, ServerPlayer fake) {
         if (!owner.level().isLoaded(fake.blockPosition())) return true;
+        if (crossing >= 0) {
+            if (++strides >= (escape != null ? 4 : crossing >= 55 && crossing < 85 ? 6 : 9) && glance == 0) {
+                strides = 0;
+                StepAudio.play(owner, fake.blockPosition().below(), fake.getX(),fake.getY(),fake.getZ(),.85f,1);
+            }
+            if (escape == null && (owner.distanceToSqr(fake)<144 || owner.level().players().stream().anyMatch(p ->
+                    !p.isSpectator() && p.distanceToSqr(fake) < 144))) return flee(owner,fake);
+            if (escape == null && crossing >= 85 && (glance > 0 || owner.hasLineOfSight(fake))) {
+                if (glance == 0) { glance = 17; strides = 0; }
+                aim(owner,fake);
+                if (--glance == 0) { crossing = 0; strides = 0; }
+                return false;
+            }
+        }
         if (escape!=null) return escape.tick();
         Vec3 offset = fake.getEyePosition().subtract(owner.getEyePosition());
         double distance = offset.length();
@@ -352,6 +373,7 @@ final class Watcher {
 
     private boolean flee(ServerPlayer owner,ServerPlayer fake) {
         reveal=null;
+        glance=0;
         escape=new WatcherEscape(owner,fake,options,!silentRoute);
         return escape.tick();
     }

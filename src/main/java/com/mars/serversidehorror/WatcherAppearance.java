@@ -13,6 +13,25 @@ import java.util.*;
 final class WatcherAppearance {
     record Sample(GameProfile profile, List<Pair<EquipmentSlot,ItemStack>> gear) {}
 
+    // An untextured, unrelated UUID lets the client pick one of its built-in skins.
+    static Sample adventurer(net.minecraft.util.RandomSource random) {
+        var tier = List.of("copper","iron","golden","diamond","netherite").get(random.nextInt(5));
+        var gear = new ArrayList<Pair<EquipmentSlot,ItemStack>>();
+        boolean pick = random.nextBoolean();
+        if (random.nextBoolean()) equip(gear,EquipmentSlot.HEAD,tier+"_helmet");
+        equip(gear,EquipmentSlot.CHEST,tier+"_chestplate");
+        equip(gear,EquipmentSlot.LEGS,tier+"_leggings");
+        equip(gear,EquipmentSlot.FEET,tier+"_boots");
+        equip(gear,EquipmentSlot.MAINHAND,tier+(pick ? "_pickaxe" : "_sword"));
+        equip(gear,EquipmentSlot.OFFHAND,pick ? "torch" : "shield");
+        return new Sample(new GameProfile(UUID.randomUUID(),"Wanderer"),List.copyOf(gear));
+    }
+
+    private static void equip(List<Pair<EquipmentSlot,ItemStack>> gear, EquipmentSlot slot, String item) {
+        var id = net.minecraft.resources.Identifier.withDefaultNamespace(item);
+        gear.add(Pair.of(slot,new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id))));
+    }
+
     // The old Herobrine watcher used MarsThePlanet_. Match Floodgate's
     // dot-prefixed names too, without changing anyone's actual profile.
     static boolean excluded(String name) {

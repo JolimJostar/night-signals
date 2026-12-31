@@ -30,8 +30,14 @@ record LobbyFragments(List<Piece> pieces, List<Message> messages) {
     }
 
     void scatter(ChunkAccess chunk, long seed, int rx, int rz) {
+        scatter(chunk.getPos().getMinBlockX(),chunk.getPos().getMinBlockZ(),seed,rx,rz,chunk::getBlockState,
+                (pos,state) -> chunk.setBlockState(pos,state), chunk);
+    }
+
+    void scatter(int x0, int z0, long seed, int rx, int rz,
+                 java.util.function.Function<BlockPos,BlockState> read,
+                 java.util.function.BiConsumer<BlockPos,BlockState> place, ChunkAccess chunk) {
         if (pieces.isEmpty() && messages.isEmpty()) return;
-        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         int index = (x0-rx*48)/16 + 3*((z0-rz*48)/16);
         var random = new Random(seed ^ (rx*341873128712L + rz*132897987541L));
         int build = random.nextInt(27), sign = random.nextInt(27);
@@ -42,11 +48,11 @@ record LobbyFragments(List<Piece> pieces, List<Message> messages) {
         }
         if (build==index && !pieces.isEmpty()) {
             var piece = pieces.get(random.nextInt(pieces.size()));
-            var site = clearSite(chunk,x0,z0,piece.width,piece.depth,random);
-            if (site!=null) piece.cells.forEach((offset,state) -> chunk.setBlockState(site.offset(offset),state));
+            var site = clearSite(read,x0,z0,piece.width,piece.depth,random);
+            if (site!=null) piece.cells.forEach((offset,state) -> place.accept(site.offset(offset),state));
         }
-        if (sign==index && !messages.isEmpty()) {
-            var site = clearSite(chunk,x0,z0,1,1,random);
+        if (chunk != null && sign==index && !messages.isEmpty()) {
+            var site = clearSite(read,x0,z0,1,1,random);
             if (site==null) return;
             var state = Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,random.nextInt(4)*4);
             var text = messages.get(random.nextInt(messages.size())).text();
@@ -60,16 +66,16 @@ record LobbyFragments(List<Piece> pieces, List<Message> messages) {
     }
 
     // Require four clear blocks of headroom and a full walkable ring on the original floor.
-    private static BlockPos clearSite(ChunkAccess chunk, int x0, int z0, int w, int d, Random random) {
+    private static BlockPos clearSite(java.util.function.Function<BlockPos,BlockState> read, int x0, int z0, int w, int d, Random random) {
         var pos = new BlockPos.MutableBlockPos();
         int cols = 13-w, rows = 13-d, start = random.nextInt(cols*rows);
         search: for (int i=0; i<cols*rows; i++) {
             int n = (start+i)%(cols*rows);
             int x = x0+2+n%cols, z = z0+2+n/cols;
             for (int dx=-1; dx<=w; dx++) for (int dz=-1; dz<=d; dz++) {
-                if (!chunk.getBlockState(pos.set(x+dx,1,z+dz)).is(Blocks.STRIPPED_BIRCH_WOOD)) continue search;
+                if (!read.apply(pos.set(x+dx,1,z+dz)).is(Blocks.STRIPPED_BIRCH_WOOD)) continue search;
                 for (int y=2; y<=5; y++)
-                    if (!chunk.getBlockState(pos.set(x+dx,y,z+dz)).isAir()) continue search;
+                    if (!read.apply(pos.set(x+dx,y,z+dz)).isAir()) continue search;
             }
             return new BlockPos(x,2,z);
         }

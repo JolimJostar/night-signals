@@ -29,7 +29,7 @@ AREAS = {
     "mimic": java("MimicSteps"),
     "knocking": java("Knocking KnockSites", "KnockingCheck"),
     "audio": java("PrivateSound StepAudio WaterSplash", "SplashCheck"),
-    "particles": java("Jumpscares ScareMask mixin/DisplayAccessor mixin/TextDisplayAccessor") + ["src/main/resources/night-signals-masks.json"],
+    "particles": java("Jumpscares ScareMask mixin/BlockDisplayAccessor mixin/DisplayAccessor mixin/TextDisplayAccessor") + ["src/main/resources/night-signals-masks.json"],
     "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),
@@ -46,9 +46,9 @@ AREAS = {
     "scans": java("ScanBudget BlockSearch TerrainJob"),
     "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
     "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival "
-                      "BackroomsVisit BedRoom BackroomsArchive LobbyFragments mixin/PlayerPlacementMixin "
+                      "Overstay ShadowPursuit RoomLights MazeClock LobbyRoutes BackroomsVisit BedRoom BackroomsArchive LobbyFragments mixin/PlayerPlacementMixin "
                       "mixin/BackroomsBlockMixin mixin/BackroomsServerAccess mixin/BedUseMixin",
-                      "BackroomsCheck") + ["docs/backrooms.md"],
+                      "MazeCheck BackroomsCheck") + ["docs/backrooms.md"],
     "worldgen": java("mixin/ServerPacksSourceMixin") + [
         "src/main/resources/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],
     "events": java("EventPacing GraceQueue PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
