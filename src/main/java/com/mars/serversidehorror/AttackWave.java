@@ -99,22 +99,35 @@ public final class AttackWave {
         var bows = types.stream().filter(AttackWave::ranged).toList();
         int count = count(p, nearby.size());
         int side = run.random.nextBoolean() ? 1 : -1;
+        var forward = Vec3.directionFromRotation(0, p.getYRot());
         int meleeIndex = run.random.nextInt(Math.max(1, melee.size())), bowIndex = 0;
         for (int i = 0; i < count; i++) {
             var type = !bows.isEmpty() && (melee.isEmpty() || i % 3 == 1)
                     ? bows.get(bowIndex++ % bows.size()) : melee.get(meleeIndex++ % melee.size());
             if (!(type.create(level, EntitySpawnReason.EVENT) instanceof Monster mob)) continue;
             boolean bow = ranged(type);
+            // Take both ends of the semicircle first, then fill inward from alternating sides.
+            int slot = i % 2 == 0 ? i / 2 : count - 1 - i / 2;
+            float heading = 90 + 180f * slot / (count - 1);
             for (int n = 0; n < 20; n++) {
                 if (!run.scans.take()) break;
-                int angle = (i + n) % 2 == 0 ? side : -side;
-                var dir = Vec3.directionFromRotation(0, p.getYRot() + angle * (92 + run.random.nextInt(89)));
+                // Retry near the intended angle before searching the whole arc around obstacles.
+                float angle = heading;
+                if (n >= 8) angle = 90 + run.random.nextInt(181);
+                else if (i < 2) angle += i == 0 ? 2 * n : -2 * n;
+                else if (n > 0) angle += run.random.nextInt(25) - 12;
+                var dir = Vec3.directionFromRotation(0, p.getYRot() + side * angle);
                 var pos = BlockPos.containing(origin.add(dir.scale((bow ? 6 : 3.5) + run.random.nextDouble() * 2)));
                 if (!level.isLoaded(pos)) continue;
                 pos = floor(pos);
                 if (pos == null || !crowded && level.getMaxLocalRawBrightness(pos) > 7) continue;
                 var start = Vec3.atBottomCenterOf(pos);
-                if (start.subtract(origin).dot(Vec3.directionFromRotation(0, p.getYRot())) > 0) continue;
+                // Test actual block centers after rounding, including when looking diagonally.
+                if (start.subtract(origin).dot(forward) > 1e-5) continue;
+                // Leave extra room in small groups without squeezing out members of a large wave.
+                double spacing = count < 8 && n < 8 ? 2.5 : 2;
+                if (fighters.stream().anyMatch(m -> m.position().subtract(start).horizontalDistanceSqr()
+                        < spacing * spacing)) continue;
                 mob.snapTo(start, yaw(origin.subtract(start)), 0);
                 mob.setYHeadRot(mob.getYRot());
                 if (!open(mob) || !AttackArrow.clear(run, mob.getEyePosition(), p.getEyePosition())) continue;

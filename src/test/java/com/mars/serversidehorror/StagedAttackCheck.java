@@ -90,6 +90,59 @@ public final class StagedAttackCheck {
         throw new AssertionError("archer was never removed");
     }
 
+    private static void checkSpread(ServerPlayer p, java.util.List<Monster> group) {
+        var forward = Vec3.directionFromRotation(0, p.getYRot());
+        var side = new Vec3(forward.z, 0, -forward.x);
+        boolean left = false, right = false, rear = false;
+        for (int i = 0; i < group.size(); i++) {
+            var pos = group.get(i).position();
+            var dir = pos.subtract(p.position()).multiply(1, 0, 1).normalize();
+            require(dir.dot(forward) <= 1e-5, "no frontal spawns");
+            left |= dir.dot(side) > .94;
+            right |= dir.dot(side) < -.94;
+            rear |= dir.dot(forward) < -.7;
+            for (int k = 0; k < i; k++)
+                require(pos.subtract(group.get(k).position()).horizontalDistanceSqr() >= 4, "separate spawn centers");
+        }
+        require(left && right && rear, "both flanks and rear at yaw " + p.getYRot() + " "
+                + group.stream().map(m -> m.position().subtract(p.position())).toList());
+    }
+
+    private static void checkFlanks(MimicDeathCheck.Capture client, BlockPos at, CommandSourceStack source)
+            throws Exception {
+        var p = client.player;
+        var level = p.level();
+        var commands = level.getServer().getCommands().getDispatcher();
+        for (int yaw : new int[]{0, 37, 90, 135, 180, -90}) {
+            reset(client, at);
+            p.setYRot(yaw);
+            if (yaw == 37) p.setPos(p.getX() + .46, p.getY(), p.getZ() - .46);
+            PlayerEvents.of(p).random = RandomSource.create(891 + yaw);
+            require(commands.execute("horror attack", source) == 1, "attack at yaw " + yaw);
+            checkSpread(p, wave(p));
+        }
+        reset(client, at);
+        var wall = new ArrayList<BlockPos>();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        try {
+            for (var pos : BlockPos.betweenClosed(at.east(2).north(8), at.east(2).south().above(3))) {
+                require(level.isEmptyBlock(pos), "empty flank fixture");
+                wall.add(pos.immutable());
+                level.setBlock(pos, stone, 0);
+            }
+            require(commands.execute("horror attack", source) == 1, "ambush with one side blocked");
+            var group = wave(p);
+            require(group.size() >= 4 && group.stream().allMatch(m -> m.getX() < at.getX() + 2 && m.getZ() <= p.getZ())
+                    && group.stream().anyMatch(m -> m.getX() < p.getX() - 3 && m.getZ() >= p.getZ() - 1)
+                    && wall.stream().allMatch(pos -> level.getBlockState(pos) == stone),
+                    "use the open flank and rear without crossing the wall");
+        } finally {
+            for (var pos : wall) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
+            reset(client, at);
+        }
+        System.out.println("NIGHTCHECK OK both flanks and rear, six headings, two-block spacing and blocked flank");
+    }
+
     private static float damage(ServerPlayer p, Mob mob, float raw) {
         p.setHealth(20);
         p.damageCooldownTime = 0;
@@ -126,6 +179,7 @@ public final class StagedAttackCheck {
         var commands = p.level().getServer().getCommands().getDispatcher();
         require(commands.execute("horror attack", source) == 1, "armored ambush");
         var group = wave(p);
+        checkSpread(p, group);
         var melee = group.stream().filter(Zombie.class::isInstance).findFirst().orElseThrow();
         var archer = group.stream().filter(m -> m.getMainHandItem().is(Items.BOW))
                 .map(AbstractSkeleton.class::cast).findFirst().orElseThrow();
@@ -230,6 +284,7 @@ public final class StagedAttackCheck {
             config.set("events.staged_attack.enabled", false).apply();
             require(commands.execute(attack, source) == 0 && commands.execute("horror target WaveProbe attack", op) == 0, "attack switch");
             checkGoldFloor(client, at, config, source, monsters.getFirst());
+            checkFlanks(client, at, source);
             p.setHealth(10);
             require(commands.execute(attack, source) == 0, "refuse already hurt player");
             reset(client, at);
@@ -261,6 +316,7 @@ public final class StagedAttackCheck {
             NaturalEvents.tick(p);
             require(EventRuntime.of(p).has(STAGED_ATTACK), "isolated automatic attack");
             var live = wave(p);
+            checkSpread(p, live);
             var enderman = live.stream().filter(Enderman.class::isInstance).map(Enderman.class::cast)
                     .findFirst().orElseThrow();
             // Run the server AI hooks before checking anger, including the first tick after spawning.
