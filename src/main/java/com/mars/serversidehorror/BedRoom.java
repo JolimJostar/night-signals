@@ -134,9 +134,9 @@ final class BedRoom {
         beds.add(other);
         visitors.add(player.getUUID());
         for (var from : BlockPos.betweenClosed(center.offset(-4,-1,-4),center.offset(4,3,4))) {
+            if (from.equals(center) || from.equals(other)) continue;
             var block = world.getBlockState(from);
-            if (from.equals(center) || from.equals(other)) block = block.setValue(OCCUPIED,false);
-            else if (!decorative(block)) {
+            if (!decorative(block)) {
                 if (from.getY()!=center.getY()-1) continue;
                 block = Blocks.BIRCH_PLANKS.defaultBlockState();
             }

@@ -29,11 +29,13 @@ The first visitor starts the draw. The server excludes that visitor’s own work
 
 Look in the first 48 × 48 segment east of the Level 0 entrance, from X 48 to 95 and Z 0 to 47. A visitor with an intact Overworld respawn bed adds a shared copy when they reach Level 0. The first open spot is at X 54, Y 3, Z 6. The hall has 16 spaces. Each player and bed can contribute once per visit. Blocked spaces are skipped and a full hall stays as it is.
 
-Each display samples 9 × 5 × 9 blocks, from the floor below the bed to three blocks above it. It keeps the bed, common building materials, stairs, fences, glass and carpet. Missing floor tiles use birch. It leaves out containers, inventory, player messages, entities, fluids and machinery. Beds in the maze cannot change your spawn. Forced spawn points, missing beds and anchors produce no display. Turn off either `privacy.rememberLocations` or `capabilities.worldEdits` to disable the copies.
+Each display samples 9 × 5 × 9 blocks, from the floor below the bed to three blocks above it. The two spaces where the bed stood stay empty. The copy keeps the floor underneath, common building materials, stairs, fences, glass and carpet. Missing floor tiles use birch. It leaves out containers, inventory, player messages, entities, fluids and machinery. Beds in the maze cannot change your spawn. Forced spawn points, missing beds and anchors produce no display. Turn off either `privacy.rememberLocations` or `capabilities.worldEdits` to disable the copies.
 
 ## Generation
 
-Existing saves work without regenerating the Overworld. The generator places only the part of a 48 × 48 segment inside the chunk being generated. All six levels use the original start rooms, weighted distance bands, room templates and exit locations. Level 1 includes parking regions and nested rooms. The hotel and boiler share Level 5.
+Existing saves work without regenerating the Overworld. The generator places only the part of a 48 × 48 segment inside the chunk being generated. All six levels use the original start rooms and room templates. The hotel and boiler share Level 5.
+
+Level 1 always starts in a parking garage region. The original arrival room stays at the center, surrounded by 120 rooms drawn from the four parking templates. The region spans X and Z from −240 through 287. To find an exit, explore beyond that square. The outer regions retain their seeded mix of parking areas, nested rooms and exits.
 
 Level 0 has 36 template room types plus the bed hall. When a pool draws Common 07, 11 or 20, the generator draws a different common room from that pool. Both original exit rooms remain in the pools.
 

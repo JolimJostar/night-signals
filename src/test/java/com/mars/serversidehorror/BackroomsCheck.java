@@ -88,6 +88,29 @@ public final class BackroomsCheck {
         System.out.println("NIGHTCHECK OK 115 Backrooms signs, both faces, " + (russian ? "ru" : "en"));
     }
 
+    private static void garageSpawn(VanillaBackrooms source) {
+        var garage = BackroomsLevel.GARAGE;
+        var variants = new HashSet<String>();
+        for (long seed : new long[]{0, 1, -1, 2468, Long.MIN_VALUE, Long.MAX_VALUE}) {
+            check(VanillaBackrooms.pool(garage,seed,0,0).equals("level_1/start"),"lost garage arrival");
+            for (int x=-5;x<=5;x++) for (int z=-5;z<=5;z++) {
+                if (x==0 && z==0) continue;
+                var room=source.plan(garage,seed,x,z).getFirst();
+                check(room.template().key.startsWith("level_1/parking/") && room.rotation()==0,
+                        "non-garage at "+x+","+z+" seed "+seed);
+                variants.add(room.template().key);
+            }
+        }
+        check(variants.size()==4,"missing parking variants "+variants);
+        for (var side : new Direction[]{Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST}) {
+            var pools=new HashSet<String>();
+            for (int seed=0;seed<64;seed++)
+                pools.add(VanillaBackrooms.pool(garage,seed,6*side.getStepX(),6*side.getStepZ()));
+            check(pools.equals(java.util.Set.of("level_1/parking","level_1/ring1")),"outer garage boundary "+side+" "+pools);
+        }
+        System.out.println("NIGHTCHECK OK garage arrival, 120 parking rooms across six seeds, four variants and outer boundaries");
+    }
+
     private static void generation(MinecraftServer server) {
         var lobby = BackroomsLevel.LOBBY;
         check(VanillaBackrooms.pool(lobby, 0, 0, 0).equals("level_0/start"), "start");
@@ -100,6 +123,7 @@ public final class BackroomsCheck {
             check(world != null && BackroomsLevel.current(world) == area, "missing " + area);
             var source = ((BackroomsGenerator)world.getChunkSource().getGenerator()).source;
             check(source != null, "missing data");
+            if (area == BackroomsLevel.GARAGE) garageSpawn(source);
             if (area == lobby) {
                 var language = Text.language();
                 try {
@@ -565,10 +589,11 @@ public final class BackroomsCheck {
             lobby.setBlock(slot,Blocks.GOLD_BLOCK.defaultBlockState(),Placement.FLAGS);
             check(command(a,"")==1 && a.level()==lobby,"shared visit");
             var copy = slot.east(12);
-            check(lobby.getBlockState(slot).is(Blocks.GOLD_BLOCK) && lobby.getBlockState(copy)==world.getBlockState(head)
-                    && lobby.getBlockState(copy.south())==world.getBlockState(foot)
-                    && lobby.getBlockState(copy.below()).is(Blocks.OAK_PLANKS)
-                    && lobby.getBlockState(copy.east()).is(Blocks.GLASS) && lobby.isEmptyBlock(copy.west()),"bed copy");
+            check(lobby.getBlockState(slot).is(Blocks.GOLD_BLOCK) && lobby.isEmptyBlock(copy)
+                    && lobby.isEmptyBlock(copy.south()) && lobby.getBlockState(copy.below()).is(Blocks.OAK_PLANKS)
+                    && lobby.getBlockState(copy.south().below()).is(Blocks.OAK_PLANKS)
+                    && lobby.getBlockState(copy.east()).is(Blocks.GLASS) && lobby.isEmptyBlock(copy.west()),
+                    "bed surroundings without either bed half");
             check(!(lobby.getBlockEntity(new BlockPos(30,2,28)) instanceof SignBlockEntity), "unexpected seventh guide board");
             for (int x : new int[]{20,22,23,25,26,28}) {
                 var sign = lobby.getBlockEntity(new BlockPos(x,2,28));
@@ -588,16 +613,18 @@ public final class BackroomsCheck {
             check(command(a," 1")==1 && command(b," leave")==1,"split party");
             BackroomsVisit.tick(server);
             check(server.getLevel(lobby.dimension())==lobby && command(a," 0")==1 && a.level()==lobby
-                    && lobby.getBlockState(slot).is(Blocks.GOLD_BLOCK) && lobby.isEmptyBlock(new BlockPos(77,3,6)),
+                    && lobby.getBlockState(slot).is(Blocks.GOLD_BLOCK) && lobby.isEmptyBlock(new BlockPos(77,2,6)),
                     "reset or duplicate while occupied");
             check(command(a," leave")==1,"last guest left");
             check(command(b,"")==1 && b.level()!=lobby
                     && b.level().getSeed()!=lobby.getSeed() && b.level().isEmptyBlock(slot)
-                    && b.level().isEmptyBlock(copy),"fresh generation");
-            check(command(b," leave")==1 && chest.getItem(0).getCount()==3 && world.getBlockState(head).is(bed.getBlock()),
+                    && b.level().isEmptyBlock(copy.below()) && b.level().isEmptyBlock(copy.east()),"fresh generation");
+            check(command(b," leave")==1 && chest.getItem(0).getCount()==3
+                    && world.getBlockState(head)==bed.setValue(part,net.minecraft.world.level.block.state.properties.BedPart.HEAD)
+                    && world.getBlockState(foot)==bed.setValue(part,net.minecraft.world.level.block.state.properties.BedPart.FOOT),
                     "original build and chest");
             BackroomsVisit.tick(server);
-            System.out.println("NIGHTCHECK OK shared visit, bed copy, guide, safe save and last exit reset");
+            System.out.println("NIGHTCHECK OK shared visit, bed surroundings only, guide, safe save and last exit reset");
         } finally {
             a.setRespawnPosition(old,false);
             restore.forEach((pos,state) -> world.setBlock(pos,state,Placement.FLAGS));
