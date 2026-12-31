@@ -1,6 +1,8 @@
 package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.AttackWave;
+import com.mars.serversidehorror.SavedDataHorror;
+import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,12 +21,19 @@ abstract class AttackMobMixin {
     @Shadow @Final protected GoalSelector targetSelector;
     @Unique private boolean nightSignalsConfigured;
 
-    @Inject(method = "serverAiStep", at = @At("HEAD"))
+    @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
     private void nightSignalsGoals(CallbackInfo ci) {
         if (nightSignalsConfigured) return;
         nightSignalsConfigured = true;
         var self = (Mob)(Object)this;
         if (!AttackWave.marked(self)) return;
+        var world = (ServerLevel)self.level();
+        var saved = world.getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
+        if (!saved.resumeHorde((Monster)self)) {
+            self.discard();
+            ci.cancel();
+            return;
+        }
         targetSelector.removeAllGoals(goal -> true);
         AttackWave.configure((Monster)self);
     }

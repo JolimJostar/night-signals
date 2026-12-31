@@ -61,6 +61,8 @@ final class SaveCheck {
         var origin = net.minecraft.core.GlobalPos.of(level.dimension(), bed);
         SettingsCheck.require(data.takeMimicReturn(ID) == null, "no pending mimic return");
         data.markMimicReturn(ID, origin);
+        var survivor = new net.minecraft.world.entity.monster.zombie.Zombie(level);
+        SettingsCheck.require(data.enlist(ID, survivor), "associate survivor before save");
         var second = new GameProfile(UUID.randomUUID(), "NextProfile");
         profiles.remember(second);
         saves.saveAndJoin();
@@ -71,6 +73,13 @@ final class SaveCheck {
                 var reloaded = reopened.get(SavedDataHorror.TYPE);
                 SettingsCheck.require(origin.equals(reloaded.takeMimicReturn(ID)) && reloaded.takeMimicReturn(ID) == null,
                         "one-use mimic return reopened from disk");
+                SettingsCheck.require(reloaded.resumeHorde(survivor), "horde ownership reopened");
+                reloaded.clearHorde(ID);
+                var next = new net.minecraft.world.entity.monster.zombie.Zombie(level);
+                SettingsCheck.require(survivor.isRemoved() && reloaded.enlist(ID, next)
+                        && !reloaded.resumeHorde(survivor) && reloaded.resumeHorde(next),
+                        "unloaded survivor cannot join a later life");
+                System.out.println("NIGHTCHECK OK horde ownership reopened and old life invalidated");
                 var book = reopened.get(SignHistory.TYPE);
                 SettingsCheck.require(book != null && book.messages(ID).size() == 1
                         && book.messages(ID).getFirst().lines().equals(List.of("", "Твой дом", "", ""))

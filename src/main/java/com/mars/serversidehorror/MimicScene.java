@@ -90,6 +90,7 @@ final class MimicScene extends SessionPart {
         part.run = run;
         part.path = path;
         part.show(items);
+        SavedDataHorror.onDeath(p);
         if (!run.started()) run.start();
         if (GeyserPlayers.isBedrock(p.getUUID())) part.finish();
         return true;

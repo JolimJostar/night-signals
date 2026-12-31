@@ -8,6 +8,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.mars.serversidehorror.PlayerMemory;
+import com.mars.serversidehorror.SavedDataHorror;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,6 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
+    @Inject(method = "die", at = @At("TAIL"))
+    private void nightSignalsClearHorde(DamageSource source, CallbackInfo ci) {
+        SavedDataHorror.onDeath((ServerPlayer)(Object)this);
+    }
+
     @Inject(method = "setRespawnPosition", at = @At("TAIL"))
     private void nightSignalsSpawn(ServerPlayer.RespawnConfig config, boolean notify, CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer)(Object)this;

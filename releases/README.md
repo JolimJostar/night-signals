@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.38` | 26.3 | [0.5.38](night-signals-26.3-0.5.38.jar) | Despawn surviving ambush mobs when their target dies or experiences a mimic death |
 | `v0.5.37` | 26.3 | [0.5.37](night-signals-26.3-0.5.37.jar) | Real ambush mobs, Enderman anger and surviving attackers that lose aggression at five hearts |
 | `v0.5.36` | 26.3 | [0.5.36](night-signals-26.3-0.5.36.jar) | Use the Night Signals language for both sides of newly generated Backrooms signs. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.35` | 26.3 | [0.5.35](night-signals-26.3-0.5.35.jar) | Stage private monster attacks with a Poison II archer, Watcher and mimic ending |

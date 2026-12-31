@@ -144,7 +144,8 @@ public final class AttackWave {
         if (mob.getType() == WITHER_SKELETON)
             mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
         configure(mob);
-        if (!p.level().addFreshEntity(mob)) return false;
+        var saved = p.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
+        if (!saved.enlist(p.getUUID(), mob) || !p.level().addFreshEntity(mob)) return false;
         fighters.add(mob);
         active.put(mob, this);
         return true;

@@ -168,6 +168,8 @@ public final class StagedAttackCheck {
             p.setHealth(5);
             tick(p);
             require(MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "low health stages a mimic without saving poison");
+            require(live.stream().allMatch(Entity::isRemoved) && wave(p).isEmpty(),
+                    "staged death discards the released horde");
             for (int i = 0; i < 60; i++) tick(p);
             require(client.reason != null && !EventRuntime.of(p).busy(), "mimic completes the same attack");
             require(MimicDeath.rejoin(p), "saved login return");
@@ -242,7 +244,38 @@ public final class StagedAttackCheck {
             for (int i = 0; i < 220 && !MimicScene.active(p); i++) tick(p);
             require(MimicScene.active(p) && p.getHealth() >= 6
                     && !client.all(ClientboundPlayerInfoRemovePacket.class).isEmpty(), "noticed Watcher leaves before mimic");
+            require(wave(p).isEmpty(), "Watcher-triggered death clears survivors too");
+            reset(client, at);
+            other.player.setGameMode(GameType.SURVIVAL);
+            reset(other, at.west(2));
+            require(commands.execute(attack, source) == 1, "first of two hordes");
+            var mine = wave(p);
+            require(commands.execute("horror target Bystander attack", op) == 1, "second of two hordes");
+            var theirs = wave(p).stream().filter(m -> !mine.contains(m)).toList();
+            require(!mine.isEmpty() && !theirs.isEmpty(), "separate mobs for both players");
+            p.setHealth(10);
+            tick(p);
+            require(mine.stream().allMatch(Mob::isAlive), "survivors stay until death");
+            p.setHealth(0);
+            p.die(p.damageSources().genericKill());
+            require(mine.stream().allMatch(Entity::isRemoved) && theirs.stream().allMatch(Mob::isAlive),
+                    "real death after release only removes the dead player's horde");
+            // Restore just the saved tags as if a member's chunk returned after its target died.
+            var delayed = new net.minecraft.world.entity.monster.zombie.Zombie(level);
+            delayed.snapTo(at.east(4), 0, 0);
+            mine.getFirst().entityTags().forEach(delayed::addTag);
+            try {
+                require(level.addFreshEntity(delayed), "load a survivor after its owner died");
+                delayed.aiStep();
+                require(delayed.isRemoved(), "late survivor discarded before its first AI step");
+            } finally {
+                if (!delayed.isRemoved()) delayed.discard();
+            }
+            other.player.setHealth(0);
+            other.player.die(other.player.damageSources().genericKill());
+            require(theirs.stream().allMatch(Entity::isRemoved), "death during active pursuit clears the horde");
             require(monsters.stream().allMatch(Mob::isAlive), "local mobs untouched");
+            System.out.println("NIGHTCHECK OK real and mimic deaths discard only the victim's active and released hordes");
             System.out.println("NIGHTCHECK OK melee attack, dodge, cover, strict three-heart threshold");
             System.out.println("NIGHTCHECK OK staged attack escape, lookout shot, recognition, removal and high-health mimic");
         } finally {
