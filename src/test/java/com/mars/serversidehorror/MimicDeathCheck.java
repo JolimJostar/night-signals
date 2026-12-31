@@ -288,6 +288,7 @@ public final class MimicDeathCheck {
             p.getEnderChestInventory().setItem(3, new ItemStack(Items.DIAMOND, 3));
             p.giveExperiencePoints(329);
             p.getFoodData().setFoodLevel(12);
+            p.getFoodData().setSaturation(2);
             var rng = RandomSource.create(976);
             PlayerEvents.of(p).random = rng;
             for (int i=0;i<60;i++) {
@@ -327,20 +328,28 @@ public final class MimicDeathCheck {
             PlayerEvents.tick();
             require(localizedKick(client.reason) && witness.packets.isEmpty() && p.getHealth()==4
                     && p.getInventory().getSelectedSlot()==0 && p.getInventory().getItem(22)==sword
-                    && p.totalExperience==329 && p.getFoodData().getFoodLevel()==12, "private tick 60 disconnect");
+                    && p.totalExperience==329 && p.getFoodData().getFoodLevel()==12
+                    && p.getFoodData().getSaturationLevel()==2, "private tick 60 disconnect");
             EventCatalog.disconnected(p);
             var next = new Capture(level, profile).player;
             next.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), snapshot));
             var before = next.position();
-            require(EventCatalog.returnFromMimic(next) && !EventCatalog.returnFromMimic(next), "single return");
+            var food = next.getFoodData();
+            require(food.getFoodLevel()==12 && food.getSaturationLevel()==2, "saved hunger unchanged before return");
+            require(EventCatalog.returnFromMimic(next) && food.getFoodLevel()==20 && food.getSaturationLevel()==20,
+                    "full hunger and saturation on mimic return");
+            food.setFoodLevel(15);
+            food.setSaturation(3);
+            require(!EventCatalog.returnFromMimic(next) && food.getFoodLevel()==15 && food.getSaturationLevel()==3,
+                    "ordinary login does not refill hunger or saturation");
             var distance = next.position().distanceTo(before);
             require(distance>9 && distance<11 && Math.abs(next.getYRot())==180
                     && next.getHealth()==4 && next.experienceLevel==p.experienceLevel && next.totalExperience==329
-                    && next.experienceProgress==p.experienceProgress && next.getFoodData().getFoodLevel()==12
+                    && next.experienceProgress==p.experienceProgress
                     && next.getInventory().getItem(22).getHoverName().getString().equals("Last Light")
                     && next.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
                     && next.getOffhandItem().is(Items.SHIELD) && next.getEnderChestInventory().getItem(3).getCount()==3,
-                    "reloaded gear, XP, health, food, ender chest and ten-block turn");
+                    "reloaded gear, XP, health, ender chest and ten-block turn");
             next.setOnGround(true);
             var after = new Rolls();
             PlayerEvents.of(next).random = after;
@@ -370,8 +379,10 @@ public final class MimicDeathCheck {
                     floor.put(b.immutable(),level.getBlockState(b));
                     level.setBlock(b,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
                 }
-                require(MimicDeath.rejoin(p) && before.equals(p.position()) && !MimicDeath.rejoin(p),
-                        "lost landing leaves vanilla location unchanged");
+                require(MimicDeath.rejoin(p) && before.equals(p.position()) && !MimicDeath.rejoin(p)
+                        && p.getFoodData().getFoodLevel()==20 && p.getFoodData().getSaturationLevel()==20,
+                        "lost landing still restores saturation in place");
+                System.out.println("NIGHTCHECK OK full saturation once on mimic return with or without landing");
             } finally {
                 floor.forEach((pos,state) -> level.setBlock(pos,state,Block.UPDATE_NONE));
             }

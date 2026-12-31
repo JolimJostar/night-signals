@@ -30,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
@@ -165,6 +166,10 @@ final class MimicScene extends SessionPart {
         var saved = p.level().getServer().overworld().getDataStorage().get(SavedDataHorror.TYPE);
         var origin = saved == null ? null : saved.takeMimicReturn(p.getUUID());
         if (origin == null) return false;
+        // Saturation is capped by hunger. Refill both even if the landing is no longer safe.
+        var food = p.getFoodData();
+        food.setFoodLevel(FoodConstants.MAX_FOOD);
+        food.setSaturation(FoodConstants.MAX_SATURATION);
         if (origin.dimension() == p.level().dimension() && origin.pos().equals(p.blockPosition()) && TravelSafety.ready(p)) {
             var pos = landing(p, PlayerEvents.random(p), new ScanBudget());
             if (pos != null) {
