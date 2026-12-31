@@ -23,7 +23,7 @@ AREAS = {
     "mining": java("PhantomMining mixin/MiningActionMixin", "MiningCheck"),
     "steps": java("Footsteps"),
     "sprint": java("SprintSteps"),
-    "staged-attack": java("StagedAttack AttackWave Encounter Horde Archer AttackArrow AttackLookout "
+    "staged-attack": java("StagedAttack AttackWave AttackGear Encounter Horde Archer AttackArrow AttackLookout "
                           "mixin/AttackMobMixin mixin/AttackEntityMixin mixin/AttackLootMixin mixin/AttackSkeletonMixin mixin/AttackDamageMixin", "StagedAttackCheck"),
     "mimic-death": java("MimicDeath MimicScene MimicRun mixin/MimicInputMixin mixin/PlayerSaveAccessor", "MimicDeathCheck"),
     "mimic": java("MimicSteps"),

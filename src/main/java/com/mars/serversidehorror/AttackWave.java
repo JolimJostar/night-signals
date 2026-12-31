@@ -13,18 +13,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.entity.EntityTypeTest;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 import static net.minecraft.world.entity.EntityTypes.*;
@@ -53,17 +49,8 @@ public final class AttackWave {
     // Estimate how many hits it takes to reach three hearts versus time to kill a 20 HP attacker.
     static int count(ServerPlayer p, int nearby) {
         var source = new DamageSource(p.damageSources().mobAttack(p).typeHolder(), p.position());
-        float hit = CombatRules.getDamageAfterAbsorb(p, 4, source, p.getArmorValue(),
-                (float)p.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
-        hit = CombatRules.getDamageAfterMagicAbsorb(hit, EnchantmentHelper.getDamageProtection(p.level(), p, source));
-        var resist = p.getEffect(MobEffects.RESISTANCE);
-        if (resist != null) hit *= Math.max(.2f, 1 - .2f * (resist.getAmplifier() + 1));
-        var food = p.getFoodData();
-        float recovery = 0;
-        if (p.level().getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION) && food.getFoodLevel() >= 18)
-            recovery = food.getFoodLevel() == 20 ? 2 + Math.min(8, food.getSaturationLevel()) : 2;
-        if (p.hasEffect(MobEffects.REGENERATION)) recovery += 4;
-        double hits = (Encounter.health(p) - 6 + recovery) / Math.max(.6f, hit);
+        float hit = AttackGear.afterDefense(p, source, 4);
+        double hits = AttackGear.healthToRemove(p) / Math.max(.6f, hit);
         double dps = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * p.getAttributeValue(Attributes.ATTACK_SPEED);
         if (p.getMainHandItem().is(Items.BOW) || p.getMainHandItem().is(Items.CROSSBOW)) dps = Math.max(9, dps);
         double pressure = hits / 3 + Math.min(2, dps / 8);
@@ -146,9 +133,8 @@ public final class AttackWave {
 
     private boolean enlist(Monster mob) {
         if (!mob.addTag(TAG)) return false;
-        if (ranged(mob.getType())) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-        if (mob.getType() == WITHER_SKELETON)
-            mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+        var weapon = AttackGear.weapon(p, mob, ranged(mob.getType()));
+        if (!weapon.isEmpty()) mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
         configure(mob);
         var saved = p.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
         if (!saved.enlist(p.getUUID(), mob) || !p.level().addFreshEntity(mob)) return false;
@@ -215,7 +201,11 @@ public final class AttackWave {
         mob.swingForAttack(InteractionHand.MAIN_HAND);
         // No secondary fire, hunger or Wither after the hit.
         float power = (float)mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        target.hurtServer((ServerLevel)mob.level(), mob.damageSources().mobAttack(mob), power);
+        var level = (ServerLevel)mob.level();
+        var source = mob.damageSources().mobAttack(mob);
+        // The attack attribute already includes the held sword's base modifier.
+        power = EnchantmentHelper.modifyDamage(level, mob.getMainHandItem(), target, source, power);
+        target.hurtServer(level, source, power);
     }
 
     /** Only override normal melee and bow AI while the victim is hidden. */
