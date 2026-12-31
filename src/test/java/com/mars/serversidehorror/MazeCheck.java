@@ -76,7 +76,7 @@ final class MazeCheck {
         var base=new HashMap<Integer,Vec3>();
         var centers=new HashMap<Integer,Double>();
         double top=0;
-        for (var packet : model.frame(Vec3.ZERO,ahead,ahead,0,0,false,true).subPackets()) {
+        for (var packet : model.frame(Vec3.ZERO,ahead,ahead,0,false,true).subPackets()) {
             if (packet instanceof ClientboundAddEntityPacket spawn)
                 base.put(spawn.getId(),new Vec3(spawn.getX(),spawn.getY(),spawn.getZ()));
             if (packet instanceof ClientboundSetEntityDataPacket meta)
@@ -85,23 +85,24 @@ final class MazeCheck {
                     top=Math.max(top,base.get(meta.id()).y+size.y());
                 }
         }
+        require(base.size()==7 && centers.size()==7,"expected torso, four limbs, solid head and eye");
         require(Math.abs(top-2.5)<1e-6,"Forgotten height "+top);
         for (int direction : new int[]{-1,0,1}) {
             int legs=0, arms=0;
-            var frame=model.frame(Vec3.ZERO,ahead,ahead,direction<0 ? -Math.PI/2 : Math.PI/2,2,direction==0,false);
+            var frame=model.frame(Vec3.ZERO,ahead,ahead,direction<0 ? -Math.PI/2 : Math.PI/2,direction==0,false);
             for (var packet : frame.subPackets()) if (packet instanceof ClientboundTeleportEntityPacket move) {
                 var start=base.get(move.id());
                 var pos=move.change().position();
-                require(start.y==pos.y && move.change().xRot()==0,"lift or pitch during glide");
+                require(start.x==pos.x && start.y==pos.y && move.change().xRot()==0,"sideways or vertical drift during glide");
                 double offset=0;
                 double x=centers.get(move.id());
                 if (start.y==0) { legs++; offset=Math.signum(x); }
                 else if (Math.abs(x)>.3 && start.y<1.91) { arms++; offset=-Math.signum(x); }
                 require(Math.abs(pos.z-start.z-direction*offset*.15)<1e-6,"incorrect limb travel");
             }
-            require(legs==2 && arms==4,"missing rigid limbs");
+            require(legs==2 && arms==2,"missing rigid limbs");
         }
-        System.out.println("NIGHTCHECK OK Forgotten 2.5 blocks, opposing glide and stillness at barriers");
+        System.out.println("NIGHTCHECK OK Forgotten 2.5 blocks, solid head and arms, opposing glide and stillness at barriers");
     }
 
     // Do not turn the camera to track the entity. A stationary player must see it approach.
