@@ -43,9 +43,12 @@ final class BedRoom {
                     || (u==12 || u==23 || u==35) && z%12>=3 && z%12<=8
                     || (z==12 || z==23 || z==35) && u%12>=3 && u%12<=8;
             var inner = (wall ? Blocks.STRIPPED_BAMBOO_BLOCK : Blocks.AIR).defaultBlockState();
-            var birch = Blocks.BIRCH_PLANKS.defaultBlockState();
+            var birch = Blocks.STRIPPED_BIRCH_WOOD.defaultBlockState()
+                    .setValue(AXIS, (u+z)%2==0 ? Direction.Axis.Z : Direction.Axis.X);
             chunk.setBlockState(pos.set(x,1,z), birch);
-            for (int y=2; y<=7; y++) chunk.setBlockState(pos.set(x,y,z), inner);
+            // The neighboring templates end at Y=6. Cap the doorways at their ceiling.
+            boolean door = !wall && (u==0 || u==47 || z==0 || z==47);
+            for (int y=2; y<=7; y++) chunk.setBlockState(pos.set(x,y,z), door && y>=6 ? birch : inner);
             chunk.setBlockState(pos.set(x,8,z), x%4==2 && z%4==2
                     ? Blocks.REDSTONE_LAMP.defaultBlockState().setValue(LIT,true) : birch);
         }

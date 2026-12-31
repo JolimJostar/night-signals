@@ -507,6 +507,11 @@ public final class BackroomsCheck {
                     net.minecraft.world.level.storage.LevelData.RespawnData.of(world.dimension(),head,0,0),false),false);
             check(command(b,"")==1,"initial guest");
             var lobby = (BackroomsVisit.MazeLevel)b.level();
+            for (int z : new int[]{7,10,37,40}) {
+                check(lobby.isEmptyBlock(new BlockPos(48,5,z))
+                        && lobby.getBlockState(new BlockPos(48,6,z)).is(Blocks.STRIPPED_BIRCH_WOOD)
+                        && lobby.getBlockState(new BlockPos(48,7,z)).is(Blocks.STRIPPED_BIRCH_WOOD),"door trim");
+            }
             var slot = new BlockPos(54,3,6);
             check(lobby.isEmptyBlock(slot),"unexpected copy without bed");
             lobby.setBlock(slot,Blocks.GOLD_BLOCK.defaultBlockState(),Placement.FLAGS);
