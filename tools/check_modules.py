@@ -14,7 +14,8 @@ MODULES = {
     "STEPS": "Footsteps",
     "SPRINT": "SprintSteps",
     "MIMIC_DEATH": "MimicDeath",
-    "STAGED_ATTACK": "StagedAttack AttackWave AttackArrow",
+    "STAGED_ATTACK": "StagedAttack AttackWave",
+    "ARCHER": "Archer",
     "MIMIC": "MimicSteps",
     "MINING": "PhantomMining",
     "STARE": "MobStare",
@@ -41,7 +42,7 @@ MODULES = {
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 REGISTERED = {key for ids in MODULES for key in ids.split()}
-SHARED = set(("MimicScene MimicRun AttackLookout BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
+SHARED = set(("MimicScene MimicRun Encounter Horde AttackArrow AttackLookout BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
               "RoamingVisitor VisitorRoute VisualGear SafeFooting ChestView GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}

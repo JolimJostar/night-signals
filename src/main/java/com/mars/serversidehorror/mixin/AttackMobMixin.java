@@ -1,7 +1,10 @@
 package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.AttackWave;
+import com.mars.serversidehorror.Horde;
 import com.mars.serversidehorror.SavedDataHorror;
+import java.util.List;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,21 +23,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class AttackMobMixin {
     @Shadow @Final protected GoalSelector targetSelector;
     @Unique private boolean nightSignalsConfigured;
+    @Unique private List<WrappedGoal> nightSignalsTargets;
 
     @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
     private void nightSignalsGoals(CallbackInfo ci) {
-        if (nightSignalsConfigured) return;
-        nightSignalsConfigured = true;
         var self = (Mob)(Object)this;
+        if (nightSignalsConfigured) {
+            if (nightSignalsTargets != null && Horde.lingering(self)) {
+                for (var goal : nightSignalsTargets) targetSelector.addGoal(goal.getPriority(), goal.getGoal());
+                nightSignalsTargets = null;
+            }
+            return;
+        }
+        nightSignalsConfigured = true;
         if (!AttackWave.marked(self)) return;
         var world = (ServerLevel)self.level();
         var saved = world.getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
-        if (AttackWave.abandoned(self) || !saved.resumeHorde((Monster)self)) {
+        if (!Horde.lingering(self) && !saved.resumeHorde((Monster)self)) {
             self.discard();
             ci.cancel();
             return;
         }
-        targetSelector.removeAllGoals(goal -> true);
+        // Restore just vanilla targeting for witnessed survivors. Keep block-safe movement and attacks.
+        if (!Horde.lingering(self)) {
+            nightSignalsTargets = List.copyOf(targetSelector.getAvailableGoals());
+            targetSelector.removeAllGoals(goal -> true);
+        }
         AttackWave.configure((Monster)self);
     }
 

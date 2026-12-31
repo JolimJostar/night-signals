@@ -44,7 +44,8 @@ public final class EventCatalog {
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case SPRINT -> SprintSteps::request;
-            case STAGED_ATTACK -> run -> StagedAttack.request(run, Apparitions::lookout);
+            case STAGED_ATTACK -> StagedAttack::request;
+            case ARCHER -> run -> Archer.request(run, Apparitions::lookout);
             case MIMIC_DEATH -> MimicDeath::request;
             case MIMIC -> MimicSteps::request;
             case KNOCKING -> run -> Knocking.request(run, Knocking.Source.ANY);
@@ -172,6 +173,7 @@ public final class EventCatalog {
     public static void realJoin(String name) { Visitors.realJoin(name); }
 
     public static void disconnected(ServerPlayer player) {
+        SavedDataHorror.disconnected(player);
         PlayerEvents.stop(player);
         Jumpscares.disconnected(player);
     }

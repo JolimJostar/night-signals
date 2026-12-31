@@ -124,7 +124,8 @@ final class EventRuntime {
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
         if (live.isEmpty()) return null;
-        if (id == MIMIC_DEATH || has(MIMIC_DEATH) || id == STAGED_ATTACK || has(STAGED_ATTACK)) return "Another encounter is active.";
+        if (id == MIMIC_DEATH || has(MIMIC_DEATH) || id == STAGED_ATTACK || has(STAGED_ATTACK)
+                || id == ARCHER || has(ARCHER)) return "Another encounter is active.";
         if (id == KNOCKING && (!idle(null) || has(STUCK_DOOR) || has(CHEST) || has(DOOR_REOPEN)
                 || live.stream().anyMatch(run -> run.id.family == Family.WATCHERS)))
             return "Another encounter is active.";

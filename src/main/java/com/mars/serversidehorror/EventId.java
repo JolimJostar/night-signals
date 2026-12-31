@@ -38,6 +38,8 @@ enum EventId {
 
     STAGED_ATTACK   (TICK,       HAZARDS,   TRIP,     "attack",              720_000),
 
+    ARCHER          (TICK,       HAZARDS,   TRIP,     "archer",              720_000),
+
     MIMIC_DEATH     (LOW_HEALTH, HAZARDS,   TRIP,     "mimicdeath",         20),
     BEDROCK         (JOIN,       HAZARDS,   RELOCATE, "bedrock",             70),
     DUNGEON         (JOIN,       HAZARDS,   RELOCATE, "dungeon",             140),
@@ -87,7 +89,7 @@ enum EventId {
         };
     }
     boolean automatic() { return trigger != COMMAND; }
-    boolean defaultNatural() { return automatic() && this != BEDROCK; }
+    boolean defaultNatural() { return automatic() && this != BEDROCK && this != ARCHER; }
     boolean personal() { return trigger != UNLOAD && trigger != MIDNIGHT; }
     boolean edits() { return scope == EDIT || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }
@@ -103,5 +105,5 @@ enum EventId {
         };
     }
     boolean needsIdle() { return chain() || this == KNOCKING || this == CHEST || this == BED_SIGN || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
-    boolean pausesPacing() { return this == STAGED_ATTACK || chain() || this == KNOCKING || this == STUCK_DOOR || this == CHEST || this == STARE; }
+    boolean pausesPacing() { return this == STAGED_ATTACK || this == ARCHER || chain() || this == KNOCKING || this == STUCK_DOOR || this == CHEST || this == STARE; }
 }

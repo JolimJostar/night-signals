@@ -11,6 +11,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mars.serversidehorror.EventCatalog;
+import com.mars.serversidehorror.SavedDataHorror;
+import net.minecraft.world.entity.Entity;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.mars.serversidehorror.NaturalEvents;
 import com.mars.serversidehorror.Profiles;
 import com.mars.serversidehorror.PlayerMemory;
@@ -22,6 +25,13 @@ public abstract class PlayerListMixin {
             + "Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/ChatType$Bound;)V", at = @At("TAIL"))
     private void nightSignalsChat(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound type, CallbackInfo ci) {
         if (PlayerMemory.publicChat(sender, message, type)) EventCatalog.publicMessage(sender, message.signedContent());
+    }
+
+    // Real deaths can also end at the respawn button without a disconnect.
+    @Inject(method = "respawn", at = @At("HEAD"))
+    private void nightSignalsRespawn(ServerPlayer player, boolean keep, Entity.RemovalReason reason,
+                                     CallbackInfoReturnable<ServerPlayer> ci) {
+        if (!player.isAlive()) SavedDataHorror.onDeath(player);
     }
 
     @Inject(method = "remove", at = @At("HEAD"))

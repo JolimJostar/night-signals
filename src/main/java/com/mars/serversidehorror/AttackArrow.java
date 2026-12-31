@@ -2,6 +2,12 @@ package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.sounds.SoundEvents;
@@ -14,14 +20,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Private ballistic shot. Never insert a projectile into the world or trigger blocks or other entities. */
 final class AttackArrow {
-    private final EventRun run;
+    final ServerPlayer player;
+    private final ScanBudget scans;
     private final Arrow arrow;
-    private final Mob shooter;
+    final Mob shooter;
     private final boolean tipped;
     private final int flightTicks;
     private double bend;
@@ -29,6 +37,22 @@ final class AttackArrow {
     private MobEffectInstance applied;
 
     MobEffectInstance poison() { return applied; }
+
+    private static void show(ServerPlayer p, Entity entity) {
+        p.connection.send(new ClientboundAddEntityPacket(entity.getId(), entity.getUUID(), entity.getX(),
+                entity.getY(), entity.getZ(), entity.getXRot(), entity.getYRot(), entity.getType(), 0,
+                entity.getDeltaMovement(), entity.getYHeadRot()));
+        var data = entity.getEntityData().getNonDefaultValues();
+        if (data != null) p.connection.send(new ClientboundSetEntityDataPacket(entity.getId(), data));
+    }
+
+    private static boolean damage(ServerPlayer p, DamageSource source, float power, float floor) {
+        float available = Encounter.health(p) - floor;
+        if (available <= .1f || p.damageCooldownTime > 10) return false;
+        if (p.level().getDifficulty() == Difficulty.HARD) available /= 1.5f;
+        // Vanilla handles blocking, protection, armor wear, absorption and hurt immunity.
+        return p.hurtServer(p.level(), source, Math.min(power, available));
+    }
 
     static ItemStack poisonArrow() {
         var stack = new ItemStack(Items.TIPPED_ARROW);
@@ -39,22 +63,30 @@ final class AttackArrow {
     }
 
     static boolean clear(EventRun run, Vec3 from, Vec3 to) {
+        return clear(run.player, run.scans, from, to);
+    }
+
+    private static boolean clear(ServerPlayer player, ScanBudget scans, Vec3 from, Vec3 to) {
         var a = BlockPos.containing(from);
         var b = BlockPos.containing(to);
-        var level = run.player.level();
-        if (!run.scans.canTrace(1) || !CommonClass.loadedArea(level, Math.min(a.getX(), b.getX())-1,
+        var level = player.level();
+        if (!scans.canTrace(1) || !CommonClass.loadedArea(level, Math.min(a.getX(), b.getX())-1,
                 Math.min(a.getZ(), b.getZ())-1, Math.max(a.getX(), b.getX())+1, Math.max(a.getZ(), b.getZ())+1))
             return false;
-        run.scans.chargeRay();
+        scans.chargeRay();
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, run.player)).getType() == HitResult.Type.MISS;
+                ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
     }
 
     AttackArrow(EventRun run, Vec3 from, Mob shooter) {
-        this.run = run;
+        this(run.player, run.scans, from, shooter);
+    }
+
+    AttackArrow(ServerPlayer p, ScanBudget scans, Vec3 from, Mob shooter) {
+        this.player = p;
+        this.scans = scans;
         this.shooter = shooter;
         tipped = shooter == null;
-        var p = run.player;
         var stack = tipped ? poisonArrow() : new ItemStack(Items.ARROW);
         arrow = new Arrow(p.level(), from.x, from.y, from.z, stack, null);
         var delta = p.getBoundingBox().getCenter().subtract(from);
@@ -72,7 +104,7 @@ final class AttackArrow {
             velocity = delta.add(0, arrow.getGravity() * (flightTicks - travel) / .01, 0).scale(1 / travel);
         }
         arrow.shoot(velocity.x, velocity.y, velocity.z, (float)velocity.length(), 0);
-        StagedAttack.show(p, arrow);
+        show(p, arrow);
         PrivateSound.sound(p, from.x, from.y, from.z, SoundEvents.ARROW_SHOOT, SoundSource.HOSTILE,
                 tipped ? 2.2f : 1, 1);
     }
@@ -82,7 +114,7 @@ final class AttackArrow {
         for (int i = 1; i <= flightTicks; i++) {
             double t = (double)i / flightTicks;
             var next = origin.add(delta.scale(t)).add(0, 4 * bend * t * (1 - t), 0);
-            if (!clear(run, previous, next)) return false;
+            if (!clear(player, scans, previous, next)) return false;
             previous = next;
         }
         return true;
@@ -94,7 +126,7 @@ final class AttackArrow {
     }
 
     boolean finished() {
-        var p = run.player;
+        var p = player;
         var from = arrow.position();
         if (tipped && age >= flightTicks) return true;
         var v = tipped ? guidedVelocity(p.getBoundingBox().getCenter().subtract(from), flightTicks - age)
@@ -102,14 +134,14 @@ final class AttackArrow {
         var to = from.add(v);
         var target = p.getBoundingBox().inflate(.12);
         var hit = target.contains(from) ? java.util.Optional.of(from) : target.clip(from, to);
-        if (++age > 30 || !clear(run, from, hit.orElse(to))) return true;
+        if (++age > 30 || !clear(player, scans, from, hit.orElse(to))) return true;
         if (tipped) {
             arrow.setDeltaMovement(v);
             p.connection.send(new ClientboundSetEntityMotionPacket(arrow));
         }
         if (hit.isPresent()) {
             var source = p.damageSources().arrow(arrow, shooter);
-            if (tipped ? StagedAttack.damage(p, source, 2, 2) : AttackWave.mayTarget(shooter, p) && p.hurtServer(p.level(), source, 4)) {
+            if (tipped ? damage(p, source, 2, 2) : p.hurtServer(p.level(), source, 4)) {
                 PrivateSound.sound(p, p.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.HOSTILE, 1, 1);
                 if (tipped) {
                     var stack = arrow.getPickupItemStackOrigin();
@@ -127,5 +159,7 @@ final class AttackArrow {
         return false;
     }
 
-    void remove() { run.player.connection.send(new ClientboundRemoveEntitiesPacket(arrow.getId())); }
+    Level level() { return arrow.level(); }
+
+    void remove() { player.connection.send(new ClientboundRemoveEntitiesPacket(arrow.getId())); }
 }

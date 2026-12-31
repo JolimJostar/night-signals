@@ -28,7 +28,8 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`last_message`](settings.md#last_message) | `visitors` | private | `/horror chain last_message` | A visitor repeats their greeting after leaving |
 | [`bed_sign`](settings.md#bed_sign) | `hauntings` | edit | `/horror bedsign` | Place a real sign with one of the player’s own messages at the foot of their respawn bed |
 | [`knocking`](settings.md#knocking) | `sounds` | private | `/horror knock` | Knock at a door or window and always respond when the listener investigates |
-| [`staged_attack`](settings.md#staged_attack) | `hazards` | trip | `/horror attack` | Real monsters lose aggression at five hearts, followed by a Poison II arrow and a possible mimic death |
+| [`staged_attack`](settings.md#staged_attack) | `hazards` | trip | `/horror attack` | Real monsters flank one player and watch the killing mimic after three seconds at three hearts or less |
+| [`archer`](settings.md#archer) | `hazards` | trip | `/horror archer` | A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted |
 | [`mimic_death`](settings.md#mimic_death) | `hazards` | trip | `/horror mimicdeath` | Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | Build a dungeon in empty space and move the viewer inside |
@@ -74,6 +75,7 @@ Odds are per eligible trigger. Disabled rolls keep their configured odds for lat
 | `bed_sign` | tick | yes | 720000 | yes | yes |
 | `knocking` | tick | yes | 120000 | yes | yes |
 | `staged_attack` | tick | yes | 720000 | yes | yes |
+| `archer` | tick | no | 720000 | yes | yes |
 | `mimic_death` | low_health | yes | 20 | yes | yes |
 | `bedrock` | join | no | 70 | yes | yes |
 | `dungeon` | join | yes | 140 | yes | yes |

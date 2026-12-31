@@ -21,25 +21,21 @@ import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.ClipBlockStateContext;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 import static net.minecraft.world.entity.EntityTypes.*;
 
-/** World mobs keep their safety tag on disk. Only the active session can give them an attack target. */
+/** World mobs keep their safety tag on disk. Survivors can resume normal targeting after a death. */
 public final class AttackWave {
     private static final String TAG = "night_signals.wave";
-    private static final String PURSUIT = "night_signals.pursuit";
     private static final Map<Mob, AttackWave> active = new IdentityHashMap<>();
     private static final List<EntityType<?>> TYPES = List.of(HUSK, ZOMBIE, DROWNED, STRAY, PARCHED,
             BOGGED, SKELETON, SPIDER, WITHER_SKELETON, ENDERMAN);
     private final List<Monster> fighters = new ArrayList<>();
     private final List<AttackArrow> shots = new ArrayList<>();
-    private boolean released, pursuit;
+    private boolean released;
     private final EventRun run;
     private final ServerPlayer p;
     private final Vec3 origin;
@@ -51,7 +47,7 @@ public final class AttackWave {
         origin = p.position();
     }
 
-    // Estimate how many hits it takes to reach five hearts versus time to kill a 20 HP attacker.
+    // Estimate how many hits it takes to reach three hearts versus time to kill a 20 HP attacker.
     static int count(ServerPlayer p, int nearby) {
         var source = new DamageSource(p.damageSources().mobAttack(p).typeHolder(), p.position());
         float hit = CombatRules.getDamageAfterAbsorb(p, 4, source, p.getArmorValue(),
@@ -64,7 +60,7 @@ public final class AttackWave {
         if (p.level().getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION) && food.getFoodLevel() >= 18)
             recovery = food.getFoodLevel() == 20 ? 2 + Math.min(8, food.getSaturationLevel()) : 2;
         if (p.hasEffect(MobEffects.REGENERATION)) recovery += 4;
-        double hits = (StagedAttack.health(p) - 10 + recovery) / Math.max(.6f, hit);
+        double hits = (Encounter.health(p) - 6 + recovery) / Math.max(.6f, hit);
         double dps = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * p.getAttributeValue(Attributes.ATTACK_SPEED);
         if (p.getMainHandItem().is(Items.BOW) || p.getMainHandItem().is(Items.CROSSBOW)) dps = Math.max(9, dps);
         double pressure = hits / 3 + Math.min(2, dps / 8);
@@ -163,12 +159,12 @@ public final class AttackWave {
 
     public static boolean mayTarget(Mob mob, LivingEntity target) {
         var wave = active.get(mob);
-        return wave != null && wave.p == target && wave.canFight();
+        return wave != null ? wave.p == target && wave.canFight() : Horde.lingering(mob);
     }
 
     private boolean canFight() {
         return !released && run.live() && p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild
-                && (pursuit || p.getHealth() > 10 && p.position().distanceToSqr(origin) <= 144);
+                && Encounter.health(p) > 6 && p.position().distanceToSqr(origin) <= 144;
     }
 
     // Also called on first AI tick after loading. No player identity or active encounter is restored.
@@ -184,7 +180,7 @@ public final class AttackWave {
         // independent target acquisition. In particular Endermen must never pick up or place blocks.
         var goals = mob.getGoalSelector();
         // A newly released mob can receive its gaze before its first AI step.
-        goals.removeAllGoals(goal -> !(goal instanceof Gaze));
+        goals.removeAllGoals(goal -> !(goal instanceof Horde.Gaze));
         goals.addGoal(0, new FloatGoal(mob));
         if (mob instanceof AbstractSkeleton skeleton && ranged(mob.getType()))
             goals.addGoal(2, new RangedBowAttackGoal<>(skeleton, 1, 36, 14));
@@ -230,78 +226,20 @@ public final class AttackWave {
         var wave = active.get(skeleton);
         if (wave != null && wave.p == target && wave.canFight() && skeleton.hasLineOfSight(target))
             wave.shots.add(new AttackArrow(wave.run, skeleton.getEyePosition(), skeleton));
+        else if (Horde.lingering(skeleton) && target instanceof ServerPlayer player && skeleton.hasLineOfSight(player))
+            Horde.shoot(skeleton, player);
     }
 
     public static float limit(ServerPlayer player, DamageSource source, float amount) {
         if (!marked(source.getEntity())) return amount;
-        if (!mayTarget((Mob)source.getEntity(), player)) return 0;
-        int floor = active.get((Mob)source.getEntity()).pursuit ? 6 : 10;
-        return Math.min(amount, Math.max(0, StagedAttack.health(player) - floor));
+        var attacker = (Mob)source.getEntity();
+        if (Horde.lingering(attacker)) return amount;
+        if (!mayTarget(attacker, player)) return 0;
+        return Math.min(amount, Math.max(0, Encounter.health(player) - 6));
     }
 
     public static void checkHealth(ServerPlayer player) {
-        if (player.getHealth() <= 10) StagedAttack.ceaseFire(player);
-    }
-
-    // A new instance loaded from disk has already been out of sight.
-    public static boolean abandoned(Mob mob) {
-        return mob.entityTags().contains(PURSUIT) && !active.containsKey(mob);
-    }
-
-    boolean owns(Mob mob) { return fighters.contains(mob); }
-
-    boolean pursuing() { return pursuit && !released; }
-
-    void resume(Map<Monster, Integer> fading) {
-        age = 0;
-        released = false;
-        pursuit = true;
-        for (var mob : fighters) {
-            if (!mob.isAlive() || mob.level() != p.level()) continue;
-            mob.addTag(PURSUIT);
-            fading.put(mob, 0);
-            active.put(mob, this);
-            engage(mob);
-        }
-    }
-
-    // Only this player's surviving attackers can fade. Require three consecutive hidden samples.
-    static void fade(ServerPlayer viewer, Map<Monster, Integer> fading, ScanBudget scans) {
-        fading.entrySet().removeIf(entry -> {
-            var mob = entry.getKey();
-            if (!mob.isAlive() || mob.level() != viewer.level() || !marked(mob)) return true;
-            int ticks = hidden(viewer, mob, scans) ? entry.getValue() + 1 : 0;
-            if (ticks < 3) {
-                entry.setValue(ticks);
-                return false;
-            }
-            active.remove(mob);
-            mob.discard();
-            return true;
-        });
-    }
-
-    private static boolean hidden(ServerPlayer viewer, Monster mob, ScanBudget scans) {
-        var eye = viewer.getEyePosition();
-        var box = mob.getBoundingBox();
-        var center = box.getCenter();
-        var offset = center.subtract(eye);
-        if (viewer.getLookAngle().dot(offset) < -box.getSize()) return true;
-        var level = viewer.level();
-        var from = viewer.blockPosition();
-        var to = mob.blockPosition();
-        if (offset.lengthSqr() > 128 * 128) return true;
-        if (!scans.canTrace(5)
-                || !CommonClass.loadedArea(level, Math.min(from.getX(), to.getX()) - 1, Math.min(from.getZ(), to.getZ()) - 1,
-                        Math.max(from.getX(), to.getX()) + 1, Math.max(from.getZ(), to.getZ()) + 1)) return false;
-        var side = new Vec3(offset.z, 0, -offset.x).normalize().scale(mob.getBbWidth() * .48);
-        for (var point : List.of(mob.getEyePosition(), center, center.add(side), center.subtract(side),
-                mob.position().add(0, .1, 0))) {
-            scans.chargeRay();
-            if (level.isBlockInLine(new ClipBlockStateContext(eye, point, BlockState::isSolidRender))
-                    .getType() != HitResult.Type.BLOCK) return false;
-        }
-        return true;
+        if (Encounter.health(player) <= 6) StagedAttack.ceaseFire(player);
     }
 
     void ceaseFire() {
@@ -330,45 +268,9 @@ public final class AttackWave {
         return !canFight();
     }
 
-    // Ambient mobs only turn. Leave their targets, pathfinding and AI flags intact.
-    static void face(Mob mob, Vec3 eyes) {
-        var delta = eyes.subtract(mob.getEyePosition());
-        float yaw = yaw(delta);
-        float pitch = (float)-Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance()));
-        mob.setYRot(Mth.approachDegrees(mob.getYRot(), yaw, 30));
-        mob.setYBodyRot(mob.getYRot());
-        mob.setYHeadRot(Mth.approachDegrees(mob.getYHeadRot(), yaw, 35));
-        mob.setXRot(Mth.approachDegrees(mob.getXRot(), pitch, 25));
-        mob.getLookControl().setLookAt(eyes.x, eyes.y, eyes.z, 35, 25);
-    }
-
-    // A temporary look goal wins over wandering without setting an attack target or anger.
-    static final class Gaze extends Goal {
-        private final Monster mob;
-        private Vec3 eyes;
-
-        Gaze(Monster mob, Vec3 eyes) {
-            this.mob = mob;
-            this.eyes = eyes;
-            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
-            mob.getGoalSelector().addGoal(1, this);
-        }
-
-        @Override public boolean canUse() { return true; }
-        @Override public boolean requiresUpdateEveryTick() { return true; }
-        @Override public void start() { mob.getNavigation().stop(); }
-        @Override public void tick() {
-            face(mob, eyes);
-        }
-
-        void follow(Vec3 position) { eyes = position; }
-        void detach() { mob.getGoalSelector().removeGoal(this); }
-    }
-
-    List<Monster> release(boolean connected) {
+    void release(boolean connected) {
         ceaseFire();
         if (connected) shots.forEach(AttackArrow::remove);
         shots.clear();
-        return fighters;
     }
 }

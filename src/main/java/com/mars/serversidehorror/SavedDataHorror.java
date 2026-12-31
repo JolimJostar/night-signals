@@ -84,13 +84,25 @@ public final class SavedDataHorror extends SavedData {
         return true; // No owner tag, so no authority to discard this entity.
     }
 
+    List<Monster> survivors(UUID player) {
+        var tag = hordes.get(player.toString());
+        if (tag == null) return List.of();
+        return members(tag).stream().filter(m -> m.isAlive() && m.entityTags().contains(tag)).toList();
+    }
+
     void clearHorde(UUID player) {
         var tag = hordes.remove(player.toString());
         if (tag == null) return;
         setDirty();
         var group = survivors.remove(tag);
         for (var mob : List.copyOf(group))
-            if (mob.isAlive() && mob.entityTags().contains(tag)) mob.discard();
+            if (mob.isAlive() && mob.entityTags().contains(tag)) Horde.retire(mob, player);
+    }
+
+    static void disconnected(ServerPlayer player) {
+        var data = player.level().getServer().overworld().getDataStorage().get(TYPE);
+        if (data != null && (!player.isAlive() || data.mimicReturns.containsKey(player.getUUID().toString())))
+            data.clearHorde(player.getUUID());
     }
 
     public static void onDeath(ServerPlayer player) {

@@ -73,8 +73,11 @@ public final class PlayerEvents {
         return null;
     }
 
+    static ScanBudget scans(ServerPlayer player) { return of(player).runtime.scans; }
+
     public static void tick() {
         ScanBudget.beginTick();
+        Horde.tick();
         if (snapshot == null) snapshot = List.copyOf(sessions.values());
         var states = snapshot;
         // Rotate first access to the shared scan quota when many viewers are active.
@@ -121,6 +124,7 @@ public final class PlayerEvents {
 
     public static void reset() {
         stopAll();
+        Horde.reset();
         EventCatalog.reset();
     }
 }

@@ -24,7 +24,7 @@ Use JSON objects for dotted paths. Keys are case sensitive.
 | `naturalDimensions.include` | `[]` | up to 4096 items from text | Restrict automatic triggers to these dimension IDs. Empty allows all |
 | `naturalDimensions.exclude` | `[]` | up to 4096 items from text | Suppress all automatic activity in these dimensions. Manual tests stay available |
 | `capabilities.worldEdits` | `true` | boolean | Allow real edits and relocation platforms |
-| `capabilities.hazards` | `true` | boolean | Allow bedrock platforms and dungeons |
+| `capabilities.hazards` | `true` | boolean | Allow bedrock platforms, dungeons, staged attacks, archers and mimic deaths |
 | `capabilities.travel` | `true` | boolean | Allow new trips and relocations |
 | `capabilities.sharedTime` | `true` | boolean | Allow changes to the shared clock |
 | `capabilities.privateSounds` | `true` | boolean | Allow private sound packets. Vanilla world and bolt sounds are separate |
@@ -562,9 +562,15 @@ Use `events.knocking.tuning` for these settings.
 
 ## staged_attack
 
-Real monsters lose aggression at five hearts, followed by a Poison II arrow and a possible mimic death.
+Real monsters flank one player and watch the killing mimic after three seconds at three hearts or less.
 
 Fields under `events.staged_attack` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+## archer
+
+A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted.
+
+Fields under `events.archer` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## mimic_death
 

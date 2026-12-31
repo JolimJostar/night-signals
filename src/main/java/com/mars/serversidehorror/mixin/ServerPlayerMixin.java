@@ -37,11 +37,6 @@ public class ServerPlayerMixin {
         }
     }
 
-    @Inject(method = "die", at = @At("TAIL"))
-    private void nightSignalsClearHorde(DamageSource source, CallbackInfo ci) {
-        SavedDataHorror.onDeath((ServerPlayer)(Object)this);
-    }
-
     @Inject(method = "setRespawnPosition", at = @At("TAIL"))
     private void nightSignalsSpawn(ServerPlayer.RespawnConfig config, boolean notify, CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer)(Object)this;

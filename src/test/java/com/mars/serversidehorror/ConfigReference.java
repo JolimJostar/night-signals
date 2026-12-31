@@ -179,7 +179,8 @@ final class ConfigReference {
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a nearby walk along a fixed path";
             case SPRINT -> "Rush up behind the viewer, following turns and movement";
-            case STAGED_ATTACK -> "Real monsters lose aggression at five hearts, followed by a Poison II arrow and a possible mimic death";
+            case STAGED_ATTACK -> "Real monsters flank one player and watch the killing mimic after three seconds at three hearts or less";
+            case ARCHER -> "A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted";
             case MIMIC_DEATH -> "Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait";
             case MIMIC -> "Echo the viewer's real step rhythm";
             case KNOCKING -> "Knock at a door or window and always respond when the listener investigates";
@@ -225,7 +226,7 @@ final class ConfigReference {
             case "naturalDimensions.include" -> "Restrict automatic triggers to these dimension IDs. Empty allows all";
             case "naturalDimensions.exclude" -> "Suppress all automatic activity in these dimensions. Manual tests stay available";
             case "capabilities.worldEdits" -> "Allow real edits and relocation platforms";
-            case "capabilities.hazards" -> "Allow bedrock platforms and dungeons";
+            case "capabilities.hazards" -> "Allow bedrock platforms, dungeons, staged attacks, archers and mimic deaths";
             case "capabilities.travel" -> "Allow new trips and relocations";
             case "capabilities.sharedTime" -> "Allow changes to the shared clock";
             case "capabilities.privateSounds" -> "Allow private sound packets. Vanilla world and bolt sounds are separate";

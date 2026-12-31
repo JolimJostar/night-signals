@@ -49,6 +49,7 @@ final class MimicScene extends SessionPart {
     private final ServerPlayer owner;
     private EventRun run;
     private ServerPlayer copy;
+    private final List<Horde.Gaze> gazes = new ArrayList<>();
     private final List<ItemEntity> drops = new ArrayList<>();
     private final List<ItemEntity> nearby = new ArrayList<>();
     private int age;
@@ -84,13 +85,15 @@ final class MimicScene extends SessionPart {
         // Save through vanilla, including stats and advancements, before any simulated hit.
         var server = p.level().getServer();
         ((PlayerSaveAccessor)server.getPlayerList()).nightSignalsSave(p);
-        server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE)
-                .markMimicReturn(p.getUUID(), GlobalPos.of(p.level().dimension(), p.blockPosition()));
+        var saved = server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
+        saved.markMimicReturn(p.getUUID(), GlobalPos.of(p.level().dimension(), p.blockPosition()));
         var part = KEY.of(p);
         part.run = run;
         part.path = path;
         part.show(items);
-        SavedDataHorror.onDeath(p);
+        for (var mob : saved.survivors(p.getUUID()))
+            if (mob.level() == p.level()) part.gazes.add(new Horde.Gaze(mob, part.copy.getEyePosition()));
+        part.watchKiller();
         if (!run.started()) run.start();
         if (GeyserPlayers.isBedrock(p.getUUID())) part.finish();
         return true;
@@ -264,6 +267,7 @@ final class MimicScene extends SessionPart {
             }
             move(next);
         }
+        watchKiller();
         if (stride == path.sprintTicks()) {
             copy.setSprinting(false);
             var data = copy.getEntityData().packDirty();
@@ -302,6 +306,10 @@ final class MimicScene extends SessionPart {
     // Match the standing pickup box in Player.aiStep.
     static boolean withinReach(ServerPlayer player, ItemEntity drop) {
         return player.getBoundingBox().inflate(1, .5, 1).intersects(drop.getBoundingBox());
+    }
+
+    private void watchKiller() {
+        for (var gaze : gazes) gaze.follow(copy.getEyePosition());
     }
 
     private void watchPlayer() {
@@ -357,6 +365,8 @@ final class MimicScene extends SessionPart {
         run = null;
         copy = null;
         path = null;
+        gazes.forEach(Horde.Gaze::detach);
+        gazes.clear();
         drops.clear();
         nearby.clear();
         age = 0;
