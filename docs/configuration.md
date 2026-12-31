@@ -133,9 +133,9 @@ The miner can end quietly or retreat on arrival, with relative weights of four t
 }
 ```
 
-In this example, automatic events run only in the Overworld. Manual tests remain possible elsewhere, except for this visitor in the End. The fictional visitor chooses from its own messages. An empty message list makes a silent entry. Each visitor type has its own `minMessageTicks` and `maxMessageTicks`. A visitor who leaves before the minimum stays silent. A positive `manualDelayTicks` overrides this range for a scripted self-test. Backrooms travel skips omitted levels. Existing saves and exits remain accessible.
+In this example, automatic events run only in the Overworld. Manual tests remain possible elsewhere, except for this visitor in the End. The fictional visitor chooses from its own messages. An empty message list makes a silent entry. Each visitor type has its own `minMessageTicks` and `maxMessageTicks`. A visitor who leaves before the minimum stays silent. A positive `manualDelayTicks` overrides this range for a scripted self-test. Backrooms routes skip omitted levels. Existing saves and exits remain accessible.
 
-[Backrooms](backrooms.md) needs no separate data file. Under `events.backrooms.tuning`, `noclip` enables Overworld entry after `suffocationHits` accepted hits (default 3). Set `automaticTransitions` to false to disable marked floors. A global Overworld-only filter also prevents automatic crossings inside the levels. Crouching while looking straight up for five seconds still works for recovery.
+[Backrooms](backrooms.md) requires the verified Vanilla Backrooms archive in `config`. Under `events.backrooms.tuning`, `noclip` enables Overworld entry after `suffocationHits` accepted hits (default 3). Set `automaticTransitions` to false to disable noclip exits. A global Overworld-only filter also prevents automatic crossings inside the levels. Crouching while looking straight up for five seconds still works for recovery.
 
 ### Visitor dialogue
 
@@ -257,4 +257,4 @@ Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplic
 1. Run `/horror explain` for the loaded format and master switches. Try `/horror explain mining` for route decisions, odds and recent failure information in your current session. The command does not roll or start the event.
 2. A missing file creates full defaults. An existing file must declare the schema version. An unreadable, malformed, unsupported or over-4-MiB file disables new activity and stays untouched. Look for the field path or parse error in the server log, validate a correction and restart. Deleting a broken file would restore automatic defaults.
 3. `/horror stop` clears your session. `/horror stop all` clears everyone and releases a clock pause owned by Night Signals. A console `horror stop` is global. These commands do not roll back edits or reset saved design history.
-4. Keep the usual permissions for recovery. `/horror back` uses the manual Overworld return point. `/horror backrooms leave` and `/horror backrooms spawn` handle a normal return and emergency exit. Players inside can also crouch and look straight up for five seconds to leave, even when entry is disabled.
+4. Keep the usual permissions for recovery. `/horror back` uses the manual Overworld return point. `/horror backrooms leave` and `/horror backrooms spawn` handle a normal return and emergency exit. When automatic travel is unavailable, players inside can also crouch and look straight up for five seconds to leave, even when entry is disabled.

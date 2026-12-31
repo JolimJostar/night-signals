@@ -116,6 +116,7 @@ def profiles():
                         b'"events":{"mimic":{"oneIn":1}}}'),
         "disabled": b'{"schemaVersion":2,"enabled":false}',
         "invalid": b'{"schemaVersion":2,"enabled":',
+        "mismatch": b'{"schemaVersion":2}',
         "missing": b'{"schemaVersion":2}',
         "limited": b'{"schemaVersion":2,"events":{"backrooms":{"tuning":{"levels":[2]}}}}',
     }
@@ -130,6 +131,11 @@ def test(files, temp, smoke, api=None, profile="", content=None):
     (game / "server.properties").write_text("level-name=temporary\n", encoding="utf-8")
     config = game / "config"
     config.mkdir()
+    from tools.vanilla_backrooms import dependency, NAME
+    if profile == "mismatch":
+        (config / NAME).write_bytes(b"wrong archive")
+    elif profile != "missing":
+        shutil.copy2(dependency(OUT / "dependencies"), config)
     path = config / "serversidehorror.json"
     if content is not None:
         path.write_bytes(content)

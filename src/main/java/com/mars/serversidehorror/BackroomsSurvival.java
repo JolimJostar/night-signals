@@ -12,7 +12,7 @@ import static com.mars.serversidehorror.EventId.BACKROOMS;
 final class BackroomsSurvival extends SessionPart {
     private static final SessionKey<BackroomsSurvival> KEY = new SessionKey<>(p -> new BackroomsSurvival());
     private int hits, escapeTicks;
-    private boolean threshold, ready;
+    private boolean ready;
 
     private static Tuning.Travel options() { return BACKROOMS.options(Tuning.Travel.class); }
 
@@ -28,9 +28,15 @@ final class BackroomsSurvival extends SessionPart {
         if (++state.hits == options().suffocationHits()) state.ready = true;
     }
 
-    static boolean marked(Level level, BlockPos floor) {
-        return level.getBlockState(floor).is(Blocks.CONCRETE.black())
-                && level.getBlockState(floor.below()).is(Blocks.CRYING_OBSIDIAN);
+    private static boolean touchingExit(ServerPlayer player) {
+        if (!TravelSafety.ready(player) || player.isSpectator() || player.isChangingDimension()) return false;
+        var world = player.level();
+        var generator = (BackroomsGenerator)world.getChunkSource().getGenerator();
+        for (var pos : BlockPos.betweenClosed(player.getBoundingBox().deflate(1.0E-7))) {
+            if (world.isLoaded(pos) && world.getBlockState(pos).is(Blocks.STRUCTURE_VOID)
+                    && generator.exitAt(pos)) return true;
+        }
+        return false;
     }
 
     static boolean tickPlayer(ServerPlayer player) {
@@ -47,46 +53,35 @@ final class BackroomsSurvival extends SessionPart {
             return CommonClass.chanceOneIn(PlayerEvents.random(player), BACKROOMS.rule().oneIn());
         }
         var state = KEY.of(player);
-        // Recovery remains possible with commands, natural travel or the entire mod disabled.
+        // The emergency gesture is only for trips where normal progression is unavailable.
         if (player.isShiftKeyDown() && player.getXRot() <= -80 && TravelSafety.ready(player)) {
-            if (++state.escapeTicks == 100) {
+            if (++state.escapeTicks == 100 && (!options().automaticTransitions() || options().levels().size() < 6
+                    || ((BackroomsGenerator)world.getChunkSource().getGenerator()).source == null
+                    || EventPolicy.blocked(player, BACKROOMS, EventCause.NATURAL) != null)) {
                 String error = Backrooms.leave(player);
                 if (error != null) error = Backrooms.escape(player);
                 if (error != null) player.sendSystemMessage(Text.component(error));
                 return false;
             }
         } else state.escapeTicks = 0;
-        boolean touching = survival(player) && player.onGround() && options().automaticTransitions()
-                && BackroomsLevel.current(world) != null && marked(world,player.blockPosition().below());
-        boolean entered = touching && !state.threshold;
-        state.threshold = touching;
-        return entered;
+        return options().automaticTransitions() && touchingExit(player);
     }
 
     static boolean start(EventRun run) {
         var player = run.player;
-        if (!survival(player)) return false;
         var here = BackroomsLevel.current(player.level());
         var travel = options();
         if (here == null) {
             var state = KEY.find(player);
-            if (player.level().dimension() != Level.OVERWORLD || state == null || !travel.noclip()
+            if (!survival(player) || player.level().dimension() != Level.OVERWORLD || state == null || !travel.noclip()
                     || state.hits != travel.suffocationHits() || !player.isInWall()) return false;
             var origin = safeOrigin(player);
-            if (origin == null || !Backrooms.visit(run, BackroomsLevel.LOBBY, false, origin)) return false;
-            player.sendSystemMessage(Text.component(Text.pick(
-                    "Crouch and look straight up for 5 seconds to return.",
-                    "Чтобы вернуться, присядьте и смотрите прямо вверх 5 секунд.")));
-            return true;
+            return origin != null && Backrooms.visit(run, BackroomsLevel.LOBBY, false, origin);
         }
-        if (!travel.automaticTransitions() || !player.onGround()
-                || !marked(player.level(),player.blockPosition().below())) return false;
-        if (here == BackroomsLevel.HOTEL && player.getY() >= 1 && travel.boiler()
-                && travel.levels().contains(here.number)) return Backrooms.visit(run, here, true);
-        for (var next : BackroomsLevel.values())
-            if (next.number > here.number && travel.levels().contains(next.number))
-                return Backrooms.visit(run, next, false);
-        String error = Backrooms.leave(player);
+        if (!travel.automaticTransitions() || !touchingExit(player)) return false;
+        int destination = here.exit(run.random, travel.levels());
+        if (destination >= 0) return Backrooms.visit(run, BackroomsLevel.values()[destination], false);
+        String error = Backrooms.respawn(player);
         return error == null || run.fail(error);
     }
 

@@ -42,7 +42,7 @@ AREAS = {
     "edits": java(tests="EditCheck"),
     "scans": java("ScanBudget BlockSearch TerrainJob"),
     "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
-    "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns LobbyLayout BackroomsWings BackroomsSurvival",
+    "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival",
                       "BackroomsCheck") + ["docs/backrooms.md"],
     "worldgen": java("mixin/ServerPacksSourceMixin") + [
         "src/main/resources/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],

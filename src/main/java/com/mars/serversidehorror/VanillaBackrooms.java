@@ -1,0 +1,255 @@
+package com.mars.serversidehorror;
+
+import com.google.gson.JsonParser;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.zip.ZipFile;
+
+/** Read just the placement data from Fawnoculus' Vanilla Backrooms 0.1.2.
+ * The dependency is never added to the class path or Fabric's mods directory.
+ * Decode once at world startup. Worldgen workers only access immutable plans.
+ */
+final class VanillaBackrooms {
+    static final String FILE = "Vanilla-Backrooms-0.1.2+1.21.11.jar";
+    private static final String SHA = "891ffbe9ec1550e0a653331dd0f019b307671a95fdf5ef16fdaa5d1f98e199a4";
+    private static final String DATA = "data/vanilla_backrooms/";
+    private static final String POOLS = DATA + "worldgen/template_pool/";
+    private static final String PREFIX = "vanilla_backrooms:";
+    static final int SIDE = 48;
+    private final Map<String, List<Template>> pools = new HashMap<>();
+    private static final Rotation[] ROTATIONS = Rotation.values();
+
+    static VanillaBackrooms load() {
+        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE);
+        try {
+            if (!Files.isRegularFile(path) || Files.size(path) > 2_000_000 ||
+                    !HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))).equals(SHA))
+                throw new IOException("Missing or different Vanilla Backrooms 0.1.2 at " + path);
+            try (var zip = new ZipFile(path.toFile())) {
+                return new VanillaBackrooms(zip);
+            }
+        } catch (Exception e) {
+            Constants.LOG.warn("Backrooms entry disabled. Check config/{} (original unmodified mod).", FILE, e);
+            return null;
+        }
+    }
+
+    private VanillaBackrooms(ZipFile zip) throws IOException {
+        var templates = new HashMap<String, Template>();
+        for (var entry : Collections.list(zip.entries())) {
+            String name = entry.getName();
+            if (!name.startsWith(POOLS + "level_") || !name.endsWith(".json")) continue;
+            var choices = new ArrayList<Template>();
+            try (var reader = new InputStreamReader(zip.getInputStream(entry), StandardCharsets.UTF_8)) {
+                for (var raw : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("elements")) {
+                    var element = raw.getAsJsonObject();
+                    var source = element.getAsJsonObject("element");
+                    String key = source.get("location").getAsString().substring(PREFIX.length());
+                    var template = templates.get(key);
+                    if (template == null) {
+                        try (var in = zip.getInputStream(zip.getEntry(DATA + "structure/" + key + ".nbt"))) {
+                            template = new Template(key, NbtIo.readCompressed(in, NbtAccounter.create(96L << 20)));
+                        }
+                        templates.put(key, template);
+                    }
+                    choices.addAll(Collections.nCopies(element.get("weight").getAsInt(), template));
+                }
+            }
+            pools.put(name.substring(POOLS.length(), name.length()-5), List.copyOf(choices));
+        }
+        if (templates.size() != 132 || pools.size() != 44) throw new IOException("Incomplete Vanilla Backrooms data");
+        Constants.LOG.info("Vanilla Backrooms loaded {} templates from {} pools", templates.size(), pools.size());
+    }
+
+    record Socket(int x, int y, int z, String pool) {}
+
+    // Compact the structure into palette indices, keeping each jigsaw's final block.
+    // Only literal sign text is imported. Never run commands or load entities or inventories.
+    static final class Template {
+        final String key;
+        final int width, height, anchor;
+        final List<Socket> sockets;
+        final BlockState[][] palette;
+        final short[] blocks;
+        final Map<Integer, DataComponentMap> signs = new HashMap<>();
+        boolean exits;
+
+        Template(String key, CompoundTag nbt) throws IOException {
+            this.key = key;
+            var size = nbt.getListOrEmpty("size");
+            width = size.getIntOr(0, 0);
+            height = size.getIntOr(1, 0);
+            if ((width != SIDE && width != 23) || size.getIntOr(2, 0) != width)
+                throw new IOException("Unexpected template footprint " + key);
+            var states = new ArrayList<BlockState>();
+            states.add(Blocks.AIR.defaultBlockState());
+            for (var raw : nbt.getListOrEmpty("palette")) states.add(block((CompoundTag)raw));
+            var links = new ArrayList<Socket>();
+            blocks = new short[width * width * height];
+            int origin = -1;
+            for (var raw : nbt.getListOrEmpty("blocks")) {
+                var b = (CompoundTag)raw;
+                var pos = b.getListOrEmpty("pos");
+                int x = pos.getIntOr(0,-1), y = pos.getIntOr(1,-1), z = pos.getIntOr(2,-1);
+                int i = b.getIntOr("state", -1) + 1;
+                if (states.get(i).is(Blocks.JIGSAW)) {
+                    var tag = b.getCompoundOrEmpty("nbt");
+                    String pool = tag.getStringOr("pool", "");
+                    if (pool.startsWith(PREFIX)) links.add(new Socket(x,y,z,pool.substring(PREFIX.length())));
+                    if (tag.getStringOr("name","").equals(PREFIX + "backrooms_start")) origin = y;
+                    i = states.size();
+                    states.add(finalState(tag.getStringOr("final_state", "minecraft:air")));
+                }
+                int index = (y*width+z)*width+x;
+                blocks[index] = (short)i;
+                if (states.get(i).is(Blocks.STRUCTURE_VOID)) exits = true;
+                if (states.get(i).getBlock() instanceof SignBlock) {
+                    var tag = b.getCompoundOrEmpty("nbt");
+                    signs.put(index, DataComponentMap.builder()
+                            .set(DataComponents.SIGN_TEXT_FRONT, text(tag.getCompoundOrEmpty("front_text")))
+                            .set(DataComponents.SIGN_TEXT_BACK, text(tag.getCompoundOrEmpty("back_text"))).build());
+                }
+            }
+            if (origin < 0 || (!links.isEmpty() && links.size() != 4))
+                throw new IOException("Invalid jigsaws in " + key);
+            anchor = origin;
+            sockets = List.copyOf(links);
+            palette = new BlockState[4][states.size()];
+            for (int r=0; r<4; ++r) for (int i=0; i<states.size(); ++i)
+                palette[r][i] = states.get(i).rotate(ROTATIONS[r]);
+        }
+
+        private static SignText text(CompoundTag tag) {
+            var messages = tag.getListOrEmpty("messages");
+            List<Component> lines = new ArrayList<>(4);
+            for (int i = 0; i < 4; i++) lines.add(Component.literal(messages.getStringOr(i, "")));
+            return new SignText(lines, lines, DyeColor.byName(tag.getStringOr("color", "black"), DyeColor.BLACK),
+                    tag.getBooleanOr("has_glowing_text", false));
+        }
+
+        private static BlockState finalState(String state) {
+            int properties = state.indexOf('[');
+            var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(properties < 0 ? state : state.substring(0, properties)));
+            var result = block.defaultBlockState();
+            if (properties >= 0) {
+                var axis = net.minecraft.core.Direction.Axis.valueOf(state.substring(properties + 6, properties + 7).toUpperCase(Locale.ROOT));
+                result = result.setValue(BlockStateProperties.AXIS, axis);
+            }
+            return result;
+        }
+
+        private static BlockState block(CompoundTag tag) throws IOException {
+            String name = tag.getStringOr("Name", "");
+            switch (name) {
+                case "vanilla_backrooms:active_light":
+                    return Blocks.REDSTONE_LAMP.defaultBlockState().setValue(BlockStateProperties.LIT, true);
+                case "vanilla_backrooms:fake_sky": return Blocks.CONCRETE.lightBlue().defaultBlockState();
+                case "vanilla_backrooms:flickering_light": name = "minecraft:redstone_lamp"; break;
+                case "vanilla_backrooms:noclip_block": return Blocks.STRUCTURE_VOID.defaultBlockState();
+                case "minecraft:command_block",
+                     "minecraft:test_block", "minecraft:test_instance_block": return Blocks.BARRIER.defaultBlockState();
+                case "minecraft:chain": name = "minecraft:iron_chain"; break;
+            }
+            if (!BuiltInRegistries.BLOCK.containsKey(Identifier.parse(name)))
+                throw new IOException("Unknown block " + name);
+            // 26.3 changed the field names used by NbtUtils.
+            var converted = new CompoundTag();
+            converted.putString("id", name);
+            converted.put("properties", tag.getCompoundOrEmpty("Properties"));
+            return NbtUtils.readBlockState(BuiltInRegistries.BLOCK, converted);
+        }
+    }
+
+    record Piece(Template template, int rotation, int x, int y, int z, BitSet walls) {
+        int index(int u, int v, int w) {
+            int width = template.width, end = width - 1;
+            int a = switch (rotation) { case 0 -> u; case 1 -> w; case 2 -> end-u; default -> end-w; };
+            int b = switch (rotation) { case 0 -> w; case 1 -> end-u; case 2 -> end-w; default -> u; };
+            return (v*width+b)*width+a;
+        }
+
+        BlockState state(int u, int v, int w) {
+            if (walls != null && u > 0 && u < SIDE-1 && w > 0 && w < SIDE-1 && v >= 1 && v <= 4)
+                return (walls.get(w*SIDE+u) ? Blocks.STRIPPED_BAMBOO_BLOCK : Blocks.CAVE_AIR).defaultBlockState();
+            return template.palette[rotation][template.blocks[index(u,v,w)]];
+        }
+    }
+
+    static String pool(BackroomsLevel level, long seed, int rx, int rz) {
+        String prefix = "level_" + level.number + "/";
+        if (rx == 0 && rz == 0) return prefix + "start";
+        if (level == BackroomsLevel.GARAGE) {
+            // Upstream groups 16 chunks with truncating division and an inclusive first weight.
+            var region = random(seed, rx * 3 / 16, rz * 3 / 16);
+            if (region.nextInt(150) > 100) return prefix + "parking";
+        }
+        long x = (long)rx * SIDE, z = (long)rz * SIDE;
+        int ring = (int)(Math.sqrt(x*x + z*z) / (level.number == 0 ? 100 : 200));
+        return prefix + "ring" + Math.min(level.number == 0 ? 9 : 4, ring);
+    }
+
+    private static WorldgenRandom random(long seed, int cx, int cz) {
+        var random = new WorldgenRandom(new LegacyRandomSource(0));
+        random.setLargeFeatureSeed(seed, cx, cz);
+        return random;
+    }
+
+    private Template draw(String key, RandomSource random) {
+        var choices = pools.get(key);
+        return choices.get(random.nextInt(choices.size()));
+    }
+
+    List<Piece> plan(BackroomsLevel level, long seed, int rx, int rz) {
+        String key = pool(level, seed, rx, rz);
+        boolean fixed = level == BackroomsLevel.UTILITY || key.endsWith("/parking")
+                || (key.endsWith("/start") && (level == BackroomsLevel.GARAGE || level == BackroomsLevel.OFFICE));
+        int rotation = fixed ? 0 : random(seed, rx*3, rz*3).nextInt(4);
+        // Jigsaw selection starts from the rotated anchor's chunk.
+        var rng = random(seed, rx*3 + (rotation == 1 || rotation == 2 ? 2 : 0),
+                rz*3 + (rotation >= 2 ? 2 : 0));
+        var root = draw(key, rng);
+        int bottom = 1 - root.anchor;
+        var result = new ArrayList<Piece>(5);
+        boolean multiroom = level == BackroomsLevel.LOBBY && !root.sockets.isEmpty()
+                && root.sockets.stream().allMatch(s -> s.pool.equals("level_0/multiroom_segment"));
+        result.add(new Piece(root, rotation, 0, bottom, 0, multiroom ? LobbyLayout.walls(rng) : null));
+        if (multiroom) return result;
+        for (var link : root.sockets) {
+            int x = link.x, z = link.z;
+            for (int r = 0; r < rotation; ++r) {
+                int old = x;
+                x = SIDE - 1 - z;
+                z = old;
+            }
+            var child = draw(link.pool, rng);
+            result.add(new Piece(child, rng.nextInt(4), x - 11, bottom + link.y + 1, z - 11, null));
+        }
+        return result;
+    }
+}

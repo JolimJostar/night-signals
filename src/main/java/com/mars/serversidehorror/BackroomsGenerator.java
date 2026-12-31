@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.StructureManager;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -22,17 +24,18 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-/** Only writes the generating chunk. */
+/** A chunk-local adapter for the upstream 48-block grid. Adjacent chunks select the
+ * same plan without shared random state or writes to neighbours. */
 final class BackroomsGenerator extends FlatLevelSource {
-    static final int SIDE = 48;
-    static final int BOILER_Y = -12;
     final BackroomsLevel level;
+    final VanillaBackrooms source;
     private final long seed;
 
-    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level) {
+    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level, VanillaBackrooms source) {
         super(settings(registries));
         this.level = level;
         this.seed = seed;
+        this.source = source;
     }
 
     private static FlatLevelGeneratorSettings settings(RegistryAccess registries) {
@@ -48,17 +51,39 @@ final class BackroomsGenerator extends FlatLevelSource {
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random,
             StructureManager structures, BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> neighbors) {
         var terrain = super.buildTerrain(chunk, blender, random, structures, biomes, region, neighbors);
+        if (source == null) return terrain;
         return terrain.thenApply(this::place);
     }
 
+    boolean exitAt(BlockPos pos) {
+        if (source == null) return false;
+        int side = VanillaBackrooms.SIDE;
+        var piece = source.plan(level, seed, Math.floorDiv(pos.getX(), side), Math.floorDiv(pos.getZ(), side)).getFirst();
+        int y = pos.getY() - piece.y();
+        return piece.template().exits && y >= 0 && y < piece.template().height
+                && piece.state(Math.floorMod(pos.getX(), side), y, Math.floorMod(pos.getZ(), side)).is(Blocks.STRUCTURE_VOID);
+    }
+
     private ChunkAccess place(ChunkAccess chunk) {
-        if (level == BackroomsLevel.LOBBY) {
-            LobbyLayout.generate(chunk, seed);
-        } else {
-            // The hotel threshold's backing block is embedded in the boiler ceiling.
-            if (level == BackroomsLevel.HOTEL)
-                new BackroomsWings(chunk, seed, BackroomsWings.Floor.BOILER).build();
-            new BackroomsWings(chunk, seed, BackroomsWings.Floor.valueOf(level.name())).build();
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        int side = VanillaBackrooms.SIDE;
+        int rx = Math.floorDiv(x0,side), rz = Math.floorDiv(z0,side);
+        var pos = new BlockPos.MutableBlockPos();
+        for (var piece : source.plan(level, seed, rx, rz)) {
+            int px = rx * side + piece.x(), pz = rz * side + piece.z();
+            int width = piece.template().width;
+            for (int z = Math.max(z0,pz); z < Math.min(z0+16,pz+width); z++)
+                for (int x = Math.max(x0,px); x < Math.min(x0+16,px+width); x++)
+                    for (int y = 0; y < piece.template().height; y++) {
+                        var state = piece.state(x-px,y,z-pz);
+                        chunk.setBlockState(pos.set(x,piece.y()+y,z), state);
+                        if (state.getBlock() instanceof SignBlock sign) {
+                            var entity = sign.newBlockEntity(pos.immutable(), state);
+                            var text = piece.template().signs.get(piece.index(x-px,y,z-pz));
+                            entity.applyComponents(text, DataComponentPatch.EMPTY);
+                            chunk.setBlockEntity(entity);
+                        }
+                    }
         }
         return chunk;
     }
