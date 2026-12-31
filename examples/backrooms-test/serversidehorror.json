@@ -506,10 +506,6 @@
         "snapTicks": 3,
         "snapDegrees": 30.0,
         "approach": 1.5,
-        "response": [
-          9,
-          4
-        ],
         "stopTicks": 2,
         "lastStep": true,
         "shriek": true,
@@ -521,8 +517,6 @@
         "maxLagHalfTicks": 12,
         "minFreezeTicks": 20,
         "maxFreezeTicks": 50,
-        "minDiscoveryTicks": 50,
-        "maxDiscoveryTicks": 100,
         "minStopDelayTicks": 1,
         "maxStopDelayTicks": 4,
         "minShriekDelayTicks": 2,

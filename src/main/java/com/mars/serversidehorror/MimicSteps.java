@@ -22,12 +22,12 @@ final class MimicSteps extends SessionPart {
     private final ArrayDeque<Echo> pending = new ArrayDeque<>();
     private Phase phase = Phase.IDLE;
     private int age, closeAt, matchAt, lagHalfTicks, carry, stillTicks, quietUntil, due;
-    private boolean step, lookCounted;
+    private boolean step, tracking;
     private Vec3 last;
     private double farthest;
     private Vec3 stride, heard, previousView;
     private int observation, requiredTicks, snapUntil;
-    private int heardAt, firstLook;
+    private int heardAt;
 
     MimicSteps(ServerPlayer player) { this.player = player; }
     boolean active() { return phase != Phase.IDLE; }
@@ -48,9 +48,9 @@ final class MimicSteps extends SessionPart {
         last = player.position();
         heard = stride = null;
         previousView = player.getLookAngle().normalize();
-        firstLook = snapUntil = -1;
+        snapUntil = -1;
         observation = 0;
-        step = lookCounted = false;
+        step = tracking = false;
         pending.clear();
         run.start();
         return run.success("Walk or sprint to hear your steps echoed.");
@@ -109,45 +109,26 @@ final class MimicSteps extends SessionPart {
         var floor = StepAudio.ground(player,BlockPos.containing(point));
         if (floor == null) return false;
         var type = player.level().getBlockState(floor).getSoundType();
-        heard = new Vec3(point.x,floor.getY()+1.5,point.z);
-        heardAt = age;
-        farthest = heard.subtract(last).horizontalDistance();
-        PrivateSound.sound(player,heard.x,heard.y,heard.z,type.getStepSound(),SoundSource.BLOCKS,
+        Vec3 sound = new Vec3(point.x,floor.getY()+1.5,point.z);
+        // Reversing direction produces new steps behind the listener. Keep the one being investigated.
+        if (!tracking || phase == Phase.LAST_STEP) {
+            heard = sound;
+            heardAt = age;
+            farthest = heard.subtract(last).horizontalDistance();
+        }
+        PrivateSound.sound(player,sound.x,sound.y,sound.z,type.getStepSound(),SoundSource.BLOCKS,
                 type.getVolume()*options.volume(), type.getPitch() * options.pitch());
         return true;
     }
 
-    private void freeze() {
-        quietUntil = age + options.freeze().roll(random::nextInt);
-        pending.clear();
-        stride = null;
-    }
-
-    boolean suspicious() {
-        return firstLook >= 0 && age-firstLook <= options.investigateTicks();
-    }
-
-    private boolean observed(boolean facing, boolean clear) {
-        // A wall breaks a partial look, but only turning away can re-arm a counted one.
-        if (!facing) lookCounted = false;
-        if (!clear || !facing || lookCounted) {
-            observation = 0;
-            return false;
-        }
-        if (observation == 0) requiredTicks = age <= snapUntil ? options.snapTicks() : options.lookTicks();
-        if (++observation < requiredTicks) return false;
-        lookCounted = true;
-        return true;
-    }
-
-    private void investigate() {
+    private void investigate(Vec3 delta) {
+        tracking = false;
         // Unit vectors include pitch and handle crossing the yaw seam at +/-180 degrees.
         Vec3 view = player.getLookAngle().normalize();
         Vec3 previous = previousView;
         previousView = view;
         if (heard == null || age-heardAt > options.investigateTicks()) {
             observation = 0;
-            lookCounted = false;
             snapUntil = -1;
             return;
         }
@@ -161,26 +142,28 @@ final class MimicSteps extends SessionPart {
         if (!clear) snapUntil = -1;
         else if (previous.dot(view) <= snapCos)
             snapUntil = alignment > previous.dot(target) ? age + options.snapSettleTicks() : -1;
-        boolean turned = observed(facing,clear);
-        double distance = heard.subtract(last).horizontalDistance();
+        if (!clear || !facing) observation = 0;
+        else {
+            if (observation == 0) requiredTicks = age <= snapUntil ? options.snapTicks() : options.lookTicks();
+            observation++;
+        }
+        Vec3 offset = heard.subtract(last).horizontal();
+        double distance = offset.horizontalDistance();
         if (!clear) {
             // Do not bank movement toward a sound on the other side of a wall.
             farthest = distance;
             return;
         }
+        // At full sync the gap equals the default approach. Count crossing the spot between ticks.
+        double travel = delta.horizontalDistanceSqr();
+        double fraction = travel == 0 ? 0 : Math.clamp(-offset.dot(delta) / travel, 0, 1);
+        double nearest = fraction == 0 ? distance : offset.add(delta.scale(fraction)).horizontalDistance();
+        double approach = farthest-nearest;
         farthest = Math.max(farthest,distance);
-        double approach = farthest-distance;
-        if (approach >= options.approach() || (turned && suspicious())) {
-            if (options.response().roll(random::nextInt) != 1) { end(); return; }
-            freeze();
-            quietUntil = age + options.discovery().roll(random::nextInt);
-            heard = null;
-            firstLook = -1;
-            lookCounted = false;
-            observation = 0;
-        } else if (turned) {
-            firstLook = age;
-            freeze();
+        tracking = observation > 0 || farthest-distance > 1e-7;
+        if (approach + 1e-7 >= options.approach() || (observation > 0 && observation >= requiredTicks)) {
+            run.discover();
+            end();
         }
     }
 
@@ -191,10 +174,12 @@ final class MimicSteps extends SessionPart {
             pending.clear();
             phase = Phase.LAST_STEP;
             due = when;
-            if (age >= due) lastStep();
+            if (age >= due && observation == 0) lastStep();
         } else {
             Vec3 tail = stride;
-            freeze();
+            quietUntil = age + options.freeze().roll(random::nextInt);
+            pending.clear();
+            stride = null;
             if (options.lastStep()) pending.add(new Echo(when,tail));
         }
     }
@@ -222,8 +207,10 @@ final class MimicSteps extends SessionPart {
         if (delta.lengthSqr() > 9) { run.cancel("Viewer moved away."); end(); return; }
         boolean beat = step;
         step = false;
+        investigate(delta);
+        if (!active()) return;
         if (phase == Phase.SHRIEK) {
-            if (age++ >= due) {
+            if (age++ >= due && observation == 0) {
                 PrivateSound.sound(player,heard.x,heard.y,heard.z,SoundEvents.SCULK_SHRIEKER_SHRIEK,SoundSource.AMBIENT,options.shriekVolume(),options.shriekPitch());
                 end();
             }
@@ -236,7 +223,7 @@ final class MimicSteps extends SessionPart {
             if (!grounded || moving) {
                 phase = Phase.MATCHED;
             } else {
-                if (age >= due) lastStep();
+                if (age >= due && observation == 0) lastStep();
                 age++;
                 return;
             }
@@ -248,8 +235,6 @@ final class MimicSteps extends SessionPart {
             // An existing pause must not count as the stop after synchronization.
             if (!moving) stride = null;
         }
-        if (phase != Phase.MATCHED) investigate();
-        if (!active()) return;
         if (!grounded) {
             stride = null;
             stillTicks = 0;

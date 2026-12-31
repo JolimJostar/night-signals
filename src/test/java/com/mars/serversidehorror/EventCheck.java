@@ -185,11 +185,11 @@ public final class EventCheck {
                 "delay improves during continuous movement");
         PlayerEvents.stop(p);
         echo=MimicSteps.KEY.of(p);
-        int vanished=0, hidden=0;
         for(int trial=0;trial<40;trial++) {
             p.snapTo(at,0,0);
             sounds.clear();
-            require(EventRuntime.of(p).request(MIMIC, EventCause.MANUAL).accepted(),"start discovery test");
+            var run=EventRuntime.of(p).request(MIMIC, EventCause.MANUAL);
+            require(run.started(),"start discovery test");
             for(int i=0;i<34;i++) {
                 move(p,echo,i==0 || i==9 || i==17);
                 if(i<2) require(sounds.isEmpty(),"noticeable early delay");
@@ -207,67 +207,44 @@ public final class EventCheck {
                     p.setYRot(180);
                     echo.tick();
                     echo.tick();
-                    require(!echo.suspicious(),"two ticks are too brief even for a snap");
+                    require(echo.active(),"two ticks are too brief even for a snap");
                     level.setBlock(wall,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
                     level.setBlock(wall.above(),Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
                     p.snapTo(p.getX(),p.getY(),p.getZ()-1.8,180,0);
                     p.setOnGround(true);
                     for(int i=0;i<10;i++) echo.tick();
-                    require(echo.active() && !echo.suspicious(),"neither gaze nor approach through stone");
+                    require(echo.active(),"neither gaze nor approach through stone");
                 } finally {
                     level.setBlock(wall,low,Block.UPDATE_NONE);
                     level.setBlock(wall.above(),high,Block.UPDATE_NONE);
                 }
                 for(int i=0;i<5;i++) echo.tick();
-                require(!echo.suspicious(),"lost sight resets partial observation");
+                require(echo.active(),"lost sight resets partial observation");
                 echo.tick();
             } else if (trial%4==1) {
                 // Slow turn through the yaw boundary is still a slow turn.
                 for(int yaw=10;yaw<=140;yaw+=10) { p.setYRot(yaw); echo.tick(); }
                 for(int yaw : new int[]{160,175,179,-179,-178}) { p.setYRot(yaw); echo.tick(); }
-                require(!echo.suspicious(),"ordinary look requires six ticks");
+                require(echo.active(),"ordinary look requires six ticks");
                 echo.tick();
             } else {
                 p.setYRot(180);
                 echo.tick();
                 echo.tick();
-                require(!echo.suspicious(),"brief pan ignored");
+                require(echo.active(),"brief pan ignored");
                 p.setYRot(0);
                 echo.tick();
                 p.setYRot(180);
                 echo.tick();
                 echo.tick();
-                require(!echo.suspicious(),"glances do not accumulate");
+                require(echo.active(),"glances do not accumulate");
                 echo.tick();
             }
-            require(echo.active() && echo.suspicious() && sounds.isEmpty(),"first confirmed look freezes");
-            for(int i=0;i<6;i++) echo.tick();
-            require(echo.active() && echo.suspicious(),"holding a look counts only once");
-            p.setYRot(0);
-            echo.tick();
-            if (trial%2==0) {
-                p.setYRot(180);
-                echo.tick();
-                echo.tick();
-                require(echo.suspicious(),"second look also needs minimum observation");
-            } else {
-                p.snapTo(p.getX(),p.getY(),p.getZ()-1.8,0,0);
-                p.setOnGround(true);
-            }
-            echo.tick();
-            require(!echo.active() || !echo.suspicious(),"second look or unobstructed approach discovers");
-            if (echo.active()) {
-                hidden++;
-                for(int i=0;i<49;i++) move(p,echo,i%7==0);
-                require(sounds.isEmpty(),"discovery silence for at least 2.5 seconds");
-                for(int i=0;i<55;i++) echo.tick();
-                p.snapTo(at,0,0);
-                // Returning more than three blocks in one tick must cancel even a quiet mimic.
-                echo.tick();
-            } else vanished++;
-            require(!echo.active() && sounds.isEmpty() && !Footsteps.busy(p),"no discovery rush or retreat");
+            require(!echo.active() && run.discovered() && run.phase()==EventOutcome.Phase.COMPLETED
+                    && !Footsteps.busy(p),"first confirmed look ends the mimic");
+            for(int i=0;i<110;i++) move(p,echo,i%7==0);
+            require(sounds.isEmpty(),"no resumption, retreat or shriek after discovery");
         }
-        require(vanished>0 && hidden>0,"both discovery outcomes");
         System.out.println("NIGHTCHECK OK mimic sight, cover, interrupted looks, fast and slow turns, yaw wrap and discovery");
         p.snapTo(at,0,0);
         EventRuntime.of(p).request(MIMIC, EventCause.MANUAL).accepted();
@@ -278,7 +255,82 @@ public final class EventCheck {
         require(!echo.active() && sounds.isEmpty(),"teleport clears pending steps");
         PlayerEvents.stop(p);
         p.snapTo(at,0,0);
-        System.out.println("NIGHTCHECK OK 64 mimic finales, native step sync, all stop delays and both discovery outcomes");
+        System.out.println("NIGHTCHECK OK 64 mimic finales, native step sync, all stop delays and quiet discovery");
+    }
+
+    public static void investigate(net.minecraft.commands.CommandSourceStack op, ServerPlayer guest, BlockPos at,
+                                   List<net.minecraft.network.protocol.Packet<?>> packets,
+                                   List<ClientboundSoundPacket> sounds) throws Exception {
+        var player=op.getPlayerOrException();
+        var commands=op.getServer().getCommands().getDispatcher();
+        String target="horror target "+guest.getGameProfile().name()+" mimic";
+        String key="events.mimic.tuning.";
+        try (var config=new TestSettings()) {
+            PlayerEvents.stopAll();
+            config.isolate(MIMIC).set("events.mimic.enabled",false).apply();
+            require(commands.execute("horror mimic",op)==0 && commands.execute(target,op)==0,"disabled mimic");
+            config.set("events.mimic.enabled",true).set("graceDays",-1)
+                    .set(key+"skipProbability",0)
+                    .set(key+"jitterProbability",0).set(key+"minLagHalfTicks",8).set(key+"maxLagHalfTicks",8)
+                    .set(key+"minStopDelayTicks",1).set(key+"maxStopDelayTicks",1).apply();
+            for (boolean matched : new boolean[]{false,true}) {
+                guest.snapTo(at.east(8),0,0);
+                if (matched) require(commands.execute(target,op)==1,"target mimic");
+                else require(EventRuntime.of(guest).request(MIMIC,EventCause.NATURAL).started(),"natural mimic");
+                var echo=MimicSteps.KEY.of(guest);
+                if (matched) for (int i=0;i<651;i++) echo.tick();
+                sounds.clear();
+                packets.clear();
+                for (int i=0;i<5;i++) move(guest,echo,i==(matched?4:0));
+                require(packets.size()==1 && packets.getFirst() instanceof ClientboundSoundPacket,"one echo before turning");
+                // Reverse on a real STEP. A new echo lands before we have closed 1.5 blocks.
+                for (int i=0;i<8;i++) {
+                    guest.snapTo(guest.getX(),guest.getY(),guest.getZ()-0.2,0,0);
+                    guest.setOnGround(true);
+                    if (i==0 || i==7) guest.level().gameEvent(GameEvent.STEP,guest.position(),GameEvent.Context.of(guest));
+                    echo.tick();
+                    if (i==6) require(echo.active(),"1.4 blocks is short of discovery");
+                }
+                require(!echo.active() && !Footsteps.busy(guest),"walking across an echo discovers it despite new steps, matched="+matched);
+                for (int i=0;i<12;i++) echo.tick();
+                require(sounds.isEmpty() && packets.size()==2,"no finale, extra beat or sound for the issuer");
+                PlayerEvents.stop(guest);
+            }
+            player.snapTo(at,0,0);
+            require(commands.execute("horror mimic",op)==1,"self mimic");
+            var echo=MimicSteps.KEY.of(player);
+            for (int i=0;i<651;i++) echo.tick();
+            move(player,echo,true);
+            sounds.clear();
+            packets.clear();
+            player.setYRot(180);
+            player.setXRot(35);
+            echo.tick();
+            echo.tick();
+            require(echo.phase()==LAST_STEP && sounds.isEmpty(),"snap in progress holds the pending last step");
+            echo.tick();
+            require(!echo.active() && sounds.isEmpty() && packets.isEmpty(),"first look ends matched mimic quietly");
+            player.snapTo(at,0,0);
+            require(commands.execute("horror mimic",op)==1,"restart after discovery");
+            for (int i=0;i<651;i++) echo.tick();
+            move(player,echo,true);
+            echo.tick();
+            echo.tick();
+            require(echo.phase()==SHRIEK,"final step leaves a pending shriek");
+            sounds.clear();
+            player.setYRot(180);
+            player.setXRot(45);
+            for (int i=0;i<8;i++) echo.tick();
+            require(!echo.active() && sounds.isEmpty() && packets.isEmpty(),"investigating the last step cancels the shriek");
+            System.out.println("NIGHTCHECK OK mimic walking investigation across echoes, matched looks and private ending");
+        } finally {
+            PlayerEvents.stop(player);
+            PlayerEvents.stop(guest);
+            guest.snapTo(at,0,0);
+            player.snapTo(at,0,0);
+            sounds.clear();
+            packets.clear();
+        }
     }
 
     private static void frame(EventRuntime runtime) {

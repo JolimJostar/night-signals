@@ -145,6 +145,14 @@ final class ConfigCheck {
                 "\"events\":{\"steps\":{\"selfCommand\":false}}", "\"events\":{\"steps\":{\"operatorCommand\":true}}",
                 "\"events\":{\"steps\":{\"tuning\":{\"sprint\":{}}}}", "\"events\":{\"watcher\":{\"followUp\":false}}"))
             invalid("{\"schemaVersion\":2," + fragment + "}");
+        var mimicKeys = defaults.schema().getAsJsonObject("properties").getAsJsonObject("events")
+                .getAsJsonObject("properties").getAsJsonObject("mimic").getAsJsonObject("properties")
+                .getAsJsonObject("tuning").getAsJsonObject("properties");
+        for (var key : List.of("response", "minDiscoveryTicks", "maxDiscoveryTicks")) {
+            require(!mimicKeys.has(key), "obsolete mimic option in schema " + key);
+            var value = key.equals("response") ? "[9,4]" : "50";
+            invalid("{\"schemaVersion\":2,\"events\":{\"mimic\":{\"tuning\":{\"" + key + "\":" + value + "}}}}");
+        }
         require(defaults.settings().eventWhitelist.isEmpty(), "unrestricted by default");
         {
             String field = "{\"schemaVersion\":2,\"eventWhitelist\":";

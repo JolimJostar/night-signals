@@ -145,9 +145,9 @@ interface Tuning {
     }
 
     record Mimic(int delayedTicks, Range learning, Range close, int investigateTicks, int lookTicks, int snapTicks,
-                 double snapDegrees, double approach, Weights response, int stopTicks, boolean lastStep, boolean shriek,
+                 double snapDegrees, double approach, int stopTicks, boolean lastStep, boolean shriek,
                  float volume, float pitch, float shriekVolume, int timeoutTicks, Range lagHalfTicks,
-                 Range freeze, Range discovery, Range stopDelay, Range shriekDelay,
+                 Range freeze, Range stopDelay, Range shriekDelay,
                  double initialDistance, double learningDistance, double closeDistance, double matchedDistance,
                  double skipProbability, double jitterProbability, double lookAlignment, int snapSettleTicks,
                  float shriekPitch) implements Tuning {
@@ -159,11 +159,11 @@ interface Tuning {
                     new Range(r, "CloseTicks", 100, 150, 0, 72000), r.ticks("investigateTicks", 80),
                     r.integer("lookTicks", 6, 1, 600), r.integer("snapTicks", 3, 1, 600),
                     r.decimal("snapDegrees", 30, 0, 180), r.decimal("approach", 1.5, 0.1, 12),
-                    new Weights(r.weights("response", 9, 4)), r.integer("stopTicks", 2, 1, 100),
+                    r.integer("stopTicks", 2, 1, 100),
                     r.flag("lastStep", true), r.flag("shriek", true), r.volume("volume", 1.35),
                     r.pitch("pitch", 1), r.volume("shriekVolume", 1), r.integer("timeoutTicks", 3600, 1, 72000),
                     new Range(r, "LagHalfTicks", 7, 12, 1, 200), new Range(r, "FreezeTicks", 20, 50, 0, 1200),
-                    new Range(r, "DiscoveryTicks", 50, 100, 0, 1200), new Range(r, "StopDelayTicks", 1, 4, 1, 1200),
+                    new Range(r, "StopDelayTicks", 1, 4, 1, 1200),
                     new Range(r, "ShriekDelayTicks", 2, 3, 1, 1200), r.decimal("initialDistance", 7, 0.5, 16),
                     r.decimal("learningDistance", 5, 0.5, 16), r.decimal("closeDistance", 2.5, 0.5, 16),
                     r.decimal("matchedDistance", 1.5, 0.5, 16), r.decimal("skipProbability", 0.02, 0, 1),

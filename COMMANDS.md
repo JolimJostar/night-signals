@@ -1,6 +1,6 @@
-# Night Signals 0.5.64 · singleplayer and server commands for 26.3
+# Night Signals 0.5.65 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.64.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.65.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -58,7 +58,7 @@ Use `/horror jumpscare pool 4 12 17` to choose a personal rotation. Choose only 
 | `/horror chest` | Stand within six blocks with an unused ordinary chest behind you. Turn quickly to see its private lid close after 1.5 seconds. |
 | `/horror steps` | Seven [walking steps](README.md#footsteps) approach along a fixed line on flat ground. |
 | `/horror sprint` | Six fast steps approach from eight to three blocks behind you. Turn or move to hear them follow. Use `/horror target <player> sprint` for other players. |
-| `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
+| `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. To scare it away, look at an echo for 0.3 seconds or move 1.5 blocks toward it with a clear view. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Also works as `/horror target Alex mining`. Checks below raised floors and bypasses daylight. The selected player hears the first hit immediately on the Blocks channel. If there is no concealed tunnel, try solid ground or a hillside. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Use it within 30 seconds. Aim briefly first on Java. Tap directly on Bedrock. Wait for three heavy blows and click again after 2.1 seconds. |
 | `/horror sound` or `/horror sound splash` | Turn away from open water 4-10 blocks away. Only the target hears [one splash](README.md#water-splash) on the Ambient channel in Java or the Players channel through Geyser. |

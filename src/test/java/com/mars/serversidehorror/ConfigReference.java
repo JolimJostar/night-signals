@@ -184,7 +184,7 @@ final class ConfigReference {
             case STAGED_ATTACK -> "A horde pursues for up to 30 seconds, spares the last half-heart and steps back to watch the mimic";
             case ARCHER -> "A lone archer fires a guided arrow with five seconds of Poison II and runs for cover when spotted";
             case MIMIC_DEATH -> "Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait";
-            case MIMIC -> "Echo the viewer's real step rhythm";
+            case MIMIC -> "Echo the viewer's steps until a confirmed look or approach scares the mimic away";
             case KNOCKING -> "Knock at a door or window and always respond when the listener investigates";
             case SPLASH -> "Play a private splash at an open water surface";
             case LOGIN_CAVE -> "Return in a safe nearby cave with mining supplies after an hour offline";
@@ -379,11 +379,10 @@ final class ConfigReference {
             case "delayedTicks" -> "Duration of the initial delayed echoes";
             case "minLearningTicks", "maxLearningTicks" -> "Time spent learning the rhythm";
             case "minCloseTicks", "maxCloseTicks" -> "Time in the close phase before matching";
-            case "investigateTicks" -> "Time window for noticing an echo and repeated attention";
+            case "investigateTicks" -> "Time after an echo to scare the mimic away by looking or approaching";
             case "lookTicks" -> "Ticks of ordinary attention";
             case "snapTicks" -> "Ticks of attention after a quick turn";
             case "snapDegrees" -> "Minimum angle of a quick turn";
-            case "response" -> "Discovery weights in order of end quietly, freeze and resume";
             case "stopTicks" -> "Still ticks before reacting to a stop";
             case "lastStep" -> "Play an extra step after stopping";
             case "shriek" -> "Allow the final shriek";
@@ -394,8 +393,7 @@ final class ConfigReference {
             case "snapSettleTicks" -> "Time to finish aiming after a quick turn";
             case "shriekVolume" -> "Volume of the final shriek";
             case "minLagHalfTicks", "maxLagHalfTicks" -> "Initial lag measured in half-ticks";
-            case "minFreezeTicks", "maxFreezeTicks" -> "Brief freeze on suspicion";
-            case "minDiscoveryTicks", "maxDiscoveryTicks" -> "Longer freeze after discovery";
+            case "minFreezeTicks", "maxFreezeTicks" -> "Pause after stopping before the mimic matches your rhythm";
             case "minStopDelayTicks", "maxStopDelayTicks" -> "Delay for an extra step";
             case "minShriekDelayTicks", "maxShriekDelayTicks" -> "Delay before a final shriek";
             case "initialDistance", "learningDistance", "closeDistance", "matchedDistance" -> "Echo distance at the start of this phase";

@@ -21,7 +21,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`mining`](settings.md#mining) | `sounds` | private | `/horror mining` | Simulate a hidden miner, including optional retreat, torch or sprint |
 | [`steps`](settings.md#steps) | `movement` | private | `/horror steps` | Play a nearby walk along a fixed path |
 | [`sprint`](settings.md#sprint) | `movement` | private | `/horror sprint` | Rush up behind the viewer, following turns and movement |
-| [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | Echo the viewer's real step rhythm |
+| [`mimic`](settings.md#mimic) | `movement` | private | `/horror mimic` | Echo the viewer's steps until a confirmed look or approach scares the mimic away |
 | [`splash`](settings.md#splash) | `sounds` | private | `/horror sound` | Play a private splash at an open water surface |
 | [`stare`](settings.md#stare) | `hauntings` | mobs | `/horror stare` | Nearby mobs silently face you even during combat, then resume together |
 | [`void_loop`](settings.md#void_loop) | `visitors` | private | `/horror chain void` | Accelerating private void deaths followed by a departure |

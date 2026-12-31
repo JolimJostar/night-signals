@@ -2866,7 +2866,7 @@
                   "minimum": 0,
                   "maximum": 72000,
                   "default": 80,
-                  "description": "Time window for noticing an echo and repeated attention"
+                  "description": "Time after an echo to scare the mimic away by looking or approaching"
                 },
                 "lookTicks": {
                   "type": "integer",
@@ -2895,21 +2895,6 @@
                   "maximum": 12.0,
                   "default": 1.5,
                   "description": "Movement toward the source that counts as investigating"
-                },
-                "response": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 1000000
-                  },
-                  "maxItems": 2,
-                  "default": [
-                    9,
-                    4
-                  ],
-                  "minItems": 2,
-                  "description": "Discovery weights in order of end quietly, freeze and resume"
                 },
                 "stopTicks": {
                   "type": "integer",
@@ -2975,28 +2960,14 @@
                   "minimum": 0,
                   "maximum": 1200,
                   "default": 20,
-                  "description": "Brief freeze on suspicion"
+                  "description": "Pause after stopping before the mimic matches your rhythm"
                 },
                 "maxFreezeTicks": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1200,
                   "default": 50,
-                  "description": "Brief freeze on suspicion"
-                },
-                "minDiscoveryTicks": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1200,
-                  "default": 50,
-                  "description": "Longer freeze after discovery"
-                },
-                "maxDiscoveryTicks": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 1200,
-                  "default": 100,
-                  "description": "Longer freeze after discovery"
+                  "description": "Pause after stopping before the mimic matches your rhythm"
                 },
                 "minStopDelayTicks": {
                   "type": "integer",
@@ -3094,7 +3065,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Echo the viewer's real step rhythm"
+          "description": "Echo the viewer's steps until a confirmed look or approach scares the mimic away"
         },
         "splash": {
           "type": "object",

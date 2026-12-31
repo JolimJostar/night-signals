@@ -171,6 +171,7 @@ public final class Check {
         level.setBlockAndUpdate(low.above(),Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(low.above(2),Blocks.AIR.defaultBlockState());
         try {
+            com.mars.serversidehorror.EventCheck.investigate(op, other, at, received, sounds);
             com.mars.serversidehorror.MiningCheck.commands(op, other, at, received, sounds);
             com.mars.serversidehorror.ModuleCheck.access(op, other, received, sounds);
             TestSettings.operator(other, true);

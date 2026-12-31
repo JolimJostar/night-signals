@@ -422,7 +422,7 @@ Use `events.sprint.tuning` for these settings.
 
 ## mimic
 
-Echo the viewer's real step rhythm.
+Echo the viewer's steps until a confirmed look or approach scares the mimic away.
 
 Fields under `events.mimic` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -435,12 +435,11 @@ Use `events.mimic.tuning` for these settings.
 | `maxLearningTicks` | `200` | integer 0 to 72000 | Time spent learning the rhythm |
 | `minCloseTicks` | `100` | integer 0 to 72000 | Time in the close phase before matching |
 | `maxCloseTicks` | `150` | integer 0 to 72000 | Time in the close phase before matching |
-| `investigateTicks` | `80` | integer 0 to 72000 | Time window for noticing an echo and repeated attention |
+| `investigateTicks` | `80` | integer 0 to 72000 | Time after an echo to scare the mimic away by looking or approaching |
 | `lookTicks` | `6` | integer 1 to 600 | Ticks of ordinary attention |
 | `snapTicks` | `3` | integer 1 to 600 | Ticks of attention after a quick turn |
 | `snapDegrees` | `30.0` | number 0.0 to 180.0 | Minimum angle of a quick turn |
 | `approach` | `1.5` | number 0.1 to 12.0 | Movement toward the source that counts as investigating |
-| `response` | `[9,4]` | exactly 2 items from integer 0 to 1000000 | Discovery weights in order of end quietly, freeze and resume |
 | `stopTicks` | `2` | integer 1 to 100 | Still ticks before reacting to a stop |
 | `lastStep` | `true` | boolean | Play an extra step after stopping |
 | `shriek` | `true` | boolean | Allow the final shriek |
@@ -450,10 +449,8 @@ Use `events.mimic.tuning` for these settings.
 | `timeoutTicks` | `3600` | integer 1 to 72000 | Deadline for this pending request or timed effect |
 | `minLagHalfTicks` | `7` | integer 1 to 200 | Initial lag measured in half-ticks |
 | `maxLagHalfTicks` | `12` | integer 1 to 200 | Initial lag measured in half-ticks |
-| `minFreezeTicks` | `20` | integer 0 to 1200 | Brief freeze on suspicion |
-| `maxFreezeTicks` | `50` | integer 0 to 1200 | Brief freeze on suspicion |
-| `minDiscoveryTicks` | `50` | integer 0 to 1200 | Longer freeze after discovery |
-| `maxDiscoveryTicks` | `100` | integer 0 to 1200 | Longer freeze after discovery |
+| `minFreezeTicks` | `20` | integer 0 to 1200 | Pause after stopping before the mimic matches your rhythm |
+| `maxFreezeTicks` | `50` | integer 0 to 1200 | Pause after stopping before the mimic matches your rhythm |
 | `minStopDelayTicks` | `1` | integer 1 to 1200 | Delay for an extra step |
 | `maxStopDelayTicks` | `4` | integer 1 to 1200 | Delay for an extra step |
 | `minShriekDelayTicks` | `2` | integer 1 to 1200 | Delay before a final shriek |
