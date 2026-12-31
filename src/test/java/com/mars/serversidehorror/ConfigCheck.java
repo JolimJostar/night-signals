@@ -166,7 +166,7 @@ final class ConfigCheck {
                 "{\"schemaVersion\":2,\"events\":{\"mimic\":{\"tuning\":{\"skipProbability\":1,\"jitterProbability\":1}}}}",
                 "{\"schemaVersion\":2,\"events\":{\"steps\":{\"oneIn\":2.5}}}",
                 "{\"schemaVersion\":2,\"events\":{\"steps\":{\"enabled\":false,\"enabled\":true}}}",
-                "{\"schemaVersion\":2,\"events\":{\"jumpscare\":{\"tuning\":{\"designs\":[2]}}}}",
+                "{\"schemaVersion\":2,\"events\":{\"jumpscare\":{\"tuning\":{\"designs\":[1,3]}}}}",
                 "{\"schemaVersion\":2,\"events\":{\"jumpscare\":{\"tuning\":{\"designs\":[4,4]}}}}",
                 "{\"schemaVersion\":2,\"pacing\":{\"graceSeconds\":-1}}",
                 "{\"schemaVersion\":2,\"limits\":{\"maxRadius\":1e9000}}",

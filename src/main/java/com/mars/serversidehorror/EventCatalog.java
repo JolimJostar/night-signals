@@ -105,8 +105,8 @@ public final class EventCatalog {
         if (group != null && session != null) group.aimAt(session.gazePoint(watcher));
     }
 
-    static Binding scare(int design, Jumpscares.Mode mode) {
-        return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design, mode));
+    static Binding scare(int design) {
+        return new Binding(JUMPSCARE, run -> Jumpscares.numbered(run, design));
     }
     static Binding join(String name, int seconds) { return join(name, seconds, VisitorChat.Mode.AUTO); }
     static Binding join(String name, int seconds, VisitorChat.Mode mode) {
@@ -153,7 +153,7 @@ public final class EventCatalog {
         var room = Overstay.KEY.of(runtime.player);
         if (room.advance() && !runtime.has(OVERSTAY)) runtime.request(OVERSTAY, EventCause.NATURAL);
         if (room.flashDue() && !runtime.has(JUMPSCARE))
-            runtime.request(scare(0, Jumpscares.Mode.DISTANT), EventCause.NATURAL);
+            runtime.request(scare(0), EventCause.NATURAL);
         return room.escalated();
     }
 

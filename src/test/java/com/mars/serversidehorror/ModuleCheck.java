@@ -16,6 +16,8 @@ import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import org.geysermc.geyser.api.GeyserApi.Session;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 
@@ -137,9 +139,22 @@ public final class ModuleCheck {
             PlayerEvents.tick();
             require(!EventRuntime.of(guest).has(JUMPSCARE) && packets.size() == 2
                     && packets.getLast() instanceof ClientboundRemoveEntitiesPacket removed
-                    && removed.entityIds().size() > 1 && commands.execute(prefix + "jumpscare peripheral", op) == 0,
+                    && removed.entityIds().size() > 1 && commands.execute(prefix + "jumpscare distant", op) == 0,
                     "disable immediately removes a target flash and rejects another");
             config.set("events.jumpscare.enabled", true).apply();
+            packets.clear();
+            try {
+                Session.bedrock = guest.getUUID();
+                require(commands.execute(prefix + "jumpscare 17", op) == 1
+                        && EventRuntime.of(guest).has(JUMPSCARE) && !EventRuntime.of(issuer).has(JUMPSCARE)
+                        && packets.size() == 1 && packets.getFirst() instanceof ClientboundBundlePacket burst
+                        && burst.subPackets().iterator().next() instanceof ClientboundLevelParticlesPacket,
+                        "Bedrock rendering follows the target instead of the command source");
+                require(commands.execute(prefix + "stop", op) == 1 && packets.size() == 1
+                        && !EventRuntime.of(guest).has(JUMPSCARE), "stop without a second burst");
+            } finally {
+                Session.bedrock = null;
+            }
             packets.clear();
             require(commands.execute(prefix + "watcher peek", op) == 1 && EventRuntime.of(guest).queued(WATCHER)
                     && !EventRuntime.of(issuer).queued(WATCHER) && packets.isEmpty(),
@@ -181,7 +196,7 @@ public final class ModuleCheck {
             case TAB_JOIN -> List.of("horror join Guest", "horror join Guest 2", "horror join Guest 2 silent",
                     "horror join Guest 2 normal");
             case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> List.of("horror " + id.command + " Guest");
-            case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare peripheral 3",
+            case JUMPSCARE -> List.of("horror jumpscare 1", "horror jumpscare distant 17",
                     "horror jumpscare distant", "horror jumpscare pool all");
             case KNOCKING -> List.of("horror knock door", "horror knock window");
             case SPLASH -> List.of("horror sound splash");
@@ -355,7 +370,7 @@ public final class ModuleCheck {
         try (var config = new TestSettings()) {
             config.only().set("events.steps.tuning.manualLength", 2).set("events.steps.tuning.intervalTicks", 3)
                     .set("events.steps.tuning.volume", 0.25)
-                    .set("events.mimic.tuning.timeoutTicks", 2).set("events.jumpscare.tuning.designs", List.of(3))
+                    .set("events.mimic.tuning.timeoutTicks", 2).set("events.jumpscare.tuning.designs", List.of(12))
                     .set("events.jumpscare.tuning.sound", false)
                     .set("events.watcher.tuning.reveals", List.of(0, 0, 0)).set("events.watcher.tuning.doorOneIn", 0)
                     .set("events.copy.tuning.excludedNames", List.of(player.getScoreboardName()))
@@ -378,7 +393,7 @@ public final class ModuleCheck {
             require(echo.phase() == EXPIRED && !runtime.has(MIMIC), "bounded echo");
             require(dispatcher.execute("horror jumpscare 1", op) == 0 && dispatcher.execute("horror jumpscare pool 1", op) == 0,
                     "disabled mask stays unavailable");
-            require(dispatcher.execute("horror jumpscare 3", op) == 1 && sounds.size() == 2, "silent allowed mask");
+            require(dispatcher.execute("horror jumpscare 12", op) == 1 && sounds.size() == 2, "silent allowed mask");
             require(dispatcher.execute("horror watcher door", op) == 0 && dispatcher.execute("horror watcher", op) == 0
                     && dispatcher.execute("horror copy", op) == 0 && !runtime.has(WATCHER), "reveal and identity filters");
             require(dispatcher.execute("horror join Alpha", op) == 1 && dispatcher.execute("horror join Beta", op) == 0,

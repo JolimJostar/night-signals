@@ -16,7 +16,7 @@ public final class TestEvents {
     public static void roll(ServerPlayer player) { NaturalEvents.tick(player); }
 
     public static boolean show(ServerPlayer player, int number) {
-        return EventRuntime.of(player).request(JUMPSCARE, MANUAL, r -> Jumpscares.numbered(r, number, Jumpscares.Mode.RANDOM)).accepted();
+        return EventRuntime.of(player).request(JUMPSCARE, MANUAL, r -> Jumpscares.numbered(r, number)).accepted();
     }
 
     public static void queue(ServerPlayer p) {

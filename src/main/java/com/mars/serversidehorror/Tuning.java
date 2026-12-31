@@ -254,7 +254,7 @@ interface Tuning {
     record Scare(List<Integer> designs, boolean particles, boolean sound, boolean cueWithMask, float volume, float pitch, int stableTicks,
                  int retryTicks, int timeoutTicks, boolean customPool,
                  double maxMovement, double minLookAlignment) implements Tuning {
-        static final List<Integer> IDS = List.of(1, 3, 4, 6, 7);
+        static final List<Integer> IDS = List.of(1, 4, 12, 17);
         boolean audible() { return sound && volume > 0 && Settings.current().capabilities.privateSounds(); }
         boolean available() { return unavailable(Settings.current().capabilities) == null; }
         @Override public String unavailable(Settings.Capabilities caps) {

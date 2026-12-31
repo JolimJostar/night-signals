@@ -33,7 +33,6 @@ final class EventRun {
     boolean started() { return started; }
     boolean accepted() { return queued() || started; }
     boolean live() { return queued() || phase == STARTED; }
-    boolean blackout() { return EventCatalog.blackout(player); }
     boolean manual() { return cause.manual(); }
 
     boolean fail(String reason) { message = reason; return false; }

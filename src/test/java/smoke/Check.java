@@ -59,13 +59,13 @@ public final class Check {
                                      java.util.List<ClientboundSoundPacket> sounds) throws Exception {
         var dispatcher=op.getServer().getCommands().getDispatcher();
         var commands=dispatcher.getRoot().getChild("horror").getChild("jumpscare");
-        verify(Jumpscares.count()==5 && commands.getChildren().size()==8 && commands.getChild("classic")==null,
-                "five designs, pool and two flash commands");
+        verify(Jumpscares.count()==4 && commands.getChildren().size()==6 && commands.getChild("peripheral")==null
+                && commands.getChild("distant").getChildren().size()==4, "four designs, pool and distant only");
         PlayerEvents.stop(player);
         displays.clear();
         dust.clear();
         sounds.clear();
-        for (int id : new int[]{2,5,8}) {
+        for (int id : new int[]{2,3,5,6,7,8}) {
             verify(commands.getChild(Integer.toString(id))==null && !show(player,id)
                     && dispatcher.execute("horror jumpscare pool 1 "+id,op)==0
                     && displays.isEmpty() && sounds.isEmpty(), "removed design unavailable "+id);
@@ -73,36 +73,50 @@ public final class Check {
         try {
             for (boolean bedrock : new boolean[]{false,true}) {
                 Session.bedrock=bedrock ? player.getUUID() : null;
-                for (int id : new int[]{1,3,4,6,7}) for (boolean edge : new boolean[]{false,true}) {
+                for (int id : new int[]{1,4,12,17}) {
                     displays.clear();
                     removals.clear();
+                    dust.clear();
                     player.setYRot(0);
                     player.setXRot(0);
-                    run(op,"jumpscare "+(edge?"peripheral ":"distant ")+id);
+                    run(op,"jumpscare distant "+id);
                     var eye=player.getEyePosition();
                     var ids=new java.util.HashSet<Integer>();
-                    verify(!displays.isEmpty() && displays.size()<1024 && (!bedrock || displays.size()<=192)
-                            && displays.stream().allMatch(d -> ids.add(d.getId()) && player.level().getEntity(d.getId())==null
-                            && (edge ? Math.abs(d.getX()-eye.x)>1.9 && Math.abs(d.getY()-eye.y)<1.6 && d.getZ()-eye.z>2.5
-                                : d.getZ()>eye.z && eye.distanceToSqr(d.getX(),d.getY(),d.getZ())>=143.99
-                                && eye.distanceToSqr(d.getX(),d.getY(),d.getZ())<=1600)),
-                            "private world-space display "+id+" "+(edge?"edge":"distant")+" pieces "+displays.size());
+                    if (bedrock) {
+                        verify(displays.isEmpty() && dust.size()>=100 && dust.size()<=512
+                                && dust.stream().allMatch(d -> d.count()==1 && d.z()>eye.z
+                                && eye.distanceToSqr(d.x(),d.y(),d.z())>=143.99
+                                && eye.distanceToSqr(d.x(),d.y(),d.z())<=1600)
+                                && dust.stream().map(d -> ((DustParticleOptions)d.particle()).getColor()).distinct().count()>=2,
+                                "Geyser distant dust "+id+" points "+dust.size());
+                    } else {
+                        verify(dust.isEmpty() && !displays.isEmpty()
+                                && displays.size()*2<=net.minecraft.network.protocol.BundlerInfo.BUNDLE_SIZE_LIMIT
+                                && displays.stream().allMatch(d -> ids.add(d.getId()) && player.level().getEntity(d.getId())==null
+                                && d.getZ()>eye.z && eye.distanceToSqr(d.getX(),d.getY(),d.getZ())>=143.99
+                                && eye.distanceToSqr(d.getX(),d.getY(),d.getZ())<=1600),
+                                "private distant display "+id+" pieces "+displays.size());
+                    }
+                    int count=dust.size();
                     player.setYRot(95);
-                    for (int tick=1;tick<=(edge?2:3);tick++) PlayerEvents.tick();
-                    verify(removals.isEmpty() && displays.size()==ids.size(),"fixed until deadline");
+                    for (int tick=1;tick<=3;tick++) PlayerEvents.tick();
+                    verify(removals.isEmpty() && displays.size()==ids.size() && dust.size()==count,"fixed until deadline");
                     PlayerEvents.tick();
-                    verify(removals.size()==1 && removals.getFirst().entityIds().size()==ids.size()
-                            && ids.containsAll(removals.getFirst().entityIds()),"one exact removal");
+                    verify(bedrock ? removals.isEmpty() && dust.size()==count :
+                            removals.size()==1 && removals.getFirst().entityIds().size()==ids.size()
+                            && ids.containsAll(removals.getFirst().entityIds()),"exact cleanup without repeated dust");
                 }
             }
-            verify(dust.isEmpty() && sounds.isEmpty(),"no lingering dust or default cue");
+            verify(sounds.isEmpty(),"no default cue");
+            dust.clear();
             player.setYRot(0);
             player.setXRot(90);
             displays.clear();
             var saved=player.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
             var before=saved.cycle(player.getUUID());
-            verify(dispatcher.execute("horror jumpscare",op)==0 && displays.isEmpty()
+            verify(dispatcher.execute("horror jumpscare",op)==0 && displays.isEmpty() && dust.isEmpty()
                     && saved.cycle(player.getUUID()).equals(before),"blocked flash preserves rotation");
+            PlayerEvents.tick();
             player.setXRot(0);
             Session.unavailable=true;
             removals.clear();
@@ -110,12 +124,19 @@ public final class Check {
             verify(displays.size()>192,"Java fallback if the Geyser API throws");
             var first=displays.getFirst().getId();
             displays.clear();
+            PlayerEvents.tick(); // Spend a separate scan budget while the first mask is still live.
+            verify(removals.isEmpty(), "first mask still live before replacement");
             Session.unavailable=false;
             run(op,"jumpscare 4");
             verify(removals.size()==1 && removals.getFirst().entityIds().contains(first)
-                    && displays.size()<=192,"replacement clears old IDs and Geyser detection recovers");
+                    && displays.isEmpty() && !dust.isEmpty(),"replacement clears old IDs and Geyser detection recovers");
+            int dots=dust.size();
             run(op,"stop");
             PlayerEvents.tick();
+            verify(removals.size()==1 && dust.size()==dots, "stop cannot repeat a Bedrock burst");
+            Session.bedrock=null;
+            run(op,"jumpscare 4");
+            run(op,"stop");
             verify(removals.size()==2 && removals.getLast().entityIds().contains(displays.getFirst().getId()),
                     "stop removes the replacement immediately");
         } finally {
@@ -529,32 +550,31 @@ public final class Check {
         verify(data.getLongNight() && data.cycle(first).seen().isEmpty(), "pre-cycle world loads");
         var a=new Jumpscares.Rotation();
         var b=new Jumpscares.Rotation();
-        for (int id:new int[]{4,4,2,1,6,3}) a.shown(id);
-        for (int id:new int[]{7,1,3,6}) b.shown(id);
+        for (int id:new int[]{4,4,2,1,12}) a.shown(id);
+        for (int id:new int[]{17,1,12}) b.shown(id);
         data.saveCycle(first, a.snapshot());
         data.saveCycle(second, b.snapshot());
         var json=SavedDataHorror.CODEC.encodeStart(JsonOps.INSTANCE,data).getOrThrow();
         var restored=SavedDataHorror.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
         a=new Jumpscares.Rotation(restored.cycle(first));
         b=new Jumpscares.Rotation(restored.cycle(second));
-        verify(a.next()==7 && b.next()==4, "independent players finish partial cycles after reload");
+        verify(a.next()==17 && b.next()==4, "independent players finish partial cycles after reload");
         verify(a.snapshot().seen().isEmpty() && b.snapshot().seen().isEmpty(), "last reveal clears seen designs");
         for(int i=0;i<100;i++) {
-            if(new Jumpscares.Rotation(a.snapshot()).next()==7) throw new AssertionError("boundary repeat");
+            if(new Jumpscares.Rotation(a.snapshot()).next()==17) throw new AssertionError("boundary repeat");
         }
         a.shown(1);
-        a.set("7 6 4 3 1");
-        a.shown(3);
-        a.set("1 3");
+        a.set("17 12 4 1");
+        a.shown(12);
+        a.set("1 12");
         a.shown(1);
-        a.set("3 1");
-        verify(a.next()==3, "reordering a custom pool keeps its progress");
+        a.set("12 1");
+        verify(a.next()==12, "reordering a custom pool keeps its progress");
         a.set("default");
-        a.shown(7);
-        a.shown(4);
-        verify(a.next()==6, "returning to defaults preserves unfinished cycle");
-        a.set("7");
-        verify(a.next()==7 && a.next()==7, "single choice cycles");
+        a.shown(17);
+        verify(a.next()==4, "returning to defaults preserves unfinished cycle");
+        a.set("17");
+        verify(a.next()==17 && a.next()==17, "single choice cycles");
     }
 
     public static void run(GameTestServer server) throws Exception {
@@ -666,37 +686,37 @@ public final class Check {
             int previous = -1;
             for (int cycle=0; cycle<100; cycle++) {
                 var seen = new java.util.HashSet<Integer>();
-                for (int j=0; j<5; j++) {
+                for (int j=0; j<4; j++) {
                     int id = bag.next();
                     if (id == previous || !seen.add(id)) throw new AssertionError("repeated " + id);
                     previous = id;
                 }
-                if (!seen.equals(java.util.Set.of(1,3,4,6,7))) throw new AssertionError("wrong default pool " + seen);
+                if (!seen.equals(java.util.Set.of(1,4,12,17))) throw new AssertionError("wrong default pool " + seen);
             }
-            verify(true, "100 shuffled rounds with masks 1, 3, 4, 6, 7 and no adjacent repeats");
-            verify(bag.set("3 4 7 4") && !bag.set("3 9") && !bag.set("3 2"), "pool validation");
+            verify(true, "100 shuffled rounds with masks 1, 4, 12, 17 and no adjacent repeats");
+            verify(bag.set("12 4 17 4") && !bag.set("12 9") && !bag.set("12 2"), "pool validation");
             for (int j=0; j<100; j++) {
                 int id=bag.next();
-                if (id==previous || !java.util.Set.of(3,4,7).contains(id)) throw new AssertionError("pool");
+                if (id==previous || !java.util.Set.of(12,4,17).contains(id)) throw new AssertionError("pool");
                 previous=id;
             }
             verify(bag.set("all"), "full gallery override");
-            for(int i=0; i<5 && !bag.snapshot().seen().isEmpty();i++) bag.next();
+            for(int i=0; i<4 && !bag.snapshot().seen().isEmpty();i++) bag.next();
             var all = new java.util.HashSet<Integer>();
-            for (int i=0;i<5;i++) all.add(bag.next());
-            verify(all.equals(java.util.Set.of(1,3,4,6,7)), "all selects exactly the five remaining designs");
+            for (int i=0;i<4;i++) all.add(bag.next());
+            verify(all.equals(java.util.Set.of(1,4,12,17)), "all selects exactly the four remaining designs");
             verify(bag.set("default"), "restore favorites");
             // The custom selections may have already used part of the default cycle.
-            for(int i=0; i<5 && !bag.snapshot().seen().isEmpty();i++) bag.next();
+            for(int i=0; i<4 && !bag.snapshot().seen().isEmpty();i++) bag.next();
             var preferred = new java.util.HashSet<Integer>();
-            for (int i=0;i<5;i++) preferred.add(bag.next());
-            verify(preferred.equals(java.util.Set.of(1,3,4,6,7)), "restored default pool");
+            for (int i=0;i<4;i++) preferred.add(bag.next());
+            verify(preferred.equals(java.util.Set.of(1,4,12,17)), "restored default pool");
             run(op,"jumpscare");
             checkFlashes(op, p, displays, removals, dust, sounds);
             run(op,"steps");
             run(op,"mining");
             verify(Footsteps.busy(p) && mining(p),"footsteps and mining queued");
-            run(op,"jumpscare pool 3 4 7");
+            run(op,"jumpscare pool 12 4 17");
             run(op,"jumpscare pool all");
             run(op,"jumpscare pool default");
             WatcherCheck.trunks(p,at,true);

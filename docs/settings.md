@@ -297,7 +297,7 @@ Use `events.random_starer.tuning` for these settings.
 
 ## jumpscare
 
-Flash a private mask at the edge of vision or in the distance.
+Flash a private mask 12 to 40 blocks away across the viewer’s field of view.
 
 Fields under `events.jumpscare` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -305,8 +305,8 @@ Use `events.jumpscare.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `designs` | `[1,3,4,6,7]` | up to 5 distinct items from `[1,3,4,6,7]` | Allowed design IDs for draws, session pools and numbered tests |
-| `particles` | `true` | boolean | Show a removable display mask. Audio-only scares preserve the saved draw |
+| `designs` | `[1,4,12,17]` | up to 4 distinct items from `[1,4,12,17]` | Allowed design IDs for draws, session pools and numbered tests |
+| `particles` | `true` | boolean | Show a mask using Java displays or Bedrock dust. Audio-only scares preserve the saved draw |
 | `sound` | `true` | boolean | Allow the private cave cue, including audio-only playback |
 | `cueWithMask` | `false` | boolean | Also play the enabled cue during a visual flash |
 | `volume` | `1.5` | number 0.0 to 2.0 | Cue volume. A second layer carries the part above 1 |

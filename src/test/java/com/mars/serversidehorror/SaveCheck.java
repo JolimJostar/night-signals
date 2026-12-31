@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 /** Persist current world data and reopen the files through Minecraft's storage. */
 final class SaveCheck {
     private static final UUID ID = UUID.fromString("e9707784-dfed-4d0a-afab-776b4111be77");
-    private static final SavedDataHorror.ScareCycle MASKS = new SavedDataHorror.ScareCycle(List.of(3, 6), 6);
+    private static final SavedDataHorror.ScareCycle MASKS = new SavedDataHorror.ScareCycle(List.of(12, 17), 17);
     private static final long READY = 42000;
 
     private static ServerPlayer fixture(MinecraftServer server) {
@@ -55,7 +55,7 @@ final class SaveCheck {
         } finally {
             level.setBlock(bed, previous, net.minecraft.world.level.block.Block.UPDATE_NONE);
         }
-        var updated = new SavedDataHorror.ScareCycle(List.of(3, 6, 1), 1);
+        var updated = new SavedDataHorror.ScareCycle(List.of(12, 17, 1), 1);
         data.saveCycle(ID, updated);
         data.setNightStart(314);
         var origin = net.minecraft.core.GlobalPos.of(level.dimension(), bed);
