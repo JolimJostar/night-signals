@@ -1,6 +1,6 @@
-# Night Signals 0.5.59 · singleplayer and server commands for 26.3
+# Night Signals 0.5.60 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.59.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.60.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -116,7 +116,7 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 |---|---|
 | `/horror reopen` | Aim at a closed, unpowered hand-operated door within 24 blocks. Stay nearby for two seconds. It opens for everyone and stays open. |
 | `/horror dungeon` | Looks for a 5×5×5 empty volume with an extra block of air on all sides at the configured floor height (default Y=-59). Builds a room and moves you inside only if it fits. Overworld only. |
-| `/horror attack` | Start a [staged attack](docs/configuration.md#staged-attack) above five hearts in darkness or near three monsters. The horde spreads out to your left, right and rear. Horde hits deal at least as much damage as they would against plain gold armor. The horde follows behind cover for up to 30 seconds. Get more than 35 blocks from every attacker to escape. Its hits spare your last half-heart. Staying at or below three hearts for three seconds can trigger a mimic death. Survivors watch the mimic until disconnect. Use `/horror target <player> attack` for another player. |
+| `/horror attack` | Start a [staged attack](docs/configuration.md#staged-attack) above five hearts in darkness or near three monsters. The horde spreads out to your left, right and rear. Horde hits deal at least as much damage as they would against plain gold armor. The horde follows behind cover for up to 30 seconds. Get more than 35 blocks from every attacker to escape. Its hits spare your last half-heart. Staying at or below three hearts for three seconds can trigger a mimic death. Survivors step out of your view and watch the mimic until disconnect. Use `/horror target <player> attack` for another player. |
 | `/horror archer` | Start the [archer](docs/configuration.md#archer) alone on dry ground above five hearts. It fires a guided arrow when spotted or after three seconds in position. A hit gives five seconds of Poison II. Use `/horror target <player> archer` for another player. |
 | `/horror mimicdeath` | At three hearts or less in survival, bypass the natural delay and 5% chance to stage a private death and **disconnect** after three seconds on Java. Stand on clear ground away from lava and drops. Reconnect to return about ten blocks away with your original items and XP. See [low-health mimic](docs/configuration.md#enable-the-low-health-mimic). |
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
