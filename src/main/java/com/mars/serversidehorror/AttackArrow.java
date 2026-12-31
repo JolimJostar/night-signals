@@ -4,11 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -58,12 +54,6 @@ final class AttackArrow {
         return p.hurtServer(p.level(), source, Math.min(power, available));
     }
 
-    // Keep the horde's four-damage plain shot. Apply Power to base damage before scaling.
-    static float bowDamage(ServerLevel level, ItemStack bow, LivingEntity target, DamageSource source, float speed) {
-        float base = bow == null ? 2 : EnchantmentHelper.modifyDamage(level, bow, target, source, 2);
-        return Mth.ceil(speed * base);
-    }
-
     static ItemStack poisonArrow() {
         var stack = new ItemStack(Items.TIPPED_ARROW);
         stack.set(DataComponents.POTION_CONTENTS, PotionContents.EMPTY.withEffectAdded(
@@ -98,8 +88,7 @@ final class AttackArrow {
         this.shooter = shooter;
         tipped = shooter == null;
         var stack = tipped ? poisonArrow() : new ItemStack(Items.ARROW);
-        arrow = new Arrow(p.level(), from.x, from.y, from.z, stack,
-                tipped || shooter.getMainHandItem().isEmpty() ? null : shooter.getMainHandItem());
+        arrow = new Arrow(p.level(), from.x, from.y, from.z, stack, null);
         var delta = p.getBoundingBox().getCenter().subtract(from);
         flightTicks = Math.max(tipped ? 4 : 3, (int)Math.ceil(delta.length() / (tipped ? 2.3 : 1.6)));
         Vec3 velocity;
@@ -152,8 +141,7 @@ final class AttackArrow {
         }
         if (hit.isPresent()) {
             var source = p.damageSources().arrow(arrow, shooter);
-            if (tipped ? damage(p, source, 2, 2) : p.hurtServer(p.level(), source,
-                    bowDamage(p.level(), arrow.getWeaponItem(), p, source, 2))) {
+            if (tipped ? damage(p, source, 2, 2) : p.hurtServer(p.level(), source, 4)) {
                 PrivateSound.sound(p, p.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.HOSTILE, 1, 1);
                 if (tipped) {
                     var stack = arrow.getPickupItemStackOrigin();

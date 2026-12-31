@@ -103,6 +103,8 @@ public final class Horde {
 
     // A temporary look goal wins over wandering without setting an attack target or anger.
     static final class Gaze extends Goal {
+        private static final double RETREAT_BLOCKS = 4;
+        private static final int RETREAT_TICKS = 40; // Leave the last second for the mimic's stare.
         private final Monster mob;
         private final Vec3 start, retreat;
         private Vec3 eyes;
@@ -113,11 +115,12 @@ public final class Horde {
             this.eyes = eyes;
             start = mob.position();
             var away = start.subtract(victim).multiply(1, 0, 1).normalize();
+            if (away.lengthSqr() < .5) away = forward.scale(-1);
             // Anyone between the camera and the double also yields to the nearer side.
             var side = new Vec3(forward.z, 0, -forward.x);
             double across = start.subtract(victim).dot(side);
-            retreat = away.dot(forward) > 0 && Math.abs(across) < 1.5
-                    ? away.add(side.scale(Math.copySign(1.5, across))).normalize() : away;
+            retreat = away.dot(forward) > 0 && Math.abs(across) < 2
+                    ? away.add(side.scale(Math.copySign(2, across))).normalize() : away;
             setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
             mob.getGoalSelector().addGoal(1, this);
         }
@@ -127,7 +130,7 @@ public final class Horde {
         @Override public void start() { mob.getNavigation().stop(); }
         @Override public void tick() {
             face(mob, eyes);
-            if (age >= 24 || mob.position().subtract(start).dot(retreat) >= 2 || !canStep()) {
+            if (age >= RETREAT_TICKS || mob.position().subtract(start).dot(retreat) >= RETREAT_BLOCKS || !canStep()) {
                 stop();
                 return;
             }
