@@ -26,7 +26,7 @@ final class StagedAttack extends Encounter {
     @Override void advance(boolean low) {
         // The clock runs during pursuit. Release the attackers only when the scene actually starts
         // or the normal fight ends (escape, defeat or timeout).
-        if (wave != null && wave.done(low)) {
+        if (wave != null && wave.done()) {
             wave.release(true);
             wave = null;
             if (!low) { finish(); return; }

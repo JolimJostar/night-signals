@@ -201,27 +201,32 @@ public final class StagedAttackCheck {
                     p.getFoodData().setSaturation(8);
                     for (int food = 0; food < 10; food++) p.getFoodData().tick(p);
                     require(p.getHealth() > 1, "vanilla saturation healed the player");
-                    p.snapTo(at.east(2), 0, 0);
-                    p.setOnGround(true);
+                    enderman.snapTo(at.north(), 0, 0);
                 }
                 tick(p);
+                // Give the real melee goal its cooldown ticks even with the fixture's world time fixed.
+                attackGoal.tick();
                 for (var mob : live) {
                     mob.tickCount++;
                     mob.aiStep();
                 }
                 require(p.isAlive() && p.getHealth() >= 1, "no lethal horde hit");
             }
-            var offsets = live.stream().map(m -> m.position().subtract(p.position())).toList();
-            require(offsets.stream().filter(v -> v.horizontalDistance() < 1.8).count() >= live.size() - 1
-                    && offsets.stream().anyMatch(v -> v.x < -.5) && offsets.stream().anyMatch(v -> v.x > .5)
-                    && offsets.stream().anyMatch(v -> v.z < -.5) && offsets.stream().anyMatch(v -> v.z > .5),
-                    "attackers follow the moving player from all sides " + offsets);
+            require(skeleton.distanceToSqr(p) > 4, "the bow user keeps its usual range at low health");
             require(p.getHealth() == 1 && live.stream().allMatch(m -> m.isAlive() && m.getTarget() == p
                     && m.isIgnoringBlockTriggers()) && enderman.isAngry(),
-                    "saturation prompts another nonlethal hit and close pursuit " + p.getHealth());
+                    "saturation prompts another nonlethal hit during ordinary combat " + p.getHealth());
             require(!AttackWave.marked(monsters.getFirst()) && monsters.getFirst().isNoAi(), "unrelated monsters unchanged");
-            System.out.println("NIGHTCHECK OK half-heart floor, saturation, moving surround and pending arrow cancellation");
+            System.out.println("NIGHTCHECK OK half-heart floor, saturation, normal bow range and pending arrow cancellation");
             require(!MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "three seconds without a shooter");
+            var blocked = live.stream().filter(m -> m != enderman && m != skeleton).findFirst().orElseThrow();
+            enderman.snapTo(at.west(2), -90, 0);
+            skeleton.snapTo(at.south(2), 180, 0);
+            blocked.snapTo(at.north(6), 0, 0);
+            for (var actor : java.util.List.of(enderman, skeleton, blocked)) {
+                actor.setDeltaMovement(Vec3.ZERO);
+                actor.setOnGround(true);
+            }
             tick(p);
             require(MimicScene.active(p) && live.stream().allMatch(StagedAttackCheck::watching),
                     "the survivors watch the mimic instead of disappearing");
@@ -234,7 +239,30 @@ public final class StagedAttackCheck {
             var codec = new VecDeltaCodec();
             var spawn = new Vec3(killer.getX(), killer.getY(), killer.getZ());
             codec.setBase(spawn);
-            for (int i = 0; i < 59; i++) tick(p);
+            var obstacle = at.north(7);
+            var barrierBlock = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            require(level.isEmptyBlock(obstacle), "clear retreat fixture");
+            var initial = enderman.position();
+            var front = skeleton.position();
+            var trapped = blocked.position();
+            try {
+                level.setBlock(obstacle, barrierBlock, 0);
+                for (int i = 0; i < 59; i++) {
+                    tick(p);
+                    for (var actor : java.util.List.of(enderman, skeleton, blocked)) {
+                        actor.tickCount++;
+                        actor.aiStep();
+                    }
+                }
+                var distance = initial.x - enderman.getX();
+                require(distance > 1 && distance < 3 && Math.abs(front.x - skeleton.getX()) > .8
+                        && skeleton.getZ() > front.z, "step back and clear the camera " + distance + " " + skeleton.position().subtract(front));
+                require(blocked.position().distanceTo(trapped) < .3 && level.getBlockState(obstacle) == barrierBlock,
+                        "blocked retreat holds position and leaves wall intact");
+            } finally {
+                level.setBlock(obstacle, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
+            }
+            System.out.println("NIGHTCHECK OK survivors step back, clear the camera and respect blocked ground");
             for (var move : client.all(ClientboundMoveEntityPacket.PosRot.class))
                 codec.setBase(move.getPositionDelta().decode(codec).endPosition());
             var eyes = codec.getBase().add(0, p.getEyeHeight(), 0);
@@ -271,19 +299,86 @@ public final class StagedAttackCheck {
             require(shooters.stream().allMatch(m -> m.getTarget() == p), "healing above three hearts keeps pursuit");
             require(commands.execute("horror stop", source) == 1
                     && shooters.stream().allMatch(m -> m.getTarget() == null && !m.isAggressive()),
-                    "manual stop also releases the surrounding horde");
+                    "manual stop also releases the pursuing horde");
             System.out.println("NIGHTCHECK OK skeleton half-heart floor, absorption, healing and manual release");
             reset(client, at);
             require(commands.execute(attack, source) == 1, "start escape");
             var pursuers = wave(p);
-            p.snapTo(at.west(13), 0, 0);
+            var nearest = pursuers.getFirst();
+            for (var mob : pursuers) mob.snapTo(at, 0, 0);
+            nearest.snapTo(at.west(2), 0, 0);
+            p.snapTo(at.west(37), 0, 0);
             p.setOnGround(true);
-            for (int i = 0; i < 30; i++) tick(p);
+            tick(p);
+            require(nearest.distanceToSqr(p) == 35 * 35 && pursuers.stream().allMatch(m -> m.getTarget() == p),
+                    "one monster exactly 35 blocks away keeps the entire horde engaged beyond the origin");
+            nearest.snapTo(at.west(20), 0, 0);
+            p.snapTo(at.west(50), 0, 0);
+            tick(p);
+            require(EventRuntime.of(p).has(STAGED_ATTACK), "nearest pursuer moves the escape boundary");
+            p.snapTo(at.west(37), 0, 0);
+            nearest.snapTo(at.west(2), 0, 0);
+            p.setPos(p.getX() - .01, p.getY(), p.getZ());
+            tick(p);
             require(!pursuers.isEmpty() && pursuers.stream().allMatch(m -> m.isAlive() && m.getTarget() == null),
                     "fleeing leaves live non-hostile pursuers");
             require(!p.hasEffect(MobEffects.POISON) && !EventRuntime.of(p).busy()
                     && client.all(ClientboundAddEntityPacket.class).stream().noneMatch(a -> a.getType() == ARROW
                             || a.getType() == PLAYER), "flight ends the attack without an archer");
+            pursuers.forEach(Mob::discard);
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start tracking");
+            var trackers = wave(p);
+            var archerMob = trackers.stream().filter(AbstractSkeleton.class::isInstance)
+                    .map(AbstractSkeleton.class::cast).findFirst().orElseThrow();
+            var walker = trackers.stream().filter(m -> !(m instanceof AbstractSkeleton)).findFirst().orElseThrow();
+            archerMob.snapTo(at.north(2), 90, 0);
+            walker.snapTo(at.south(2), 90, 0);
+            var wallBlocks = new ArrayList<BlockPos>();
+            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            try {
+                for (var pos : BlockPos.betweenClosed(at.west(6).north(5), at.west(6).south(5).above(3))) {
+                    require(level.isEmptyBlock(pos), "empty tracking fixture");
+                    wallBlocks.add(pos.immutable());
+                    level.setBlock(pos, stone, 0);
+                }
+                int ticks = 0;
+                for (var destination : java.util.List.of(at.west(13), at.west(24).south(3), at.west(19).north(3))) {
+                    p.snapTo(destination, 0, 0);
+                    p.setOnGround(true);
+                    if (ticks == 24) p.setHealth(6);
+                    for (var mob : java.util.List.of(archerMob, walker)) mob.setTarget(null);
+                    for (int i = 0; i < 12; i++) {
+                        tick(p);
+                        ticks++;
+                        for (var mob : java.util.List.of(archerMob, walker)) {
+                            mob.tickCount++;
+                            mob.aiStep();
+                            require(mob.getTarget() == p && !mob.hasLineOfSight(p),
+                                    "pursuit restores the target without line of sight");
+                        }
+                    }
+                    for (var mob : java.util.List.of(archerMob, walker)) {
+                        require(destination.equals(mob.getNavigation().getTargetPos())
+                                && !mob.getNavigation().isDone(), "follow new hidden position " + destination
+                                + " " + mob.getType() + " " + mob.getNavigation().getTargetPos());
+                    }
+                    archerMob.performRangedAttack(p, 1);
+                }
+                require(p.getHealth() == 6 && client.all(ClientboundAddEntityPacket.class).stream()
+                        .noneMatch(a -> a.getType() == ARROW) && wallBlocks.stream().allMatch(b -> level.getBlockState(b) == stone),
+                        "cover blocks attacks and remains intact");
+                p.setHealth(20);
+                for (; ticks < 599; ticks++) tick(p);
+                require(EventRuntime.of(p).has(STAGED_ATTACK) && trackers.stream().allMatch(m -> m.getTarget() == p),
+                        "lost sight and recovery do not reset or end the chase");
+                tick(p);
+                require(!EventRuntime.of(p).busy() && trackers.stream().allMatch(m -> m.getTarget() == null
+                        && !m.isAggressive() && m.getNavigation().isDone()), "release after exactly 600 ticks");
+            } finally {
+                for (var pos : wallBlocks) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
+            }
+            System.out.println("NIGHTCHECK OK nearest living member at 35 blocks, hidden tracking, intact cover and 600 ticks");
             reset(client, at);
             require(commands.execute(attack, source) == 1, "start threshold");
             p.setHealth(6);
