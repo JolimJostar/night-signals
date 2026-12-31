@@ -193,10 +193,9 @@ public final class Jumpscares extends SessionPart {
     private static ScareMask.Flash placement(EventRun run, int number, Mode requested) {
         var mask = MASKS.get(number);
         boolean edge = requested == Mode.RANDOM ? run.random.nextBoolean() : requested == Mode.PERIPHERAL;
-        int side = run.random.nextBoolean() ? 1 : -1;
         boolean bedrock = GeyserPlayers.isBedrock(run.player.getUUID());
-        var flash = mask.place(run.player, edge, side, bedrock);
-        if (flash == null && requested == Mode.RANDOM) flash = mask.place(run.player, !edge, side, bedrock);
+        var flash = mask.place(run, edge, bedrock);
+        if (flash == null && requested == Mode.RANDOM) flash = mask.place(run, !edge, bedrock);
         return flash;
     }
 
