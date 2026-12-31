@@ -5,6 +5,9 @@ import com.mars.serversidehorror.mixin.PlayerSaveAccessor;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.world.entity.monster.Monster;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -52,11 +55,17 @@ final class MimicScene extends SessionPart {
     private final List<Horde.Gaze> gazes = new ArrayList<>();
     private final List<ItemEntity> drops = new ArrayList<>();
     private final List<ItemEntity> nearby = new ArrayList<>();
+    private final Set<Monster> hidden = new HashSet<>();
     private int age;
     private MimicRun path;
     private final VecDeltaCodec codec = new VecDeltaCodec();
 
     private MimicScene(ServerPlayer owner) { this.owner = owner; }
+
+    static boolean concealed(ServerPlayer viewer, Monster mob) {
+        var part = KEY.find(viewer);
+        return part != null && part.hidden.contains(mob);
+    }
 
     static boolean active(ServerPlayer player) {
         var part = KEY.find(player);
@@ -257,7 +266,7 @@ final class MimicScene extends SessionPart {
             return;
         }
         age++;
-        int stride = age - 3; // Give the strike two ticks before breaking into a sprint.
+        int stride = age - (gazes.isEmpty() ? 3 : 6);
         if (stride >= 0 && stride < path.steps().size()) {
             var next = path.steps().get(stride);
             if (!MimicRun.clear(run, copy.position(), next)) {
@@ -310,6 +319,15 @@ final class MimicScene extends SessionPart {
 
     private void watchKiller() {
         for (var gaze : gazes) gaze.follow(copy.getEyePosition(), age);
+        if (gazes.isEmpty() || age < 6) return;
+        // Give moving survivors time to step aside. Hide stragglers only from this viewer.
+        var level = owner.level();
+        boolean changed = false;
+        for (var mob : level.getEntitiesOfClass(Monster.class, owner.getBoundingBox().inflate(8, 3, 8))) {
+            if (hidden.contains(mob) || !Horde.inView(mob, owner.position(), path.forward())) continue;
+            if (gazes.stream().noneMatch(g -> g.steppingAside(mob))) changed |= hidden.add(mob);
+        }
+        if (changed && level.getEntity(owner.getId()) == owner) level.getChunkSource().chunkMap.move(owner);
     }
 
     private void watchPlayer() {
@@ -367,6 +385,11 @@ final class MimicScene extends SessionPart {
         path = null;
         gazes.forEach(Horde.Gaze::detach);
         gazes.clear();
+        if (!hidden.isEmpty()) {
+            hidden.clear();
+            if (connected && owner.level().getEntity(owner.getId()) == owner)
+                owner.level().getChunkSource().chunkMap.move(owner);
+        }
         drops.clear();
         nearby.clear();
         age = 0;
