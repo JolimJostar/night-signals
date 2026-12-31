@@ -202,12 +202,12 @@ final class MazeCheck {
             runtime.observe(outcomes::add);
             runtime.maze.due=10000;
             for(int i=0;i<1199;i++) runtime.tick();
-            require(!room.blackout(),"early distant-only restriction");
+            require(!room.blackout(),"early blackout");
             runtime.tick();
             require(room.blackout() && !EventCatalog.blackout(b),"blackout scope");
             PlayerEvents.tick();
-            var forced=runtime.request(EventCatalog.scare(1,Jumpscares.Mode.PERIPHERAL),MANUAL);
-            require(!forced.started() || view.masks>0 && view.closest>=11.9,"peripheral during blackout");
+            var forced=runtime.request(EventCatalog.scare(1),MANUAL);
+            require(!forced.started() || view.masks>0 && view.closest>=11.9,"distant manual flash during blackout");
             outcomes.clear();
             require(view.lights>100 && bystander.lights==0,"blackout isolation");
             runtime.maze.grace=1200;

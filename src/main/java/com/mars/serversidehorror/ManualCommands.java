@@ -29,7 +29,7 @@ public final class ManualCommands {
             TAB: join [name] [seconds] [silent|normal], leave <name>, visitor
             Private sequences · chain <void|dimension|other_you|last_message> [name], chain stop
             Sound & vision: door, knock [door|window], steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
-            Jumpscare: jumpscare [peripheral|distant] [1|3|4|6|7]. Customize with jumpscare pool.
+            Jumpscare: jumpscare [distant] [1|4|12|17]. Customize with jumpscare pool.
             Return after an absence · away [shift|shuffle|chest|cave], back (position only)
             Hazards: dungeon, bedrock, attack, archer, mimicdeath (low health, disconnects)
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
@@ -44,7 +44,7 @@ public final class ManualCommands {
             Список TAB · join [имя] [секунды] [silent|normal], leave <имя>, visitor
             Личные события · chain <void|dimension|other_you|last_message> [имя], chain stop
             Звуки и эффекты · door, knock [door|window], steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
-            Скример · jumpscare [peripheral|distant] [1|3|4|6|7]. Выбор набора · jumpscare pool
+            Скример · jumpscare [distant] [1|4|12|17]. Выбор набора · jumpscare pool
             Возвращение после перерыва · away [shift|shuffle|chest|cave], back (только позиция)
             Опасности · dungeon, bedrock, attack, archer, mimicdeath (мало здоровья, отключает от сервера)
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
@@ -147,14 +147,13 @@ public final class ManualCommands {
                     .then(literal("window").executes(c -> route.start(c, EventCatalog.knock(Knocking.Source.WINDOW))));
             case SPLASH -> node.then(literal("splash").executes(c -> route.start(c, EventCatalog.action(id))));
             case JUMPSCARE -> {
-                for (var mode : Jumpscares.Mode.values()) {
-                    var branch = mode == Jumpscares.Mode.RANDOM ? node :
-                            literal(mode.name().toLowerCase(java.util.Locale.ROOT))
-                                    .executes(c -> route.start(c, EventCatalog.scare(0, mode)));
-                    for (int number : Jumpscares.ids()) branch.then(literal(Integer.toString(number))
-                            .executes(c -> route.start(c, EventCatalog.scare(number, mode))));
-                    if (branch != node) node.then(branch);
+                var distant = literal("distant").executes(c -> route.start(c, EventCatalog.scare(0)));
+                for (int number : Jumpscares.ids()) {
+                    for (var branch : java.util.List.of(node, distant))
+                        branch.then(literal(Integer.toString(number))
+                                .executes(c -> route.start(c, EventCatalog.scare(number))));
                 }
+                node.then(distant);
                 if (route == SELF) node.then(literal("pool").then(argument("designs", StringArgumentType.greedyString())
                         .executes(c -> Jumpscares.setPool(route.player(c),
                                 StringArgumentType.getString(c, "designs")))));

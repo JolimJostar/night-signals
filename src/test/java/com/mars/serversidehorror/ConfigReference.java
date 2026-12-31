@@ -175,7 +175,7 @@ final class ConfigReference {
             case STARER -> "Stage a visible-name apparition";
             case RANDOM_STARER -> "Roll an independent appearance from eligible profiles";
             case COPY -> "Use the viewer's appearance while keeping watcher behavior";
-            case JUMPSCARE -> "Flash a private mask at the edge of vision or in the distance";
+            case JUMPSCARE -> "Flash a private mask 12 to 40 blocks away across the viewer’s field of view";
             case LIGHTNING -> "Show a cosmetic strike without a world entity";
             case STARE -> "Nearby mobs silently face you even during combat, then resume together";
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
@@ -334,7 +334,7 @@ final class ConfigReference {
             case "rememberSites" -> "Recent locations to avoid. Zero disables memory";
             case "avoidRepeatTicks" -> "Location penalty lifetime. Zero disables it";
             case "designs" -> "Allowed design IDs for draws, session pools and numbered tests";
-            case "particles" -> "Show a removable display mask. Audio-only scares preserve the saved draw";
+            case "particles" -> "Show a mask using Java displays or Bedrock dust. Audio-only scares preserve the saved draw";
             case "sound" -> "Allow the private cave cue, including audio-only playback";
             case "cueWithMask" -> "Also play the enabled cue during a visual flash";
             case "stableTicks" -> "Steady view required before a deferred scare";

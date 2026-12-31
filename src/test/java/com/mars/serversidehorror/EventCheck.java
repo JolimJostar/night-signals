@@ -10,9 +10,6 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import static com.mars.serversidehorror.CommonClass.*;
@@ -300,43 +297,31 @@ public final class EventCheck {
             PlayerEvents.of(p).random = RandomSource.create(831);
             var runtime = EventRuntime.of(p);
             var eye = p.getEyePosition();
-            var heights = new java.util.HashSet<Integer>();
-            var angles = new java.util.HashSet<Integer>();
-            boolean left = false, right = false;
-            for (int n=0; n<40; n++) {
+            int left = 0, right = 0, middle = 0;
+            double widest = 0;
+            for (int n=0; n<48; n++) {
                 displays.clear();
-                var run = runtime.request(EventCatalog.scare(1, Jumpscares.Mode.PERIPHERAL), EventCause.MANUAL);
-                require(run.started() && !displays.isEmpty(), "open peripheral flash");
-                var first = displays.getFirst();
-                double x = first.getX()-eye.x, z = first.getZ()-eye.z;
-                left |= x > 0;
-                right |= x < 0;
-                angles.add((int)Math.round(Math.toDegrees(Math.atan2(Math.abs(x),z))));
-                heights.add((int)Math.round(10*(first.getY()-eye.y)));
+                var run = runtime.request(EventCatalog.scare(1), EventCause.MANUAL);
+                require(run.started() && !displays.isEmpty(), "open distant flash");
+                var xs = displays.stream().mapToDouble(ClientboundAddEntityPacket::getX).summaryStatistics();
+                var zs = displays.stream().mapToDouble(ClientboundAddEntityPacket::getZ).summaryStatistics();
+                double x = (xs.getMin() + xs.getMax()) * .5 - eye.x;
+                double z = (zs.getMin() + zs.getMax()) * .5 - eye.z;
+                double angle = Math.toDegrees(Math.atan2(x,z));
+                if (angle < -18) left++;
+                else if (angle > 18) right++;
+                else middle++;
+                widest = Math.max(widest, Math.abs(angle));
+                require(displays.stream().allMatch(d -> eye.distanceToSqr(d.getX(),d.getY(),d.getZ()) >= 143.99
+                        && eye.distanceToSqr(d.getX(),d.getY(),d.getZ()) <= 1600), "all pieces distant");
                 for (int i=0; i<3; i++) PlayerEvents.tick();
-                require(!run.live(), "peripheral lifetime");
+                require(run.live(), "three full ticks");
+                PlayerEvents.tick();
+                require(!run.live(), "distant lifetime");
             }
-            require(left && right && heights.size()>10 && angles.size()>=5
-                    && heights.stream().anyMatch(y -> y<0) && heights.stream().anyMatch(y -> y>7),
-                    "variable edge angles, sides and heights");
-            var main = p.getMainHandItem();
-            var off = p.getOffhandItem();
-            try {
-                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-                p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
-                for (int n=0; n<12; n++) {
-                    displays.clear();
-                    var binding = EventCatalog.scare(1, Jumpscares.Mode.PERIPHERAL);
-                    require(runtime.request(binding, EventCause.MANUAL).started(), "held item flash");
-                    var bounds = displays.stream().mapToDouble(ClientboundAddEntityPacket::getY).summaryStatistics();
-                    require(bounds.getCount()>0 && (bounds.getMax()+bounds.getMin())*.5>eye.y,
-                            "keep the center above a held item");
-                    for (int i=0; i<3; i++) PlayerEvents.tick();
-                }
-            } finally {
-                p.setItemInHand(InteractionHand.MAIN_HAND, main);
-                p.setItemInHand(InteractionHand.OFF_HAND, off);
-            }
+            require(left >= 6 && right >= 6 && middle >= 6 && widest > 43 && widest < 47,
+                    "distant sectors "+left+"/"+middle+"/"+right+" widest "+widest);
+            System.out.println("NIGHTCHECK OK distant sectors "+left+"/"+middle+"/"+right+" widest "+widest);
             // A canopy at the far end of the open test floor casts the only deep shadow.
             for (var pos : BlockPos.betweenClosed(at.offset(-10,5,24),at.offset(10,5,44))) {
                 if (!level.isEmptyBlock(pos)) continue;
@@ -348,7 +333,7 @@ public final class EventCheck {
             int open = level.getMaxLocalRawBrightness(at.offset(0,1,12));
             require(shade < open, "canopy lighting "+shade+" vs "+open);
             displays.clear();
-            var binding = EventCatalog.scare(1, Jumpscares.Mode.DISTANT);
+            var binding = EventCatalog.scare(1);
             require(runtime.request(binding, EventCause.MANUAL).started(), "distant shadow flash");
             var pixel = displays.getFirst();
             var chosen = BlockPos.containing(pixel.getX(),pixel.getY(),pixel.getZ());
@@ -365,7 +350,7 @@ public final class EventCheck {
             displays.clear();
             require(!runtime.request(binding, EventCause.MANUAL).accepted() && displays.isEmpty(),
                     "hidden darkness cannot win behind a wall");
-            System.out.println("NIGHTCHECK OK peripheral spread and visible dark canopy light "+light+" vs "+open);
+            System.out.println("NIGHTCHECK OK visible dark canopy light "+light+" vs "+open);
         } finally {
             for (var pos : added) level.setBlock(pos,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
             LightningCheck.settleLight(p);
@@ -383,7 +368,7 @@ public final class EventCheck {
         var previous=level.getBlockState(wall);
         try (var config = new TestSettings()) {
             config.only("jumpscare").set("pacing.graceSeconds",2).set("events.jumpscare.tuning.cueWithMask",true).apply();
-            Jumpscares.setPool(p,"7");
+            Jumpscares.setPool(p,"17");
             require(events.request(JUMPSCARE,EventCause.NATURAL).queued(),"natural reveal queued");
             config.set("events.jumpscare.oneIn",Integer.MAX_VALUE).apply();
             level.setBlock(wall,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
@@ -395,7 +380,7 @@ public final class EventCheck {
             for(int i=0;i<18;i++) { p.snapTo(at.east(i%2),0,0); frame(events); }
             require(displays.isEmpty(),"motion postponed");
             p.snapTo(at,0,80);
-            // Looking into the floor blocks both modes and both sides.
+            // Looking into the floor blocks the entire view.
             for(int i=0;i<24;i++) frame(events);
             require(events.queued(JUMPSCARE) && displays.isEmpty() && sounds.isEmpty(),"no fallback through floor");
             p.setXRot(-10);

@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 public final class Jumpscares extends SessionPart {
     record Cell(double x, double y, int c, double r, double z) {}
     private record Design(int id, List<Cell> points) {}
-    enum Mode { RANDOM, PERIPHERAL, DISTANT }
     private static final Design[] DESIGNS = load();
     // Command IDs are also used by saved cycles. They outlive changes to the array order.
     private static final List<Integer> DEFAULTS = Arrays.stream(DESIGNS).map(Design::id).toList();
@@ -160,7 +159,7 @@ public final class Jumpscares extends SessionPart {
     }
 
     static boolean request(EventRun run) {
-        if (run.cause == EventCause.MANUAL) return numbered(run, 0, Mode.RANDOM);
+        if (run.cause == EventCause.MANUAL) return numbered(run, 0);
         if (!options().available()) return run.fail("No jumpscare output enabled.");
         var part = KEY.of(run.player);
         if (part.pending != null) return run.fail("Jumpscare already pending.");
@@ -171,7 +170,7 @@ public final class Jumpscares extends SessionPart {
         return run.queue();
     }
 
-    static boolean numbered(EventRun run, int number, Mode mode) {
+    static boolean numbered(EventRun run, int number) {
         var allowed = options().designs();
         if (!options().available() || number != 0 && !allowed.contains(number)) return run.fail("Design or effect disabled.");
         if (run.player.isRemoved() || run.player.connection == null) return false;
@@ -181,7 +180,7 @@ public final class Jumpscares extends SessionPart {
             return true; // Audio-only cues do not spend a design.
         }
         int selected = number == 0 ? rotation(run.player).draw() : number;
-        var flash = placement(run, selected, mode);
+        var flash = MASKS.get(selected).place(run);
         if (flash == null) return run.fail("No steady clear view.");
         part.show(run, selected, flash);
         return true;
@@ -190,17 +189,6 @@ public final class Jumpscares extends SessionPart {
     private static final Map<Integer, ScareMask> MASKS = Arrays.stream(DESIGNS)
             .collect(Collectors.toUnmodifiableMap(Design::id, d -> new ScareMask(d.points)));
 
-    private static ScareMask.Flash placement(EventRun run, int number, Mode requested) {
-        // A pending request can cross the blackout boundary while waiting for a steady view.
-        if (run.blackout()) requested = Mode.DISTANT;
-        var mask = MASKS.get(number);
-        boolean edge = requested == Mode.RANDOM ? run.random.nextBoolean() : requested == Mode.PERIPHERAL;
-        boolean bedrock = GeyserPlayers.isBedrock(run.player.getUUID());
-        var flash = mask.place(run, edge, bedrock);
-        if (flash == null && requested == Mode.RANDOM) flash = mask.place(run, !edge, bedrock);
-        return flash;
-    }
-
     private void show(EventRun run, int number, ScareMask.Flash flash) {
         if (showing != null) {
             showing.cancel("Replaced by a new reveal.");
@@ -208,7 +196,7 @@ public final class Jumpscares extends SessionPart {
         }
         displayIds = flash.send(viewer);
         // A command can arrive just before tick head. Count only full intervals after that boundary.
-        remaining = flash.ticks() + (run.cause == EventCause.MANUAL ? 1 : 0);
+        remaining = 3 + (run.cause == EventCause.MANUAL ? 1 : 0);
         design = 0;
         var pool = rotation(viewer);
         pool.shown(number);
@@ -263,7 +251,7 @@ public final class Jumpscares extends SessionPart {
             return;
         }
         if (design == 0) design = rotation(viewer).draw();
-        var candidate = placement(pending, design, Mode.RANDOM);
+        var candidate = MASKS.get(design).place(pending);
         if (candidate == null) return; // A blocked view never spends a rotation entry.
         var ready = pending;
         pending = null;
