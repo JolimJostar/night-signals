@@ -17,6 +17,7 @@
     "ServerPlayerMixin",
     "SignTextMixin",
     "MiningActionMixin",
+    "BackroomsBlockMixin",
     "AttackMobMixin",
     "AttackEntityMixin",
     "AttackLootMixin",

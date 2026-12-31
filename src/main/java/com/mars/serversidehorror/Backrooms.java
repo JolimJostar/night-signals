@@ -110,8 +110,63 @@ public final class Backrooms {
         return null;
     }
 
-    static boolean inside(ServerLevel level) {
+    public static boolean inside(ServerLevel level) {
         return level.getChunkSource().getGenerator() instanceof BackroomsGenerator;
+    }
+
+    private static final ScopedValue<ServerLevel> BREAKING = ScopedValue.newInstance();
+
+    public static boolean breakBlock(ServerLevel world, java.util.function.BooleanSupplier action) {
+        return ScopedValue.where(BREAKING, world).call(action::getAsBoolean);
+    }
+
+    public static boolean breaking(ServerLevel world) {
+        return BREAKING.isBound() && BREAKING.get() == world;
+    }
+
+    // Persist the pending recovery if the player disconnects before the next server tick.
+    private static final String RESCUE = "serversidehorror.backrooms_respawn";
+
+    public static boolean awaitingRespawn(ServerPlayer player) {
+        return player.entityTags().contains(RESCUE);
+    }
+
+    public static boolean interceptDeath(ServerPlayer player) {
+        if (!inside(player.level())) return false;
+        player.addTag(RESCUE);
+        player.setHealth(player.getMaxHealth());
+        player.clearFire();
+        player.setAirSupply(player.getMaxAirSupply());
+        player.setTicksFrozen(0);
+        TravelSafety.stopMotion(player);
+        return true;
+    }
+
+    // Run outside damage processing and before level ticks, even when new trips are disabled.
+    public static void recover(ServerPlayer player) {
+        var level = player.level();
+        boolean died = awaitingRespawn(player);
+        if (!inside(level)) {
+            if (died) player.removeTag(RESCUE);
+            return;
+        }
+        int bottom = level.getMinY();
+        if (!died && player.getY() >= bottom && player.getY() < bottom + BackroomsGenerator.BEDROCK_LAYERS) return;
+        if (player.isSleeping()) player.stopSleepInBed(true, true);
+        player.stopRiding();
+        player.ejectPassengers();
+        if (died) {
+            player.removeAllEffects();
+            player.setHealth(player.getMaxHealth());
+            player.getFoodData().setFoodLevel(20);
+            player.clearFire();
+        } else {
+            var origin = level.getServer().overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).get(player);
+            if (origin != null && origin.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                    && leave(player) == null) return;
+        }
+        // An entry without a safe origin (including a future lethal entry) uses personal spawn.
+        if (respawn(player) == null || escape(player) == null) player.removeTag(RESCUE);
     }
 
     // Find a real walkway in the selected room. Do not cut a hole or replace the authored floor.

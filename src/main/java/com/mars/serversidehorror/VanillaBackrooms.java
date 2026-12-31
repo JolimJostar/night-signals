@@ -42,6 +42,8 @@ final class VanillaBackrooms {
     private static final String POOLS = DATA + "worldgen/template_pool/";
     private static final String PREFIX = "vanilla_backrooms:";
     static final int SIDE = 48;
+    private static final Set<String> OMITTED = Set.of("level_0/common/7", "level_0/common/11", "level_0/common/20");
+    private final Map<String, List<Template>> common = new HashMap<>();
     private final Map<String, List<Template>> pools = new HashMap<>();
     private static final Rotation[] ROTATIONS = Rotation.values();
 
@@ -81,7 +83,14 @@ final class VanillaBackrooms {
                     choices.addAll(Collections.nCopies(element.get("weight").getAsInt(), template));
                 }
             }
-            pools.put(name.substring(POOLS.length(), name.length()-5), List.copyOf(choices));
+            String pool = name.substring(POOLS.length(), name.length()-5);
+            pools.put(pool, List.copyOf(choices));
+            if (choices.stream().anyMatch(t -> OMITTED.contains(t.key))) {
+                var remaining = choices.stream().filter(t -> t.key.startsWith("level_0/common/")
+                        && !OMITTED.contains(t.key)).toList();
+                if (remaining.isEmpty()) throw new IOException("No common room replacements in " + pool);
+                common.put(pool, remaining);
+            }
         }
         if (templates.size() != 132 || pools.size() != 44) throw new IOException("Incomplete Vanilla Backrooms data");
         Constants.LOG.info("Vanilla Backrooms loaded {} templates from {} pools", templates.size(), pools.size());
@@ -131,8 +140,13 @@ final class VanillaBackrooms {
                 if (states.get(i).is(Blocks.STRUCTURE_VOID)) exits = true;
                 if (states.get(i).getBlock() instanceof SignBlock) {
                     var tag = b.getCompoundOrEmpty("nbt");
+                    var front = text(tag.getCompoundOrEmpty("front_text"));
+                    if (front == null) {
+                        blocks[index] = 0; // Omit the sign itself during generation.
+                        continue;
+                    }
                     signs.put(index, DataComponentMap.builder()
-                            .set(DataComponents.SIGN_TEXT_FRONT, text(tag.getCompoundOrEmpty("front_text")))
+                            .set(DataComponents.SIGN_TEXT_FRONT, front)
                             .set(DataComponents.SIGN_TEXT_BACK, text(tag.getCompoundOrEmpty("back_text"))).build());
                 }
             }
@@ -150,7 +164,27 @@ final class VanillaBackrooms {
             // Translate a complete face so the translation can reflow across the four lines.
             String[] original = new String[4];
             for (int i = 0; i < 4; i++) original[i] = messages.getStringOr(i, "");
-            String[] localized = Text.tr(String.join("\n", original)).split("\n", -1);
+            String face = String.join("\n", original);
+            // Match complete source faces from the pinned archive before applying the server language.
+            String edited = switch (face) {
+                case "\nThis is\nGerald\n" -> null;
+                case "\nI SAW IT\n\n" -> null;
+                case "HAHAHAHAHAHAHAH\nHAHAHAHAHAHAHAH\nHAHAHAHAHAHAHAH\nHAHAHAHAHAHAHAH" -> null;
+                case "\nIT HEARD ME\n\n" -> null;
+                case "WE WILL BE RIGHT\nBACK AFTHER \nTHESE MESSAGES\n" -> null;
+                case "\nWe apologize for\n\n" -> null;
+                case "\nthe inconvenience\n\n" -> null;
+                case "\nHe doesn't bite\nI swear :)\n" -> "I'm tired of\nsitting here,\nwhen will it\ngo away?";
+                case "I Lied\nthe EXIT was the\nother way\n" -> "\nNo exit here\n\n";
+                case "\nHELP\n\n" -> "\nWhy am I here?\n\n";
+                case "\nWHERE AM I?\n\n", "\nhello?\n\n" -> "\nAnswer me\n\n";
+                case "How badly do\nyou want to get\nover there?\n" -> "\nLooks like I\nwon't be back\n";
+                case "You ate the Moss\n\nIt regenerated \nsomething" -> "\nAt least\nthere's food\n";
+                case "Damn now you\nhave to walk\nall the way back\n" -> "\ndead end,\nfucking great\n";
+                default -> face;
+            };
+            if (edited == null) return null;
+            String[] localized = Text.tr(edited).split("\n", -1);
             if (localized.length != 4) localized = original;
             List<Component> lines = new ArrayList<>(4);
             for (String line : localized) lines.add(Component.literal(line));
@@ -227,7 +261,11 @@ final class VanillaBackrooms {
 
     private Template draw(String key, RandomSource random) {
         var choices = pools.get(key);
-        return choices.get(random.nextInt(choices.size()));
+        // Preserve every other seeded draw, especially the invisible exit volumes in existing chunks.
+        var chosen = choices.get(random.nextInt(choices.size()));
+        if (!OMITTED.contains(chosen.key)) return chosen;
+        var replacements = common.get(key);
+        return replacements.get(random.nextInt(replacements.size()));
     }
 
     List<Piece> plan(BackroomsLevel level, long seed, int rx, int rz) {

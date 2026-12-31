@@ -27,6 +27,7 @@ import java.util.concurrent.CompletableFuture;
 /** A chunk-local adapter for the upstream 48-block grid. Adjacent chunks select the
  * same plan without shared random state or writes to neighbours. */
 final class BackroomsGenerator extends FlatLevelSource {
+    static final int BEDROCK_LAYERS = 112;
     final BackroomsLevel level;
     final VanillaBackrooms source;
     private final long seed;
@@ -42,7 +43,7 @@ final class BackroomsGenerator extends FlatLevelSource {
         var biome = registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
         var settings = new FlatLevelGeneratorSettings(Optional.of(HolderSet.direct()), biome, List.of());
         // The original dimension is solid through Y=47. The vanilla Overworld type begins at -64.
-        settings.getLayersInfo().add(new FlatLayerInfo(112, Blocks.BEDROCK));
+        settings.getLayersInfo().add(new FlatLayerInfo(BEDROCK_LAYERS, Blocks.BEDROCK));
         settings.updateLayers();
         return settings;
     }

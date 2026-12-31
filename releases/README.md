@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.40` | 26.3 | [0.5.40](night-signals-26.3-0.5.40.jar) | Revise Level 0 rooms and signs, suppress block drops and recover players with their gear and XP after fatal damage or bedrock escapes. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.39` | 26.3 | [0.5.39](night-signals-26.3-0.5.39.jar) | Shared roaming doubles and four return events after an hour offline |
 | `v0.5.38` | 26.3 | [0.5.38](night-signals-26.3-0.5.38.jar) | Despawn surviving ambush mobs when their target dies or experiences a mimic death |
 | `v0.5.37` | 26.3 | [0.5.37](night-signals-26.3-0.5.37.jar) | Real ambush mobs, Enderman anger and surviving attackers that lose aggression at five hearts |
