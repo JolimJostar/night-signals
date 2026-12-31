@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.47` | 26.3 | [0.5.47](night-signals-26.3-0.5.47.jar) | Update the Russian Level 0 guide to warn against building a base in a changing maze. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.46` | 26.3 | [0.5.46](night-signals-26.3-0.5.46.jar) | Scatter Overworld build fragments and signs through Level 0 with new choices per visit. Update the explorer notes. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.45` | 26.3 | [0.5.45](night-signals-26.3-0.5.45.jar) | The shooter waits after firing and runs for cover when spotted |
 | `v0.5.44` | 26.3 | [0.5.44](night-signals-26.3-0.5.44.jar) | Share one temporary maze until the last player leaves. Add a Level 0 respawn bed hall and four explorer notes. Requires the [room archive](../docs/backrooms.md#room-data). |
