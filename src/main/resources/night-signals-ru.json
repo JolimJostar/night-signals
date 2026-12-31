@@ -67,7 +67,7 @@
   "World grace is active.": "В мире ещё действует льготный период.",
   "Stand in the Overworld in Survival or Creative with no menu open.": "Встаньте в обычном мире в режиме выживания или творчества и закройте меню.",
   "No items to shuffle.": "Нет предметов для перестановки.",
-  "No nearby chest.": "В пределах 16 блоков нет свободного сундука.",
+  "No safe chest within 32 blocks.": "В радиусе 32 блоков нет свободного сундука с безопасным местом рядом.",
   "No safe return site.": "Безопасное место для возвращения не найдено.",
   "No room for supplies.": "Недостаточно места для припасов.",
   "Login interrupted.": "Проверка возвращения прервана.",

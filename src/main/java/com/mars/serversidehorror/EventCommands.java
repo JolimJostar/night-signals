@@ -43,9 +43,9 @@ enum EventCommands {
             long sequence = run.sequence;
             Runnable[] unsubscribe = new Runnable[1];
             unsubscribe[0] = runtime.observe(outcome -> {
-                if (outcome.sequence() != sequence) return;
+                if (outcome.sequence() != sequence || outcome.phase() == EventOutcome.Phase.STARTED) return;
                 unsubscribe[0].run();
-                if (outcome.phase() == EventOutcome.Phase.STARTED) {
+                if (outcome.phase() == EventOutcome.Phase.COMPLETED) {
                     if (run.id.travels()) reply(context, viewer, "Use /horror back before leaving the world to return.", true);
                 } else if (outcome.reason() != null && !viewer.hasDisconnected()) {
                     reply(context, viewer, outcome.reason(), false);

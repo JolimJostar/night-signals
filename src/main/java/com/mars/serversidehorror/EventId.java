@@ -48,7 +48,7 @@ enum EventId {
     LOGIN_CAVE      (JOIN,       TRAVEL,    TRIP,     "away cave",           100),
     LOGIN_SHIFT     (JOIN,       TRAVEL,    TRIP,     "away shift",          12),
     LOGIN_SHUFFLE   (JOIN,       HAUNTINGS, PRIVATE,  "away shuffle",        10),
-    LOGIN_CHEST     (JOIN,       HAUNTINGS, PRIVATE,  "away chest",          8),
+    LOGIN_CHEST     (JOIN,       HAUNTINGS, TRIP,     "away chest",          8),
     LONG_NIGHT      (MIDNIGHT,   TIME,      CLOCK,    "night",               75),
     STUCK_DOOR      (USE,        HAUNTINGS, PRIVATE,  "door",                200),
     DOOR_REOPEN     (CLOSE,      HAUNTINGS, EDIT,     "reopen",              250),

@@ -644,7 +644,7 @@ Fields under `events.login_shuffle` include `enabled`, `manual`, `natural`, `one
 
 ## login_chest
 
-Catch the nearest chest closing after an hour offline.
+Return beside a random chest within 32 blocks as its lid closes.
 
 Fields under `events.login_chest` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 

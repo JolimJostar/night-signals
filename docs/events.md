@@ -38,7 +38,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`login_cave`](settings.md#login_cave) | `travel` | trip | `/horror away cave` | Return in a safe nearby cave with mining supplies after an hour offline |
 | [`login_shift`](settings.md#login_shift) | `travel` | trip | `/horror away shift` | Return a short walk away after an hour offline |
 | [`login_shuffle`](settings.md#login_shuffle) | `hauntings` | private | `/horror away shuffle` | Reorder existing stacks after an hour offline |
-| [`login_chest`](settings.md#login_chest) | `hauntings` | private | `/horror away chest` | Catch the nearest chest closing after an hour offline |
+| [`login_chest`](settings.md#login_chest) | `hauntings` | trip | `/horror away chest` | Return beside a random chest within 32 blocks as its lid closes |
 | [`long_night`](settings.md#long_night) | `time` | clock | `/horror night` | Pause and release the shared Overworld clock |
 | [`stuck_door`](settings.md#stuck_door) | `hauntings` | private | `/horror door` | Briefly block one viewer's use of an eligible door |
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | Remember and reopen a real closed door |

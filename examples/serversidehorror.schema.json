@@ -4539,7 +4539,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Catch the nearest chest closing after an hour offline"
+          "description": "Return beside a random chest within 32 blocks as its lid closes"
         },
         "long_night": {
           "type": "object",
