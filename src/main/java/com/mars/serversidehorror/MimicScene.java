@@ -45,7 +45,7 @@ final class MimicScene extends SessionPart {
     private static final int DURATION = 60;
     private static final int[] HEIGHTS = {0, 1, -1, 2, -2};
     private static final int[][] RING = {{10,0},{10,2},{9,4},{8,6},{7,7},{6,8},{4,9},{2,10}};
-    private static final List<net.minecraft.world.item.Item> FALLBACK = List.of(Items.BOW,
+    private static final List<net.minecraft.world.item.Item> FALLBACK = List.of(
             Items.WOODEN_SWORD, Items.STONE_SWORD, Items.COPPER_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD,
             Items.DIAMOND_SWORD, Items.WOODEN_AXE, Items.STONE_AXE, Items.COPPER_AXE, Items.IRON_AXE,
             Items.GOLDEN_AXE, Items.DIAMOND_AXE);
@@ -181,16 +181,16 @@ final class MimicScene extends SessionPart {
     }
 
     static ItemStack weapon(List<ItemStack> items, RandomSource random) {
-        var weapons = items.stream().filter(s -> !s.is(Items.NETHERITE_SWORD) && !s.is(Items.NETHERITE_AXE)
+        var weapons = items.stream().filter(s -> !s.is(Items.BOW)
+                && !s.is(Items.NETHERITE_SWORD) && !s.is(Items.NETHERITE_AXE)
                 && !s.is(Items.NETHERITE_SPEAR) && (s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES)
-                || s.is(ItemTags.SPEARS) || s.is(Items.MACE) || s.is(Items.BOW) || s.is(Items.CROSSBOW)
+                || s.is(ItemTags.SPEARS) || s.is(Items.MACE) || s.is(Items.CROSSBOW)
                 || s.is(Items.TRIDENT))).toList();
         return weapons.isEmpty() ? new ItemStack(FALLBACK.get(random.nextInt(FALLBACK.size())))
                 : weapons.get(random.nextInt(weapons.size()));
     }
 
     private static SoundEvent attackSound(ItemStack weapon) {
-        if (weapon.is(Items.BOW)) return SoundEvents.ARROW_SHOOT;
         if (weapon.is(Items.CROSSBOW)) return SoundEvents.CROSSBOW_SHOOT;
         if (weapon.is(Items.TRIDENT)) return SoundEvents.TRIDENT_HIT;
         if (weapon.is(Items.MACE)) return SoundEvents.MACE_SMASH_GROUND;
@@ -216,7 +216,7 @@ final class MimicScene extends SessionPart {
         var level = owner.level();
         var chosen = weapon(items, run.random);
         var name = Component.literal(profile.name());
-        var message = Component.translatable(chosen.is(Items.BOW) || chosen.is(Items.CROSSBOW)
+        var message = Component.translatable(chosen.is(Items.CROSSBOW)
                 ? "death.attack.arrow.item" : "death.attack.player.item", name, name,
                 Component.literal("[").append(chosen.getStyledHoverName()).append("]"));
 
@@ -249,7 +249,7 @@ final class MimicScene extends SessionPart {
         connection.send(new ClientboundRotateHeadPacket(copy, Mth.packDegrees(copy.getYRot())));
         connection.send(new ClientboundSwingAnimationPacket(copy, InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT));
         PrivateSound.sound(owner, start.x, start.y + 1, start.z, attackSound(chosen), SoundSource.PLAYERS, 1, 1);
-        if (chosen.is(Items.BOW) || chosen.is(Items.CROSSBOW))
+        if (chosen.is(Items.CROSSBOW))
             PrivateSound.sound(owner, owner.blockPosition(), SoundEvents.ARROW_HIT, SoundSource.PLAYERS, .8f, 1);
         connection.send(new ClientboundHurtAnimationPacket(owner.getId(), 0));
         PrivateSound.sound(owner, owner.blockPosition(), SoundEvents.PLAYER_DEATH, SoundSource.PLAYERS, 1, 1);

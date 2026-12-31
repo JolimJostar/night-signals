@@ -264,7 +264,7 @@ public final class MimicDeathCheck {
             p.setOnGround(true);
             System.out.println("NIGHTCHECK OK mimic side entry, route obstruction and vanilla scatter, partial pickup between strides and final stare");
             var strikes = java.util.Map.of(Items.IRON_AXE, SoundEvents.PLAYER_ATTACK_STRONG,
-                    Items.BOW, SoundEvents.ARROW_SHOOT, Items.CROSSBOW, SoundEvents.CROSSBOW_SHOOT,
+                    Items.CROSSBOW, SoundEvents.CROSSBOW_SHOOT,
                     Items.MACE, SoundEvents.MACE_SMASH_GROUND, Items.TRIDENT, SoundEvents.TRIDENT_HIT,
                     Items.WOODEN_SPEAR, SoundEvents.SPEAR_WOOD_HIT.value(), Items.IRON_SPEAR, SoundEvents.SPEAR_HIT.value());
             witness.packets.clear();
@@ -273,11 +273,22 @@ public final class MimicDeathCheck {
                 client.packets.clear();
                 require(commands.execute(command, source) == 1, "weapon scene");
                 var sounds = client.all(ClientboundSoundPacket.class).stream().map(x -> x.getSound().value()).toList();
-                boolean ranged = strike.getKey() == Items.BOW || strike.getKey() == Items.CROSSBOW;
+                boolean ranged = strike.getKey() == Items.CROSSBOW;
                 require(sounds.equals(ranged ? List.of(strike.getValue(), SoundEvents.ARROW_HIT, SoundEvents.PLAYER_DEATH)
                         : List.of(strike.getValue(), SoundEvents.PLAYER_DEATH)), "weapon cue " + strike.getKey());
                 PlayerEvents.stop(p);
             }
+            var bow = new ItemStack(Items.BOW);
+            bow.set(DataComponents.CUSTOM_NAME, Component.literal("Forbidden Bow"));
+            p.getInventory().setItem(22, bow);
+            client.packets.clear();
+            require(commands.execute(command, source) == 1, "bow-only inventory still permits a mimic");
+            var impact = client.all(ClientboundSoundPacket.class).stream().map(x -> x.getSound().value()).toList();
+            require((impact.equals(List.of(SoundEvents.PLAYER_ATTACK_SWEEP, SoundEvents.PLAYER_DEATH))
+                    || impact.equals(List.of(SoundEvents.PLAYER_ATTACK_STRONG, SoundEvents.PLAYER_DEATH)))
+                    && !client.all(ClientboundPlayerCombatKillPacket.class).getFirst().message().getString().contains("Forbidden Bow")
+                    && p.getInventory().getItem(22).is(Items.BOW), "mimic leaves the bow alone and strikes in melee");
+            PlayerEvents.stop(p);
             require(witness.packets.isEmpty(), "weapon sounds stay private");
             var sword = new ItemStack(Items.DIAMOND_SWORD);
             sword.set(DataComponents.CUSTOM_NAME, Component.literal("Last Light"));
@@ -292,11 +303,14 @@ public final class MimicDeathCheck {
             var rng = RandomSource.create(976);
             PlayerEvents.of(p).random = rng;
             for (int i=0;i<60;i++) {
-                var weapon = MimicScene.weapon(List.of(new ItemStack(Items.NETHERITE_AXE)), rng);
+                require(MimicScene.weapon(List.of(bow, sword), rng).is(Items.DIAMOND_SWORD),
+                        "bow cannot compete with an eligible inventory weapon");
+                var weapon = MimicScene.weapon(List.of(bow, new ItemStack(Items.NETHERITE_AXE)), rng);
                 require(!weapon.is(Items.NETHERITE_AXE) && !weapon.is(Items.NETHERITE_SWORD)
-                        && (weapon.is(Items.BOW) || weapon.is(net.minecraft.tags.ItemTags.SWORDS)
+                        && (weapon.is(net.minecraft.tags.ItemTags.SWORDS)
                         || weapon.is(net.minecraft.tags.ItemTags.AXES)), "fallback weapon");
             }
+            System.out.println("NIGHTCHECK OK mimic excludes bows from inventory and fallback, crossbow retained");
             client.packets.clear();
             witness.packets.clear();
             lowHealth(p);
