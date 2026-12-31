@@ -602,14 +602,14 @@ public final class Check {
                 && java.util.List.of("placeSign","placeHead").stream()
                     .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
                 "sign and head commands and event IDs removed");
-        verify(root.getChildren().size()==33 && root.getChild("knock").getChildren().size()==2 && root.getChild("bedsign")!=null && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
+        verify(root.getChildren().size()==34 && root.getChild("mimicdeath")!=null && root.getChild("knock").getChildren().size()==2 && root.getChild("bedsign")!=null && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
             && root.getChild("chain").getChild("reconnect")==null && root.getChild("escalation")==null
             && root.getChild("explain").getChild("reconnect")==null && root.getChild("explain").getChild("preview")==null
             && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "33 commands and permissions, retired chain routes absent");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "34 commands and permissions, retired chain routes absent");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
         data.addMessage("hello");
@@ -653,6 +653,7 @@ public final class Check {
             com.mars.serversidehorror.ModuleCheck.run(op,at,sounds,displays);
             dust.clear();
             updates.clear();
+            com.mars.serversidehorror.MimicDeathCheck.run(op,at.east(22));
             com.mars.serversidehorror.LightningCheck.run(op,at);
             com.mars.serversidehorror.StareCheck.run(op,at);
             com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);

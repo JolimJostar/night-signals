@@ -49,6 +49,6 @@ public abstract class PlayerListMixin {
         // Clean up a stale hidden team entry from older saves.
         removeFromNoTags(server.getScoreboard(), player.getScoreboardName());
 
-        if (player.level() == server.overworld()) NaturalEvents.join(player);
+        if (!EventCatalog.returnFromMimic(player) && player.level() == server.overworld()) NaturalEvents.join(player);
     }
 }

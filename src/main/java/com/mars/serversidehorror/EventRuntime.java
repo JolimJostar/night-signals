@@ -132,6 +132,7 @@ final class EventRuntime {
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
         if (live.isEmpty()) return null;
+        if (id == MIMIC_DEATH || has(MIMIC_DEATH)) return "Another encounter is active.";
         if (id == KNOCKING && (!idle(null) || has(STUCK_DOOR) || has(CHEST) || has(DOOR_REOPEN)
                 || live.stream().anyMatch(run -> run.id.family == Family.WATCHERS)))
             return "Another encounter is active.";
@@ -228,6 +229,7 @@ final class EventRuntime {
     void tick() {
         tick++;
         if (stopped) return;
+        if (NaturalEvents.lowHealth(this)) return;
         if (!pacing.available()) {
             if (paused()) return;
             NaturalEvents.roll(this, Trigger.TICK);

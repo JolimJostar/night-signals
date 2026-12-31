@@ -21,6 +21,31 @@ Add `eventWhitelist` at the top level of a v2 or legacy file. Match each online 
 
 Only listed players can trigger automatic personal events or collect rolls during grace. With a nonempty list, automatic long night requires a listed player in the Overworld. Chunk unload has no identifiable player, so it cannot reopen doors while the list is restricted. Shared time, real doors, bed signs, mobs and nearby lightning remain visible to others. Operators can [target an online player](../COMMANDS.md#target-one-online-player) regardless of the list.
 
+### Enable the low-health mimic
+
+This hazard disconnects the player. Automatic starts are off by default. To enable them, merge this into the v2 configuration.
+
+```json
+{
+  "schemaVersion": 2,
+  "events": {
+    "mimic_death": {
+      "natural": true,
+      "oneIn": 1,
+      "tuning": { "maxHealth": 4 }
+    }
+  }
+}
+```
+
+The example attempts the event once when health including absorption drops to two hearts or less. After knockback, the check waits for the player to land. Logging in with low health never triggers another attempt. Heal above the threshold to rearm it. The automatic whitelist, world and personal grace, hazards and travel switches still apply.
+
+Use `/horror mimicdeath` to test it in survival on an open, level patch of ground. Stand away from lava, ledges and the world floor, with a clear path in front. Keep the crafting grid and cursor empty. The command uses the same health and terrain checks. An operator can use `/horror target <player> stop` to dismiss the scene before disconnection.
+
+The player sees their own name on both sides of a vanilla death message. Only the viewer sees the double and the apparent drops. The server saves the living player and freezes normal player ticks, damage and actions. The Java respawn button becomes clickable but cannot respawn a living player. After 60 server ticks, the connection closes with a duplicate-login message. Detected Geyser players disconnect immediately because their death screen is translated separately.
+
+At the next login the mod checks for a clear, supported spot about ten blocks away and turns the player around. If no safe spot remains, the vanilla login position is kept. This return takes precedence over ordinary join events. No blocks are changed.
+
 ### Run only manual tests
 
 ```json

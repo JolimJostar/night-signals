@@ -220,6 +220,7 @@ final class ConfigReference {
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a nearby walk along a fixed path";
             case SPRINT -> "Rush up behind the viewer, following turns and movement";
+            case MIMIC_DEATH -> "Stage a private death on crossing into low health, disconnect and return nearby on login";
             case MIMIC -> "Echo the viewer's real step rhythm";
             case KNOCKING -> "Knock at a door or window and always respond when the listener investigates";
             case SPLASH -> "Play a private splash at an open water surface";
@@ -328,6 +329,7 @@ final class ConfigReference {
             case "manualDelayTicks" -> id == VISITOR ? "Manual speech delay. Zero randomizes within the visit"
                     : "Delay for a manual door test";
             case "minDelayTicks", "maxDelayTicks" -> "Automatic delay after closing a door";
+            case "maxHealth" -> "Trigger at or below this many health points including absorption. Two points equal one heart";
             case "radius" -> "Maximum search radius in blocks";
             case "minMobs" -> "Minimum eligible mobs at the start. Losing mobs later does not shorten the event";
             case "minStareTicks", "maxStareTicks" -> "Total time mobs remain still, including the ending";

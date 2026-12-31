@@ -106,6 +106,9 @@ public final class SaveUpgradeCheck {
         var updated = new SavedDataHorror.ScareCycle(List.of(3, 6, 1), 1);
         data.saveCycle(ID, updated);
         data.setNightStart(314);
+        var origin = net.minecraft.core.GlobalPos.of(level.dimension(), bed);
+        SettingsCheck.require(data.takeMimicReturn(ID) == null, "no old mimic return");
+        data.markMimicReturn(ID, origin);
         returns.set(player, null);
         var second = new GameProfile(UUID.randomUUID(), "NextProfile");
         profiles.remember(second);
@@ -115,6 +118,8 @@ public final class SaveUpgradeCheck {
             var file = files.filter(p -> p.endsWith("serversidehorror/saved_data_horror.dat")).findFirst().orElseThrow();
             try (var reopened = new SavedDataStorage(file.getParent().getParent(), server.getFixerUpper(), server.registryAccess())) {
                 var reloaded = reopened.get(SavedDataHorror.TYPE);
+                SettingsCheck.require(origin.equals(reloaded.takeMimicReturn(ID)) && reloaded.takeMimicReturn(ID) == null,
+                        "one-use mimic return reopened from disk");
                 var book = reopened.get(SignHistory.TYPE);
                 SettingsCheck.require(book != null && book.messages(ID).size() == 1
                         && book.messages(ID).getFirst().lines().equals(List.of("", "Твой дом", "", ""))

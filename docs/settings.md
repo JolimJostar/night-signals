@@ -563,6 +563,18 @@ Use `events.knocking.tuning` for these settings.
 | `maxResponseTicks` | `80` | integer 1 to 200 | Delay after investigation before the private response |
 | `volume` | `0.8` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 
+## mimic_death
+
+Stage a private death on crossing into low health, disconnect and return nearby on login.
+
+Fields under `events.mimic_death` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.mimic_death.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `maxHealth` | `4` | integer 1 to 10 | Trigger at or below this many health points including absorption. Two points equal one heart |
+
 ## bedrock
 
 Move to an Overworld bedrock platform.

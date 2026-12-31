@@ -659,6 +659,20 @@
         "volume": 0.8
       }
     },
+    "mimic_death": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 1,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "maxHealth": 4
+      }
+    },
     "bedrock": {
       "enabled": true,
       "manual": true,

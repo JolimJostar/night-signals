@@ -37,6 +37,7 @@ Use `python tools/agents.py areas` for exact paths. Shared registration, config,
 | Flashes | `Jumpscares`, `ScareMask`, `GeyserPlayers`, `night-signals-masks.json` | Steady view, saved cycles, sound-only playback, private displays, exact removal, Geyser limits and fallback | `TuningCheck`, `smoke/Check` and Geyser stub |
 | Sound and weather | `WaterSplash`, `SoundList`, `CosmeticLightning` | Real open water, separate arbitrary list, tracked bolt, no world entity | `SplashCheck`, `LightningCheck` |
 | Edits | `BlockSearch`, `ScanBudget`, `TerrainJob`, `EventPolicy` | Air-only additions, fair bounded scans, permanent denial of destructive effects | `EditCheck`, `smoke/Check` |
+| Mimic death | `MimicDeath`, `NaturalEvents`, `MimicInputMixin`, `PlayerSaveAccessor`, `SavedDataHorror` | One low-health crossing, private staged death, live player protection, one-use login return before join hazards | `MimicDeathCheck`, `SaveUpgradeCheck` |
 | Hazards and shared time | `DungeonEntry`, `BedrockPlatform`, `Placement`, `ManualTravel`, `TravelSafety`, `NightClock` | Safe placement, original destination, one shared clock, no Overworld worldgen registrations | `SettingsCheck`, `smoke/Check` |
 
 ## Decisions to preserve
