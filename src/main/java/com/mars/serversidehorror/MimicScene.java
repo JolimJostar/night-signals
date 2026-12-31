@@ -63,6 +63,8 @@ final class MimicScene extends SessionPart {
         var p = run.player;
         if (!MimicReturn.safeOrigin(run))
             return run.fail(Text.pick("A safe place to stand is required.", "Нужно безопасное место под ногами."));
+        var path = MimicRun.plan(run);
+        if (path == null) return run.fail("No safe route for the mimic.");
 
         var inventory = p.getInventory();
         var items = new ArrayList<ItemStack>();
@@ -70,10 +72,6 @@ final class MimicScene extends SessionPart {
             var stack = inventory.getItem(i);
             if (!stack.isEmpty()) items.add(stack);
         }
-        var path = MimicRun.plan(run);
-        if (path == null || MimicReturn.landing(p, run.random, run.scans) == null)
-            return run.fail("No safe spot for the mimic or return.");
-
         var saved = MimicReturn.save(p);
         var part = KEY.of(p);
         part.run = run;

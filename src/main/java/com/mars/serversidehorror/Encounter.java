@@ -8,7 +8,7 @@ import net.minecraft.world.effect.MobEffects;
 abstract class Encounter extends SessionPart {
     final ServerPlayer player;
     EventRun run;
-    private int lowTicks, retry;
+    private int lowTicks, retryTicks, nextProbe;
 
     Encounter(ServerPlayer player) { this.player = player; }
 
@@ -44,7 +44,7 @@ abstract class Encounter extends SessionPart {
         }
         // The first low sample starts the clock, then wait 60 full ticks.
         if (health(player) <= 6) lowTicks++;
-        else lowTicks = retry = 0;
+        else resetClock();
         advance(lowTicks != 0);
     }
 
@@ -54,13 +54,20 @@ abstract class Encounter extends SessionPart {
 
     final void tryMimic() {
         if (!mimicDue()) return;
-        // Allow time to land after knockback or to put down a shield.
-        if (++retry > 100) { finish(); return; }
-        if ((retry - 1) % 5 == 0 && MimicScene.begin(run)) stop(true);
+        if (++retryTicks > 100) { finish(); return; }
+        // A landing between jumps may last just one tick. Throttle terrain probes,
+        // not the check for landing or lowering a shield.
+        if (!player.onGround() || player.isUsingItem() || retryTicks < nextProbe) return;
+        nextProbe = retryTicks + 5;
+        if (MimicScene.begin(run)) stop(true);
+    }
+
+    private void resetClock() {
+        lowTicks = retryTicks = nextProbe = 0;
     }
 
     @Override void stop(boolean connected) {
         run = null;
-        retry = lowTicks = 0;
+        resetClock();
     }
 }

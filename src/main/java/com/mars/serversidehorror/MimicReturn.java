@@ -14,6 +14,7 @@ import net.minecraft.world.phys.AABB;
 
 /** Validate the live player, save through vanilla and consume the pending return exactly once. */
 final class MimicReturn {
+    private static final int ORIGIN_RADIUS = 4;
     private static final int[] HEIGHTS = {0, 1, -1, 2, -2};
     private static final int[][] RING = {{10,0},{10,2},{9,4},{8,6},{7,7},{6,8},{4,9},{2,10}};
 
@@ -23,7 +24,8 @@ final class MimicReturn {
                 && !p.isChangingDimension() && !p.isFallFlying() && p.onGround() && !p.isOnFire()
                 && !p.isUsingItem() && p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
                 && p.inventoryMenu.getCraftSlots().isEmpty()
-                && ScanBudget.radius(0, 10) && safeArea(p.level(), p.blockPosition(), 4, run.scans);
+                && ScanBudget.radius(0, ORIGIN_RADIUS)
+                && safeArea(p.level(), p.blockPosition(), ORIGIN_RADIUS, run.scans);
     }
 
     static SavedDataHorror save(ServerPlayer p) {
@@ -60,7 +62,8 @@ final class MimicReturn {
         return SafeFooting.floor(level, center.below()) && level.isEmptyBlock(center) && level.isEmptyBlock(center.above());
     }
 
-    static BlockPos landing(ServerPlayer p, RandomSource random, ScanBudget scans) {
+    private static BlockPos landing(ServerPlayer p, RandomSource random, ScanBudget scans) {
+        if (!ScanBudget.radius(0, 10)) return null;
         var level = p.level();
         int first = random.nextInt(32);
         for (int n = 0; n < 32; n++) {

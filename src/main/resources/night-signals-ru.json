@@ -156,7 +156,7 @@
   "CLOSE": "При закрытии",
   "LOW_HEALTH": "При падении здоровья до порога",
   "Low health and a safe place to stand are required.": "Нужны низкий уровень здоровья и безопасное место под ногами.",
-  "No safe spot for the mimic or return.": "Нет безопасного места для двойника или возвращения.",
+  "No safe route for the mimic.": "Нет безопасного пути для двойника.",
   "NOCLIP": "При удушье или переходе между уровнями",
   "UNLOAD": "При выгрузке",
   "COMMAND": "По команде",

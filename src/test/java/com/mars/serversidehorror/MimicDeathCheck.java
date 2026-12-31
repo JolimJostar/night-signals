@@ -413,9 +413,40 @@ public final class MimicDeathCheck {
                         && p.getFoodData().getFoodLevel()==20 && p.getFoodData().getSaturationLevel()==20,
                         "lost landing still restores saturation in place");
                 System.out.println("NIGHTCHECK OK full saturation once on mimic return with or without landing");
+
+                // The same island has a safe local route but no possible ten-block return.
+                GeyserApi.Session.bedrock = null;
+                client.packets.clear();
+                client.reason = null;
+                witness.packets.clear();
+                ScanBudget.beginTick();
+                require(commands.execute(command, source) == 1 && MimicScene.active(p),
+                        "a missing future return must not block a safe local kill: "
+                                + EventRuntime.of(p).lastFailure(MIMIC_DEATH));
+                for (int i = 0; i < 60; i++) PlayerEvents.tick();
+                require(localizedKick(client.reason) && client.all(ClientboundPlayerCombatKillPacket.class).size() == 1
+                        && witness.all(ClientboundPlayerCombatKillPacket.class).isEmpty() && p.isAlive()
+                        && p.getHealth() == 4 && p.totalExperience == 329 && before.equals(p.position()),
+                        "local kill remains private and preserves the live player");
+                EventCatalog.disconnected(p);
+                require(MimicDeath.rejoin(p) && before.equals(p.position()) && !MimicDeath.rejoin(p),
+                        "no safe return on login keeps the player in place exactly once");
+                System.out.println("NIGHTCHECK OK mimic kill with no ten-block return site and safe in-place rejoin");
             } finally {
                 floor.forEach((pos,state) -> level.setBlock(pos,state,Block.UPDATE_NONE));
             }
+            // With the ground restored the ring is viable, but only the local scan is allowed.
+            config.set("limits.maxRadius", 4).apply();
+            ScanBudget.beginTick();
+            GeyserApi.Session.bedrock = p.getUUID();
+            client.reason = null;
+            require(commands.execute(command, source) == 1 && localizedKick(client.reason),
+                    "a four-block scan limit allows the local scene");
+            EventCatalog.disconnected(p);
+            ScanBudget.beginTick();
+            require(MimicDeath.rejoin(p) && before.equals(p.position()) && ScanBudget.total() == 0,
+                    "reconnect respects the radius limit without probing distant terrain");
+            System.out.println("NIGHTCHECK OK independent local mimic and reconnect scan limits");
             System.out.println("NIGHTCHECK OK mimic death private loot, respawn denied, localized Java and Geyser kicks and disk return");
         } finally {
             GeyserApi.Session.bedrock = null;

@@ -152,6 +152,49 @@ public final class StagedAttackCheck {
         return 20 - p.getHealth();
     }
 
+    private static void checkLanding(MimicDeathCheck.Capture client, MimicDeathCheck.Capture witness,
+                                     BlockPos at, CommandSourceStack source) throws Exception {
+        var p = client.player;
+        var commands = p.level().getServer().getCommands().getDispatcher();
+        reset(client, at);
+        witness.packets.clear();
+        require(commands.execute("horror attack", source) == 1, "start moving horde victim");
+        var group = wave(p);
+        require(damage(p, group.getFirst(), 100) == 19 && p.isAlive(), "horde stops at half a heart");
+        for (int i = 0; i < 60; i++) tick(p);
+        require(!MimicScene.active(p), "no early mimic while moving");
+
+        // Brief landings between jumps can consistently fall between five-tick probes.
+        int elapsed = 0;
+        while (!MimicScene.active(p) && elapsed < 100) {
+            boolean grounded = elapsed % 15 == 2;
+            p.setPos(at.getX() + .5 + elapsed * .07, at.getY() + (grounded ? 0 : .4), at.getZ() + .6);
+            p.setOnGround(grounded);
+            tick(p);
+            elapsed++;
+        }
+        require(elapsed == 3 && MimicScene.active(p) && p.onGround() && p.getHealth() == 1
+                && group.stream().allMatch(StagedAttackCheck::watching)
+                && client.all(ClientboundPlayerCombatKillPacket.class).size() == 1
+                && witness.all(ClientboundPlayerCombatKillPacket.class).isEmpty(),
+                "private mimic on first safe landing at half a heart, waited " + elapsed + " ticks");
+        require(commands.execute("horror stop", source) == 1 && !MimicDeath.rejoin(p),
+                "stopping a landing scene clears the pending return");
+
+        reset(client, at);
+        require(commands.execute("horror attack", source) == 1, "start airborne timeout");
+        p.setHealth(1);
+        p.setOnGround(false);
+        for (int i = 0; i < 160; i++) tick(p);
+        require(EventRuntime.of(p).has(STAGED_ATTACK) && !MimicScene.active(p), "five seconds to find footing");
+        p.setOnGround(true);
+        tick(p);
+        require(!EventRuntime.of(p).busy() && client.all(ClientboundPlayerCombatKillPacket.class).isEmpty()
+                && !MimicDeath.rejoin(p) && p.isAlive(), "no late death or return after timeout");
+        reset(client, at);
+        System.out.println("NIGHTCHECK OK half-heart mimic catches a brief landing and honors the airborne timeout");
+    }
+
     private static void checkGoldFloor(MimicDeathCheck.Capture client, BlockPos at, TestSettings config,
                                        CommandSourceStack source, Mob ordinary) throws Exception {
         var p = client.player;
@@ -297,6 +340,7 @@ public final class StagedAttackCheck {
             } finally {
                 spider.discard();
             }
+            checkLanding(client, other, at, source);
             p.setHealth(10);
             require(commands.execute(attack, source) == 0, "refuse already hurt player");
             reset(client, at);

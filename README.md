@@ -1,6 +1,6 @@
-# Night Signals 0.5.68 for Minecraft Java 26.3
+# Night Signals 0.5.69 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.68.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.69.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -12,7 +12,7 @@ Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specif
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows automatic and manual starts for mining. Setting `events.mining.enabled` to `false` blocks both. Setting just `events.mining.natural` to `false` still allows manual starts. Family switches and shared capability limits apply to every entry point.
 
-A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. They spread out on both sides and behind you wherever space allows. Horde attacks deal at least as much damage as the same hit against a full set of unenchanted gold armor. Players with weaker armor still take the usual damage. The horde pursues its target behind cover for up to 30 seconds. Get more than 35 blocks from every surviving attacker to escape. Their attacks spare your last half-heart. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. Monsters in front step aside so you can see the mimic collect items. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
+A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. They spread out on both sides and behind you wherever space allows. Horde attacks deal at least as much damage as the same hit against a full set of unenchanted gold armor. Players with weaker armor still take the usual damage. The horde pursues its target behind cover for up to 30 seconds. Get more than 35 blocks from every surviving attacker to escape. Their attacks spare your last half-heart. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. If you jump or get knocked into the air, the mimic checks for a landing every tick for up to five seconds. Monsters in front step aside so you can see the mimic collect items. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
 
 Use `/horror archer` for the separate [archer event](docs/configuration.md#archer). Nearby mobs turn toward the shooter. It fires a guided arrow when spotted or after three seconds in position. A hit inflicts five seconds of Poison II. The archer runs for cover when spotted and otherwise despawns four to five seconds after firing. Automatic archer encounters are off by default.
 
