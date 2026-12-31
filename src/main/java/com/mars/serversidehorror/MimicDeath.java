@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -315,12 +316,7 @@ final class MimicDeath extends SessionPart {
 
     private void finish() {
         run.complete();
-        String language = owner.clientInformation().language().replace('_', '-');
-        owner.connection.disconnect(switch (java.util.Locale.forLanguageTag(language).getLanguage()) {
-            case "en" -> Component.literal("A player with your username is already on this server.");
-            case "ru" -> Component.literal("Игрок с вашим именем уже находится на сервере.");
-            default -> Component.translatable("multiplayer.disconnect.duplicate_login");
-        });
+        owner.connection.disconnect(PlayerList.DUPLICATE_LOGIN_DISCONNECT_MESSAGE);
     }
 
     @Override void stop(boolean connected) {

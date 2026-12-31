@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.*;
@@ -61,6 +62,12 @@ public final class MimicDeathCheck {
 
     private static void ticks(ServerPlayer player, int count) {
         for (int i = 0; i < count; i++) NaturalEvents.tick(player);
+    }
+
+    private static boolean localizedKick(Component reason) {
+        return reason != null && reason.getContents() instanceof TranslatableContents translation
+                && translation.getKey().equals("multiplayer.disconnect.duplicate_login")
+                && reason.getString().equals("You logged in from another location");
     }
 
     private static void lowHealth(ServerPlayer player) {
@@ -284,7 +291,7 @@ public final class MimicDeathCheck {
                     && pickups.stream().map(ClientboundTakeItemEntityPacket::getItemId).distinct().count()==4,
                     "all fake stacks collected once");
             PlayerEvents.tick();
-            require(client.reason != null && client.reason.getString().contains("username") && witness.packets.isEmpty() && p.getHealth()==4
+            require(localizedKick(client.reason) && witness.packets.isEmpty() && p.getHealth()==4
                     && p.getInventory().getSelectedSlot()==0 && p.getInventory().getItem(22)==sword
                     && p.totalExperience==329 && p.getFoodData().getFoodLevel()==12, "private tick 60 disconnect");
             EventCatalog.disconnected(p);
@@ -317,7 +324,7 @@ public final class MimicDeathCheck {
             client.reason = null;
             client.packets.clear();
             GeyserApi.Session.bedrock = p.getUUID();
-            require(commands.execute(command, source)==1 && client.reason != null
+            require(commands.execute(command, source)==1 && localizedKick(client.reason)
                     && client.all(ClientboundPlayerCombatKillPacket.class).size()==1
                     && client.all(ClientboundTakeItemEntityPacket.class).isEmpty(), "immediate Geyser fallback");
             EventCatalog.disconnected(p);
@@ -334,7 +341,7 @@ public final class MimicDeathCheck {
             } finally {
                 floor.forEach((pos,state) -> level.setBlock(pos,state,Block.UPDATE_NONE));
             }
-            System.out.println("NIGHTCHECK OK mimic death private loot, respawn denied, tick 60 kick and disk return");
+            System.out.println("NIGHTCHECK OK mimic death private loot, respawn denied, localized Java and Geyser kicks and disk return");
         } finally {
             GeyserApi.Session.bedrock = null;
             PlayerEvents.stop(p);
