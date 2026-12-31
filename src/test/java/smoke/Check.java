@@ -116,7 +116,7 @@ public final class Check {
             var before=saved.cycle(player.getUUID());
             verify(dispatcher.execute("horror jumpscare",op)==0 && displays.isEmpty() && dust.isEmpty()
                     && saved.cycle(player.getUUID()).equals(before),"blocked flash preserves rotation");
-            PlayerEvents.tick(); // Start the replacement pair with a fresh visibility budget.
+            PlayerEvents.tick();
             player.setXRot(0);
             Session.unavailable=true;
             removals.clear();
@@ -124,6 +124,8 @@ public final class Check {
             verify(displays.size()>192,"Java fallback if the Geyser API throws");
             var first=displays.getFirst().getId();
             displays.clear();
+            PlayerEvents.tick(); // Spend a separate scan budget while the first mask is still live.
+            verify(removals.isEmpty(), "first mask still live before replacement");
             Session.unavailable=false;
             run(op,"jumpscare 4");
             verify(removals.size()==1 && removals.getFirst().entityIds().contains(first)
