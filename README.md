@@ -1,6 +1,6 @@
-# Night Signals 0.5.43 for Minecraft Java 26.3
+# Night Signals 0.5.44 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.43.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.44.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -35,7 +35,7 @@ Set `capabilities.worldEdits` to `false` to prevent shared placements and door o
 
 ## Backrooms
 
-[Backrooms](docs/backrooms.md) reads the verified Vanilla Backrooms 0.1.2 archive in `config`. All six levels keep the original spawn rooms and noclip exits. Level 0 has 36 room types. Breaking blocks gives no items or XP. Fatal damage returns you to your respawn point with your inventory and XP. Level 0 multirooms use Server Backrooms wall patterns. New rooms use the [server language](docs/backrooms.md#sign-language) on both sides of signs. With automatic travel enabled, sustained suffocation can send you to Level 0. Test in a fresh world with `/horror backrooms`, `/horror backrooms room` and `/horror backrooms leave`.
+[Backrooms](docs/backrooms.md) reads the verified Vanilla Backrooms 0.1.2 archive in `config`. All six levels keep the original spawn rooms and noclip exits. Everyone shares one temporary maze until the last player leaves. Take your gear with you. Each new visit resets all six levels and everything left behind. Level 0 has 36 template room types, four guide signs and a [hall east of spawn](docs/backrooms.md#the-bed-hall) that copies the area around visitors' respawn beds. Breaking blocks gives no items or XP. Fatal damage returns you to your respawn point with your inventory and XP. Level 0 multirooms use Server Backrooms wall patterns. New rooms use the [server language](docs/backrooms.md#sign-language) on both sides of signs. With automatic travel enabled, sustained suffocation can send you to Level 0. Try it with `/horror backrooms`, `/horror backrooms room` and `/horror backrooms leave`.
 
 ## Multiplayer events
 
