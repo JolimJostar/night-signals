@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.25` | 26.3 | [0.5.25](night-signals-26.3-0.5.25.jar) | Randomize peripheral flashes, favor visible shadows within 40 blocks and vary fake visitor death notices |
 | `v0.5.24` | 26.3 | [0.5.24](night-signals-26.3-0.5.24.jar) | Add private door and window knocks with a guaranteed response to investigation |
 | `v0.5.23` | 26.3 | [0.5.23](night-signals-26.3-0.5.23.jar) | Replace close-up jumpscares with peripheral and distant flashes that disappear instantly |
 | `v0.5.22` | 26.3 | [0.5.22](night-signals-26.3-0.5.22.jar) | Keep water splashes audible with Presence Footsteps and measure range from raised banks correctly |

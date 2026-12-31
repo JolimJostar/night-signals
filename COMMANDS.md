@@ -1,6 +1,6 @@
-# Night Signals 0.5.24 · singleplayer and server commands for 26.3
+# Night Signals 0.5.25 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.24.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.25.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -37,11 +37,11 @@ Try these in open space. Each [private flash](README.md#private-mask-displays) d
 
 | Command | What to watch for |
 | --- | --- |
-| `/horror jumpscare peripheral 3` | Bloodshot near the upper left or right edge for two full ticks. |
-| `/horror jumpscare distant 4` | Splinter about 12 blocks ahead for three full ticks. |
+| `/horror jumpscare peripheral 3` | Bloodshot at a random height and angle along the left or right edge for two full ticks. |
+| `/horror jumpscare distant 4` | Splinter at the darkest visible spot sampled 12 to 40 blocks away for three full ticks. |
 | `/horror target Alex jumpscare distant` | Only Alex sees the distant flash. |
 
-Use `/horror jumpscare` for a random design and placement. A number alone still randomizes placement. An explicit mode tries both sides and fails if neither is clear. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. A numbered command can repeat a design. It marks the design as seen in any active pool that includes it. Repeating a numbered command does not consume an additional slot in an unfinished cycle. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
+Use `/horror jumpscare` for a random design and placement. A number alone still randomizes placement. Peripheral flashes can try the opposite side or a different height. Distant flashes compare sky and block light in the direction you face. An explicit mode fails if the server cannot find a clear spot for the whole mask. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. A numbered command can repeat a design. It marks the design as seen in any active pool that includes it. Repeating a numbered command does not consume an additional slot in an unfinished cycle. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
 
 | Command | Design | Reveal |
 |---|---|---|

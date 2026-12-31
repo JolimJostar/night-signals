@@ -1,6 +1,6 @@
-# Night Signals 0.5.24 for Minecraft Java 26.3
+# Night Signals 0.5.25 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.24.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.25.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -204,9 +204,9 @@ The [mimic](docs/settings.md#mimic) has its own odds, timing and responses. A vi
 
 ## Jumpscare rotation
 
-Each visual scare picks one of two placements with equal odds. **Peripheral** flashes appear high to the left or right, about 42 degrees off aim. **Distant** flashes appear about 12 blocks away, slightly to one side. The mask stays fixed in the world when you turn. The server removes all its pieces together after two full ticks for peripheral flashes or three for distant flashes. At 20 ticks per second that is about 100 or 150 milliseconds. Commands allow the current partial tick to finish. Frame rate, field of view and network timing affect what you see.
+Each visual scare picks one of two placements with equal odds. **Peripheral** flashes vary in height and appear 37 to 43 degrees to the left or right. On the side of a held item, they appear higher to help keep them in view. **Distant** flashes appear 12 to 40 blocks away. The server samples up to 117 directions across your view and picks the darkest spot it finds with a clear line of sight to the whole mask. It uses block light and sky light in loaded terrain. Your exact field of view and shader settings are private to your client. The mask stays fixed in the world when you turn. The server removes all its pieces together after two full ticks for peripheral flashes or three for distant flashes. At 20 ticks per second that is about 100 or 150 milliseconds. Commands allow the current partial tick to finish. Frame rate, field of view and network timing affect what you see.
 
-Automatic scares wait for six steady ticks of position and camera direction. A blocked side can use the opposite side. Random placement can also try the other mode. If neither fits, the cue and visual wait together for up to 1,200 ticks by default. Manual commands try immediately and report a blocked view. Failed attempts and sound-only cues leave the rotation intact.
+Automatic scares wait for six steady ticks of position and camera direction. A blocked peripheral flash can move to the opposite side or change height. Random placement can also try the other mode. If neither fits, the cue and visual wait together for up to 1,200 ticks by default. Manual commands try immediately and report a blocked view. Failed attempts and sound-only cues leave the rotation intact.
 
 Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A successful numbered command counts the requested design toward the cycle if it belongs to the pool.
 
