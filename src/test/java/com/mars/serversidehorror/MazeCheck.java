@@ -209,10 +209,23 @@ final class MazeCheck {
                     require(dx*mark.facing().getStepX()+dz*mark.facing().getStepZ()==0,"wall skew");
                     angle=Math.toRadians(mark.facing().toYRot());
                 }
-                if (mark.arrow(false).equals("<---")) angle+=Math.PI;
-                double ax=Math.cos(angle),az=Math.sin(angle);
-                require(dx*ax+dz*az>0 && Math.abs(dx*az-dz*ax)<.5*(Math.abs(ax)+Math.abs(az)),
-                        "arrow misses drop "+mark);
+                for (int side=0;side<(mark.facing()==null ? 2 : 1);side++) {
+                    double yaw=angle+side*Math.PI+(mark.arrow(side==1).equals("<---") ? Math.PI : 0);
+                    double ax=Math.cos(yaw),az=Math.sin(yaw);
+                    // Independently intersect the ray with both open intervals of the drop square.
+                    double enter=0,leave=Double.POSITIVE_INFINITY;
+                    if (Math.abs(ax)<1e-10) require(dx==0,"wrong column");
+                    else {
+                        enter=Math.max(enter,dx/ax-.5/Math.abs(ax));
+                        leave=Math.min(leave,dx/ax+.5/Math.abs(ax));
+                    }
+                    if (Math.abs(az)<1e-10) require(dz==0,"wrong row");
+                    else {
+                        enter=Math.max(enter,dz/az-.5/Math.abs(az));
+                        leave=Math.min(leave,dz/az+.5/Math.abs(az));
+                    }
+                    require(enter+1e-8<leave,"arrow misses drop "+mark);
+                }
             }
         }
         System.out.println("NIGHTCHECK OK direct markers "+signs+" wall "+walls+" diagonal "+diagonal+" torches "+torches+" bands "+Arrays.toString(bands));

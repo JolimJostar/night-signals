@@ -193,7 +193,8 @@ final class LobbyRoutes {
                 double angle=Math.toRadians(rotation*22.5);
                 double cos=Math.cos(angle),sin=Math.sin(angle);
                 // Move the sign site instead of rounding the arrow past the target block.
-                if (Math.abs(dx*sin-dz*cos) >= .5*(Math.abs(sin)+Math.abs(cos))) continue;
+                // A 45-degree ray with |dx| and |dz| one apart only touches a corner.
+                if (Math.abs(dx*sin-dz*cos) + 1e-7 >= .5*(Math.abs(sin)+Math.abs(cos))) continue;
                 if (!open.get((w+Integer.signum(dz))*SIDE+u+Integer.signum(dx))) continue;
                 if (face!=null && face.getStepX()*dx+face.getStepZ()*dz==0) {
                     signs.add(new Mark(new BlockPos(x,3,z),exit,rotation,face,false));
