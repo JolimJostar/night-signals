@@ -191,6 +191,8 @@ public final class Jumpscares extends SessionPart {
             .collect(Collectors.toUnmodifiableMap(Design::id, d -> new ScareMask(d.points)));
 
     private static ScareMask.Flash placement(EventRun run, int number, Mode requested) {
+        // A pending request can cross the blackout boundary while waiting for a steady view.
+        if (run.blackout()) requested = Mode.DISTANT;
         var mask = MASKS.get(number);
         boolean edge = requested == Mode.RANDOM ? run.random.nextBoolean() : requested == Mode.PERIPHERAL;
         boolean bedrock = GeyserPlayers.isBedrock(run.player.getUUID());

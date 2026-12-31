@@ -52,6 +52,8 @@ final class Overstay extends SessionPart {
         return false;
     }
 
+    boolean blackout() { return lights != null && age >= 1200; }
+
     boolean escalated() { return run != null && age >= 1800; }
 
     boolean flashDue() {

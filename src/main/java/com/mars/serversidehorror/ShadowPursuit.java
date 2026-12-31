@@ -32,7 +32,8 @@ final class ShadowPursuit {
     private double stride;
     int age, blocked;
     private int phases;
-    private BlockPos barrier, goal;
+    private BlockPos barrier, goal, entrance;
+    private final BlockPos origin;
     private boolean phasing;
 
     ShadowPursuit(ServerPlayer target) {
@@ -43,7 +44,9 @@ final class ShadowPursuit {
             uuids[i] = UUID.randomUUID();
         }
         forward = Vec3.directionFromRotation(0,target.getYRot());
+        origin = target.blockPosition();
         feet = spawn();
+        entrance = approachPoint();
         face();
         PrivateSound.sound(target,target.blockPosition(),SoundEvents.AMBIENT_CAVE.value(),SoundSource.AMBIENT,1,1);
     }
@@ -90,13 +93,25 @@ final class ShadowPursuit {
         return center.subtract(forward.scale(12));
     }
 
+    // A hidden start alone can produce a whole pursuit behind a stationary viewer.
+    // Route the first leg through the open floor in front of them before closing in.
+    private BlockPos approachPoint() {
+        BlockPos last = null;
+        for (int i=1;i<=16;i++) {
+            var p = BlockPos.containing(target.position().add(forward.scale(i*.5)));
+            if (!floor(p)) break;
+            if (i>=8) last = p;
+        }
+        return last;
+    }
+
     private record Node(BlockPos pos, Node prev, int cost, int estimate) {}
     private static int distance(BlockPos p,BlockPos q) { return p.distManhattan(q); }
 
     // Try doorways and detours before haunting a wall. Unreachable targets lead to the closest open tile.
-    private boolean plan() {
+    private boolean plan(BlockPos destination) {
         path.clear();
-        goal = target.blockPosition();
+        goal = destination;
         var start = BlockPos.containing(feet);
         var open = new PriorityQueue<Node>(Comparator.comparingInt(Node::estimate)
                 .thenComparingInt(n -> -n.cost()));
@@ -110,7 +125,7 @@ final class ShadowPursuit {
             if (best.pos.equals(goal)) break;
             for (var d : Direction.Plane.HORIZONTAL) {
                 var p = n.pos.relative(d);
-                if (!seen.add(p) || !floor(p)) continue;
+                if (!seen.add(p) || (entrance!=null && p.distSqr(origin)<9) || !floor(p)) continue;
                 open.add(new Node(p,n,n.cost+1,n.cost+1+distance(p,goal)));
             }
         }
@@ -159,7 +174,15 @@ final class ShadowPursuit {
             }
             return;
         }
-        if (goal==null || age%10==0 || !path.isEmpty() && !floor(path.peekFirst())) reachable = plan();
+        // Abandon the detour if the player moves, the route closes or the waypoint is reached.
+        if (entrance!=null && (!target.blockPosition().equals(origin) || age>=300
+                || goal!=null && path.isEmpty())) {
+            entrance = goal = null;
+        }
+        if (goal==null || (entrance==null && age%10==0) || (!path.isEmpty() && !floor(path.peekFirst()))) {
+            if (entrance!=null && !plan(entrance)) entrance=null;
+            reachable = entrance!=null || plan(target.blockPosition());
+        }
         if (reachable && blocked>0) cancelBarrier();
         if (!path.isEmpty()) {
             var next = Vec3.atBottomCenterOf(path.peekFirst());

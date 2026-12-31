@@ -141,6 +141,11 @@ public final class EventCatalog {
         return maze.trip.clocks.computeIfAbsent(player.getUUID(), unused -> new MazeClock(PlayerEvents.random(player)));
     }
 
+    static boolean blackout(ServerPlayer player) {
+        var room = Overstay.KEY.find(player);
+        return room != null && room.blackout();
+    }
+
     // The room effect reports only timing. The normal dispatcher owns all mask requests.
     static boolean overstay(EventRuntime runtime) {
         if (BackroomsLevel.current(runtime.level) != BackroomsLevel.LOBBY
@@ -148,7 +153,7 @@ public final class EventCatalog {
         var room = Overstay.KEY.of(runtime.player);
         if (room.advance() && !runtime.has(OVERSTAY)) runtime.request(OVERSTAY, EventCause.NATURAL);
         if (room.flashDue() && !runtime.has(JUMPSCARE))
-            runtime.request(scare(0, Jumpscares.Mode.RANDOM), EventCause.NATURAL);
+            runtime.request(scare(0, Jumpscares.Mode.DISTANT), EventCause.NATURAL);
         return room.escalated();
     }
 
