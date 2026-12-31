@@ -29,7 +29,7 @@ public final class ManualCommands {
             Hauntings: bedsign (real sign), chest (private lid), reopen (real door), stare [watcher] (nearby mobs)
             TAB: join [name] [seconds] [silent|normal], leave <name>, visitor
             Private sequences · chain <void|dimension|other_you|last_message> [name], chain stop
-            Sound & vision: door, steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
+            Sound & vision: door, knock [door|window], steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: jumpscare [peripheral|distant] [1|3|4|6|7]. Customize with jumpscare pool.
             Hazards: dungeon, bedrock
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
@@ -43,7 +43,7 @@ public final class ManualCommands {
             Странности · bedsign (настоящая табличка), chest (крышка сундука), reopen (открыть дверь), stare [watcher] (взгляд мобов)
             Список TAB · join [имя] [секунды] [silent|normal], leave <имя>, visitor
             Личные события · chain <void|dimension|other_you|last_message> [имя], chain stop
-            Звуки и эффекты · door, steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
+            Звуки и эффекты · door, knock [door|window], steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [peripheral|distant] [1|3|4|6|7]. Выбор набора · jumpscare pool
             Опасности · dungeon, bedrock
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
@@ -126,6 +126,8 @@ public final class ManualCommands {
                     watch(c, route, id, StringArgumentType.getString(c, "name"), mode)));
             case STARE -> node.then(literal("watcher").executes(c -> route.start(c,
                     EventCatalog.testStare(c.getSource()))));
+            case KNOCKING -> node.then(literal("door").executes(c -> route.start(c, EventCatalog.knock(Knocking.Source.DOOR))))
+                    .then(literal("window").executes(c -> route.start(c, EventCatalog.knock(Knocking.Source.WINDOW))));
             case SPLASH -> node.then(literal("splash").executes(c -> route.start(c, EventCatalog.action(id))));
             case JUMPSCARE -> {
                 for (var mode : Jumpscares.Mode.values()) {

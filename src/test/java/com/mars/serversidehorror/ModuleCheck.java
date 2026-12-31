@@ -124,6 +124,7 @@ public final class ModuleCheck {
             case MINING -> List.of("fakeMining @s");
             case STEPS -> List.of("fakeSteps @s");
             case SPRINT -> List.of("fakeSprint @s");
+            case KNOCKING -> List.of("horror knock door", "horror knock window");
             case SPLASH -> List.of("horror sound splash");
             case FIRE -> List.of("startRandomFire @s 10");
             case LEGACY_SOUND -> List.of("playScarySound @s 4");

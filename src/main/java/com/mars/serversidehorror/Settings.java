@@ -98,7 +98,7 @@ final class Settings {
                     id.oneIn > 0 ? r.odds("oneIn", id.oneIn) : 0,
                     id.automatic() && r.flag("worldGrace", true),
                     player && id.automatic() && r.flag("personalGrace", active),
-                    id.personal() && id.automatic() ? r.integer("cooldownSeconds", id == STUCK_DOOR ? 1800 : 0, 0, 86400) : 0,
+                    id.personal() && id.automatic() ? r.integer("cooldownSeconds", id == STUCK_DOOR || id == KNOCKING ? 1800 : 0, 0, 86400) : 0,
                     Settings.dimensions(r, "dimensions"), Settings.dimensions(r, "excludedDimensions"),
                     Tuning.read(id, r));
         }

@@ -221,6 +221,7 @@ final class ConfigReference {
             case STEPS -> "Play a nearby walk along a fixed path";
             case SPRINT -> "Rush up behind the viewer, following turns and movement";
             case MIMIC -> "Echo the viewer's real step rhythm";
+            case KNOCKING -> "Knock at a door or window and always respond when the listener investigates";
             case SPLASH -> "Play a private splash at an open water surface";
             case LEGACY_SOUND -> "Play a sound from a list with /playScarySound";
             case BEDROCK -> "Move to an Overworld bedrock platform";
@@ -243,7 +244,7 @@ final class ConfigReference {
             case "oneIn" -> "Roll once per eligible trigger. Zero skips this roll only";
             case "worldGrace" -> "Honor graceDays for natural starts";
             case "personalGrace" -> "Apply the personal break when this event ends a sequence";
-            case "cooldownSeconds" -> "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door";
+            case "cooldownSeconds" -> "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking";
             case "dimensions" -> "Eligible source dimensions. Empty allows all";
             case "excludedDimensions" -> "Always refuse these source dimensions, even when listed above";
             default -> throw new AssertionError("Unexplained rule " + key);
@@ -299,6 +300,8 @@ final class ConfigReference {
                     : "Sound volume multiplier. Zero mutes this layer";
             case "pitch" -> "Sound pitch multiplier";
             case "timeoutTicks" -> "Deadline for this pending request or timed effect";
+            case "investigationTicks" -> "Time to approach, watch or open the source after the first knock";
+            case "minResponseTicks", "maxResponseTicks" -> "Delay after investigation before the private response";
             case "range" -> "Maximum distance to the eligible block";
             case "openSound", "closeSound" -> "Play this lid sound without changing the lid animation";
             case "alternatePitch" -> "Pitch on every second knock";

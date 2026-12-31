@@ -132,6 +132,11 @@ final class EventRuntime {
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
         if (live.isEmpty()) return null;
+        if (id == KNOCKING && (!idle(null) || has(STUCK_DOOR) || has(CHEST) || has(DOOR_REOPEN)
+                || live.stream().anyMatch(run -> run.id.family == Family.WATCHERS)))
+            return "Another encounter is active.";
+        if (has(KNOCKING) && (id == STUCK_DOOR || id == CHEST || id == DOOR_REOPEN || id.family == Family.WATCHERS))
+            return "Another encounter is active.";
         if (id.family == Family.MOVEMENT && (has(STEPS) || has(SPRINT) || has(MIMIC))) return "Footsteps already active.";
         if (cause == NATURAL && id.needsIdle() && !idle(null)) return "Another encounter is active.";
         if (cause == NATURAL && queued(id)) return "Event already pending.";

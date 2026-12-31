@@ -640,6 +640,25 @@
       "excludedDimensions": [],
       "tuning": {}
     },
+    "knocking": {
+      "enabled": true,
+      "manual": true,
+      "natural": true,
+      "oneIn": 120000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 1800,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {
+        "minDistance": 4,
+        "maxDistance": 12,
+        "investigationTicks": 400,
+        "minResponseTicks": 20,
+        "maxResponseTicks": 80,
+        "volume": 0.8
+      }
+    },
     "bedrock": {
       "enabled": true,
       "manual": true,

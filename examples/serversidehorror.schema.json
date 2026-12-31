@@ -367,7 +367,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -496,7 +496,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -732,7 +732,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -921,7 +921,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -1240,7 +1240,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -1544,7 +1544,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -1849,7 +1849,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -2278,7 +2278,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -2393,7 +2393,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -2782,7 +2782,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -2922,7 +2922,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3038,7 +3038,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3478,7 +3478,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3592,7 +3592,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3701,7 +3701,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3789,7 +3789,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3870,7 +3870,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -3951,7 +3951,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -4032,7 +4032,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -4064,6 +4064,122 @@
           },
           "additionalProperties": false,
           "description": "Place a real sign with one of the player’s own messages at the foot of their respawn bed"
+        },
+        "knocking": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow self tests and operator commands"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 120000,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 1800,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {
+                "minDistance": {
+                  "type": "integer",
+                  "minimum": 4,
+                  "maximum": 12,
+                  "default": 4,
+                  "description": "Eligible distance in blocks"
+                },
+                "maxDistance": {
+                  "type": "integer",
+                  "minimum": 4,
+                  "maximum": 12,
+                  "default": 12,
+                  "description": "Eligible distance in blocks"
+                },
+                "investigationTicks": {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 1200,
+                  "default": 400,
+                  "description": "Time to approach, watch or open the source after the first knock"
+                },
+                "minResponseTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200,
+                  "default": 20,
+                  "description": "Delay after investigation before the private response"
+                },
+                "maxResponseTicks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200,
+                  "default": 80,
+                  "description": "Delay after investigation before the private response"
+                },
+                "volume": {
+                  "type": "number",
+                  "minimum": 0.0,
+                  "maximum": 4.0,
+                  "default": 0.8,
+                  "description": "Sound volume multiplier. Zero mutes this layer"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Knock at a door or window and always respond when the listener investigates"
         },
         "bedrock": {
           "type": "object",
@@ -4105,7 +4221,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -4186,7 +4302,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -4475,7 +4591,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 1800,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -4631,7 +4747,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",
@@ -5130,7 +5246,7 @@
               "minimum": 0,
               "maximum": 86400,
               "default": 0,
-              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door"
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
             },
             "dimensions": {
               "type": "array",

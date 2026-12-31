@@ -38,6 +38,8 @@ enum EventId {
 
     BED_SIGN       (TICK,      HAUNTINGS, EDIT, "bedsign",    null,                   720_000),
 
+    KNOCKING       (TICK,      SOUNDS,    PRIVATE, "knock",    null,                   120_000),
+
     BEDROCK        (JOIN,      HAZARDS,   RELOCATE, "bedrock",  "joining_on_bedrock",      70),
     DUNGEON        (JOIN,      HAZARDS,   RELOCATE, "dungeon",  "joining_in_dungeon",     140),
     FIRE           (WAKE,      HAZARDS,   EDIT, "fire",     "burn_down_house",        100, "startRandomFire"),
@@ -109,7 +111,7 @@ enum EventId {
             default -> false;
         };
     }
-    boolean needsIdle() { return chain() || this == CHEST || this == BED_SIGN || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
-    boolean pausesPacing() { return chain() || this == STUCK_DOOR || this == CHEST || this == STARE; }
+    boolean needsIdle() { return chain() || this == KNOCKING || this == CHEST || this == BED_SIGN || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
+    boolean pausesPacing() { return chain() || this == KNOCKING || this == STUCK_DOOR || this == CHEST || this == STARE; }
     boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 }

@@ -1,6 +1,6 @@
-# Night Signals 0.5.23 for Minecraft Java 26.3
+# Night Signals 0.5.24 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.23.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.24.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -52,6 +52,14 @@ The group looks at an empty spot if the Watcher is unavailable. The ending stays
 **Night Signals lightning is cosmetic.** A bolt strikes at your feet under open sky. Nearby players can see the flash and hear the thunder. The strike cannot hurt players or mobs, start fires, activate lightning rods or change copper. Natural lightning still behaves normally.
 
 Use `/horror stop` in game to clear your own events. Use `/horror stop all` or the console command `horror stop` to clear everyone's events and release long night. Neither command rolls back world edits or resets jumpscare rotations.
+
+## Knocking
+
+A closed wooden door or a window 4–12 blocks away can sound as if someone is outside. Run `/horror knock door` or `/horror knock window` to try it. Use a window at head height with dry standing room on the other side. Natural knocks roll once in 120,000 eligible ticks and have a 30-minute personal cooldown.
+
+You have 20 seconds from the first knock. Come within three blocks, aim at the source for 0.75 seconds, or open the door. Investigation guarantees one private response 1–4 seconds later, even if the source disappears during that delay. If you ignore it, the knocking dies away.
+
+An unseen chest may open for 3–7 seconds, a different door may swing, footsteps may cross the room, mining may sound below you, or another window or door may answer. Turn quickly to catch a lid or a door moving. The server never changes blocks, redstone or inventories. When the room offers no other option, you still hear footsteps. Stopping the event or leaving the session cancels pending effects. See [knocking settings](docs/settings.md#knocking).
 
 ## Stuck doors
 

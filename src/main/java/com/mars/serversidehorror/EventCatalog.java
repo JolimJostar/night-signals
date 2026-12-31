@@ -45,6 +45,7 @@ public final class EventCatalog {
             case STEPS -> Footsteps::request;
             case SPRINT -> SprintSteps::request;
             case MIMIC -> MimicSteps::request;
+            case KNOCKING -> run -> Knocking.request(run, Knocking.Source.ANY);
             case SPLASH -> WaterSplash::request;
             case BEDROCK -> BedrockPlatform::request;
             case DUNGEON -> DungeonEntry::request;
@@ -55,6 +56,10 @@ public final class EventCatalog {
             case LEGACY_SOUND -> SoundList::request;
             case DOOR_UNLOAD -> run -> run.fail("Only available from a world hook.");
         };
+    }
+
+    static Binding knock(Knocking.Source source) {
+        return new Binding(KNOCKING, run -> Knocking.request(run, source));
     }
 
     static boolean canCollect(EventId id, ServerPlayer player) {
@@ -144,6 +149,8 @@ public final class EventCatalog {
     }
 
     public static boolean blockDoor(ServerPlayer player, BlockPos pos, BlockState state) {
+        var knock = Knocking.KEY.find(player);
+        if (knock != null) knock.usedDoor(pos);
         return StuckDoor.blockDoor(player, pos, state,
                 () -> EventRuntime.of(player).request(STUCK_DOOR, EventCause.NATURAL).started());
     }

@@ -1,6 +1,6 @@
-# Night Signals 0.5.23 · singleplayer and server commands for 26.3
+# Night Signals 0.5.24 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.23.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.24.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -59,6 +59,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 |---|---|
 | `/horror jumpscare` | Draw a design from your shuffle pool. Look into open space. |
 | `/horror bedsign` | Write a nonblank sign and set your spawn at a bed. Leave the next block past its foot clear over a solid floor. Place a real, shared oak sign with a random message from your own history. Operators can use `/horror target <player> bedsign` for that player's bed and writing. |
+| `/horror knock [door\|window]` | Knock at a closed wooden door or a head-height window 4–12 blocks away. Within 20 seconds, approach within three blocks, aim for 0.75 seconds or open the door to guarantee a private response. Try `/horror target Alex knock window` for another player. |
 | `/horror chest` | Stand within six blocks with an unused ordinary chest behind you. Turn quickly to see its private lid close after 1.5 seconds. |
 | `/horror steps` | Seven [walking steps](README.md#footsteps) approach along a fixed line on flat ground. |
 | `/horror sprint` | Six fast steps approach from eight to three blocks behind you. Turn or move to hear them follow. Use `/fakeSprint <targets>` for other players. |

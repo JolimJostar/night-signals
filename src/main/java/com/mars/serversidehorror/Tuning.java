@@ -28,6 +28,7 @@ interface Tuning {
             case JUMPSCARE -> new Scare(r);
             case LIGHTNING -> new Bolt(r);
             case STARE -> new Stare(r);
+            case KNOCKING -> new Knock(r);
             case SPLASH -> new Splash(r);
             case BREAK_TORCHES, REPLACE_TORCHES -> new Torches(id, r);
             case LEAVES -> new Leaves(r);
@@ -40,6 +41,16 @@ interface Tuning {
         };
     }
 
+
+    record Knock(Range distance, int investigationTicks, Range response, float volume) implements Tuning {
+        Knock(ConfigReader r) {
+            this(new Range(r, "Distance", 4, 12, 4, 12), r.integer("investigationTicks", 400, 15, 1200),
+                    new Range(r, "ResponseTicks", 20, 80, 1, 200), r.volume("volume", 0.8));
+        }
+        @Override public String unavailable(Settings.Capabilities caps) {
+            return volume == 0 ? "Private sounds disabled." : null;
+        }
+    }
 
     record Plain() implements Tuning {}
 

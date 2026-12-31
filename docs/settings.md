@@ -74,7 +74,7 @@ Dimension arrays accept namespaced identifiers such as `minecraft:overworld`.
 | `oneIn` | integer 0 to 2147483647 | Roll once per eligible trigger. Zero skips this roll only |
 | `worldGrace` | boolean | Honor graceDays for natural starts |
 | `personalGrace` | boolean | Apply the personal break when this event ends a sequence |
-| `cooldownSeconds` | integer 0 to 86400 | Automatic reuse delay. Defaults to 0, or 1800 for stuck_door |
+| `cooldownSeconds` | integer 0 to 86400 | Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking |
 | `dimensions` | up to 4096 items from text | Eligible source dimensions. Empty allows all |
 | `excludedDimensions` | up to 4096 items from text | Always refuse these source dimensions, even when listed above |
 | `selfCommand` | boolean | Allow the self command and its variants |
@@ -545,6 +545,23 @@ Use `events.last_message.tuning` for these settings.
 Place a real sign with one of the player’s own messages at the foot of their respawn bed.
 
 Fields under `events.bed_sign` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+## knocking
+
+Knock at a door or window and always respond when the listener investigates.
+
+Fields under `events.knocking` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+Use `events.knocking.tuning` for these settings.
+
+| Key | Default | Accepted | Meaning |
+| --- | --- | --- | --- |
+| `minDistance` | `4` | integer 4 to 12 | Eligible distance in blocks |
+| `maxDistance` | `12` | integer 4 to 12 | Eligible distance in blocks |
+| `investigationTicks` | `400` | integer 15 to 1200 | Time to approach, watch or open the source after the first knock |
+| `minResponseTicks` | `20` | integer 1 to 200 | Delay after investigation before the private response |
+| `maxResponseTicks` | `80` | integer 1 to 200 | Delay after investigation before the private response |
+| `volume` | `0.8` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 
 ## bedrock
 

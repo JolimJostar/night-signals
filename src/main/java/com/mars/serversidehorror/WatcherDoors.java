@@ -5,10 +5,8 @@ import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -79,14 +77,6 @@ final class WatcherDoors extends SessionPart {
         return null;
     }
 
-    private void show(BlockPos pos, BlockState lower, float volume) {
-        owner.connection.send(new ClientboundBlockUpdatePacket(pos,lower));
-        owner.connection.send(new ClientboundBlockUpdatePacket(pos.above(),lower.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER)));
-        var type=((DoorBlock)lower.getBlock()).type();
-        PrivateSound.sound(owner,pos,lower.getValue(DoorBlock.OPEN) ? type.doorOpen() : type.doorClose(),
-                SoundSource.BLOCKS, volume, 1f);
-    }
-
     // Refresh while any watcher is crossing. Allow the viewer's movement
     // interpolation to finish before swinging the door shut behind it.
     boolean cross(BlockPos pos, Direction.Axis travel, WatcherOptions options) {
@@ -97,7 +87,7 @@ final class WatcherDoors extends SessionPart {
         if (opening==null || opening.original!=state) {
             opening = new Opening(state, options.doorVolume());
             openings.put(pos,opening);
-            show(pos, state.setValue(DoorBlock.OPEN, true), opening.volume);
+            PrivateBlocks.door(owner,pos, state.setValue(DoorBlock.OPEN, true), opening.volume);
         }
         opening.ticks = Math.max(opening.ticks, options.doorHoldTicks());
         return true;
@@ -108,10 +98,9 @@ final class WatcherDoors extends SessionPart {
         // A real player or redstone may have changed either half during flight.
         if (sound && level.getBlockState(pos)==opening.original &&
                 level.getBlockState(pos.above())==opening.original.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER)) {
-            show(pos, opening.original, opening.volume);
+            PrivateBlocks.door(owner,pos, opening.original, opening.volume);
         } else {
-            owner.connection.send(new ClientboundBlockUpdatePacket(level,pos));
-            owner.connection.send(new ClientboundBlockUpdatePacket(level,pos.above()));
+            PrivateBlocks.restoreDoor(owner,pos);
         }
     }
 

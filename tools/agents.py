@@ -24,6 +24,7 @@ AREAS = {
     "steps": java("Footsteps"),
     "sprint": java("SprintSteps"),
     "mimic": java("MimicSteps"),
+    "knocking": java("Knocking KnockSites", "KnockingCheck"),
     "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
     "particles": java("Jumpscares ScareMask mixin/DisplayAccessor mixin/TextDisplayAccessor") + ["src/main/resources/night-signals-masks.json"],
     "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
@@ -34,7 +35,7 @@ AREAS = {
         "src/main/resources/night-signals-chat.json", "src/main/resources/night-signals-ru.json"],
     "profiles": java("Profiles ProfileStore PlayerMemory", "PlayerMemoryCheck"),
     "bed-sign": java("BedSign SignHistory mixin/SignTextMixin", "BedSignCheck"),
-    "hauntings": java("ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
+    "hauntings": java("PrivateBlocks ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
     "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
                        "mixin/InteractionAccessor", "StuckDoorCheck"),
     "edits": java(tests="EditCheck"),

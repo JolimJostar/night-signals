@@ -1,7 +1,6 @@
 package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -86,22 +85,13 @@ final class ChestLid extends SessionPart {
                 "Встаньте спиной к свободному сундуку на расстоянии до " + r + " блоков."));
     }
 
-    private void lid(BlockPos pos, int count) {
-        owner.connection.send(new ClientboundBlockEventPacket(pos,Blocks.CHEST,ChestBlock.EVENT_SET_OPEN_COUNT,count));
-    }
-
     private void openChest() {
         openTicks=options().openTicks();
-        lid(chest.first,1);
-        if (chest.second!=null) lid(chest.second,1);
+        PrivateBlocks.lid(owner,chest.first,1);
+        if (chest.second!=null) PrivateBlocks.lid(owner,chest.second,1);
         if (options().openSound()) PrivateSound.sound(owner,chest.first,((ChestBlock)Blocks.CHEST).getOpenChestSound(),
                 SoundSource.BLOCKS, options().volume(), options().pitch());
         run.start();
-    }
-
-    private void restore(BlockPos pos) {
-        if (level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.CHEST))
-            lid(pos,ChestBlockEntity.getOpenCount(level,pos));
     }
 
     @Override void stop(boolean connected) {
@@ -115,8 +105,8 @@ final class ChestLid extends SessionPart {
 
     private void clearChest() {
         if (openTicks>0 && owner.level()==level) {
-            restore(chest.first);
-            if (chest.second!=null) restore(chest.second);
+            PrivateBlocks.restoreLid(owner,chest.first);
+            if (chest.second!=null) PrivateBlocks.restoreLid(owner,chest.second);
         }
         openTicks=waiting=0;
         chest=null;
