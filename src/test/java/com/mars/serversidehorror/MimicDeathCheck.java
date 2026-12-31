@@ -24,6 +24,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -126,34 +127,48 @@ public final class MimicDeathCheck {
         require(offset.dot(forward) < 0 && offset.length() > 2
                 && offset.normalize().dot(Vec3.directionFromRotation(0, mimic.getYRot())) < -.99,
                 "strike from behind or to the side facing victim");
-        var targets = new java.util.HashMap<Integer, Vec3>();
+        var targets = new java.util.HashMap<Integer, ClientboundAddEntityPacket>();
+        var origin = client.player.getEyePosition().add(0, -.3f, 0);
         for (var spawn : spawns) if (spawn.getType() == EntityTypes.ITEM) {
-            require(spawn.getMovement().horizontalDistanceSqr() == 0, "no horizontal drift");
-            targets.put(spawn.getId(), position(spawn));
+            var velocity = spawn.getMovement();
+            require(position(spawn).distanceTo(origin) < .001 && Math.abs(velocity.y - .2) < .001
+                    && velocity.horizontalDistance() <= .501, "vanilla death scatter starts at the victim");
+            targets.put(spawn.getId(), spawn);
         }
-        require(targets.size() == stacks && targets.values().stream().distinct().count() == stacks,
-                "separate landing spots");
+        require(targets.size() == stacks, "one private item per stack");
+        if (stacks > 30) {
+            require(targets.values().stream().anyMatch(d -> d.getMovement().dot(forward) < -.1)
+                    && targets.values().stream().anyMatch(d -> d.getMovement().dot(forward) > .1),
+                    "scatter both behind and ahead");
+        }
         var codec = new VecDeltaCodec();
         codec.setBase(position(mimic));
-        var steps = new ArrayList<Vec3>();
+        int strides = 0;
         for (var packet : client.packets) {
             if (packet instanceof ClientboundMoveEntityPacket.PosRot move) {
                 var next = move.getPositionDelta().decode(codec).endPosition();
                 var delta = next.subtract(codec.getBase());
-                require(delta.length() > .2 && delta.length() < .29
+                require(delta.length() > 0 && delta.length() < .29
                         && delta.normalize().dot(Vec3.directionFromRotation(0, move.getYRot())) > .99,
-                        "sprint stride and heading " + delta);
+                        "grounded stride and heading " + delta);
                 codec.setBase(next);
-                steps.add(next);
+                strides++;
             } else if (packet instanceof ClientboundTakeItemEntityPacket take) {
-                var target = targets.remove(take.getItemId());
-                require(take.getPlayerId() == mimic.getId() && target != null
-                        && codec.getBase().subtract(target).horizontalDistanceSqr() < .36
-                        && steps.stream().anyMatch(s -> s.subtract(target).horizontalDistanceSqr() < .000001),
-                        "mimic reached this exact drop before pickup");
+                var drop = targets.remove(take.getItemId());
+                require(take.getPlayerId() == mimic.getId() && drop != null && drop.getMovement().dot(forward) > 0,
+                        "pickup belongs to one forward drop");
             }
         }
-        require(targets.isEmpty() && steps.size() >= stacks, "all stacks collected on foot");
+        require(strides > 0 && strides < 38 && codec.getBase().subtract(client.player.position()).normalize()
+                .dot(forward) > .9, "short run finishes in view regardless of inventory");
+        if (stacks > 30) require(!targets.isEmpty() && targets.size() < stacks, "nearby subset collected");
+        var heads = client.all(ClientboundRotateHeadPacket.class);
+        var turns = client.all(ClientboundMoveEntityPacket.Rot.class);
+        require(!turns.isEmpty() && !heads.isEmpty(), "stationary turn");
+        var gaze = Vec3.directionFromRotation(turns.getLast().getXRot(), heads.getLast().getYHeadRot());
+        var eyes = codec.getBase().add(0, client.player.getEyeHeight(), 0);
+        require(gaze.dot(client.player.getEyePosition().subtract(eyes).normalize()) > .999,
+                "final gaze fixed on camera");
     }
 
     public static void run(CommandSourceStack op, BlockPos at) throws Exception {
@@ -175,6 +190,13 @@ public final class MimicDeathCheck {
             p.snapTo(at, 0, 0);
             p.setOnGround(true);
             witness.player.snapTo(at.west(2), 0, 0);
+            var probe = new ItemEntity(level, p.getX() + 1.40, p.getY(), p.getZ(),
+                    new ItemStack(Items.GOLD_INGOT), 0, 0, 0);
+            require(MimicDeath.withinReach(p, probe), "overlap at the edge of vanilla pickup reach");
+            probe.setPos(p.getX() + 1.45, p.getY(), p.getZ());
+            require(!MimicDeath.withinReach(p, probe), "outside vanilla pickup reach");
+            probe.setPos(p.getX(), p.getY() - 1, p.getZ());
+            require(!MimicDeath.withinReach(p, probe), "no pickup one block below");
             var command = "horror mimicdeath";
             config.isolate(MIMIC_DEATH).set("graceDays", -1).apply();
             require(commands.execute(command, source) == 0, "healthy rejected");
@@ -188,7 +210,10 @@ public final class MimicDeathCheck {
             for (int i=1;i<=3;i++) level.setBlock(edge.below(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
             require(commands.execute(command, source) == 0, "void column");
             for (int i=1;i<=3;i++) level.setBlock(edge.below(i), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+            client.packets.clear();
             require(commands.execute(command, source) == 1 && MimicDeath.active(p), "forced mimic " + EventRuntime.of(p).lastFailure(MIMIC_DEATH) + " at " + p.position() + " ground " + p.onGround());
+            for (int i = 0; i < 59; i++) PlayerEvents.tick();
+            checkRun(client, 0);
             require(commands.execute("horror stop", source) == 1 && !MimicDeath.active(p)
                     && !MimicDeath.rejoin(p) && client.all(ClientboundContainerClosePacket.class).size()==1
                     && client.all(ClientboundPlayerInfoRemovePacket.class).size()==1, "stop dismisses death and cancels return");
@@ -215,15 +240,22 @@ public final class MimicDeathCheck {
             p.snapTo(at, 37, 0);
             p.setOnGround(true);
             client.packets.clear();
+            PlayerEvents.of(p).random = RandomSource.create(384);
             require(commands.execute(command, source) == 1, "full inventory run " + EventRuntime.of(p).lastFailure(MIMIC_DEATH));
-            for (int i = 0; i < 59; i++) PlayerEvents.tick();
+            for (int i = 0; i < 39; i++) PlayerEvents.tick();
+            require(client.all(ClientboundTakeItemEntityPacket.class).isEmpty()
+                    && client.all(ClientboundMoveEntityPacket.Rot.class).isEmpty(), "no early pickup or stare");
+            for (int i = 39; i < 50; i++) PlayerEvents.tick();
+            int turns = client.all(ClientboundRotateHeadPacket.class).size();
+            for (int i = 50; i < 59; i++) PlayerEvents.tick();
+            require(client.all(ClientboundRotateHeadPacket.class).size() == turns, "hold eye contact until kick");
             checkRun(client, p.getInventory().getContainerSize());
             require(client.reason == null && witness.packets.isEmpty(), "private sprint before disconnect");
             PlayerEvents.stop(p);
             p.getInventory().clearContent();
             p.snapTo(at, 0, 0);
             p.setOnGround(true);
-            System.out.println("NIGHTCHECK OK mimic side entry, route obstruction and sprint to all 43 drops");
+            System.out.println("NIGHTCHECK OK mimic side entry, route obstruction and vanilla scatter, partial pickup and final stare");
             var strikes = java.util.Map.of(Items.IRON_AXE, SoundEvents.PLAYER_ATTACK_STRONG,
                     Items.BOW, SoundEvents.ARROW_SHOOT, Items.CROSSBOW, SoundEvents.CROSSBOW_SHOOT,
                     Items.MACE, SoundEvents.MACE_SMASH_GROUND, Items.TRIDENT, SoundEvents.TRIDENT_HIT,
@@ -285,11 +317,6 @@ public final class MimicDeathCheck {
                 require(client.reason == null && client.player==p && MimicDeath.active(p), "no early respawn or kick");
             }
             checkRun(client, 4);
-            var pickups = client.all(ClientboundTakeItemEntityPacket.class);
-            require(pickups.size()==4 && pickups.stream().allMatch(t -> t.getPlayerId()==entities.getFirst().getId())
-                    && pickups.stream().mapToInt(ClientboundTakeItemEntityPacket::getAmount).sum()==14
-                    && pickups.stream().map(ClientboundTakeItemEntityPacket::getItemId).distinct().count()==4,
-                    "all fake stacks collected once");
             PlayerEvents.tick();
             require(localizedKick(client.reason) && witness.packets.isEmpty() && p.getHealth()==4
                     && p.getInventory().getSelectedSlot()==0 && p.getInventory().getItem(22)==sword
