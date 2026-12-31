@@ -14,7 +14,7 @@ MODULES = {
     "STEPS": "Footsteps",
     "SPRINT": "SprintSteps",
     "MIMIC_DEATH": "MimicDeath",
-    "STAGED_ATTACK": "StagedAttack AttackWave AttackGear",
+    "STAGED_ATTACK": "StagedAttack AttackWave",
     "ARCHER": "Archer",
     "MIMIC": "MimicSteps",
     "MINING": "PhantomMining",
