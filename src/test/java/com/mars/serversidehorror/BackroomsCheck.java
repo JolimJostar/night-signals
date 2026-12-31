@@ -3,6 +3,7 @@ package com.mars.serversidehorror;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.Connection;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.FilteredText;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
@@ -19,6 +21,12 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -31,6 +39,13 @@ public final class BackroomsCheck {
     }
 
     private static void signs(VanillaBackrooms rooms, boolean russian) {
+        String notes = String.join("\n",BedRoom.notes()).replaceAll("\\s+"," ").trim();
+        check(BedRoom.notes().length==6 && java.util.Arrays.stream(BedRoom.notes())
+                .allMatch(n -> n.split("\n",-1).length==4), "guide length");
+        if (russian) check(notes.equals("Привет, надеюсь смогу помочь кому-то перед тем выйду сам "
+                + "Сдесь бесполезно ломать и строить, лабиринт каждый раз меняется "
+                + "Я следовал за табличками и нашел что-то типо вроде портала "
+                + "Не задерживайся на одном месте, бог в помощь"), "guide wording");
         var found = new HashSet<String>();
         var designs = new HashSet<String>();
         var fronts = new java.util.HashMap<String, Integer>();
@@ -81,7 +96,7 @@ public final class BackroomsCheck {
         check(VanillaBackrooms.pool(lobby, 0, 19, 0).equals("level_0/ring9"), "outer ring");
         check(VanillaBackrooms.pool(BackroomsLevel.HOTEL, 0, 17, 0).equals("level_5/ring4"), "hotel edge");
         for (var area : BackroomsLevel.values()) {
-            var world = BackroomsVisit.of(server).open(area);
+            var world = BackroomsVisit.of(server).open(area,null);
             check(world != null && BackroomsLevel.current(world) == area, "missing " + area);
             var source = ((BackroomsGenerator)world.getChunkSource().getGenerator()).source;
             check(source != null, "missing data");
@@ -521,7 +536,7 @@ public final class BackroomsCheck {
                     && lobby.getBlockState(copy.south())==world.getBlockState(foot)
                     && lobby.getBlockState(copy.below()).is(Blocks.OAK_PLANKS)
                     && lobby.getBlockState(copy.east()).is(Blocks.GLASS) && lobby.isEmptyBlock(copy.west()),"bed copy");
-            for (int x=21; x<=27; x+=2) {
+            for (int x : new int[]{20,22,23,25,26,28}) {
                 var sign = lobby.getBlockEntity(new BlockPos(x,2,28));
                 check(sign instanceof net.minecraft.world.level.block.entity.SignBlockEntity note
                         && note.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(false)
@@ -553,6 +568,96 @@ public final class BackroomsCheck {
             a.setRespawnPosition(old,false);
             restore.forEach((pos,state) -> world.setBlock(pos,state,Placement.FLAGS));
         }
+    }
+
+    private static void build(ServerPlayer author, BlockPos pos, Block block) {
+        var stack = new ItemStack(block);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var context = new BlockPlaceContext(author,net.minecraft.world.InteractionHand.MAIN_HAND,stack,hit);
+        check(((BlockItem)stack.getItem()).place(context).consumesAction()
+                && author.level().getBlockState(pos).is(block),"real placement " + block);
+    }
+
+    private static void write(ServerPlayer author, SignBlockEntity sign, String text) {
+        var empty = FilteredText.passThrough("");
+        sign.setAllowedPlayerEditor(author.getUUID());
+        sign.updateSignText(author,SignTextSlot.FRONT,java.util.List.of(FilteredText.passThrough(text),
+                FilteredText.fullyFiltered("Секрет"),empty,empty));
+    }
+
+    private static void fragments(ServerPlayer guest, ServerPlayer author, BlockPos start) throws Exception {
+        var world = guest.level();
+        var server = world.getServer();
+        var archive = BackroomsVisit.of(server).archive;
+        var a = start.south(7);
+        var b = a.east(7);
+        var s = a.west(4);
+        var positions = java.util.List.of(a,a.above(),a.above(2),b,b.above(),s,s.below(),s.east(),s.east().above());
+        for (var pos : positions) check(world.isEmptyBlock(pos),"occupied fragment fixture");
+        try {
+            build(author,a,Blocks.BOOKSHELF);
+            build(author,a.above(),Blocks.GLASS);
+            build(author,a.above(2),Blocks.CHEST);
+            build(author,b,Blocks.BRICKS);
+            build(author,b.above(),Blocks.OAK_PLANKS);
+            build(guest,s.east(),Blocks.COBBLESTONE);
+            build(guest,s.east().above(),Blocks.COBBLESTONE);
+            world.setBlock(s.below(),Blocks.STONE.defaultBlockState(),Placement.FLAGS);
+            world.setBlock(s,Blocks.OAK_SIGN.defaultBlockState(),Placement.FLAGS);
+            var source = (SignBlockEntity)world.getBlockEntity(s);
+            write(author,source,"Первое");
+            write(author,source,"Второе");
+            write(guest,source,"Своё");
+            try (var options = new TestSettings()) {
+                options.set("privacy.recordSigns",false).set("privacy.rememberLocations",false).apply();
+                write(author,source,"Скрыто");
+                check(archive.draw(guest.getUUID(),1,LobbyFragments.EMPTY).equals(LobbyFragments.EMPTY),"private replay");
+            }
+            check(command(guest,"")==1,"open gallery");
+            var lobby = (BackroomsVisit.MazeLevel)guest.level();
+            var first = lobby.trip.fragments;
+            check(first.pieces().size()==1 && first.messages().size()==1, "other authors " + first);
+            var piece = first.pieces().getFirst();
+            var message = first.messages().getFirst();
+            check(piece.cells().size()==2 && !piece.cells().containsValue(Blocks.COBBLESTONE.defaultBlockState())
+                    && java.util.Set.of("Первое","Второе").contains(message.lines().getFirst())
+                    && !message.filtered().equals(message.lines()), "author or filter " + first);
+            check(command(author,"")==1 && author.level()==lobby,"same fragments for late arrivals");
+            boolean seenBuild=false, seenSign=false;
+            for (int r=1; r<=3 && !(seenBuild && seenSign); r++) {
+                for (int rx=-r; rx<=r && !(seenBuild && seenSign); rx++) for (int rz=-r; rz<=r; rz++) {
+                    if (Math.max(Math.abs(rx),Math.abs(rz))!=r || rx==1 && rz==0) continue;
+                    for (var pos : BlockPos.betweenClosed(new BlockPos(rx*48,2,rz*48),new BlockPos(rx*48+47,2,rz*48+47))) {
+                        var state = lobby.getBlockState(pos);
+                        if (state==piece.cells().get(BlockPos.ZERO) && lobby.getBlockState(pos.above())==
+                                piece.cells().get(BlockPos.ZERO.above())) seenBuild=true;
+                        if (state.is(Blocks.OAK_SIGN) && lobby.getBlockEntity(pos) instanceof SignBlockEntity copy
+                                && copy.getText(SignTextSlot.FRONT).getMessages(false).stream()
+                                .map(Component::getString).toList().equals(message.lines())) {
+                            check(copy.getText(SignTextSlot.BACK).getMessages(true).stream()
+                                    .map(Component::getString).toList().equals(message.filtered()), "filtered sign");
+                            seenSign=true;
+                        }
+                    }
+                    if (seenBuild && seenSign) break;
+                }
+            }
+            check(seenBuild && seenSign,"generated build and sign " + seenBuild + " " + seenSign);
+            BackroomsArchive.edited(author,net.minecraft.world.level.block.entity.SignText.EMPTY,
+                    source.getText(SignTextSlot.FRONT));
+            check(command(author," leave")==1 && command(guest," leave")==1 && command(guest,"")==1,"regenerate");
+            var second = ((BackroomsVisit.MazeLevel)guest.level()).trip.fragments;
+            check(second.pieces().size()==1 && second.messages().size()==1
+                    && !first.pieces().equals(second.pieces()) && !first.messages().equals(second.messages())
+                    && !second.messages().getFirst().lines().contains("Скрыто"),"rotation " + second);
+            check(command(guest," leave")==1 && world.getBlockEntity(s)==source
+                    && world.getBlockState(a).is(Blocks.BOOKSHELF),"untouched originals");
+            BackroomsVisit.tick(server);
+        } finally {
+            for (var p : positions.reversed()) world.setBlock(p,Blocks.AIR.defaultBlockState(),Placement.FLAGS);
+        }
+        check(archive.draw(guest.getUUID(),2,LobbyFragments.EMPTY).pieces().isEmpty(),"remove stale placements");
+        System.out.println("NIGHTCHECK OK real Overworld placements, filtered signs, guest exclusion and visit rotation");
     }
 
     public static void run(MinecraftServer server) throws Exception {
@@ -636,6 +741,7 @@ public final class BackroomsCheck {
             survival(a,b,first);
             recovery(a,b,first,second);
             temporary(a,b,first,second);
+            fragments(a,b,first);
             System.out.println("NIGHTCHECK OK all six levels plus boiler, tour, room, direct and return");
             System.out.println("NIGHTCHECK OK Level 0 two players, saved return, blocked destination, emergency exit");
         } finally {

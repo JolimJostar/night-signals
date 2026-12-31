@@ -170,7 +170,7 @@ public final class Backrooms {
             return run.fail("Already here. Use /horror backrooms next or /horror backrooms room.");
         if (!TravelSafety.ready(player)) return run.fail("Stand up and dismount before travelling.");
         var server = player.level().getServer();
-        var destination = BackroomsVisit.of(server).open(target);
+        var destination = BackroomsVisit.of(server).open(target,player.getUUID());
         if (destination == null || BackroomsLevel.current(destination) != target
                 || ((BackroomsGenerator)destination.getChunkSource().getGenerator()).source == null)
             return run.fail("The world is unavailable.");

@@ -34,6 +34,8 @@ public final class BackroomsVisit {
     private final List<Trip> draining = new ArrayList<>();
     private final List<CompletableFuture<Void>> deleting = new ArrayList<>();
     private Trip active;
+    final BackroomsArchive archive;
+    private LobbyFragments last = LobbyFragments.EMPTY;
 
     private BackroomsVisit(MinecraftServer server) {
         this.server = server;
@@ -46,6 +48,8 @@ public final class BackroomsVisit {
         if (source != null) for (var area : BackroomsLevel.values())
             if (((Tuning.Travel)rule.tuning()).levels().contains(area.number) && server.getLevel(area.key) == null)
                 enabled.add(area);
+        archive = available(BackroomsLevel.LOBBY) ?
+                server.overworld().getDataStorage().computeIfAbsent(BackroomsArchive.TYPE) : null;
     }
 
     public static void start(MinecraftServer server) {
@@ -59,12 +63,15 @@ public final class BackroomsVisit {
         return ((BackroomsServerAccess) server).nightSignalsLevels();
     }
 
-    ServerLevel open(BackroomsLevel area) {
+    ServerLevel open(BackroomsLevel area, UUID opener) {
         if (!available(area)) return null;
         try {
             // The last exit and another player's entry may happen within the same tick.
             if (active != null && active.entered && !active.occupied()) retire();
-            if (active == null) active = new Trip(server);
+            if (active == null) {
+                active = new Trip(server,archive,opener,last);
+                last = active.fragments;
+            }
             var world = active.worlds.get(area);
             if (world != null) return world;
             if (server.getLevel(area.key) != null) return null;
@@ -85,7 +92,7 @@ public final class BackroomsVisit {
                     new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
                     area.key, new LevelStem(server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE)
                     .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
-                    new BackroomsGenerator(server.registryAccess(), trip.seed, area, source)),
+                    new BackroomsGenerator(server.registryAccess(), trip.seed, area, source, trip.fragments)),
                     false, BiomeManager.obfuscateSeed(trip.seed), List.of(), false);
             this.trip = trip;
             getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
@@ -99,11 +106,13 @@ public final class BackroomsVisit {
         final long seed = ThreadLocalRandom.current().nextLong();
         final Map<BackroomsLevel, MazeLevel> worlds = new EnumMap<>(BackroomsLevel.class);
         final BedRoom rooms = new BedRoom();
+        final LobbyFragments fragments;
         boolean entered;
         final Path path;
         final LevelStorageSource.LevelStorageAccess storage;
 
-        Trip(MinecraftServer server) throws IOException {
+        Trip(MinecraftServer server, BackroomsArchive archive, UUID opener, LobbyFragments last) throws IOException {
+            fragments = archive==null ? LobbyFragments.EMPTY : archive.draw(opener,seed,last);
             // Create a new, exclusive root. Never open or delete a saved dimension or a previous visit.
             var root = server.getWorldPath(LevelResource.ROOT).toRealPath().resolve("night-signals-visits");
             Files.createDirectories(root);

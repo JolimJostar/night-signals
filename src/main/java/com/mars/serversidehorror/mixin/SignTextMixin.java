@@ -29,7 +29,12 @@ public abstract class SignTextMixin {
     private void nightSignalsAfter(Player player, SignTextSlot side, List<FilteredText> lines, CallbackInfo ci) {
         var before = nightSignalsPrevious;
         nightSignalsPrevious = null;
-        if (before != null && player instanceof ServerPlayer author)
-            SignHistory.edited(author, before, ((SignBlockEntity)(Object)this).getText(side));
+        if (before != null && player instanceof ServerPlayer author) {
+            var sign = (SignBlockEntity)(Object)this;
+            var after = sign.getText(side);
+            SignHistory.edited(author, before, after);
+            if (sign.getLevel() == author.level())
+                com.mars.serversidehorror.BackroomsArchive.edited(author, before, after);
+        }
     }
 }
