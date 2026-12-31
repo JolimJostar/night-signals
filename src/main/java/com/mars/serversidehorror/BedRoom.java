@@ -77,7 +77,7 @@ final class BedRoom {
     static String[] notes() {
         return new String[]{
             Text.pick("Hi. I hope I\ncan help someone\nbefore I get\nout myself.", "Привет, надеюсь\nсмогу помочь\nкому-то перед\nтем выйду сам"),
-            Text.pick("There's no use\nbreaking or\nbuilding things\nhere.", "Сдесь\nбесполезно\nломать и\nстроить,"),
+            Text.pick("There's no use\nbreaking or\nbuilding things\nhere.", "\nСтроить базу\nбесполезно,\n"),
             Text.pick("The maze\nchanges\nevery time.\n", "\nлабиринт каждый\nраз меняется\n"),
             Text.pick("\nI followed\nthe signs\n", "\nЯ следовал за\nтабличками и\n"),
             Text.pick("and found\nsomething like\na portal.\n", "нашел что-то\nтипо вроде\nпортала\n"),

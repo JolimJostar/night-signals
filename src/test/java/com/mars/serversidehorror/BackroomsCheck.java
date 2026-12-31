@@ -43,7 +43,7 @@ public final class BackroomsCheck {
         check(BedRoom.notes().length==6 && java.util.Arrays.stream(BedRoom.notes())
                 .allMatch(n -> n.split("\n",-1).length==4), "guide length");
         if (russian) check(notes.equals("Привет, надеюсь смогу помочь кому-то перед тем выйду сам "
-                + "Сдесь бесполезно ломать и строить, лабиринт каждый раз меняется "
+                + "Строить базу бесполезно, лабиринт каждый раз меняется "
                 + "Я следовал за табличками и нашел что-то типо вроде портала "
                 + "Не задерживайся на одном месте, бог в помощь"), "guide wording");
         var found = new HashSet<String>();
