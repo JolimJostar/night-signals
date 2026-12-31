@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.56` | 26.3 | [0.5.56](night-signals-26.3-0.5.56.jar) | Hordes keep standard gear, hit at least as hard as against gold and step back four blocks for the mimic |
 | `v0.5.55` | 26.3 | [0.5.55](night-signals-26.3-0.5.55.jar) | Route the black figure into view at Level 0 spawn and keep blackout jumpscares distant. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.54` | 26.3 | [0.5.54](night-signals-26.3-0.5.54.jar) | Hordes weigh damage in both directions to choose Power bows and Sharpness swords |
 | `v0.5.53` | 26.3 | [0.5.53](night-signals-26.3-0.5.53.jar) | Arrive beside a random chest within 32 blocks, facing it as the lid closes |
