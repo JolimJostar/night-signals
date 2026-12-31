@@ -1,6 +1,6 @@
-# Night Signals 0.5.65 for Minecraft Java 26.3
+# Night Signals 0.5.66 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.65.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.66.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -37,7 +37,7 @@ Set `capabilities.worldEdits` to `false` to prevent shared placements and door o
 
 ## Backrooms
 
-[Backrooms scares](docs/backrooms.md#encounters) are harmless. Follow the exit arrows and torches in Level 0. Move on when the ceiling lights start flickering. The Forgotten, a distorted figure with a single white eye, can follow you through barricades and disappears on contact. Try `/horror passing` near an intersection to see an anonymous adventurer cross between hiding places.
+[Backrooms scares](docs/backrooms.md#encounters) are harmless. In Level 0, arrows point straight at the nearest exit drop, even through walls. Guide torches appear within 100 blocks and get more frequent closer to the drop. Move on when the ceiling lights start flickering. The Forgotten, a tall figure with three pale eyes, can follow you through barricades and disappears on contact. Try `/horror passing` near an intersection to see an anonymous adventurer cross between hiding places.
 
 [Backrooms](docs/backrooms.md) reads the verified Vanilla Backrooms 0.1.2 archive in `config`. All six levels keep the original spawn rooms and noclip exits. Everyone shares one temporary maze until the last player leaves. Take your gear with you. Each new visit resets all six levels and everything left behind. Level 0 has 36 template room types, four explorer notes across six boards and a [hall east of spawn](docs/backrooms.md#the-bed-hall) that copies the area around visitors' respawn beds. Each visit scatters [pieces of other players' Overworld builds and their messages](docs/backrooms.md#fragments-of-the-overworld) in Level 0. Breaking blocks gives no items or XP. Fatal damage returns you to your respawn point with your inventory and XP. Level 0 multirooms use Server Backrooms wall patterns. Authored guide and room signs use the [server language](docs/backrooms.md#sign-language) on both sides of signs. With automatic travel enabled, sustained suffocation can send you to Level 0. Try it with `/horror backrooms`, `/horror backrooms room` and `/horror backrooms leave`.
 
