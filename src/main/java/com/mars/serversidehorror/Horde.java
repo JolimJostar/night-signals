@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -103,11 +104,20 @@ public final class Horde {
     // A temporary look goal wins over wandering without setting an attack target or anger.
     static final class Gaze extends Goal {
         private final Monster mob;
+        private final Vec3 start, retreat;
         private Vec3 eyes;
+        private int age;
 
-        Gaze(Monster mob, Vec3 eyes) {
+        Gaze(Monster mob, Vec3 victim, Vec3 forward, Vec3 eyes) {
             this.mob = mob;
             this.eyes = eyes;
+            start = mob.position();
+            var away = start.subtract(victim).multiply(1, 0, 1).normalize();
+            // Anyone between the camera and the double also yields to the nearer side.
+            var side = new Vec3(forward.z, 0, -forward.x);
+            double across = start.subtract(victim).dot(side);
+            retreat = away.dot(forward) > 0 && Math.abs(across) < 1.5
+                    ? away.add(side.scale(Math.copySign(1.5, across))).normalize() : away;
             setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
             mob.getGoalSelector().addGoal(1, this);
         }
@@ -117,9 +127,35 @@ public final class Horde {
         @Override public void start() { mob.getNavigation().stop(); }
         @Override public void tick() {
             face(mob, eyes);
+            if (age >= 24 || mob.position().subtract(start).dot(retreat) >= 2 || !canStep()) {
+                stop();
+                return;
+            }
+            // Express the step in local coordinates so the head can keep tracking the moving killer.
+            var forward = Vec3.directionFromRotation(0, mob.getYRot());
+            mob.getMoveControl().strafe((float)retreat.dot(forward),
+                    (float)(retreat.x * forward.z - retreat.z * forward.x));
         }
 
-        void follow(Vec3 position) {
+        private boolean canStep() {
+            var level = (ServerLevel)mob.level();
+            if (!mob.onGround() || retreat.lengthSqr() < .5) return false;
+            var step = retreat.scale(.5);
+            var pos = BlockPos.containing(mob.position().add(step));
+            var box = mob.getBoundingBox().expandTowards(step);
+            return CommonClass.loadedArea(level, Mth.floor(box.minX), Mth.floor(box.minZ),
+                    Mth.floor(box.maxX), Mth.floor(box.maxZ)) && level.getWorldBorder().isWithinBounds(box)
+                    && MimicScene.floor(level, pos.below()) && level.getFluidState(pos).isEmpty()
+                    && level.noCollision(mob, box);
+        }
+
+        @Override public void stop() {
+            mob.setXxa(0);
+            mob.setZza(0);
+        }
+
+        void follow(Vec3 position, int age) {
+            this.age = age;
             eyes = position;
             if (mob.isAlive()) face(mob, eyes);
         }

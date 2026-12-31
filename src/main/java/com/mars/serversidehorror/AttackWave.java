@@ -1,7 +1,6 @@
 package com.mars.serversidehorror;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.IdentityHashMap;
@@ -37,19 +36,18 @@ public final class AttackWave {
     private static final List<EntityType<?>> TYPES = List.of(HUSK, ZOMBIE, DROWNED, STRAY, PARCHED,
             BOGGED, SKELETON, SPIDER, WITHER_SKELETON, ENDERMAN);
     private static final float LAST_HALF_HEART = 1;
-    private final Map<Mob, Double> angles = new IdentityHashMap<>();
+    private static final int PURSUIT_TICKS = 30 * 20;
+    private static final int ESCAPE_RANGE = 35;
     private final List<Monster> fighters = new ArrayList<>();
     private final List<AttackArrow> shots = new ArrayList<>();
     private boolean released;
     private final EventRun run;
     private final ServerPlayer p;
-    private final Vec3 origin;
     private int age;
 
     AttackWave(EventRun run) {
         this.run = run;
         p = run.player;
-        origin = p.position();
     }
 
     // Estimate how many hits it takes to reach three hearts versus time to kill a 20 HP attacker.
@@ -76,6 +74,7 @@ public final class AttackWave {
     }
 
     boolean spawn() {
+        var origin = p.position();
         var level = p.level();
         var nearby = new ArrayList<Monster>();
         level.getEntities(EntityTypeTest.forClass(Monster.class),
@@ -168,8 +167,13 @@ public final class AttackWave {
     }
 
     private boolean canFight() {
-        return !released && run.live() && p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild
-                && p.position().distanceToSqr(origin) <= 144;
+        if (released || !run.live() || !p.isAlive() || p.isSpectator() || p.getAbilities().instabuild) return false;
+        // One surviving pursuer in range keeps the whole wave on the hunt, even behind cover.
+        for (var mob : fighters) {
+            if (mob.isAlive() && mob.level() == p.level() && mob.distanceToSqr(p) <= ESCAPE_RANGE * ESCAPE_RANGE)
+                return true;
+        }
+        return false;
     }
 
     // Also called on first AI tick after loading. No player identity or active encounter is restored.
@@ -187,7 +191,7 @@ public final class AttackWave {
         // A newly released mob can receive its gaze before its first AI step.
         goals.removeAllGoals(goal -> !(goal instanceof Horde.Gaze));
         goals.addGoal(0, new FloatGoal(mob));
-        goals.addGoal(1, new Surround(mob));
+        goals.addGoal(1, new Pursuit(mob));
         if (mob instanceof AbstractSkeleton skeleton && ranged(mob.getType()))
             goals.addGoal(2, new RangedBowAttackGoal<>(skeleton, 1, 36, 14));
         else goals.addGoal(2, new MeleeAttackGoal(mob, 1, true) {
@@ -214,36 +218,20 @@ public final class AttackWave {
         target.hurtServer((ServerLevel)mob.level(), mob.damageSources().mobAttack(mob), power);
     }
 
-    // Preserve the attackers' circular order. Orient the ring to minimize their angular travel,
-    // then keep those world-space bearings as the player moves or turns.
-    private void surround() {
-        var group = fighters.stream().filter(m -> m.isAlive() && m.level() == p.level())
-                .sorted(Comparator.comparingDouble(m -> bearing(m, p))).toList();
-        double step = 2 * Math.PI / group.size();
-        double start = 0;
-        for (int i = 0; i < group.size(); i++) start += bearing(group.get(i), p) - i * step;
-        start /= group.size();
-        angles.clear();
-        for (int i = 0; i < group.size(); i++) angles.put(group.get(i), start + i * step);
-    }
-
-    private static double bearing(Mob mob, ServerPlayer player) {
-        return Math.atan2(mob.getZ() - player.getZ(), mob.getX() - player.getX());
-    }
-
-    /** Close in from different sides, including bow users. No forced movement or teleports. */
-    private static final class Surround extends Goal {
+    /** Only override normal melee and bow AI while the victim is hidden. */
+    private static final class Pursuit extends Goal {
         private final Monster mob;
-        private int repath, cooldown;
+        private int repath;
 
-        Surround(Monster mob) {
+        Pursuit(Monster mob) {
             this.mob = mob;
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override public boolean canUse() {
             var wave = active.get(mob);
-            return wave != null && wave.angles.containsKey(mob) && mob.getTarget() == wave.p && wave.canFight();
+            return wave != null && mob.getTarget() == wave.p && wave.canFight()
+                    && !mob.getSensing().hasLineOfSight(wave.p);
         }
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
@@ -254,62 +242,27 @@ public final class AttackWave {
             repath = 0;
         }
 
-        @Override public void stop() {
-            mob.getNavigation().stop();
-            mob.stopUsingItem();
-        }
+        @Override public void stop() { mob.getNavigation().stop(); }
 
         @Override public void tick() {
             if (!canUse()) return;
-            var wave = active.get(mob);
-            var player = wave.p;
-            approach(player, wave.angles.get(mob));
+            var player = active.get(mob).p;
             mob.getLookControl().setLookAt(player, 35, 30);
-            if (cooldown > 0) cooldown--;
-            if (cooldown > 0 || !canHit(mob, player) || !mob.getSensing().hasLineOfSight(player)) return;
-            if (mob instanceof AbstractSkeleton skeleton && ranged(mob.getType())) {
-                if (!mob.isUsingItem()) mob.startUsingItem(InteractionHand.MAIN_HAND);
-                else if (mob.getTicksUsingItem() >= 20) {
-                    mob.stopUsingItem();
-                    skeleton.performRangedAttack(player, 1);
-                    cooldown = 16;
-                }
-            } else if (player.damageCooldownTime <= 10 && mob.isWithinMeleeAttackRange(player)) {
-                strike(mob, player);
-                cooldown = 20;
-            }
-        }
-
-        private void approach(ServerPlayer player, double angle) {
-            var nav = mob.getNavigation();
-            // Walk around the player instead of cutting straight across them to the far side.
-            double current = bearing(mob, player);
-            double turn = Math.atan2(Math.sin(angle - current), Math.cos(angle - current));
-            double next = current + Mth.clamp(turn, -Math.PI / 3, Math.PI / 3);
-            double radius = 1.1 + Math.max(0, mob.getBbWidth() - .6) / 2;
-            var goal = player.position().add(radius * Math.cos(next), 0, radius * Math.sin(next));
-            var delta = goal.subtract(mob.position());
-            var level = player.level();
-            // Give slower mobs a short burst to catch up, without speeding up an angry Enderman.
-            double speed = Math.max(1, Math.min(1.4, .34 / mob.getAttributeValue(Attributes.MOVEMENT_SPEED)));
-            // Navigation rounds destinations to blocks. Steer the last short, clear step precisely.
-            if (delta.lengthSqr() < 4 && Math.abs(delta.y) < .5
-                    && level.isLoaded(BlockPos.containing(goal)) && level.getWorldBorder().isWithinBounds(goal)
-                    && level.noCollision(mob, mob.getBoundingBox().expandTowards(delta))
-                    && !level.noCollision(mob, mob.getBoundingBox().move(delta).move(0, -.15, 0))) {
-                nav.stop();
-                if (delta.lengthSqr() > .04)
-                    mob.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, Math.min(speed, delta.length() * 1.5));
-                repath = 0;
-            } else if (--repath <= 0) {
+            // Retry blocked paths and refresh the destination as the unseen player moves.
+            if (--repath <= 0) {
                 repath = 5;
-                if (!level.isLoaded(BlockPos.containing(goal)) || !nav.moveTo(goal.x, goal.y, goal.z, speed))
-                    nav.moveTo(player, speed);
+                mob.getNavigation().moveTo(player, 1);
             }
         }
     }
 
-    void engage() { fighters.forEach(this::engage); }
+    void engage() {
+        for (var mob : fighters) {
+            // Allow detours even for species whose normal follow range is shorter than the chase.
+            mob.getNavigation().setRequiredPathLength(ESCAPE_RANGE + 12);
+            engage(mob);
+        }
+    }
 
     private void engage(Monster mob) {
         if (mob instanceof Enderman enderman) {
@@ -347,16 +300,12 @@ public final class AttackWave {
         return Math.min(amount, Math.max(0, Encounter.health(player) - LAST_HALF_HEART));
     }
 
-    boolean done(boolean low) {
-        if (++age > 300 || !canFight()) return true;
-        int alive = 0;
+    boolean done() {
+        if (++age >= PURSUIT_TICKS || !canFight()) return true;
         for (var mob : fighters) {
             if (!mob.isAlive() || mob.level() != p.level()) continue;
-            alive++;
             if (mob.getTarget() != p || mob instanceof Enderman e && !e.isAngry()) engage(mob);
         }
-        if (alive == 0) return true;
-        if ((low || !angles.isEmpty()) && angles.size() != alive) surround();
         shots.removeIf(shot -> {
             if (canHit(shot.shooter, p) && !shot.finished()) return false;
             shot.remove();
@@ -370,7 +319,10 @@ public final class AttackWave {
         released = true;
         for (var mob : fighters) {
             active.remove(mob);
-            if (mob.isAlive()) calm(mob);
+            if (mob.isAlive()) {
+                mob.getNavigation().setRequiredPathLength(16); // Vanilla navigation default.
+                calm(mob);
+            }
         }
         if (connected) shots.forEach(AttackArrow::remove);
         shots.clear();

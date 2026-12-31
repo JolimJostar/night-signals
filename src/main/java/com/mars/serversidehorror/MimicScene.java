@@ -92,7 +92,7 @@ final class MimicScene extends SessionPart {
         part.path = path;
         part.show(items);
         for (var mob : saved.survivors(p.getUUID()))
-            if (mob.level() == p.level()) part.gazes.add(new Horde.Gaze(mob, part.copy.getEyePosition()));
+            if (mob.level() == p.level()) part.gazes.add(new Horde.Gaze(mob, p.position(), path.forward(), part.copy.getEyePosition()));
         part.watchKiller();
         if (!run.started()) run.start();
         if (GeyserPlayers.isBedrock(p.getUUID())) part.finish();
@@ -309,7 +309,7 @@ final class MimicScene extends SessionPart {
     }
 
     private void watchKiller() {
-        for (var gaze : gazes) gaze.follow(copy.getEyePosition());
+        for (var gaze : gazes) gaze.follow(copy.getEyePosition(), age);
     }
 
     private void watchPlayer() {
