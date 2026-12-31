@@ -91,6 +91,8 @@ public final class StagedAttackCheck {
     }
 
     private static void checkSpread(ServerPlayer p, java.util.List<Monster> group) {
+        require(group.stream().noneMatch(m -> m.getType() == SPIDER || m.getType() == CAVE_SPIDER),
+                "no spiders in the staged horde");
         var forward = Vec3.directionFromRotation(0, p.getYRot());
         var side = new Vec3(forward.z, 0, -forward.x);
         boolean left = false, right = false, rear = false;
@@ -284,7 +286,17 @@ public final class StagedAttackCheck {
             config.set("events.staged_attack.enabled", false).apply();
             require(commands.execute(attack, source) == 0 && commands.execute("horror target WaveProbe attack", op) == 0, "attack switch");
             checkGoldFloor(client, at, config, source, monsters.getFirst());
-            checkFlanks(client, at, source);
+            var spider = SPIDER.create(level, EntitySpawnReason.EVENT);
+            spider.snapTo(at.south(9).west(3), 0, 0);
+            spider.setNoAi(true);
+            require(level.addFreshEntity(spider), "nearby spider fixture");
+            try {
+                checkFlanks(client, at, source);
+                require(spider.isAlive() && !AttackWave.marked(spider), "nearby spider left alone");
+                System.out.println("NIGHTCHECK OK staged hordes exclude spiders even near a spider");
+            } finally {
+                spider.discard();
+            }
             p.setHealth(10);
             require(commands.execute(attack, source) == 0, "refuse already hurt player");
             reset(client, at);
@@ -499,7 +511,8 @@ public final class StagedAttackCheck {
             var trackers = wave(p);
             var archerMob = trackers.stream().filter(AbstractSkeleton.class::isInstance)
                     .map(AbstractSkeleton.class::cast).findFirst().orElseThrow();
-            var walker = trackers.stream().filter(m -> !(m instanceof AbstractSkeleton)).findFirst().orElseThrow();
+            // Use a walking zombie so the faster Enderman cannot round the wall during the sight check.
+            var walker = trackers.stream().filter(Zombie.class::isInstance).findFirst().orElseThrow();
             archerMob.snapTo(at.north(2), 90, 0);
             walker.snapTo(at.south(2), 90, 0);
             var wallBlocks = new ArrayList<BlockPos>();
