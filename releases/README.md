@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.59` | 26.3 | [0.5.59](night-signals-26.3-0.5.59.jar) | Restore the original 2.5-block silhouette and rigid glide, keeping the fragmented head and tracking eye. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.58` | 26.3 | [0.5.58](night-signals-26.3-0.5.58.jar) | Give the Level 0 pursuer a fragmented head, a single tracking eye, a torn teal shirt and an uneven gait. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.57` | 26.3 | [0.5.57](night-signals-26.3-0.5.57.jar) | Hordes spread across both flanks and the rear with at least two blocks between spawn centers |
 | `v0.5.56` | 26.3 | [0.5.56](night-signals-26.3-0.5.56.jar) | Hordes keep standard gear, hit at least as hard as against gold and step back four blocks for the mimic |

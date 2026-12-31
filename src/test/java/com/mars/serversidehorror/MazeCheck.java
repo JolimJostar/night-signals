@@ -13,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,7 +23,7 @@ import static com.mars.serversidehorror.EventCause.*;
 
 final class MazeCheck {
     private static final class View extends ServerGamePacketListenerImpl {
-        int lights, cracks, clears, parts, removed, sounds, masks, eyes, cloth, frames;
+        int lights, cracks, clears, parts, removed, sounds, masks, eyes, black, frames;
         final Set<Integer> displays = new HashSet<>();
         final Map<Integer,net.minecraft.world.phys.Vec3> positions = new HashMap<>();
         double closest = Double.POSITIVE_INFINITY;
@@ -41,7 +42,7 @@ final class MazeCheck {
                     if (nested instanceof ClientboundSetEntityDataPacket p && displays.contains(p.id())) {
                         for (var item : p.packedItems()) if (item.value() instanceof BlockState state) {
                             if (state.is(Blocks.CONCRETE.white())) eyes++;
-                            if (state.is(Blocks.WARPED_WART_BLOCK)) cloth++;
+                            if (state.is(Blocks.CONCRETE.black())) black++;
                         }
                     }
                     if (nested instanceof ClientboundTeleportEntityPacket p) {
@@ -66,6 +67,41 @@ final class MazeCheck {
             }
             if (packet instanceof ClientboundSoundPacket) sounds++;
         }
+    }
+
+    // Inspect actual display coordinates at the two extremes of a step.
+    private static void glide(ServerPlayer player) {
+        var model=new Forgotten(player.level());
+        var ahead=new Vec3(0,0,1);
+        var base=new HashMap<Integer,Vec3>();
+        var centers=new HashMap<Integer,Double>();
+        double top=0;
+        for (var packet : model.frame(Vec3.ZERO,ahead,ahead,0,0,false,true).subPackets()) {
+            if (packet instanceof ClientboundAddEntityPacket spawn)
+                base.put(spawn.getId(),new Vec3(spawn.getX(),spawn.getY(),spawn.getZ()));
+            if (packet instanceof ClientboundSetEntityDataPacket meta)
+                for (var item : meta.packedItems()) if (item.value() instanceof org.joml.Vector3fc size) {
+                    centers.put(meta.id(),base.get(meta.id()).x+size.x()/2);
+                    top=Math.max(top,base.get(meta.id()).y+size.y());
+                }
+        }
+        require(Math.abs(top-2.5)<1e-6,"Forgotten height "+top);
+        for (int direction : new int[]{-1,0,1}) {
+            int legs=0, arms=0;
+            var frame=model.frame(Vec3.ZERO,ahead,ahead,direction<0 ? -Math.PI/2 : Math.PI/2,2,direction==0,false);
+            for (var packet : frame.subPackets()) if (packet instanceof ClientboundTeleportEntityPacket move) {
+                var start=base.get(move.id());
+                var pos=move.change().position();
+                require(start.y==pos.y && move.change().xRot()==0,"lift or pitch during glide");
+                double offset=0;
+                double x=centers.get(move.id());
+                if (start.y==0) { legs++; offset=Math.signum(x); }
+                else if (Math.abs(x)>.3 && start.y<1.91) { arms++; offset=-Math.signum(x); }
+                require(Math.abs(pos.z-start.z-direction*offset*.15)<1e-6,"incorrect limb travel");
+            }
+            require(legs==2 && arms==4,"missing rigid limbs");
+        }
+        System.out.println("NIGHTCHECK OK Forgotten 2.5 blocks, opposing glide and stillness at barriers");
     }
 
     // Do not turn the camera to track the entity. A stationary player must see it approach.
@@ -182,10 +218,11 @@ final class MazeCheck {
             require(room.escalated() && room.shadow==null && outcomes.stream().anyMatch(n ->
                     n.id()==JUMPSCARE && n.phase()==EventOutcome.Phase.STARTED),"accelerated masks");
             require(view.masks>0 && view.closest>=11.9 && bystander.masks==0,"flash range "+view.closest);
+            glide(a);
             arrival(a);
             for (var camera : List.of(view,bystander)) {
                 require(camera.displays.isEmpty(),"leaked spawn pursuit");
-                camera.parts=camera.removed=camera.eyes=camera.cloth=camera.sounds=camera.frames=0;
+                camera.parts=camera.removed=camera.eyes=camera.black=camera.sounds=camera.frames=0;
                 camera.positions.clear();
             }
             var center=a.blockPosition();
@@ -197,7 +234,7 @@ final class MazeCheck {
             runtime.tick();
             require(room.age==2400 && room.shadow!=null && view.parts==Forgotten.COUNT
                     && view.displays.equals(bystander.displays) && view.sounds>0
-                    && view.eyes==1 && bystander.eyes==1 && view.cloth>=3 && view.cloth==bystander.cloth,
+                    && view.eyes==1 && bystander.eyes==1 && view.black==Forgotten.COUNT-1 && view.black==bystander.black,
                     "shared arrival "+view.parts+"/"+bystander.parts);
             for(int i=0;i<1500 && room.shadow!=null;i++) runtime.tick();
             require(!room.blackout() && room.shadow==null && !runtime.has(OVERSTAY) && view.cracks>0 && bystander.cracks>0
@@ -206,7 +243,7 @@ final class MazeCheck {
                     && view.frames>Forgotten.COUNT && view.frames==bystander.frames
                     && view.positions.size()==Forgotten.COUNT && view.positions.equals(bystander.positions),
                     "Forgotten pose or cleanup differs by viewer");
-            System.out.println("NIGHTCHECK OK Forgotten shared pose, single eye, torn shirt and full removal");
+            System.out.println("NIGHTCHECK OK Forgotten shared pose, single eye, black silhouette and full removal");
             require(a.getHealth()==health && a.level()==world && a.position().equals(before)
                     && saved.keySet().stream().allMatch(p->world.getBlockState(p).is(Blocks.BEDROCK)),
                     "pursuit caused harm");
