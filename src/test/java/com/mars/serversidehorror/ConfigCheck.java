@@ -108,8 +108,8 @@ final class ConfigCheck {
             var c = parsed.settings();
             switch (++count) {
                 case 1 -> require(c.eventWhitelist.equals(java.util.Set.of("Alex")), "event whitelist example");
-                case 2 -> require(c.rule(MIMIC_DEATH).natural() && c.rule(MIMIC_DEATH).oneIn() == 1
-                        && ((Tuning.LowHealth)c.rule(MIMIC_DEATH).tuning()).maxHealth() == 4, "low-health mimic example");
+                case 2 -> require(c.rule(MIMIC_DEATH).natural() && c.rule(MIMIC_DEATH).oneIn() == 20
+                        && ((Tuning.LowHealth)c.rule(MIMIC_DEATH).tuning()).maxHealth() == 6, "low-health mimic example");
                 case 3 -> require(!c.natural && c.manual, "manual-only example");
                 case 4 -> require(!c.capabilities.worldEdits() && !c.family(Family.WATCHERS)
                         && !c.rule(JUMPSCARE).enabled(), "private example");

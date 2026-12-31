@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -35,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 /** Only the viewer dies on screen. Never run the death pipeline, spawn loot or replay an inventory. */
 final class MimicDeath extends SessionPart {
     private static final SessionKey<MimicDeath> KEY = new SessionKey<>(MimicDeath::new);
+    private static final int LOW_HEALTH_TICKS = 60;
     private static final int DURATION = 60;
     private static final int[] HEIGHTS = {0, 1, -1, 2, -2};
     private static final int[][] RING = {{10,0},{10,2},{9,4},{8,6},{7,7},{6,8},{4,9},{2,10}};
@@ -45,7 +47,9 @@ final class MimicDeath extends SessionPart {
 
     private final ServerPlayer owner;
     private EventRun run;
-    private boolean armed;
+    private int delayTicks = LOW_HEALTH_TICKS;
+    private int lowTicks;
+    private boolean spent;
     private ServerPlayer copy;
     private final List<ItemEntity> drops = new ArrayList<>();
     private int age, collected;
@@ -58,16 +62,25 @@ final class MimicDeath extends SessionPart {
         return part != null && part.run != null;
     }
 
-    // A low-health login is never a new injury. Knockback can leave a player briefly airborne.
-    static boolean crossed(ServerPlayer player, Tuning.LowHealth options) {
+    // Count low health regardless of cause. Let a player in knockback land before rolling.
+    static boolean readyToRoll(ServerPlayer player, Tuning.LowHealth options) {
         var state = KEY.of(player);
         if (player.getHealth() + player.getAbsorptionAmount() > options.maxHealth()) {
-            state.armed = true;
-        } else if (state.armed && player.onGround()) {
-            state.armed = false;
+            // Only the first healthy tick after an episode shortens the next wait.
+            if (state.lowTicks > 0) state.delayTicks = Math.max(20, state.delayTicks - 20);
+            state.lowTicks = 0;
+            state.spent = false;
+        } else if (!state.spent && ++state.lowTicks > state.delayTicks && player.onGround()) {
+            state.spent = true;
             return true;
         }
         return false;
+    }
+
+    private void resetAfterKill() {
+        delayTicks = LOW_HEALTH_TICKS;
+        lowTicks = 0;
+        spent = true; // Wait for recovery even if the player reconnects still hurt.
     }
 
     static boolean request(EventRun run) {
@@ -93,7 +106,7 @@ final class MimicDeath extends SessionPart {
         server.overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE)
                 .markMimicReturn(p.getUUID(), GlobalPos.of(p.level().dimension(), p.blockPosition()));
         var part = KEY.of(p);
-        part.armed = false;
+        part.resetAfterKill();
         part.run = run;
         part.show(start, ahead);
         run.start();
@@ -158,6 +171,7 @@ final class MimicDeath extends SessionPart {
         var saved = p.level().getServer().overworld().getDataStorage().get(SavedDataHorror.TYPE);
         var origin = saved == null ? null : saved.takeMimicReturn(p.getUUID());
         if (origin == null) return false;
+        KEY.of(p).resetAfterKill();
         if (origin.dimension() == p.level().dimension() && origin.pos().equals(p.blockPosition()) && TravelSafety.ready(p)) {
             var pos = landing(p, PlayerEvents.random(p), new ScanBudget());
             if (pos != null) {
@@ -175,6 +189,17 @@ final class MimicDeath extends SessionPart {
                 || s.is(Items.TRIDENT))).toList();
         return weapons.isEmpty() ? new ItemStack(FALLBACK.get(random.nextInt(FALLBACK.size())))
                 : weapons.get(random.nextInt(weapons.size()));
+    }
+
+    private static SoundEvent attackSound(ItemStack weapon) {
+        if (weapon.is(Items.BOW)) return SoundEvents.ARROW_SHOOT;
+        if (weapon.is(Items.CROSSBOW)) return SoundEvents.CROSSBOW_SHOOT;
+        if (weapon.is(Items.TRIDENT)) return SoundEvents.TRIDENT_HIT;
+        if (weapon.is(Items.MACE)) return SoundEvents.MACE_SMASH_GROUND;
+        if (weapon.is(Items.WOODEN_SPEAR)) return SoundEvents.SPEAR_WOOD_HIT.value();
+        if (weapon.is(ItemTags.SPEARS)) return SoundEvents.SPEAR_HIT.value();
+        if (weapon.is(ItemTags.SWORDS)) return SoundEvents.PLAYER_ATTACK_SWEEP;
+        return SoundEvents.PLAYER_ATTACK_STRONG;
     }
 
     private static ItemStack visual(ItemStack stack) {
@@ -220,6 +245,9 @@ final class MimicDeath extends SessionPart {
         connection.send(new ClientboundSetEquipmentPacket(copy.getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, visual(chosen)))));
         connection.send(new ClientboundRotateHeadPacket(copy, (byte)Mth.floor(copy.getYRot()*256/360)));
         connection.send(new ClientboundSwingAnimationPacket(copy, InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT));
+        PrivateSound.sound(owner, start.x, start.y + 1, start.z, attackSound(chosen), SoundSource.PLAYERS, 1, 1);
+        if (chosen.is(Items.BOW) || chosen.is(Items.CROSSBOW))
+            PrivateSound.sound(owner, owner.blockPosition(), SoundEvents.ARROW_HIT, SoundSource.PLAYERS, .8f, 1);
         connection.send(new ClientboundHurtAnimationPacket(owner.getId(), 0));
         PrivateSound.sound(owner, owner.blockPosition(), SoundEvents.PLAYER_DEATH, SoundSource.PLAYERS, 1, 1);
         if (level.getGameRules().get(GameRules.IMMEDIATE_RESPAWN))

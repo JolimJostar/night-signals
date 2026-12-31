@@ -3714,14 +3714,14 @@
             },
             "natural": {
               "type": "boolean",
-              "default": false,
+              "default": true,
               "description": "Allow this event on its automatic trigger"
             },
             "oneIn": {
               "type": "integer",
               "minimum": 0,
               "maximum": 2147483647,
-              "default": 1,
+              "default": 20,
               "description": "Roll once per eligible trigger. Zero skips this roll only"
             },
             "worldGrace": {
@@ -3770,7 +3770,7 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 10,
-                  "default": 4,
+                  "default": 6,
                   "description": "Trigger at or below this many health points including absorption. Two points equal one heart"
                 }
               },
@@ -3778,7 +3778,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Stage a private death on crossing into low health, disconnect and return nearby on login"
+          "description": "Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait"
         },
         "bedrock": {
           "type": "object",

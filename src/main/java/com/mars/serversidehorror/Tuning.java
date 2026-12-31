@@ -50,7 +50,7 @@ interface Tuning {
     }
 
     record LowHealth(int maxHealth) implements Tuning {
-        LowHealth(ConfigReader r) { this(r.integer("maxHealth", 4, 1, 10)); }
+        LowHealth(ConfigReader r) { this(r.integer("maxHealth", 6, 1, 10)); }
     }
 
     record Plain() implements Tuning {}
