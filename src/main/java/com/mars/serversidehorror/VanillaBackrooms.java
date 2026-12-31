@@ -159,7 +159,7 @@ final class VanillaBackrooms {
                 palette[r][i] = states.get(i).rotate(ROTATIONS[r]);
         }
 
-        private static SignText text(CompoundTag tag) {
+        private SignText text(CompoundTag tag) {
             var messages = tag.getListOrEmpty("messages");
             // Translate a complete face so the translation can reflow across the four lines.
             String[] original = new String[4];
@@ -167,6 +167,8 @@ final class VanillaBackrooms {
             String face = String.join("\n", original);
             // Match complete source faces from the pinned archive before applying the server language.
             String edited = switch (face) {
+                // Level 0's fixed sideways arrows are replaced by direct bearings in LobbyRoutes.
+                case "\nTHIS WAY\n---->\n", "\nEXIT\n------>\n", "\nEXIT\n<------\n" -> key.startsWith("level_0/") ? null : face;
                 case "\nThis is\nGerald\n" -> null;
                 case "\nI SAW IT\n\n" -> null;
                 case "HAHAHAHAHAHAHAH\nHAHAHAHAHAHAHAH\nHAHAHAHAHAHAHAH\nHAHAHAHAHAHAHAH" -> null;
