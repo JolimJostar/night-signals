@@ -32,7 +32,7 @@ public final class NaturalEvents {
     static boolean lowHealth(EventRuntime runtime) {
         var rule = MIMIC_DEATH.rule();
         return rule.enabled() && rule.natural() && Settings.current().natural
-                && MimicDeath.crossed(runtime.player, (Tuning.LowHealth)rule.tuning())
+                && MimicDeath.readyToRoll(runtime.player, (Tuning.LowHealth)rule.tuning())
                 && runtime.blocked(MIMIC_DEATH, NATURAL) == null
                 && CommonClass.chanceOneIn(runtime.random(), rule.oneIn())
                 && runtime.request(MIMIC_DEATH, NATURAL).started();

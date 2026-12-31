@@ -560,7 +560,7 @@ Use `events.knocking.tuning` for these settings.
 
 ## mimic_death
 
-Stage a private death on crossing into low health, disconnect and return nearby on login.
+Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait.
 
 Fields under `events.mimic_death` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -568,7 +568,7 @@ Use `events.mimic_death.tuning` for these settings.
 
 | Key | Default | Accepted | Meaning |
 | --- | --- | --- | --- |
-| `maxHealth` | `4` | integer 1 to 10 | Trigger at or below this many health points including absorption. Two points equal one heart |
+| `maxHealth` | `6` | integer 1 to 10 | Trigger at or below this many health points including absorption. Two points equal one heart |
 
 ## bedrock
 

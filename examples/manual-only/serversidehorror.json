@@ -644,14 +644,14 @@
       "enabled": true,
       "manual": true,
       "natural": false,
-      "oneIn": 1,
+      "oneIn": 20,
       "worldGrace": true,
       "personalGrace": true,
       "cooldownSeconds": 0,
       "dimensions": [],
       "excludedDimensions": [],
       "tuning": {
-        "maxHealth": 4
+        "maxHealth": 6
       }
     },
     "bedrock": {

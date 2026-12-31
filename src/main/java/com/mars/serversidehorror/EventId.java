@@ -36,7 +36,7 @@ enum EventId {
 
     KNOCKING        (TICK,       SOUNDS,    PRIVATE,  "knock",               120_000),
 
-    MIMIC_DEATH     (LOW_HEALTH, HAZARDS,   TRIP,     "mimicdeath",          1),
+    MIMIC_DEATH     (LOW_HEALTH, HAZARDS,   TRIP,     "mimicdeath",         20),
     BEDROCK         (JOIN,       HAZARDS,   RELOCATE, "bedrock",             70),
     DUNGEON         (JOIN,       HAZARDS,   RELOCATE, "dungeon",             140),
     LONG_NIGHT      (MIDNIGHT,   TIME,      CLOCK,    "night",               75),
@@ -81,7 +81,7 @@ enum EventId {
         };
     }
     boolean automatic() { return trigger != COMMAND; }
-    boolean defaultNatural() { return automatic() && this != BEDROCK && this != MIMIC_DEATH; }
+    boolean defaultNatural() { return automatic() && this != BEDROCK; }
     boolean personal() { return trigger != UNLOAD && trigger != MIDNIGHT; }
     boolean edits() { return scope == EDIT || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }

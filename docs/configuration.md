@@ -23,7 +23,7 @@ Only listed players can trigger automatic personal events or collect rolls durin
 
 ### Enable the low-health mimic
 
-This hazard disconnects the player. Automatic starts are off by default. To enable them, merge this into the v2 configuration.
+Automatic starts are on by default. At three hearts or less, the player has one 5% chance per low-health episode. The event disconnects the player. These are the default settings for the trigger.
 
 ```json
 {
@@ -31,18 +31,18 @@ This hazard disconnects the player. Automatic starts are off by default. To enab
   "events": {
     "mimic_death": {
       "natural": true,
-      "oneIn": 1,
-      "tuning": { "maxHealth": 4 }
+      "oneIn": 20,
+      "tuning": { "maxHealth": 6 }
     }
   }
 }
 ```
 
-The example attempts the event once when health including absorption drops to two hearts or less. After knockback, the check waits for the player to land. Logging in with low health never triggers another attempt. Heal above the threshold to rearm it. The automatic whitelist, world and personal grace, hazards and travel switches still apply.
+Health includes absorption. Any cause qualifies. The first roll comes after more than three seconds at or below the threshold (tick 61). Healing within that range keeps the timer running. Healing above it clears the timer, even before a roll, and shortens the next wait to two seconds, then one second. Further waits stay at one second until a successful mimic death restores the three-second wait. A missed roll gives no more chances until the player recovers and drops back into range. Airborne players must land before the roll. Returning from a mimic death requires recovery before another attempt. The automatic whitelist, world and personal grace, hazards and travel switches still apply.
 
-Use `/horror mimicdeath` to test it in survival on an open, level patch of ground. Stand away from lava, ledges and the world floor, with a clear path in front. Keep the crafting grid and cursor empty. The command uses the same health and terrain checks. An operator can use `/horror target <player> stop` to dismiss the scene before disconnection.
+Use `/horror mimicdeath` to test it in survival on an open, level patch of ground. Stand away from lava, ledges and the world floor, with a clear path in front. Keep the crafting grid and cursor empty. The command skips the delay and chance but retains the health and terrain checks. An operator can use `/horror target <player> stop` to dismiss the scene before disconnection.
 
-The player sees their own name on both sides of a vanilla death message. Only the viewer sees the double and the apparent drops. The server saves the living player and freezes normal player ticks, damage and actions. The Java respawn button becomes clickable but cannot respawn a living player. After 60 server ticks, the connection closes with a duplicate-login message. Detected Geyser players disconnect immediately because their death screen is translated separately.
+The player sees their own name on both sides of a vanilla death message. Only the viewer sees the double and the apparent drops and hears the chosen weapon strike. The server saves the living player and freezes normal player ticks, damage and actions. The Java respawn button becomes clickable but cannot respawn a living player. After 60 server ticks, the connection closes with a duplicate-login message. Detected Geyser players disconnect immediately because their death screen is translated separately.
 
 At the next login the mod checks for a clear, supported spot about ten blocks away and turns the player around. If no safe spot remains, the vanilla login position is kept. This return takes precedence over ordinary join events. No blocks are changed.
 
