@@ -23,7 +23,7 @@ AREAS = {
     "mining": java("PhantomMining mixin/MiningActionMixin", "MiningCheck"),
     "steps": java("Footsteps"),
     "sprint": java("SprintSteps"),
-    "mimic-death": java("MimicDeath mixin/MimicInputMixin mixin/PlayerSaveAccessor", "MimicDeathCheck"),
+    "mimic-death": java("MimicDeath MimicRun mixin/MimicInputMixin mixin/PlayerSaveAccessor", "MimicDeathCheck"),
     "mimic": java("MimicSteps"),
     "knocking": java("Knocking KnockSites", "KnockingCheck"),
     "audio": java("PrivateSound StepAudio WaterSplash", "SplashCheck"),

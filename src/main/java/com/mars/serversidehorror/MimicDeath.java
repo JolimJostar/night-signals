@@ -53,7 +53,8 @@ final class MimicDeath extends SessionPart {
     private ServerPlayer copy;
     private final List<ItemEntity> drops = new ArrayList<>();
     private int age, collected;
-    private VecDelta step;
+    private MimicRun path;
+    private final VecDeltaCodec codec = new VecDeltaCodec();
 
     private MimicDeath(ServerPlayer owner) { this.owner = owner; }
 
@@ -93,11 +94,14 @@ final class MimicDeath extends SessionPart {
                 || !ScanBudget.radius(0, 10) || !safeArea(p.level(), p.blockPosition(), 4, run.scans))
             return run.fail("Low health and a safe place to stand are required.");
 
-        var ahead = Vec3.directionFromRotation(0, p.getYRot());
-        var start = p.position().add(ahead.scale(2.5));
-        if (!p.level().noCollision(p, p.getBoundingBox().expandTowards(ahead.scale(2.5)))
-                || !floor(p.level(), BlockPos.containing(start).below())
-                || landing(p, run.random, run.scans) == null)
+        var inventory = p.getInventory();
+        var items = new ArrayList<ItemStack>();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            var stack = inventory.getItem(i);
+            if (!stack.isEmpty()) items.add(stack);
+        }
+        var path = MimicRun.plan(run, items.size());
+        if (path == null || landing(p, run.random, run.scans) == null)
             return run.fail("No safe spot for the mimic or return.");
 
         // Save through vanilla, including stats and advancements, before any simulated hit.
@@ -108,7 +112,8 @@ final class MimicDeath extends SessionPart {
         var part = KEY.of(p);
         part.resetAfterKill();
         part.run = run;
-        part.show(start, ahead);
+        part.path = path;
+        part.show(items);
         run.start();
         if (GeyserPlayers.isBedrock(p.getUUID())) part.finish();
         return true;
@@ -134,7 +139,7 @@ final class MimicDeath extends SessionPart {
         return floor(level, center.below()) && level.isEmptyBlock(center) && level.isEmptyBlock(center.above());
     }
 
-    private static boolean floor(ServerLevel level, BlockPos pos) {
+    static boolean floor(ServerLevel level, BlockPos pos) {
         var state = level.getBlockState(pos);
         return !state.is(Blocks.MAGMA_BLOCK) && !state.is(Blocks.CACTUS)
                 && state.getFluidState().isEmpty() && state.isCollisionShapeFullBlock(level, pos);
@@ -211,16 +216,11 @@ final class MimicDeath extends SessionPart {
         return item;
     }
 
-    private void show(Vec3 start, Vec3 ahead) {
+    private void show(List<ItemStack> items) {
+        var start = path.start();
         var connection = owner.connection;
         var profile = owner.getGameProfile();
         var level = owner.level();
-        var inventory = owner.getInventory();
-        var items = new ArrayList<ItemStack>();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            var stack = inventory.getItem(i);
-            if (!stack.isEmpty()) items.add(stack);
-        }
         var chosen = weapon(items, run.random);
         var name = Component.literal(profile.name());
         var message = Component.translatable(chosen.is(Items.BOW) || chosen.is(Items.CROSSBOW)
@@ -231,8 +231,10 @@ final class MimicDeath extends SessionPart {
                 new GameProfile(Profiles.visualId(profile.id()), profile.name(), profile.properties()),
                 ClientInformation.createDefault());
         copy.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
-        copy.snapTo(start, owner.getYRot()+180, 20);
-        step = new VecDeltaCodec().tryEncode(ahead.scale(-1.25 / 8));
+        copy.snapTo(start, MimicRun.yaw(owner.position().subtract(start)), 20);
+        copy.setYHeadRot(copy.getYRot());
+        copy.setSprinting(true);
+        codec.setBase(start);
         copy.connection = connection;
         try {
             connection.send(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, copy));
@@ -243,7 +245,7 @@ final class MimicDeath extends SessionPart {
                 copy.getXRot(), copy.getYRot(), EntityTypes.PLAYER, 0, Vec3.ZERO, copy.getYRot()));
         connection.send(new ClientboundSetEntityDataPacket(copy.getId(), copy.getEntityData().getNonDefaultValues()));
         connection.send(new ClientboundSetEquipmentPacket(copy.getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, visual(chosen)))));
-        connection.send(new ClientboundRotateHeadPacket(copy, (byte)Mth.floor(copy.getYRot()*256/360)));
+        connection.send(new ClientboundRotateHeadPacket(copy, Mth.packDegrees(copy.getYRot())));
         connection.send(new ClientboundSwingAnimationPacket(copy, InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT));
         PrivateSound.sound(owner, start.x, start.y + 1, start.z, attackSound(chosen), SoundSource.PLAYERS, 1, 1);
         if (chosen.is(Items.BOW) || chosen.is(Items.CROSSBOW))
@@ -255,8 +257,9 @@ final class MimicDeath extends SessionPart {
         connection.send(new ClientboundPlayerCombatKillPacket(owner.getId(), message));
         owner.sendSystemMessage(message);
         for (var stack : items) {
-            var position = owner.position().add(ahead.scale(.85)).add(0, 1, 0);
-            var velocity = new Vec3(run.random.nextDouble()*.16-.08, .12, run.random.nextDouble()*.16-.08);
+            // Vertical toss only, so client physics keeps each stack on its planned pickup spot.
+            var position = path.loot().get(drops.size()).add(0, .4, 0);
+            var velocity = new Vec3(0, .05 + run.random.nextDouble()*.05, 0);
             var drop = new ItemEntity(level, position.x, position.y, position.z, visual(stack), 0, 0, 0);
             drops.add(drop);
             connection.send(new ClientboundAddEntityPacket(drop.getId(), drop.getUUID(), position.x, position.y,
@@ -272,13 +275,42 @@ final class MimicDeath extends SessionPart {
             return;
         }
         age++;
-        if (age <= 24 && age % 3 == 0)
-            owner.connection.send(new ClientboundMoveEntityPacket.Pos(copy.getId(), step, true));
-        while (collected < drops.size() && age >= 12 + 44 * (collected+1) / drops.size()) {
+        int stride = age - 3; // Give the strike two ticks before breaking into a sprint.
+        if (stride >= 0 && stride < path.steps().size()) {
+            var next = path.steps().get(stride);
+            if (!MimicRun.clear(run, copy.position(), next)) {
+                run.cancel("Mimic route blocked.");
+                stop(true);
+                return;
+            }
+            move(next);
+        }
+        // Allow two ticks for the client to interpolate the runner to the stack.
+        int visible = stride - 2;
+        if (visible >= 0 && visible < path.steps().size() && collected < drops.size()
+                && path.steps().get(visible).subtract(drops.get(collected).position()).horizontalDistanceSqr() < .001) {
             var item = drops.get(collected++);
             owner.connection.send(new ClientboundTakeItemEntityPacket(item.getId(), copy.getId(), item.getItem().getCount()));
         }
+        if (stride == path.steps().size()) {
+            copy.setSprinting(false);
+            var data = copy.getEntityData().packDirty();
+            if (data != null) owner.connection.send(new ClientboundSetEntityDataPacket(copy.getId(), data));
+        }
         if (age == DURATION) finish();
+    }
+
+    private void move(Vec3 next) {
+        float yaw = MimicRun.yaw(next.subtract(copy.position()));
+        byte packed = Mth.packDegrees(yaw);
+        owner.connection.send(new ClientboundMoveEntityPacket.PosRot(copy.getId(), codec.tryEncode(next),
+                packed, Mth.packDegrees(18), true));
+        if (packed != Mth.packDegrees(copy.getYHeadRot()))
+            owner.connection.send(new ClientboundRotateHeadPacket(copy, packed));
+        codec.setBase(next);
+        copy.setPos(next);
+        copy.setYRot(yaw);
+        copy.setYHeadRot(yaw);
     }
 
     private void finish() {
@@ -307,6 +339,7 @@ final class MimicDeath extends SessionPart {
         }
         run = null;
         copy = null;
+        path = null;
         drops.clear();
         age = collected = 0;
     }

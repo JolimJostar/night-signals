@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.30` | 26.3 | [0.5.30](night-signals-26.3-0.5.30.jar) | Have the mimic attack from behind or beside the player and sprint to each dropped stack |
 | `v0.5.29` | 26.3 | [0.5.29](night-signals-26.3-0.5.29.jar) | Enable a 5% mimic death chance at three hearts, shorten the delay after recovery and match private sounds to the weapon |
 | `v0.5.28` | 26.3 | [0.5.28](night-signals-26.3-0.5.28.jar) | Keep only current /horror commands, settings and Backrooms destinations. Unsupported settings disable events until corrected. |
 | `v0.5.27` | 26.3 | [0.5.27](night-signals-26.3-0.5.27.jar) | Stage a private low-health mimic death with simulated loot and a safe return on login |

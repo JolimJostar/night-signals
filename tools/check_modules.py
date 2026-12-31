@@ -13,7 +13,7 @@ PREFIX = PACKAGE.replace(".", "/")
 MODULES = {
     "STEPS": "Footsteps",
     "SPRINT": "SprintSteps",
-    "MIMIC_DEATH": "MimicDeath",
+    "MIMIC_DEATH": "MimicDeath MimicRun",
     "MIMIC": "MimicSteps",
     "MINING": "PhantomMining",
     "STARE": "MobStare",
