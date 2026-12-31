@@ -109,15 +109,17 @@ final class ConfigCheck {
             var c = parsed.settings();
             switch (++count) {
                 case 1 -> require(c.eventWhitelist.equals(java.util.Set.of("Alex")), "event whitelist example");
-                case 2 -> require(!c.natural && c.manual, "manual-only example");
-                case 3 -> require(!c.capabilities.worldEdits() && !c.family(Family.WATCHERS)
+                case 2 -> require(c.rule(MIMIC_DEATH).natural() && c.rule(MIMIC_DEATH).oneIn() == 1
+                        && ((Tuning.LowHealth)c.rule(MIMIC_DEATH).tuning()).maxHealth() == 4, "low-health mimic example");
+                case 3 -> require(!c.natural && c.manual, "manual-only example");
+                case 4 -> require(!c.capabilities.worldEdits() && !c.family(Family.WATCHERS)
                         && !c.rule(JUMPSCARE).enabled(), "private example");
-                case 4 -> require(!c.rule(STEPS).enabled() && c.rule(MINING).enabled(), "independent mining example");
-                case 5 -> require(!c.naturalDimensions.allows("minecraft:the_end")
+                case 5 -> require(!c.rule(STEPS).enabled() && c.rule(MINING).enabled(), "independent mining example");
+                case 6 -> require(!c.naturalDimensions.allows("minecraft:the_end")
                         && !c.rule(VISITOR).in("minecraft:the_end"), "dimension example");
             }
         }
-        require(count >= 5, "missing config examples in " + file);
+        require(count >= 6, "missing config examples in " + file);
     }
 
     private static void soundLibrary(ConfigFile.Parsed defaults, Path old) throws IOException {

@@ -1,6 +1,6 @@
-# Night Signals 0.5.26 for Minecraft Java 26.3
+# Night Signals 0.5.27 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.26.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.27.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -11,6 +11,8 @@ Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated 
 Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specific-players) to select who can trigger automatic scares. With `"eventWhitelist": []`, everyone is eligible. Operators can target any online player with `/horror target Alex steps` and clear that player's session with `/horror target Alex stop`.
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self and operator routes for mining. Setting `events.mining.enabled` to `false` blocks all three. Setting just `events.mining.natural` to `false` leaves the two command routes available. Family switches and shared capability limits apply to every entry point.
+
+The [low-health mimic](docs/configuration.md#enable-the-low-health-mimic) saves the player and stages a private death before disconnecting them. Automatic starts are off by default. Use `/horror mimicdeath` at two hearts or less to test it.
 
 The descriptions below use the shipped defaults. Settings cover individual phases, chances, timeouts, sound layers, equipment, visuals, terrain limits, visitor text and destinations. Real edits persist. Test hazards on a disposable world.
 

@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.27` | 26.3 | [0.5.27](night-signals-26.3-0.5.27.jar) | Stage a private low-health mimic death with simulated loot and a safe return on login |
 | `v0.5.26` | 26.3 | [0.5.26](night-signals-26.3-0.5.26.jar) | Show fake visitor deaths, joins, departures and advancements in each viewer's game language |
 | `v0.5.25` | 26.3 | [0.5.25](night-signals-26.3-0.5.25.jar) | Randomize peripheral flashes, favor visible shadows within 40 blocks and vary fake visitor death notices |
 | `v0.5.24` | 26.3 | [0.5.24](night-signals-26.3-0.5.24.jar) | Add private door and window knocks with a guaranteed response to investigation |
