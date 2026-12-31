@@ -36,7 +36,7 @@ MODULES = {
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
     "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout LobbyRoutes VanillaBackrooms BackroomsSurvival BackroomsVisit BedRoom BackroomsArchive LobbyFragments",
-    "OVERSTAY": "Overstay ShadowPursuit RoomLights",
+    "OVERSTAY": "Overstay ShadowPursuit Forgotten RoomLights",
     "PASSING WATCHER STARER RANDOM_STARER COPY": (
         "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),

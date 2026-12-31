@@ -1,31 +1,23 @@
 package com.mars.serversidehorror;
 
-import com.mars.serversidehorror.mixin.BlockDisplayAccessor;
-import com.mars.serversidehorror.mixin.DisplayAccessor;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.*;
-import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /** Shared, packet-only silhouette. There is no mob, damage source, block edit or collision. */
 final class ShadowPursuit {
     private final ServerPlayer target;
     private final ServerLevel world;
     private final Set<ServerPlayer> viewers = new HashSet<>();
-    private final int[] ids = new int[6];
-    private final UUID[] uuids = new UUID[6];
+    private final Forgotten model;
     private final ArrayDeque<BlockPos> path = new ArrayDeque<>();
     Vec3 feet;
     private Vec3 forward;
@@ -39,10 +31,7 @@ final class ShadowPursuit {
     ShadowPursuit(ServerPlayer target) {
         this.target = target;
         world = target.level();
-        for (int i=0;i<ids.length;i++) {
-            ids[i] = world.getNextEntityId();
-            uuids[i] = UUID.randomUUID();
-        }
+        model = new Forgotten(world);
         forward = Vec3.directionFromRotation(0,target.getYRot());
         origin = target.blockPosition();
         feet = spawn();
@@ -136,7 +125,7 @@ final class ShadowPursuit {
     private void crack(int stage) {
         if (barrier==null) return;
         for (var p : viewers) if (present(p))
-            p.connection.send(new ClientboundBlockDestructionPacket(ids[0],barrier,stage));
+            p.connection.send(new ClientboundBlockDestructionPacket(model.crackId(),barrier,stage));
     }
 
     private void cancelBarrier() {
@@ -214,7 +203,10 @@ final class ShadowPursuit {
         if (age++>0) approach();
         if (feet.distanceToSqr(target.position()) < .95*.95) return true;
         if (age%5==1) sync();
-        if (age%2==0) for (var p : viewers) if (present(p)) render(p,false);
+        if (age%2==0 && !viewers.isEmpty()) {
+            var frame = model.frame(feet,forward,target.position(),stride,age,blocked>0,false);
+            for (var p : viewers) if (present(p)) p.connection.send(frame);
+        }
         return false;
     }
 
@@ -228,41 +220,17 @@ final class ShadowPursuit {
             despawn(p);
             return true;
         });
-        for (var p : world.players()) if (present(p) && p.position().distanceToSqr(feet)<64*64 && viewers.add(p))
-            render(p,true);
-    }
-
-    // Local offsets in blocks. A single pivot keeps the six black cuboids aligned during turns.
-    private static final float[][] PARTS = {
-        {0,1.93f,.56f,.57f,.54f}, {0,.94f,.58f,1,.33f},
-        {-.38f,.77f,.19f,1.14f,.23f}, {.38f,.77f,.19f,1.14f,.23f},
-        {-.145f,0,.24f,.97f,.29f}, {.145f,0,.24f,.97f,.29f}
-    };
-    private void render(ServerPlayer viewer,boolean initial) {
-        float yaw = (float)Math.toDegrees(Math.atan2(-forward.x,forward.z));
-        double swing = blocked==0 ? Math.sin(stride)*.15 : 0;
-        for (int i=0;i<ids.length;i++) {
-            var b = PARTS[i];
-            double side = b[0]-b[2]/2;
-            double walk = switch(i) {case 2,5 -> swing; case 3,4 -> -swing; default -> 0;};
-            var p = feet.add(forward.z*side,b[1],-forward.x*side).add(forward.scale(walk-b[4]/2));
-            if (initial) {
-                viewer.connection.send(new ClientboundAddEntityPacket(ids[i],uuids[i],p.x,p.y,p.z,0,yaw,
-                        EntityTypes.BLOCK_DISPLAY,0,Vec3.ZERO,0));
-                viewer.connection.send(new ClientboundSetEntityDataPacket(ids[i],List.of(
-                        DataValue.create(BlockDisplayAccessor.getBlock(),Blocks.CONCRETE.black().defaultBlockState()),
-                        DataValue.create(DisplayAccessor.getScale(),new Vector3f(b[2],b[3],b[4])),
-                        DataValue.create(DisplayAccessor.getBrightness(),0),
-                        DataValue.create(DisplayAccessor.getMovementTicks(),2))));
-            } else viewer.connection.send(new ClientboundTeleportEntityPacket(ids[i],
-                    new PositionMoveRotation(p,Vec3.ZERO,yaw,0),Set.of(),false));
+        ClientboundBundlePacket spawn = null;
+        for (var p : world.players()) if (present(p) && p.position().distanceToSqr(feet)<64*64 && viewers.add(p)) {
+            if (spawn==null) spawn = model.frame(feet,forward,target.position(),stride,age,blocked>0,true);
+            p.connection.send(spawn);
         }
     }
 
     private void despawn(ServerPlayer p) {
         if (!present(p)) return;
-        if (barrier!=null) p.connection.send(new ClientboundBlockDestructionPacket(ids[0],barrier,-1));
-        p.connection.send(new ClientboundRemoveEntitiesPacket(ids));
+        if (barrier!=null) p.connection.send(new ClientboundBlockDestructionPacket(model.crackId(),barrier,-1));
+        p.connection.send(model.remove());
     }
 
     void remove() {

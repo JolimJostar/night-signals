@@ -22,7 +22,9 @@ import static com.mars.serversidehorror.EventCause.*;
 
 final class MazeCheck {
     private static final class View extends ServerGamePacketListenerImpl {
-        int lights, cracks, clears, parts, removed, sounds, masks;
+        int lights, cracks, clears, parts, removed, sounds, masks, eyes, cloth, frames;
+        final Set<Integer> displays = new HashSet<>();
+        final Map<Integer,net.minecraft.world.phys.Vec3> positions = new HashMap<>();
         double closest = Double.POSITIVE_INFINITY;
         View(ServerPlayer player) {
             super(player.level().getServer(),new Connection(PacketFlow.SERVERBOUND),player,
@@ -32,6 +34,21 @@ final class MazeCheck {
         @Override public void send(Packet<?> packet) {
             if (packet instanceof ClientboundBundlePacket bundle) {
                 for (var nested : bundle.subPackets()) {
+                    if (nested instanceof ClientboundAddEntityPacket p && p.getType()==EntityTypes.BLOCK_DISPLAY) {
+                        require(displays.add(p.getId()),"duplicate display");
+                        parts++;
+                    }
+                    if (nested instanceof ClientboundSetEntityDataPacket p && displays.contains(p.id())) {
+                        for (var item : p.packedItems()) if (item.value() instanceof BlockState state) {
+                            if (state.is(Blocks.CONCRETE.white())) eyes++;
+                            if (state.is(Blocks.WARPED_WART_BLOCK)) cloth++;
+                        }
+                    }
+                    if (nested instanceof ClientboundTeleportEntityPacket p) {
+                        require(displays.contains(p.id()),"movement after despawn");
+                        frames++;
+                        positions.put(p.id(),p.change().position());
+                    }
                     if (nested instanceof ClientboundAddEntityPacket p && p.getType()==EntityTypes.TEXT_DISPLAY) {
                         masks++;
                         closest=Math.min(closest, player.getEyePosition().distanceTo(
@@ -43,8 +60,10 @@ final class MazeCheck {
             if (packet instanceof ClientboundBlockDestructionPacket p) {
                 if (p.getProgress()<0) clears++; else cracks++;
             }
-            if (packet instanceof ClientboundAddEntityPacket p && p.getType()==EntityTypes.BLOCK_DISPLAY) parts++;
-            if (packet instanceof ClientboundRemoveEntitiesPacket) removed++;
+            if (packet instanceof ClientboundRemoveEntitiesPacket p) {
+                for (int id : p.entityIds()) displays.remove(id);
+                removed++;
+            }
             if (packet instanceof ClientboundSoundPacket) sounds++;
         }
     }
@@ -164,7 +183,11 @@ final class MazeCheck {
                     n.id()==JUMPSCARE && n.phase()==EventOutcome.Phase.STARTED),"accelerated masks");
             require(view.masks>0 && view.closest>=11.9 && bystander.masks==0,"flash range "+view.closest);
             arrival(a);
-            view.parts=bystander.parts=view.removed=bystander.removed=view.sounds=0;
+            for (var camera : List.of(view,bystander)) {
+                require(camera.displays.isEmpty(),"leaked spawn pursuit");
+                camera.parts=camera.removed=camera.eyes=camera.cloth=camera.sounds=camera.frames=0;
+                camera.positions.clear();
+            }
             var center=a.blockPosition();
             for(var p : BlockPos.betweenClosed(center.offset(-1,0,-1),center.offset(1,2,1))) {
                 if (p.getX()==center.getX() && p.getZ()==center.getZ()) continue;
@@ -172,11 +195,18 @@ final class MazeCheck {
                 world.setBlock(p,Blocks.BEDROCK.defaultBlockState(),Block.UPDATE_NONE);
             }
             runtime.tick();
-            require(room.age==2400 && room.shadow!=null && view.parts==6 && bystander.parts==6 && view.sounds>0,
+            require(room.age==2400 && room.shadow!=null && view.parts==Forgotten.COUNT
+                    && view.displays.equals(bystander.displays) && view.sounds>0
+                    && view.eyes==1 && bystander.eyes==1 && view.cloth>=3 && view.cloth==bystander.cloth,
                     "shared arrival "+view.parts+"/"+bystander.parts);
             for(int i=0;i<1500 && room.shadow!=null;i++) runtime.tick();
             require(!room.blackout() && room.shadow==null && !runtime.has(OVERSTAY) && view.cracks>0 && bystander.cracks>0
                     && bystander.clears>0 && bystander.removed>0,"breach and cleanup "+view.cracks);
+            require(view.displays.isEmpty() && bystander.displays.isEmpty()
+                    && view.frames>Forgotten.COUNT && view.frames==bystander.frames
+                    && view.positions.size()==Forgotten.COUNT && view.positions.equals(bystander.positions),
+                    "Forgotten pose or cleanup differs by viewer");
+            System.out.println("NIGHTCHECK OK Forgotten shared pose, single eye, torn shirt and full removal");
             require(a.getHealth()==health && a.level()==world && a.position().equals(before)
                     && saved.keySet().stream().allMatch(p->world.getBlockState(p).is(Blocks.BEDROCK)),
                     "pursuit caused harm");
