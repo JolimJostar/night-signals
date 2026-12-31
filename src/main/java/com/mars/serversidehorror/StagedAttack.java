@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 /** One personal run owns the fight, optional lookout, arrow and any staged death. */
 final class StagedAttack extends SessionPart {
     private static final SessionKey<StagedAttack> KEY = new SessionKey<>(StagedAttack::new);
+    private static final int LOW_HEALTH_TICKS = 60;
     private final ServerPlayer player;
     private EventRun run;
     private AttackWave wave;
@@ -28,8 +29,8 @@ final class StagedAttack extends SessionPart {
     private AttackArrow shot;
     private MobEffectInstance poison;
     private int duration;
-    private boolean fired, noticed, ending;
-    private int elapsed, retry;
+    private boolean fired;
+    private int elapsed, retry, lowTicks;
 
     private StagedAttack(ServerPlayer player) { this.player = player; }
 
@@ -131,34 +132,31 @@ final class StagedAttack extends SessionPart {
             stop(true);
             return;
         }
-        if (health(player) < 6) ending = true;
+        // The first low sample starts the clock. Only a full three seconds later can the scene start.
+        if (health(player) <= 6) lowTicks++;
+        else lowTicks = retry = 0;
         if (player.getHealth() <= 10) fiveHearts = true;
         if (wave != null) {
-            if (!ending && !wave.done()) return;
+            if (!wave.done()) return;
             survivors = wave.release(true);
             wave = null;
             elapsed = 0;
         }
-        if (!ending && search != null) {
+        if (search != null && lowTicks == 0) {
             // Let any final damage immunity expire before the archer draws.
             if (++elapsed < 12) return;
             lookout = search.apply(run);
             search = null;
             elapsed = 0;
         }
-        elapsed++;
+        if (search == null) elapsed++;
         if (lookout != null) {
             boolean gone = lookout.expired();
-            noticed |= lookout.noticed();
-            if (gone || elapsed >= 220) {
-                dismissLookout(true);
-                if (noticed) ending = true;
-            } else watchArcher();
+            if (gone || elapsed >= 220) dismissLookout(true);
+            else watchArcher();
         }
-        if (ending) {
+        if (lowTicks > LOW_HEALTH_TICKS && lookout == null) {
             dismissShot(true);
-            if (lookout != null && (noticed || fired)) return;
-            dismissLookout(true);
             clearPoison();
             // Landing after knockback, putting down a shield and reaching safe ground may take time.
             if (++retry > 100) { finish(); return; }
@@ -166,6 +164,8 @@ final class StagedAttack extends SessionPart {
             return;
         }
         if (!fired) {
+            // Do not start an extra shot while the victim is already at the kill threshold.
+            if (lowTicks > 0 && lookout == null) return;
             Vec3 from = lookout == null ? fallback() : lookout.firingPoint();
             if (from != null && AttackArrow.clear(run, from, player.getBoundingBox().getCenter())) {
                 if (lookout != null) lookout.releaseBow();
@@ -182,8 +182,8 @@ final class StagedAttack extends SessionPart {
             dismissShot(true);
         }
         if (shot == null && lookout == null && (poison == null || poison != player.getEffect(MobEffects.POISON))
-                && health(player) >= 6) finish();
-        else if (elapsed > 300) finish();
+                && health(player) > 6) finish();
+        else if (elapsed > 300 && lowTicks == 0) finish();
     }
 
     // Never carry this attack's poison into the saved return or clear another source's effect.
@@ -203,7 +203,7 @@ final class StagedAttack extends SessionPart {
         wave = null;
         run = null;
         search = null;
-        elapsed = retry = 0;
-        ending = noticed = fired = false;
+        elapsed = retry = lowTicks = 0;
+        fired = false;
     }
 }

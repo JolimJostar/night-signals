@@ -145,7 +145,6 @@ final class Apparitions {
                 return false;
             }
 
-            public boolean noticed() { return watcher.noticed(); }
             public Vec3 eyes() { return fake.getEyePosition(); }
             public Vec3 firingPoint() { return watcher.standing() && aiming >= 8 ? eyes() : null; }
             public void releaseBow() {

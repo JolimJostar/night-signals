@@ -65,7 +65,9 @@ public final class AttackWave {
         if (p.getMainHandItem().is(Items.BOW) || p.getMainHandItem().is(Items.CROSSBOW)) dps = Math.max(9, dps);
         double pressure = hits / 3 + Math.min(2, dps / 8);
         if (p.getOffhandItem().is(Items.SHIELD)) pressure += .5;
-        return Mth.clamp((int)Math.ceil(pressure) - nearby / 2, 1, 6);
+        // Nearby monsters may be passive or fighting someone else. Keep a core group of our own.
+        int target = 3 + (int)Math.ceil(pressure * 1.5);
+        return Mth.clamp(target - Math.min(2, nearby / 3), 4, 10);
     }
 
     boolean spawn() {
@@ -94,7 +96,7 @@ public final class AttackWave {
                     ? bows.get(bowIndex++ % bows.size()) : melee.get(meleeIndex++ % melee.size());
             if (!(type.create(level, EntitySpawnReason.EVENT) instanceof Monster mob)) continue;
             boolean bow = ranged(type);
-            for (int n = 0; n < 12; n++) {
+            for (int n = 0; n < 20; n++) {
                 if (!run.scans.take()) break;
                 int angle = (i + n) % 2 == 0 ? side : -side;
                 var dir = Vec3.directionFromRotation(0, p.getYRot() + angle * (92 + run.random.nextInt(89)));
@@ -177,7 +179,8 @@ public final class AttackWave {
         // Keep vanilla navigation, swimming and wandering. Exclude block handling, village raids and
         // independent target acquisition. In particular Endermen must never pick up or place blocks.
         var goals = mob.getGoalSelector();
-        goals.removeAllGoals(goal -> true);
+        // A newly released mob can receive its gaze before its first AI step.
+        goals.removeAllGoals(goal -> !(goal instanceof Gaze));
         goals.addGoal(0, new FloatGoal(mob));
         if (mob instanceof AbstractSkeleton skeleton && ranged(mob.getType()))
             goals.addGoal(2, new RangedBowAttackGoal<>(skeleton, 1, 36, 14));

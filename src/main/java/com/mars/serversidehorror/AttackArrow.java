@@ -12,7 +12,6 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -29,7 +28,11 @@ final class AttackArrow {
     MobEffectInstance poison() { return applied; }
 
     static ItemStack poisonArrow() {
-        return PotionContents.createItemStack(Items.TIPPED_ARROW, Potions.STRONG_POISON);
+        var stack = new ItemStack(Items.TIPPED_ARROW);
+        stack.set(DataComponents.POTION_CONTENTS, PotionContents.EMPTY.withEffectAdded(
+                new MobEffectInstance(MobEffects.POISON, 100, 1)));
+        stack.set(DataComponents.POTION_DURATION_SCALE, 1f);
+        return stack;
     }
 
     static boolean clear(EventRun run, Vec3 from, Vec3 to) {

@@ -42,7 +42,6 @@ final class Watcher {
     WatcherReveal reveal;
     private PlayerTeam team;
 
-    boolean noticed() { return focus >= options.focusTicks(); }
     boolean standing() { return reveal == null && escape == null; }
 
     void hideName(ServerPlayer owner, ServerPlayer fake) {
@@ -349,12 +348,8 @@ final class Watcher {
         return escape.tick();
     }
 
-    // A shot forces flight even when unnoticed. Keep checking gaze while the archer is exposed.
+    // A shot forces flight even when unnoticed.
     boolean retreat(ServerPlayer owner, ServerPlayer fake) {
-        if (!noticed()) {
-            var offset = fake.getEyePosition().subtract(owner.getEyePosition());
-            focus = inFocus(owner.getLookAngle(), offset, options) && owner.hasLineOfSight(fake) ? focus + 1 : 0;
-        }
         return escape == null ? flee(owner, fake) : escape.tick();
     }
 
