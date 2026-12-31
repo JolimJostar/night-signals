@@ -156,6 +156,70 @@ final class MazeCheck {
         }
     }
 
+    // Reference scan across all nine test tiles and their full search margins.
+    private static Set<BlockPos> exitColumns(VanillaBackrooms source) {
+        var drops=new HashSet<BlockPos>();
+        for (int x=-25;x<25;x++) for (int z=-25;z<25;z++) {
+            if (z==0 && (x==0 || x==1)) continue;
+            var room=source.plan(BackroomsLevel.LOBBY,2468,x,z).getFirst();
+            if (!room.template().exits) continue;
+            for (int u=0;u<48;u++) for (int w=0;w<48;w++) {
+                int y=3-room.y();
+                while (y>=0 && room.state(u,y,w).isAir()) y--;
+                if (y>=0 && room.state(u,y,w).is(Blocks.STRUCTURE_VOID))
+                    drops.add(new BlockPos(x*48+u,2,z*48+w));
+            }
+        }
+        return drops;
+    }
+
+    private static void navigation(LobbyRoutes routes,VanillaBackrooms source) {
+        require(routes.marks(0,0).isEmpty() && routes.marks(1,0).isEmpty(),"protected rooms");
+        require(LobbyRoutes.chance(10001)==0 && LobbyRoutes.chance(10000)==6
+                && LobbyRoutes.chance(75*75)==12 && LobbyRoutes.chance(50*50)==25
+                && LobbyRoutes.chance(25*25)==50,"torch density gradient");
+        int torches=0,signs=0,walls=0,diagonal=0;
+        var drops=exitColumns(source);
+        int[] bands=new int[4];
+        for(int x=-12;x<12;x++) for(int z=-12;z<12;z++) {
+            var marks=routes.marks(x,z);
+            require(marks.equals(routes.marks(x,z)),"unstable navigation");
+            for (var mark : marks) {
+                int dx=mark.exit().getX()-mark.pos().getX(), dz=mark.exit().getZ()-mark.pos().getZ();
+                require(dx*dx+dz*dz>0,"marker over drop");
+                require(drops.contains(mark.exit()),"not a real drop "+mark);
+                for (var other : drops) {
+                    int ex=other.getX()-mark.pos().getX(),ez=other.getZ()-mark.pos().getZ();
+                    if (ex*ex+ez*ez<dx*dx+dz*dz) throw new AssertionError("nearer drop "+other+" for "+mark);
+                }
+                if (mark.torch()) {
+                    require(dx*dx+dz*dz<=10000 && mark.facing()!=null,"out of range "+mark);
+                    bands[(int)Math.ceil(Math.sqrt(dx*dx+dz*dz)/25)-1]++;
+                    torches++;
+                    continue;
+                }
+                signs++;
+                double angle;
+                if (mark.facing()==null) {
+                    if (mark.rotation()%4!=0) diagonal++;
+                    require(!mark.arrow(false).equals(mark.arrow(true)),"backwards sign");
+                    angle=mark.rotation()*Math.PI/8;
+                } else {
+                    walls++;
+                    require(dx*mark.facing().getStepX()+dz*mark.facing().getStepZ()==0,"wall skew");
+                    angle=Math.toRadians(mark.facing().toYRot());
+                }
+                if (mark.arrow(false).equals("<---")) angle+=Math.PI;
+                double ax=Math.cos(angle),az=Math.sin(angle);
+                require(dx*ax+dz*az>0 && Math.abs(dx*az-dz*ax)<.5*(Math.abs(ax)+Math.abs(az)),
+                        "arrow misses drop "+mark);
+            }
+        }
+        System.out.println("NIGHTCHECK OK direct markers "+signs+" wall "+walls+" diagonal "+diagonal+" torches "+torches+" bands "+Arrays.toString(bands));
+        require(signs>150 && diagonal>0 && walls>0 && signs>2*walls && Arrays.stream(bands).allMatch(n -> n>0),
+                "missing route markers");
+    }
+
     static void run(ServerPlayer a,ServerPlayer b) {
         var world=a.level();
         var before=a.position();
@@ -172,17 +236,7 @@ final class MazeCheck {
                         cause,area.key.identifier().toString(),Long.MAX_VALUE)!=null,"hazard in "+area);
             var gen=(BackroomsGenerator)world.getChunkSource().getGenerator();
             var routes=new LobbyRoutes(gen.source,2468,LobbyFragments.EMPTY);
-            int torches=0,signs=0;
-            for(int x=-4;x<4;x++) for(int z=-4;z<4;z++) {
-                var marks=routes.marks(x,z);
-                require(marks.equals(routes.marks(x,z)),"unstable navigation");
-                for (var mark : marks) {
-                    if (mark.torch()) torches++; else signs++;
-                    require(mark.distance()>0 && mark.facing().getAxis()!=mark.toward().getAxis(),
-                            "unreadable route marker");
-                }
-            }
-            require(signs>15 && torches>0,"missing signs or torches "+signs+" "+torches);
+            navigation(routes,gen.source);
             var runtime=EventRuntime.of(a);
             for (var id : List.of(STAGED_ATTACK,ARCHER,MIMIC_DEATH,BEDROCK,DUNGEON))
                 for(var cause : List.of(NATURAL,MANUAL)) require(!runtime.request(id,cause).accepted(),"hazard "+id);
@@ -283,7 +337,7 @@ final class MazeCheck {
                 require(names.subList(0,names.size()-1).stream().allMatch(s->s.startsWith(tier+"_"))
                         && names.getLast().endsWith(tool.endsWith("sword") ? "shield" : "torch"),"passing kit "+names);
             }
-            System.out.println("NIGHTCHECK OK maze routes "+signs+" signs "+torches+" torches, private blackout, masks, two viewers, harmless bedrock breach and passing gear");
+            System.out.println("NIGHTCHECK OK maze routes, private blackout, masks, two viewers, harmless bedrock breach and passing gear");
         } finally {
             PlayerEvents.stop(a);
             saved.forEach((p,s)->world.setBlock(p,s,Block.UPDATE_NONE));

@@ -43,23 +43,27 @@ The 26.3 adapter uses vanilla client blocks and literal sign text. It represents
 
 ## Sign language
 
-New rooms use the server language in `config/night-signals-chat.json`. Choose `ru` for Russian or `en` for English and restart. Both faces use the same language for every viewer. The arrows, symbols and blank signs stay in place. Previously generated signs and player text stay untouched.
+New rooms use the server language in `config/night-signals-chat.json`. Choose `ru` for Russian or `en` for English and restart. Both faces use the same language for every viewer. Previously generated signs and player text stay untouched.
 
 The gallery IDs refer to the original review. Common 05 and Epic 03/05 use the revised lines on S02, S08, S15–S17, S20, S21 and S26. New rooms omit the sign blocks for S04, S12–S14 and S23–S25.
 
 ## Finding a way out
 
-In Level 0, follow the oak wall signs and look for a wall torch two to four blocks inside a branch at a junction. Handwritten Overworld memories can contradict the guide. The server predicts walkable paths to the original exit drops using the visit seed, including rotated templates and copied build footprints. It skips uncertain directions, never loads a distant chunk to search and leaves the start, bed hall and exit rooms untouched. Routes describe the generated maze. If someone builds a wall later, the arrows stay where they were.
+In Level 0, each generated **EXIT** or **ВЫХОД** arrow points straight at the nearest exit drop. A wall may be in the way. Use the arrow as a bearing while you look for a way around. A standing sign shows opposite arrows on its two faces so both readers get the same direction. Wall signs appear only where the wall runs parallel to that direction.
 
-| Walking distance to an exit | Target sign spacing in blocks | Torch chance at a suitable junction |
-|---|---|---|
-| 400 or more | 45–70 | 20% |
-| 250–399 | 35–55 | 20% |
-| 100–249 | 25–45 | 30% |
-| 50–99 | 20–30 | 40% |
-| Under 50 | 10–15 | 50% |
+Wall torches tell you how close you are. More torches usually mean a closer exit. Each 8 × 8 patch with a suitable wall gets one chance to place a guide torch. The server measures horizontal distance from that spot to the nearest open drop.
 
-Spacing is approximate. A marker needs a clear face on a solid wall, with room to follow the arrow. Each segment draws a sign count using the target spacing.
+| Distance in blocks | Torch chance |
+|---|---:|
+| Up to 25 | 50% |
+| Over 25 through 50 | 25% |
+| Over 50 through 75 | 12% |
+| Over 75 through 100 | 6% |
+| Over 100 | 0% |
+
+Target sign spacing stays at 10–15 blocks under 50, 20–30 under 100, 25–45 under 250, 35–55 under 400, and 45–70 farther away. Gaps can be longer where none of the 16 sign angles intersects the closest drop. The server checks rotated templates using the visit seed, skips uncertain bearings and never loads distant chunks to search.
+
+New rooms replace the fixed sideways arrows in Epic 03 and 05 with these markers. The original downward signs over the Epic 01 drops remain. Spawn, the bed hall, existing chunks and players’ own signs and torches stay untouched.
 
 ## Encounters
 

@@ -9,17 +9,21 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
-/** Visit-local navigation. Plan against templates, never against loaded or neighboring chunks. */
+/** Visit-local bearings to real drop columns, independent of chunk generation order. */
 final class LobbyRoutes {
-    private static final int SIDE=48, TILE=8;
+    private static final int SIDE=VanillaBackrooms.SIDE, TILE=8, CELL=8;
+    private static final int TORCH_RADIUS=100;
     private static final Direction[] DIRS={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
     private final long seed;
     private final VanillaBackrooms source;
     private final LobbyFragments fragments;
-    private final Map<Long,Map<Long,List<Mark>>> cache = new LinkedHashMap<>(16,.75f,true);
+    private final Map<Long,Grid> cache = new LinkedHashMap<>(16,.75f,true);
 
     LobbyRoutes(VanillaBackrooms source,long seed,LobbyFragments fragments) {
         this.source=source;
@@ -27,8 +31,14 @@ final class LobbyRoutes {
         this.fragments=fragments;
     }
 
-    record Mark(BlockPos pos, Direction facing, Direction toward, int distance, boolean torch) {
-        String arrow() { return toward==facing.getOpposite().getClockWise() ? "--->" : "<---"; }
+    // The board's right edge points along the bearing. A reader behind it sees the opposite arrow.
+    record Mark(BlockPos pos, BlockPos exit, int rotation, Direction facing, boolean torch) {
+        int distanceSquared() { return square(exit.getX()-pos.getX())+square(exit.getZ()-pos.getZ()); }
+
+        String arrow(boolean back) {
+            boolean right = facing==null || facing==Direction.fromYRot(rotation*22.5);
+            return right!=back ? "--->" : "<---";
+        }
     }
 
     static int spacing(int distance,Random r) {
@@ -36,21 +46,32 @@ final class LobbyRoutes {
                 : distance<250 ? r.nextInt(25,46) : distance<400 ? r.nextInt(35,56) : r.nextInt(45,71);
     }
 
-    static int chance(int d) { return d<50 ? 50 : d<100 ? 40 : d<250 ? 30 : 20; }
+    // One opportunity per 8x8 patch with a usable wall. Test the torch itself, never the room center.
+    static int chance(int squared) {
+        if (squared>square(TORCH_RADIUS)) return 0;
+        return squared>square(75) ? 6 : squared>square(50) ? 12 : squared>square(25) ? 25 : 50;
+    }
 
+    private static int square(int n) { return n*n; }
     private static long key(int x,int z) { return ((long)x<<32) ^ (z&0xffffffffL); }
+    private static boolean reserved(int x,int z) { return z==0 && (x==0 || x==1); }
 
     synchronized List<Mark> marks(int rx,int rz) {
+        if (reserved(rx,rz)) return List.of();
         int tx=Math.floorDiv(rx+4,TILE)*TILE-4, tz=Math.floorDiv(rz+4,TILE)*TILE-4;
         long key=key(tx,tz);
         var tile=cache.get(key);
         if (tile==null) {
-            // Cache only the finished signs. All flood-fill buffers die with the planning job.
-            tile = new Grid(tx,tz, Math.max(Math.abs(tx+4),Math.abs(tz+4))<=8 ? 13 : 7).plan();
+            tile = new Grid(tx,tz, Math.max(Math.abs(tx+4),Math.abs(tz+4))<=8 ? 13 : 7);
             if (cache.size()>=16) cache.remove(cache.keySet().iterator().next());
             cache.put(key,tile);
         }
-        return tile.getOrDefault(key(rx,rz),List.of());
+        return tile.room(rx,rz);
+    }
+
+    private static SignText text(String arrow) {
+        var lines=List.of("",Text.pick("EXIT","ВЫХОД"),arrow,"");
+        return new LobbyFragments.Message(lines,lines).text();
     }
 
     void place(ChunkAccess chunk,int rx,int rz) {
@@ -58,181 +79,149 @@ final class LobbyRoutes {
             var pos=mark.pos;
             if (pos.getX()>>4 != chunk.getPos().getMinBlockX()>>4
                     || pos.getZ()>>4 != chunk.getPos().getMinBlockZ()>>4
-                    || !chunk.getBlockState(pos).isAir() || !chunk.getBlockState(pos.below()).isAir()) continue;
-            var support=pos.relative(mark.facing.getOpposite());
-            if (!chunk.getBlockState(support).isSolidRender()) continue;
-            var state=(mark.torch ? Blocks.WALL_TORCH : Blocks.OAK_WALL_SIGN).defaultBlockState()
-                    .setValue(BlockStateProperties.HORIZONTAL_FACING,mark.facing);
+                    || !chunk.getBlockState(pos).isAir()) continue;
+            boolean standing=mark.facing==null;
+            var support=standing ? pos.below() : pos.relative(mark.facing.getOpposite());
+            if (!chunk.getBlockState(support).isSolidRender()
+                    || !chunk.getBlockState(standing ? pos.above() : pos.below()).isAir()) continue;
+            var state=standing ? Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,mark.rotation)
+                    : (mark.torch ? Blocks.WALL_TORCH : Blocks.OAK_WALL_SIGN).defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING,mark.facing);
             chunk.setBlockState(pos,state);
             if (mark.torch) continue;
             var entity=((SignBlock)state.getBlock()).newBlockEntity(pos,state);
-            var lines=List.of("",Text.pick("EXIT","ВЫХОД"),mark.arrow(),"");
-            var text=new LobbyFragments.Message(lines,lines).text();
-            entity.applyComponents(DataComponentMap.builder().set(DataComponents.SIGN_TEXT_FRONT,text)
-                    .set(DataComponents.WAXED,Unit.INSTANCE).build(),DataComponentPatch.EMPTY);
+            var data=DataComponentMap.builder().set(DataComponents.SIGN_TEXT_FRONT,text(mark.arrow(false)))
+                    .set(DataComponents.WAXED,Unit.INSTANCE);
+            if (standing) data.set(DataComponents.SIGN_TEXT_BACK,text(mark.arrow(true)));
+            entity.applyComponents(data.build(),DataComponentPatch.EMPTY);
             chunk.setBlockEntity(entity);
         }
     }
 
     private final class Grid {
-        private final int tx,tz,pad,width;
-        private final int[] step, queue;
-        private final short[] distance;
-        private int end;
-        private static final short WALL=-1, OPEN=Short.MAX_VALUE, UNKNOWN=-2;
+        private final int x0,z0,x1,z1;
+        private final List<BlockPos> drops=new ArrayList<>();
+        private final Map<Long,List<Mark>> rooms=new HashMap<>();
 
         Grid(int tx,int tz,int pad) {
-            this.tx=tx;
-            this.tz=tz;
-            this.pad=pad;
-            width=(TILE+pad*2)*SIDE+2;
-            step=new int[]{-width,1,width,-1};
-            distance=new short[width*width];
-            Arrays.fill(distance,WALL);
-            queue=new int[distance.length];
-        }
-
-        int index(int x,int z) { return (z-(tz-pad)*SIDE+1)*width+x-(tx-pad)*SIDE+1; }
-
-        private void room(int rx,int rz,VanillaBackrooms.Piece piece) {
-            int offset=index(rx*SIDE,rz*SIDE);
-            int v=2-piece.y();
-            for (int z=0;z<SIDE;z++) for (int x=0;x<SIDE;x++) {
-                int i=offset+z*width+x;
-                if (rx==1 && rz==0) {
-                    if (!BedRoom.wall(x,z) && !BedRoom.reserved(x,z)) distance[i]=OPEN;
-                    continue;
-                }
-                var feet=piece.state(x,v,z);
-                var head=piece.state(x,v+1,z);
-                if ((!feet.isAir() && !(feet.getBlock() instanceof SignBlock))
-                        || (!head.isAir() && !(head.getBlock() instanceof SignBlock))) continue;
-                if (piece.state(x,v-1,z).isSolidRender()) distance[i]=OPEN;
-                else if (piece.template().exits) {
-                    // A drop counts only if it really intersects a noclip volume before any floor.
+            x0=(tx-pad)*SIDE; z0=(tz-pad)*SIDE;
+            x1=(tx+TILE+pad)*SIDE; z1=(tz+TILE+pad)*SIDE;
+            for (int rz=tz-pad;rz<tz+TILE+pad;rz++) for (int rx=tx-pad;rx<tx+TILE+pad;rx++) {
+                if (reserved(rx,rz)) continue;
+                var piece=source.plan(BackroomsLevel.LOBBY,seed,rx,rz).getFirst();
+                if (!piece.template().exits) continue;
+                int v=2-piece.y();
+                for (int z=0;z<SIDE;z++) for (int x=0;x<SIDE;x++) {
+                    if (!piece.state(x,v,z).isAir() || !piece.state(x,v+1,z).isAir()) continue;
                     for (int y=v-1;y>=0;y--) {
                         var state=piece.state(x,y,z);
-                        if (state.is(Blocks.STRUCTURE_VOID)) { distance[i]=0; queue[end++]=i; break; }
+                        if (state.is(Blocks.STRUCTURE_VOID)) drops.add(new BlockPos(rx*SIDE+x,2,rz*SIDE+z));
                         if (!state.isAir()) break;
                     }
                 }
             }
-            if (piece.template().exits || rx==0 && rz==0 || rx==1 && rz==0 || fragments.pieces().isEmpty()) return;
-            for (int u=0;u<48;u+=16) for (int w=0;w<48;w+=16)
-                fragments.scatter(rx*48+u,rz*48+w,seed,rx,rz,
-                        p -> piece.state(p.getX()-rx*48,p.getY()-piece.y(),p.getZ()-rz*48),
-                        (p,s) -> { if (p.getY()<=3 && !s.isAir()) distance[index(p.getX(),p.getZ())]=WALL; },null);
         }
 
-        private void boundary(int i) {
-            if (distance[i]==OPEN) { distance[i]=UNKNOWN; queue[end++]=i; }
+        private BlockPos nearest(List<BlockPos> candidates,int x,int z) {
+            // An unknown drop just beyond the scanned templates must not be able to beat our choice.
+            int best=square(Math.min(Math.min(x-x0+1,x1-x),Math.min(z-z0+1,z1-z)));
+            BlockPos target=null;
+            for (var drop : candidates) {
+                int d=square(drop.getX()-x)+square(drop.getZ()-z);
+                if (d<best) { best=d; target=drop; }
+            }
+            return target;
         }
 
-        Map<Long,List<Mark>> plan() {
-            var rooms=new ArrayList<BlockPos>();
-            for (int z=tz-pad;z<tz+TILE+pad;z++) for (int x=tx-pad;x<tx+TILE+pad;x++) {
-                var piece=source.plan(BackroomsLevel.LOBBY,seed,x,z).getFirst();
-                room(x,z,piece);
-                if (x>=tx && x<tx+TILE && z>=tz && z<tz+TILE && !piece.template().exits
-                        && !(z==0 && (x==0 || x==1))) rooms.add(new BlockPos(x,0,z));
-            }
-            // Race the exits against the edge of our known map. Only emit proven shortest paths.
-            for (int n=1;n<width-1;n++) {
-                boundary(width+n); boundary(width*(width-2)+n);
-                boundary(n*width+1); boundary(n*width+width-2);
-            }
-            for (int j=0;j<end;j++) {
-                int p=queue[j];
-                for (int d : step) if (distance[p+d]==OPEN) {
-                    distance[p+d]=distance[p]<0 ? UNKNOWN : (short)(distance[p]+1);
-                    queue[end++]=p+d;
-                }
-            }
-            var result=new HashMap<Long,List<Mark>>();
-            for (var pos : rooms) {
-                int rx=pos.getX(),rz=pos.getZ();
-                result.put(key(rx,rz),select(rx,rz));
-            }
-            return result;
+        List<Mark> room(int rx,int rz) {
+            return rooms.computeIfAbsent(key(rx,rz),ignored -> select(rx,rz));
         }
 
-        private boolean descends(int p,int dir,int length) {
-            int d=distance[p];
-            if (d<length || d==OPEN) return false;
-            for (int i=1;i<=length;i++) if (distance[p+step[dir]*i]!=d-i) return false;
-            return true;
-        }
-
-        private int branches(int p) {
-            int total=0;
-            for (int dir : step) {
-                int n=1;
-                while (n<=5 && distance[p+n*dir]>=0) n++;
-                if (n>5) total++;
+        // Keep support in the same chunk. Prefer a wall parallel to the bearing when available.
+        private Direction wall(VanillaBackrooms.Piece piece,BitSet open,int u,int w,int dx,int dz) {
+            int v=2-piece.y();
+            Direction face=null;
+            for (var side : DIRS) {
+                int a=u+side.getStepX(),b=w+side.getStepZ();
+                if ((a>>4)!=(u>>4) || (b>>4)!=(w>>4) || !piece.state(a,v+1,b).isSolidRender()) continue;
+                if (!open.get((w-side.getStepZ())*SIDE+u-side.getStepX())) continue;
+                face=side.getOpposite();
+                if (face.getStepX()*dx+face.getStepZ()*dz==0) break;
             }
-            return total;
-        }
-
-        private Mark wall(int x,int z,int dir,boolean torch) {
-            int p=index(x,z);
-            if (!descends(p,dir,2)) return null;
-            for (int side : new int[]{(dir+1)%4,(dir+3)%4}) {
-                if (distance[p+step[side]]!=WALL || distance[p-step[side]]<0) continue;
-                var pos=new BlockPos(x,3,z);
-                var support=pos.relative(DIRS[side]);
-                if (support.getX()>>4!=x>>4 || support.getZ()>>4!=z>>4) continue;
-                return new Mark(pos,DIRS[side].getOpposite(),DIRS[dir],distance[p],torch);
-            }
-            return null;
+            return face;
         }
 
         private List<Mark> select(int rx,int rz) {
+            int bx=rx*SIDE,bz=rz*SIDE;
+            if (drops.isEmpty()) return List.of();
+            var center=nearest(drops,bx+24,bz+24);
+
+            // Beyond the nearest center distance plus the room's diagonal, no drop can win here.
+            double radius=center==null ? Double.POSITIVE_INFINITY : Math.hypot(center.getX()-bx-24,center.getZ()-bz-24)+Math.hypot(SIDE,SIDE);
+            var nearby=drops.stream().filter(p -> square(p.getX()-bx-24)+square(p.getZ()-bz-24)<=radius*radius).toList();
+            var piece=source.plan(BackroomsLevel.LOBBY,seed,rx,rz).getFirst();
+            int v=2-piece.y();
+            var open=new BitSet(SIDE*SIDE);
+            for (int x=0;x<SIDE;x++) for (int z=0;z<SIDE;z++)
+                if (piece.state(x,v-1,z).isSolidRender() && piece.state(x,v,z).isAir() && piece.state(x,v+1,z).isAir())
+                    open.set(z*SIDE+x);
+            if (!piece.template().exits && !fragments.pieces().isEmpty()) {
+                for (int u=0;u<SIDE;u+=16) for (int w=0;w<SIDE;w+=16)
+                    fragments.scatter(bx+u,bz+w,seed,rx,rz,
+                            p -> piece.state(p.getX()-bx,p.getY()-piece.y(),p.getZ()-bz),
+                            (p,s) -> { if (p.getY()<=3 && !s.isAir()) open.clear((p.getZ()-bz)*SIDE+p.getX()-bx); },null);
+            }
+
             var random=new Random(seed ^ (rx*341873128712L+rz*132897987541L));
             var signs=new ArrayList<Mark>();
-            var result=new ArrayList<Mark>();
-            var crossings=new ArrayList<BlockPos>();
-            for (int u=1;u<47;u++) for (int w=1;w<47;w++) {
-                int x=rx*SIDE+u,z=rz*SIDE+w,p=index(x,z);
-                if (distance[p]<=0 || distance[p]==OPEN) continue;
-                for (int dir=0;dir<4;dir++) {
-                    if (!descends(p,dir,4)) continue;
-                    var sign=wall(x,z,dir,false);
-                    if (sign!=null) signs.add(sign);
-                    if (branches(p)<3) continue;
-                    var at=new BlockPos(x,3,z);
-                    if (near(crossings,at,9)) continue;
-                    // Find a real wall 2–4 blocks into a valid branch, never point into an open hall.
-                    Mark torch=null;
-                    for (int n=2;n<=4 && torch==null;n++) {
-                        var q=at.relative(DIRS[dir],n);
-                        if (Math.floorDiv(q.getX(),48)!=rx || Math.floorDiv(q.getZ(),48)!=rz) break;
-                        torch=wall(q.getX(),q.getZ(),dir,true);
-                    }
-                    if (torch!=null) {
-                        crossings.add(at);
-                        if (random.nextInt(100)<chance(distance[p])) result.add(torch);
-                    }
+            var torches=new Mark[SIDE*SIDE/(CELL*CELL)];
+            var counts=new int[torches.length];
+            for (int u=1;u<SIDE-1;u++) for (int w=1;w<SIDE-1;w++) {
+                if (!open.get(w*SIDE+u)) continue;
+                int x=bx+u,z=bz+w;
+                var exit=nearest(nearby,x,z);
+                if (exit==null) continue;
+                int dx=exit.getX()-x,dz=exit.getZ()-z;
+                Direction face=wall(piece,open,u,w,dx,dz);
+                // Reservoir sampling gives every usable wall in a patch the same chance.
+                if (face!=null && chance(square(dx)+square(dz))>0) {
+                    int cell=w/CELL*(SIDE/CELL)+u/CELL;
+                    if (random.nextInt(++counts[cell])==0)
+                        torches[cell]=new Mark(new BlockPos(x,3,z),exit,0,face,true);
+                }
+                int rotation=RotationSegment.convertToSegment((float)Math.toDegrees(Math.atan2(dz,dx)));
+                double angle=Math.toRadians(rotation*22.5);
+                double cos=Math.cos(angle),sin=Math.sin(angle);
+                // Move the sign site instead of rounding the arrow past the target block.
+                if (Math.abs(dx*sin-dz*cos) >= .5*(Math.abs(sin)+Math.abs(cos))) continue;
+                if (!open.get((w+Integer.signum(dz))*SIDE+u+Integer.signum(dx))) continue;
+                if (face!=null && face.getStepX()*dx+face.getStepZ()*dz==0) {
+                    signs.add(new Mark(new BlockPos(x,3,z),exit,rotation,face,false));
+                } else {
+                    int ax=(int)Math.round(-sin),az=(int)Math.round(cos);
+                    if (open.get((w+az)*SIDE+u+ax) && open.get((w-az)*SIDE+u-ax))
+                        signs.add(new Mark(new BlockPos(x,2,z),exit,rotation,null,false));
                 }
             }
-            if (signs.isEmpty()) return List.copyOf(result);
+            var result=new ArrayList<Mark>();
             Collections.shuffle(signs,random);
-            int spacing=spacing(signs.getFirst().distance,random);
-            // Number of reminders per segment, with stochastic rounding for long intervals.
-            int count=(SIDE+random.nextInt(spacing))/spacing;
-            var used=new ArrayList<BlockPos>();
-            for (var mark : result) used.add(mark.pos);
-            for (var sign : signs) {
-                if (count==0) break;
-                if (near(used,sign.pos,Math.min(12,spacing/2))) continue;
-                result.add(sign);
-                used.add(sign.pos);
-                count--;
+            if (!signs.isEmpty()) {
+                int spacing=spacing((int)Math.sqrt(signs.getFirst().distanceSquared()),random);
+                int count=(SIDE+random.nextInt(spacing))/spacing;
+                for (var sign : signs) {
+                    if (count==0) break;
+                    if (near(result,sign.pos,Math.min(12,spacing/2))) continue;
+                    result.add(sign);
+                    count--;
+                }
             }
+            for (var torch : torches) if (torch!=null && random.nextInt(100)<chance(torch.distanceSquared())
+                    && !near(result,torch.pos,5)) result.add(torch);
             return List.copyOf(result);
         }
 
-        private boolean near(List<BlockPos> points,BlockPos p,int range) {
-            for (var other : points) if (other.distSqr(p)<range*range) return true;
+        private boolean near(List<Mark> marks,BlockPos p,int range) {
+            for (var other : marks) if (other.pos.distSqr(p)<range*range) return true;
             return false;
         }
     }

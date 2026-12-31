@@ -77,7 +77,7 @@ public final class BackroomsCheck {
                 }
             }
         }
-        check(found.size() == 9 && signs == 123 && designs.size() == 24 && blank == 26 && backs == 7 && exits == 8,
+        check(found.size() == 9 && signs == 115 && designs.size() == 21 && blank == 26 && backs == 7 && exits == 4,
                 "sign coverage " + found + " " + signs + " " + designs.size() + " " + blank + " " + backs + " " + exits);
         if (russian) {
             var edits = java.util.Map.of("Я уже устал\nздесь сидеть,\nкогда оно\nуже уйдет",1,
@@ -85,7 +85,7 @@ public final class BackroomsCheck {
                     "Похоже я\nне вернусь",2, "Хотя бы\nесть еда",1, "тупик, заебись",1);
             edits.forEach((text,n) -> check(fronts.getOrDefault(text,0).equals(n), "sign edit " + text));
         }
-        System.out.println("NIGHTCHECK OK 123 Backrooms signs, both faces, " + (russian ? "ru" : "en"));
+        System.out.println("NIGHTCHECK OK 115 Backrooms signs, both faces, " + (russian ? "ru" : "en"));
     }
 
     private static void generation(MinecraftServer server) {
@@ -176,13 +176,13 @@ public final class BackroomsCheck {
                 var actual = chunk.getBlockState(pos.atY(y));
                 check(!actual.is(Blocks.JIGSAW) && !actual.is(Blocks.COMMAND_BLOCK), "active marker");
                 if (actual.getLightEmission() > 0) lights++;
-                if (expected.isAir() && (actual.is(Blocks.WALL_TORCH) || actual.is(Blocks.OAK_WALL_SIGN))) {
+                if (expected.isAir() && (actual.is(Blocks.WALL_TORCH) || actual.is(Blocks.OAK_WALL_SIGN) || actual.is(Blocks.OAK_SIGN))) {
                     var generator=(BackroomsGenerator)world.getChunkSource().getGenerator();
                     var location=pos.atY(y);
-                    check(generator.routes!=null && generator.routes.marks(rx,rz).stream().anyMatch(mark ->
-                            mark.pos().equals(location) && mark.torch()==actual.is(Blocks.WALL_TORCH)
-                            && actual.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
-                                ==mark.facing()),"unplanned route marker");
+                    check(generator.routes!=null,"marker outside lobby");
+                    var mark=generator.routes.marks(rx,rz).stream().filter(m -> m.pos().equals(location))
+                            .findFirst().orElseThrow();
+                    checkMarker(world,mark);
                     continue;
                 }
                 if (expected != actual && !(expected.isAir() && actual.isAir()))
@@ -192,6 +192,24 @@ public final class BackroomsCheck {
         check(chunks.size()==9, "incomplete segment");
         if (rx == 0 && rz == 0) check(lights > 0, "dark entrance");
         System.out.println("NIGHTCHECK OK placed " + plan.getFirst().template().key + " lights " + lights);
+    }
+
+    private static void checkMarker(ServerLevel world,LobbyRoutes.Mark mark) {
+        var state=world.getBlockState(mark.pos());
+        boolean ground=mark.facing()==null;
+        check(state.is(mark.torch() ? Blocks.WALL_TORCH : ground ? Blocks.OAK_SIGN : Blocks.OAK_WALL_SIGN)
+                && state.canSurvive(world,mark.pos()),"unsupported marker "+mark);
+        if (ground) check(state.getValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION)==mark.rotation(),
+                "ground sign rotation");
+        else check(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                ==mark.facing(),"wall direction");
+        if (mark.torch()) return;
+        var sign=(SignBlockEntity)world.getBlockEntity(mark.pos());
+        for (var side : ground ? java.util.List.of(SignTextSlot.FRONT,SignTextSlot.BACK) : java.util.List.of(SignTextSlot.FRONT)) {
+            var lines=sign.getText(side).getMessages(false);
+            check(lines.get(1).getString().equals(Text.pick("EXIT","ВЫХОД")) &&
+                    lines.get(2).getString().equals(mark.arrow(side==SignTextSlot.BACK)),"sign text "+mark);
+        }
     }
 
     private static boolean travelTick(ServerPlayer p) {
@@ -249,6 +267,12 @@ public final class BackroomsCheck {
                     if (world.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity entity)
                         sign |= entity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT)
                                 .getMessages(false).stream().anyMatch(line -> line.getString().equals(Text.pick("EXIT", "ВЫХОД")));
+                }
+            }
+            if (area==BackroomsLevel.LOBBY) {
+                for (var mark : gen.routes.marks(rx,rz)) {
+                    checkMarker(world,mark);
+                    if (!mark.torch()) sign=true;
                 }
             }
             check(count == expected && (area.number != 0 || sign), "exit volume or signs " + name + " " + count);

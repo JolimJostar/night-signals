@@ -115,8 +115,8 @@ final class BackroomsGenerator extends FlatLevelSource {
                         }
                     }
         }
-        if (level == BackroomsLevel.LOBBY && (rx!=0 || rz!=0) && !plan.getFirst().template().exits) {
-            fragments.scatter(chunk,seed,rx,rz);
+        if (level == BackroomsLevel.LOBBY && (rx!=0 || rz!=0)) {
+            if (!plan.getFirst().template().exits) fragments.scatter(chunk,seed,rx,rz);
             routes.place(chunk,rx,rz);
         }
         return chunk;
