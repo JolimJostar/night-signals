@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.33` | 26.3 | [0.5.33](night-signals-26.3-0.5.33.jar) | Let the mimic collect nearby drops as it runs past them |
 | `v0.5.32` | 26.3 | [0.5.32](night-signals-26.3-0.5.32.jar) | Scatter private mimic drops like vanilla, collect nearby items ahead and hold eye contact before disconnect |
 | `v0.5.31` | 26.3 | [0.5.31](night-signals-26.3-0.5.31.jar) | Queue personal rolls during encounters and retries, limit attempts to five minutes, filter operator feedback and localize mimic disconnects |
 | `v0.5.30` | 26.3 | [0.5.30](night-signals-26.3-0.5.30.jar) | Have the mimic attack from behind or beside the player and sprint to each dropped stack |

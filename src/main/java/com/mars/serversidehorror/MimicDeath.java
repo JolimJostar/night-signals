@@ -317,8 +317,8 @@ final class MimicDeath extends SessionPart {
         drop.setDeltaMovement(delta.x == velocity.x ? velocity.x * drag : 0,
                 delta.y == velocity.y ? velocity.y * .98f : 0, delta.z == velocity.z ? velocity.z * drag : 0);
 
-        // Death drops have a 40-tick pickup delay.
-        if (age < 40 || !landed || drop.position().subtract(owner.position()).dot(path.forward()) <= 0
+        // The private scene allows pickup on landing so the runner can collect items mid-stride.
+        if (!landed || drop.position().subtract(owner.position()).dot(path.forward()) <= 0
                 || !withinReach(copy, drop) || !run.scans.canTrace(1)) return false;
         run.scans.chargeRay();
         if (!copy.hasLineOfSight(drop)) return false;

@@ -1,6 +1,6 @@
-# Night Signals 0.5.32 for Minecraft Java 26.3
+# Night Signals 0.5.33 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.32.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.33.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -12,7 +12,7 @@ Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specif
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows automatic and manual starts for mining. Setting `events.mining.enabled` to `false` blocks both. Setting just `events.mining.natural` to `false` still allows manual starts. Family switches and shared capability limits apply to every entry point.
 
-The [low-health mimic](docs/configuration.md#enable-the-low-health-mimic) saves the player and stages a private death before disconnecting them. Automatic starts are enabled by default. At three hearts or less the mimic has one 5% chance after three seconds. Each recovery above three hearts shortens the next wait to two seconds, then one. A mimic kill resets the wait. On Java, the double runs into view as the items scatter, picks up only nearby drops in front of the player and turns to watch them during the final second. Use `/horror mimicdeath` at three hearts or less for an immediate test.
+The [low-health mimic](docs/configuration.md#enable-the-low-health-mimic) saves the player and stages a private death before disconnecting them. Automatic starts are enabled by default. At three hearts or less the mimic has one 5% chance after three seconds. Each recovery above three hearts shortens the next wait to two seconds, then one. A mimic kill resets the wait. On Java, the double runs into view as the items scatter, picks up nearby drops in front of the player along the way and turns to watch them during the final second. Use `/horror mimicdeath` at three hearts or less for an immediate test.
 
 The descriptions below use the shipped defaults. Settings cover individual phases, chances, timeouts, sound layers, equipment, visuals, terrain limits, visitor text and destinations. Real edits persist. Test hazards on a disposable world.
 
