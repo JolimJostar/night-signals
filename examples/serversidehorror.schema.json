@@ -3770,7 +3770,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "A private ambush in monster territory, followed by a Poison II arrow and a possible mimic death"
+          "description": "Real monsters lose aggression at five hearts, followed by a Poison II arrow and a possible mimic death"
         },
         "mimic_death": {
           "type": "object",

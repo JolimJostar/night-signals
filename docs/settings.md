@@ -560,7 +560,7 @@ Use `events.knocking.tuning` for these settings.
 
 ## staged_attack
 
-A private ambush in monster territory, followed by a Poison II arrow and a possible mimic death.
+Real monsters lose aggression at five hearts, followed by a Poison II arrow and a possible mimic death.
 
 Fields under `events.staged_attack` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 

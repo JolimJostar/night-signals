@@ -11,6 +11,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -21,9 +25,14 @@ import static com.mars.serversidehorror.SettingsCheck.require;
 import static net.minecraft.world.entity.EntityTypes.*;
 
 public final class StagedAttackCheck {
+    private static java.util.List<Monster> wave(ServerPlayer p) {
+        return p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(40), AttackWave::marked);
+    }
+
     private static void reset(MimicDeathCheck.Capture client, BlockPos at) {
         var p = client.player;
         PlayerEvents.stop(p);
+        wave(p).forEach(Mob::discard);
         p.snapTo(at, 0, 0);
         p.setOnGround(true);
         p.setHealth(20);
@@ -77,7 +86,7 @@ public final class StagedAttackCheck {
             p.getInventory().clearContent();
             p.doTick();
             reset(client, at);
-            for (var type : java.util.List.of(ZOMBIE, SKELETON, SPIDER)) {
+            for (var type : java.util.List.of(ZOMBIE, SKELETON, ENDERMAN)) {
                 var monster = type.create(level, EntitySpawnReason.EVENT);
                 monster.snapTo(at.south(9).east(monsters.size()*2), 0, 0);
                 monster.setNoAi(true);
@@ -93,27 +102,69 @@ public final class StagedAttackCheck {
             other.packets.clear();
             require(commands.execute("horror target WaveProbe attack", op) == 1, "targeted ambush "
                     + EventRuntime.of(p).lastFailure(STAGED_ATTACK));
-            var group = client.all(ClientboundAddEntityPacket.class);
+            var group = wave(p);
             require(!group.isEmpty() && group.size() <= 6 && group.stream().allMatch(a ->
-                    a.getZ() <= p.getZ() && level.getEntity(a.getId()) == null), "private flanking spawns");
-            require(other.all(ClientboundAddEntityPacket.class).isEmpty(), "bystander sees no attackers");
+                    a.getZ() <= p.getZ() && level.getEntity(a.getId()) == a && !a.isNoAi()
+                            && a.getTarget() == p && a.isAggressive()), "real flanking mobs target the victim " + group.stream().map(m ->
+                    m.getType() + " target=" + (m.getTarget() == p) + " aggro=" + m.isAggressive()).toList());
             var first = group.getFirst();
-            client.handleAttack(new ServerboundAttackPacket(first.getId()));
-            require(client.all(ClientboundHurtAnimationPacket.class).isEmpty(), "distant hit rejected");
-            p.snapTo(first.getX(), first.getY(), first.getZ() + 1.5, 180, 0);
-            client.handleAttack(new ServerboundAttackPacket(first.getId()));
-            require(client.all(ClientboundHurtAnimationPacket.class).size() == 1, "fight a nearby staged attacker");
+            first.setTarget(other.player);
+            require(first.getTarget() == p, "no retarget to a bystander");
+            require(first.hurtServer(level, p.damageSources().playerAttack(p), 2)
+                    && first.getHealth() < first.getMaxHealth(), "vanilla damage to real attacker");
             require(commands.execute("horror stop", source) == 1 && !EventRuntime.of(p).busy()
-                    && client.all(ClientboundRemoveEntitiesPacket.class).size() >= group.size(), "stop clears actors");
+                    && group.stream().allMatch(m -> m.isAlive() && m.getTarget() == null && !m.isAggressive()),
+                    "stop leaves survivors in the world");
             reset(client, at);
+            PlayerEvents.of(p).random = new net.minecraft.world.level.levelgen.LegacyRandomSource(891) {
+                private boolean first = true;
+                @Override public int nextInt(int bound) {
+                    if (bound > 1 && first) { first = false; return bound - 1; }
+                    return super.nextInt(bound);
+                }
+            };
             NaturalEvents.tick(p);
             require(EventRuntime.of(p).has(STAGED_ATTACK), "isolated automatic attack");
-            for (int i = 0; i < 300 && p.getHealth() > 10.1; i++) tick(p);
-            require(p.getHealth() >= 10 && p.getHealth() <= 10.1, "wave stops at five hearts " + p.getHealth());
+            var live = wave(p);
+            var enderman = live.stream().filter(Enderman.class::isInstance).map(Enderman.class::cast)
+                    .findFirst().orElseThrow();
+            // Run the server AI hooks before checking anger, including the first tick after spawning.
+            for (var mob : live) mob.aiStep();
+            var speed = net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
+            double angrySpeed = enderman.getAttributeValue(speed);
+            require(enderman.isCreepy() && enderman.hasBeenStaredAt() && enderman.isAngry()
+                    && enderman.isAngryAt(p, level) && enderman.getTarget() == p, "real Enderman anger");
+            var skeleton = live.stream().filter(AbstractSkeleton.class::isInstance).map(AbstractSkeleton.class::cast)
+                    .findFirst().orElseThrow();
+            skeleton.performRangedAttack(p, 1);
+            require(!client.all(ClientboundAddEntityPacket.class).isEmpty(), "skeleton fires");
+            p.setHealth(11);
+            enderman.snapTo(at.north(), 0, 0);
+            var attackGoal = enderman.getGoalSelector().getAvailableGoals().stream().map(g -> g.getGoal())
+                    .filter(MeleeAttackGoal.class::isInstance).findFirst().orElseThrow();
+            attackGoal.start();
+            attackGoal.tick();
+            require(p.getHealth() == 10, "real melee stops at five hearts " + p.getHealth());
+            require(!enderman.isCreepy() && !enderman.hasBeenStaredAt() && !enderman.isAngry()
+                    && enderman.getPersistentAngerTarget() == null && enderman.getAttributeValue(speed) < angrySpeed,
+                    "all Enderman anger cleared immediately");
+            for (var mob : live) {
+                require(mob.isIgnoringBlockTriggers() && mob.getNavigation().isDone(), "safe and stopped");
+                mob.setTarget(p);
+                for (int i = 0; i < 10; i++) mob.aiStep();
+                require(level.getEntity(mob.getId()) == mob && mob.getTarget() == null && !mob.isAggressive()
+                        && !mob.isNoAi() && mob.isAlive(), "wander without reacquiring a player");
+            }
+            require(!enderman.isCreepy() && !enderman.isAngry() && enderman.getAttributeValue(speed) < angrySpeed,
+                    "target rejection keeps the Enderman calm");
+            require(!AttackWave.marked(monsters.getFirst()) && monsters.getFirst().isNoAi(), "unrelated monsters unchanged");
+            tick(p);
+            require(p.getHealth() == 10, "pending skeleton shots canceled");
+            System.out.println("NIGHTCHECK OK real attackers, Enderman anger, immediate five-heart release and no reacquisition");
             for (int i = 0; i < 50 && !p.hasEffect(MobEffects.POISON); i++) tick(p);
             var poison = p.getEffect(MobEffects.POISON);
             require(poison != null && poison.getAmplifier() == 1 && poison.getDuration() == 54, "invisible shot delivers Poison II");
-            System.out.println("NIGHTCHECK OK private attack, five hearts and vanilla Poison II ticks " + poison.getDuration());
+            System.out.println("NIGHTCHECK OK real attack, five hearts and vanilla Poison II ticks " + poison.getDuration());
             p.setHealth(5);
             tick(p);
             require(MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "low health stages a mimic without saving poison");
@@ -122,9 +173,12 @@ public final class StagedAttackCheck {
             require(MimicDeath.rejoin(p), "saved login return");
             reset(client, at);
             require(commands.execute(attack, source) == 1, "start escape");
+            var pursuers = wave(p);
             p.snapTo(at.west(13), 0, 0);
             p.setOnGround(true);
             for (int i = 0; i < 30; i++) tick(p);
+            require(!pursuers.isEmpty() && pursuers.stream().allMatch(m -> m.isAlive() && m.getTarget() == null),
+                    "fleeing leaves live non-hostile pursuers");
             require(p.hasEffect(MobEffects.POISON) && client.all(ClientboundAddEntityPacket.class).stream()
                     .filter(a -> a.getType() == ARROW).count() == 1, "flight still triggers one fallback shot");
             reset(client, at);
@@ -189,12 +243,13 @@ public final class StagedAttackCheck {
             require(MimicScene.active(p) && p.getHealth() >= 6
                     && !client.all(ClientboundPlayerInfoRemovePacket.class).isEmpty(), "noticed Watcher leaves before mimic");
             require(monsters.stream().allMatch(Mob::isAlive), "local mobs untouched");
-            System.out.println("NIGHTCHECK OK melee reach, dodge, cover, strict three-heart threshold");
+            System.out.println("NIGHTCHECK OK melee attack, dodge, cover, strict three-heart threshold");
             System.out.println("NIGHTCHECK OK staged attack escape, lookout shot, recognition, removal and high-health mimic");
         } finally {
             PlayerEvents.stop(p);
             PlayerEvents.stop(other.player);
             WatcherCheck.trunks(p, at, false);
+            wave(p).forEach(Mob::discard);
             monsters.forEach(Mob::discard);
             players.remove(p);
             players.remove(other.player);
