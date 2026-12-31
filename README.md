@@ -1,6 +1,6 @@
-# Night Signals 0.5.25 for Minecraft Java 26.3
+# Night Signals 0.5.26 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.25.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.26.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -93,7 +93,7 @@ Natural hauntings respect world age. Nearby openings use your personal break. Th
 
 Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. The visit creates no world entity.
 
-**Russian is the default for everyone.** To change the server language, edit `language` in [config/night-signals-chat.json](src/main/resources/night-signals-chat.json) and restart. The mod creates the file on first startup. Choose `ru` or `en` for visitor speech, command help, feedback and errors. Commands and event IDs stay the same. Custom lines are sent as written.
+**Fake visitor notices follow each viewer's Minecraft language.** Joins, departures, advancements and deaths use the game's translations. Wrong Dimension has a custom void fight line for English and Russian. Other languages use the localized void death with the same name in both roles. Visitor dialogue and command text default to Russian. To change the server language, edit `language` in [config/night-signals-chat.json](src/main/resources/night-signals-chat.json) and restart. The mod creates the file on first startup. Choose `ru` or `en` for visitor speech, command help, feedback and errors. Commands and event IDs stay the same. Custom lines are sent as written.
 
 A visitor has a 35% chance to stay silent for the entire visit. Other visitors roll separately for greetings, questions, sleep requests, replies and goodbyes. Try `/horror join EchoVale 120 silent` or `/horror join EchoVale 120 normal`. Normal mode skips the full-visit silence roll and keeps the individual chances.
 
