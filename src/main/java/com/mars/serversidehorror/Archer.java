@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 /** A single private bow shot, with a visible shooter when the terrain permits. */
 final class Archer extends Encounter {
     private static final SessionKey<Archer> KEY = new SessionKey<>(Archer::new);
+    private static final int MAX_SHOT_TICKS = 300;
     private List<Mob> neighbors = List.of();
     private Function<EventRun, AttackLookout> search;
     private AttackLookout lookout;
@@ -66,18 +67,18 @@ final class Archer extends Encounter {
     }
 
     @Override void advance(boolean low) {
-        if (search != null && !low) {
+        if (search != null) {
             if (++elapsed < 12) return;
             lookout = search.apply(run);
             search = null;
             elapsed = 0;
         }
-        if (search == null) elapsed++;
+        if (++elapsed > MAX_SHOT_TICKS) { finish(); return; }
         if (lookout != null) {
             if (lookout.expired() || elapsed >= 220) dismissLookout(true);
             else watchArcher();
         }
-        if (low && lookout == null && shot == null) {
+        if (fired && low && lookout == null && shot == null) {
             if (mimicDue()) clearPoison();
             tryMimic();
             return;
@@ -105,7 +106,6 @@ final class Archer extends Encounter {
         }
         if (shot == null && lookout == null && (poison == null || poison != player.getEffect(MobEffects.POISON))
                 && !low) finish();
-        else if (elapsed > 300 && !low) finish();
     }
 
     // Never carry this attack's poison into the saved return or clear another source's effect.

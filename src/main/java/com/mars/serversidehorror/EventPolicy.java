@@ -55,6 +55,8 @@ final class EventPolicy {
         if (!rule.enabled()) return "Event disabled.";
         if (!id.supports(cause)) return "Unsupported trigger.";
         if (!rule.in(dimension)) return "Dimension excluded.";
+        if ((id == STAGED_ATTACK || id == ARCHER) && dimension.equals("minecraft:the_end"))
+            return Text.pick("Attacks are disabled in the End.", "Атаки в Энде отключены.");
         var caps = settings.capabilities;
         if (id == BED_SIGN && !settings.privacy.recordSigns()) return "Sign history disabled.";
         if (id.chain() && !caps.visitorMessages()) return "Visitor messages disabled.";

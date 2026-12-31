@@ -2,13 +2,12 @@ package com.mars.serversidehorror;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.effect.MobEffects;
 
 /** Shared survival checks and the continuous low-health clock. Each event owns its own session. */
 abstract class Encounter extends SessionPart {
     final ServerPlayer player;
     EventRun run;
-    private int lowTicks, retryTicks, nextProbe;
+    private int lowTicks, nextProbe;
 
     Encounter(ServerPlayer player) { this.player = player; }
 
@@ -22,10 +21,12 @@ abstract class Encounter extends SessionPart {
 
     static boolean ready(EventRun run) {
         var p = run.player;
-        if (!eligible(p) || !p.onGround() || p.isOnFire() || p.isInWater() || p.getHealth() <= 10
-                || p.hasEffect(MobEffects.POISON) || !ScanBudget.radius(0, 16))
-            return run.fail(Text.pick("Stand on dry ground with more than five hearts outside Peaceful.",
-                    "Нужно больше пяти сердец, сухая земля и сложность выше мирной."));
+        if (!eligible(p) || !ScanBudget.radius(0, 16))
+            return run.fail(Text.pick("Attack unavailable for this player, difficulty or search limit.",
+                    "Атака недоступна для этого игрока, уровня сложности или радиуса поиска."));
+        if (!MimicReturn.clearOfLava(run))
+            return run.fail(Text.pick("Move away from lava or wait for the area to load.",
+                    "Отойдите от лавы или дождитесь загрузки местности."));
         return true;
     }
 
@@ -54,16 +55,14 @@ abstract class Encounter extends SessionPart {
 
     final void tryMimic() {
         if (!mimicDue()) return;
-        if (++retryTicks > 100) { finish(); return; }
-        // A landing between jumps may last just one tick. Throttle terrain probes,
-        // not the check for landing or lowering a shield.
-        if (!player.onGround() || player.isUsingItem() || retryTicks < nextProbe) return;
-        nextProbe = retryTicks + 5;
-        if (MimicScene.begin(run)) stop(true);
+        // Check brief landings every tick. Only the encounter decides when pursuit ends.
+        if (!player.onGround() || player.isUsingItem() || lowTicks < nextProbe) return;
+        nextProbe = lowTicks + 5;
+        if (MimicScene.begin(run, MimicReturn.Footing.ROUTE)) stop(true);
     }
 
     private void resetClock() {
-        lowTicks = retryTicks = nextProbe = 0;
+        lowTicks = nextProbe = 0;
     }
 
     @Override void stop(boolean connected) {

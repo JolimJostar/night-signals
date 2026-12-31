@@ -35,7 +35,7 @@ final class MimicDeath extends SessionPart {
         var p = run.player;
         if (p.getHealth() + p.getAbsorptionAmount() > run.id.options(Tuning.LowHealth.class).maxHealth())
             return run.fail("Low health and a safe place to stand are required.");
-        if (!MimicScene.begin(run)) return false;
+        if (!MimicScene.begin(run, MimicReturn.Footing.SURROUNDINGS)) return false;
         KEY.of(p).resetAfterKill();
         return true;
     }

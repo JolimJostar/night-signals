@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.70` | 26.3 | [0.5.70](night-signals-26.3-0.5.70.jar) | Keep trying the mimic throughout horde and archer encounters. Allow cliffs and daylight, exclude nearby lava and the End. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.69` | 26.3 | [0.5.69](night-signals-26.3-0.5.69.jar) | Catch brief landings during horde and archer encounters. A mimic can stage a death on safe ground even when no ten-block return is available. Check the return on login. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.68` | 26.3 | [0.5.68](night-signals-26.3-0.5.68.jar) | Separate event scheduling, searches and save recovery. Protect builds and [reopen saves after removal](../README.md#removing-night-signals), even during Long Night and Backrooms visits. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.67` | 26.3 | [0.5.67](night-signals-26.3-0.5.67.jar) | Surround the Level 1 start with parking, omit beds from Level 0 copies and privately notify players caught by the Forgotten. Requires the [room archive](../docs/backrooms.md#room-data). |

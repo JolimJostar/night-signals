@@ -23,6 +23,8 @@ import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import static com.mars.serversidehorror.EventId.STAGED_ATTACK;
@@ -182,17 +184,128 @@ public final class StagedAttackCheck {
                 "stopping a landing scene clears the pending return");
 
         reset(client, at);
+        require(commands.execute("horror attack", source) == 1, "start late landing");
+        p.setHealth(1);
+        p.setOnGround(false);
+        for (int i = 0; i < 598; i++) tick(p);
+        require(EventRuntime.of(p).has(STAGED_ATTACK) && !MimicScene.active(p), "keep trying until pursuit ends");
+        p.setOnGround(true);
+        tick(p);
+        require(MimicScene.active(p) && client.all(ClientboundPlayerCombatKillPacket.class).size() == 1,
+                "catch a landing on the last active pursuit tick");
+        require(commands.execute("horror stop", source) == 1 && !MimicDeath.rejoin(p), "cancel late mimic");
+
+        reset(client, at);
         require(commands.execute("horror attack", source) == 1, "start airborne timeout");
         p.setHealth(1);
         p.setOnGround(false);
-        for (int i = 0; i < 160; i++) tick(p);
-        require(EventRuntime.of(p).has(STAGED_ATTACK) && !MimicScene.active(p), "five seconds to find footing");
+        for (int i = 0; i < 599; i++) tick(p);
         p.setOnGround(true);
         tick(p);
         require(!EventRuntime.of(p).busy() && client.all(ClientboundPlayerCombatKillPacket.class).isEmpty()
                 && !MimicDeath.rejoin(p) && p.isAlive(), "no late death or return after timeout");
+        for (boolean escape : new boolean[]{false, true}) {
+            reset(client, at);
+            require(commands.execute("horror attack", source) == 1, "start interrupted pursuit");
+            p.setHealth(1);
+            p.setOnGround(false);
+            for (int i = 0; i < 180; i++) tick(p);
+            require(EventRuntime.of(p).has(STAGED_ATTACK), "pending late mimic");
+            var pursuers = wave(p);
+            if (escape) p.snapTo(at.west(48), 0, 0);
+            else pursuers.forEach(Mob::discard);
+            p.setOnGround(true);
+            tick(p);
+            require(!EventRuntime.of(p).busy() && !MimicDeath.rejoin(p)
+                    && client.all(ClientboundPlayerCombatKillPacket.class).isEmpty(),
+                    "escape or defeat wins over a pending mimic");
+            pursuers.forEach(Mob::discard);
+        }
         reset(client, at);
-        System.out.println("NIGHTCHECK OK half-heart mimic catches a brief landing and honors the airborne timeout");
+        System.out.println("NIGHTCHECK OK half-heart mimic catches a brief landing through tick 599 and stops at 600");
+    }
+
+    private static void checkAttackTerrain(MimicDeathCheck.Capture client, BlockPos at, CommandSourceStack source)
+            throws Exception {
+        var p = client.player;
+        var level = p.level();
+        var commands = level.getServer().getCommands().getDispatcher();
+        reset(client, at);
+        var edge = at.east(4).south(4);
+        require(level.isEmptyBlock(edge), "clear lava fixture");
+        try {
+            for (var hazard : java.util.List.of(Blocks.LAVA, Blocks.LAVA_CAULDRON)) {
+                ScanBudget.beginTick();
+                level.setBlock(edge, hazard.defaultBlockState(), Block.UPDATE_NONE);
+                require(commands.execute("horror attack", source) == 0 && wave(p).isEmpty()
+                        && !EventRuntime.of(p).busy(), "lava prevents horde before any spawn");
+            }
+            level.setBlock(edge, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            ScanBudget.beginTick();
+            p.setHealth(3);
+            require(commands.execute("horror attack", source) == 1, "start below five hearts");
+            var pursuers = wave(p);
+            level.setBlock(edge, Blocks.LAVA_CAULDRON.defaultBlockState(), Block.UPDATE_NONE);
+            for (int i = 0; i < 240; i++) tick(p);
+            require(!MimicScene.active(p) && EventRuntime.of(p).has(STAGED_ATTACK)
+                    && pursuers.stream().allMatch(m -> m.getTarget() == p)
+                    && level.getBlockState(edge).is(Blocks.LAVA_CAULDRON), "blocked mimic leaves pursuit intact");
+            level.setBlock(edge, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            tick(p);
+            require(MimicScene.active(p), "retry after lava clears beyond the old deadline");
+            require(commands.execute("horror stop", source) == 1 && !MimicDeath.rejoin(p), "cancel retry");
+        } finally {
+            level.setBlock(edge, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            reset(client, at);
+        }
+        System.out.println("NIGHTCHECK OK lava admission and delayed horde mimic after 12 seconds");
+    }
+
+    private static void checkCliff(MimicDeathCheck.Capture client, BlockPos at, CommandSourceStack source,
+                                   EventId event) throws Exception {
+        var p = client.player;
+        var level = p.level();
+        var commands = level.getServer().getCommands().getDispatcher();
+        var cmd = event == ARCHER ? "horror archer" : "horror attack";
+        var platform = at.above(12);
+        var gap = platform.east(4).south(4).below();
+        var placed = new ArrayList<BlockPos>();
+        try {
+            reset(client, platform);
+            for (var pos : BlockPos.betweenClosed(platform.offset(-6,-1,-6), platform.offset(6,-1,6))) {
+                if (pos.equals(gap)) continue;
+                require(level.isEmptyBlock(pos), "clear platform fixture");
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                placed.add(pos.immutable());
+            }
+            for (int i = 0; i < 5; i++) require(level.isEmptyBlock(gap.below(i)), "real drop beside route");
+            for (var cause : java.util.List.of(EventCause.MANUAL, EventCause.NATURAL))
+                require(EventPolicy.blocked(Settings.current(), event, cause, "minecraft:the_end", Long.MAX_VALUE) != null,
+                        "End blocks " + event + " " + cause);
+            require(level.isEmptyBlock(gap.above()), "clear cauldron fixture");
+            level.setBlock(gap.above(), Blocks.LAVA_CAULDRON.defaultBlockState(), Block.UPDATE_NONE);
+            placed.add(gap.above());
+            require(commands.execute(cmd, source) == 0 && !EventRuntime.of(p).busy(), "reject lava near cliff");
+            level.setBlock(gap.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            ScanBudget.beginTick();
+            p.setHealth(1);
+            p.setOnGround(false);
+            require(commands.execute(cmd, source) == 1, "accept low airborne victim near a cliff " + event);
+            for (int i = 0; i < 260; i++) tick(p);
+            require(EventRuntime.of(p).has(event) && !MimicScene.active(p), "still retrying " + event);
+            if (event == ARCHER) require(client.all(ClientboundAddEntityPacket.class).stream()
+                    .anyMatch(e -> e.getType() == ARROW), "low health still allows the archer to fire");
+            p.setOnGround(true);
+            tick(p);
+            require(MimicScene.active(p) && level.isEmptyBlock(gap) && p.getHealth() == 1
+                    && client.all(ClientboundPlayerCombatKillPacket.class).size() == 1,
+                    "nearby drop allows a supported route " + event);
+            require(commands.execute("horror stop", source) == 1 && !MimicDeath.rejoin(p), "cancel cliff scene");
+            System.out.println("NIGHTCHECK OK supported cliff route after 13 seconds " + event);
+        } finally {
+            reset(client, at);
+            for (var pos : placed) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+        }
     }
 
     private static void checkGoldFloor(MimicDeathCheck.Capture client, BlockPos at, TestSettings config,
@@ -341,8 +454,8 @@ public final class StagedAttackCheck {
                 spider.discard();
             }
             checkLanding(client, other, at, source);
-            p.setHealth(10);
-            require(commands.execute(attack, source) == 0, "refuse already hurt player");
+            checkAttackTerrain(client, at, source);
+            checkCliff(client, at, source, STAGED_ATTACK);
             reset(client, at);
             other.packets.clear();
             require(commands.execute("horror target WaveProbe attack", op) == 1, "targeted ambush "
@@ -683,6 +796,16 @@ public final class StagedAttackCheck {
             require(!EventRuntime.of(p).has(ARCHER) && commands.execute(archer, source) == 0
                     && commands.execute("horror target WaveProbe archer", op) == 0, "archer switch");
             config.set("events.archer.enabled", true).apply();
+            checkCliff(client, at, source, ARCHER);
+            reset(client, at);
+            require(commands.execute(archer, source) == 1, "blocked archer mimic");
+            p.setHealth(1);
+            p.setOnGround(false);
+            for (int i = 0; i < 550; i++) tick(p);
+            p.setOnGround(true);
+            tick(p);
+            require(!EventRuntime.of(p).busy() && !MimicDeath.rejoin(p)
+                    && client.all(ClientboundPlayerCombatKillPacket.class).isEmpty(), "archer retries expire");
             reset(client, at);
             NaturalEvents.tick(p);
             require(EventRuntime.of(p).has(ARCHER) && wave(p).isEmpty(), "isolated automatic archer");

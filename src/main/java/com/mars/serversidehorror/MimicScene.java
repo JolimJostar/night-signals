@@ -59,9 +59,9 @@ final class MimicScene extends SessionPart {
         return part != null && part.run != null;
     }
 
-    static boolean begin(EventRun run) {
+    static boolean begin(EventRun run, MimicReturn.Footing footing) {
         var p = run.player;
-        if (!MimicReturn.safeOrigin(run))
+        if (!MimicReturn.safeOrigin(run, footing))
             return run.fail(Text.pick("A safe place to stand is required.", "Нужно безопасное место под ногами."));
         var path = MimicRun.plan(run);
         if (path == null) return run.fail("No safe route for the mimic.");

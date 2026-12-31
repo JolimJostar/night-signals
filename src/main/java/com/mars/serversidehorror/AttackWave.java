@@ -83,8 +83,6 @@ public final class AttackWave {
         var nearby = new ArrayList<Monster>();
         level.getEntities(EntityTypeTest.forClass(Monster.class),
                 p.getBoundingBox().inflate(14, 6, 14), m -> m.isAlive() && !marked(m), nearby, 8);
-        boolean crowded = nearby.size() >= 3;
-        if (!crowded && level.getMaxLocalRawBrightness(p.blockPosition()) > 7) return false;
         var types = new ArrayList<EntityType<?>>();
         var table = level.getChunkSource().getGenerator().getMobsAt(level, level.structureManager(),
                 MobCategory.MONSTER, p.blockPosition()).unwrap();
@@ -92,7 +90,7 @@ public final class AttackWave {
             if (table.stream().anyMatch(entry -> entry.value().type() == type)
                     || nearby.stream().anyMatch(m -> m.getType() == type)) types.add(type);
         }
-        if (types.isEmpty()) return false;
+        if (types.isEmpty()) types.addAll(List.of(ZOMBIE, SKELETON));
         // Alternate a local melee type and a local archer before filling out the group.
         var melee = types.stream().filter(type -> !ranged(type)).toList();
         var bows = types.stream().filter(AttackWave::ranged).toList();
@@ -119,7 +117,7 @@ public final class AttackWave {
                 var pos = BlockPos.containing(origin.add(dir.scale((bow ? 6 : 3.5) + run.random.nextDouble() * 2)));
                 if (!level.isLoaded(pos)) continue;
                 pos = floor(pos);
-                if (pos == null || !crowded && level.getMaxLocalRawBrightness(pos) > 7) continue;
+                if (pos == null) continue;
                 var start = Vec3.atBottomCenterOf(pos);
                 // Test actual block centers after rounding, including when looking diagonally.
                 if (start.subtract(origin).dot(forward) > 1e-5) continue;
