@@ -1,6 +1,6 @@
-# Night Signals 0.5.33 · singleplayer and server commands for 26.3
+# Night Signals 0.5.34 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.33.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.34.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -27,7 +27,7 @@ Manual tests skip automatic odds, world grace and personal cooldowns. They still
 
 ## Backrooms
 
-[Backrooms](docs/backrooms.md) is built in. Use `/horror backrooms` to enter Level 0. Select a level from 0 through 5 directly, for example `/horror backrooms 3` for the electrical station. Use `/horror backrooms boiler` for the boiler floor beneath the Level 5 hotel.
+[Backrooms](docs/backrooms.md) requires the Vanilla Backrooms room archive in `config`. Use `/horror backrooms` to enter Level 0. Select a level from 0 through 5 directly, for example `/horror backrooms 3` for the electrical station. Use `/horror backrooms boiler` for the boiler floor beneath the Level 5 hotel.
 
 `/horror backrooms next` advances to the next level. `/horror backrooms room` moves within the current level. `/horror backrooms leave` returns to your original location and `/horror backrooms spawn` exits to world spawn. See [all destinations](docs/backrooms.md).
 

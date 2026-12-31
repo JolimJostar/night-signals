@@ -1,6 +1,6 @@
-# Night Signals 0.5.33 for Minecraft Java 26.3
+# Night Signals 0.5.34 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.33.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.34.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -33,7 +33,7 @@ Set `capabilities.worldEdits` to `false` to prevent shared placements and door o
 
 ## Backrooms
 
-[Backrooms](docs/backrooms.md) generates Levels 0–5 and the boiler floor inside Night Signals. With automatic events enabled, sustained suffocation can send you to Level 0. Step on black floor tiles flanked by golden lights to advance. Crouch and look straight up for five seconds to leave. Test with `/horror backrooms`, `/horror backrooms next` and `/horror backrooms leave`.
+[Backrooms](docs/backrooms.md) reads the verified Vanilla Backrooms 0.1.2 archive in `config`. All six levels use the original room pools, spawn rooms and noclip exits. Level 0 multirooms use Server Backrooms wall patterns. With automatic travel enabled, sustained suffocation can send you to Level 0. Test in a fresh world with `/horror backrooms`, `/horror backrooms room` and `/horror backrooms leave`.
 
 ## Multiplayer events
 
@@ -266,7 +266,7 @@ python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --pr
 
 The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, Overworld registry checks, the dungeon template and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
 
-Use `--profiles` to boot separate servers for the current defaults, a manual-only preset, a dimension filter, disabled and invalid files, restricted Backrooms routes and standalone Backrooms startup. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `save` profile writes current data and reopens it from disk. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
+Use `--profiles` to boot separate servers for the current defaults, a manual-only preset, a dimension filter, disabled and invalid files, restricted Backrooms routes and missing or mismatched Backrooms room data. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `save` profile writes current data and reopens it from disk. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 
