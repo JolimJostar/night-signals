@@ -156,7 +156,7 @@ final class Visitors extends SessionPart {
         } finally {
             fake.connection = null;
         }
-        if (Settings.current().capabilities.visitorMessages() && announce) owner.sendSystemMessage(Component.literal(name + Text.pick(" joined the game", " присоединился к игре"))
+        if (Settings.current().capabilities.visitorMessages() && announce) owner.sendSystemMessage(Component.translatable("multiplayer.player.joined", name)
                 .withStyle(ChatFormatting.YELLOW));
         owner.connection.send(info);
     }
@@ -187,7 +187,7 @@ final class Visitors extends SessionPart {
     }
 
     private void remove(ServerPlayer fake, boolean announce) {
-        if (Settings.current().capabilities.visitorMessages() && announce) owner.sendSystemMessage(Component.literal(fake.getScoreboardName() + Text.pick(" left the game", " покинул игру"))
+        if (Settings.current().capabilities.visitorMessages() && announce) owner.sendSystemMessage(Component.translatable("multiplayer.player.left", fake.getScoreboardName())
                 .withStyle(ChatFormatting.YELLOW));
         owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
     }

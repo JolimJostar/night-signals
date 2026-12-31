@@ -2,6 +2,7 @@ package com.mars.serversidehorror;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BiFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -9,6 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** One finite, private timeline per viewer. No multiplayer broadcasts or world mutations. */
 final class VisitorChain extends Visitors.Story {
+    private static final List<String> LAST_MESSAGE_DEATHS = List.of(
+            "death.attack.badRespawnPoint.message", "death.attack.player", "death.attack.arrow",
+            "death.attack.drown.player", "death.attack.fall.player");
     private record Cue(int tick, Runnable action) {}
     private final List<Cue> cues = new ArrayList<>();
     private final int speed;
@@ -44,16 +48,15 @@ final class VisitorChain extends Visitors.Story {
                 int burst = run.random.nextInt(5, 11);
                 for (int i = 0; i < burst; i++) {
                     death += 13 - i;
-                    if (i == burst - 1) at(death, () -> deathByDouble(Text.pick(
-                            " didn't want to live in the same world as ", " не захотел жить в том же мире, что и ")));
+                    if (i == burst - 1) at(death, () -> deathByDouble("death.attack.outOfWorld.player"));
                     else at(death, this::voidDeath);
                 }
                 depart(death + 45);
             }
             case WRONG_DIMENSION -> {
-                at(120, () -> advancement("We Need to Go Deeper", "Огненные недра"));
-                at(200, () -> advancement("The End?", "Конец?"));
-                at(260, () -> deathByDouble(Text.pick(" fell out of the world while fighting ", " выпал из мира, сражаясь с ")));
+                at(120, () -> advancement("advancements.story.enter_the_nether.title"));
+                at(200, () -> advancement("advancements.story.enter_the_end.title"));
+                at(260, this::voidFight);
                 depart(320);
             }
             case OTHER_YOU -> {
@@ -79,29 +82,33 @@ final class VisitorChain extends Visitors.Story {
     private void depart(int tick) { at(tick, () -> leave(true)); }
 
     private void voidDeath() {
-        run.player.sendSystemMessage(Component.literal(fake.getScoreboardName()
-                + Text.pick(" fell out of the world", " выпал из мира")));
+        run.player.sendSystemMessage(Component.translatable("death.attack.outOfWorld", fake.getScoreboardName()));
+    }
+
+    private void voidFight() {
+        // Only this custom line lacks a vanilla key. Read the actual viewer's settings at delivery.
+        String locale = run.player.clientInformation().language();
+        String name = fake.getScoreboardName();
+        switch (Locale.forLanguageTag(locale.replace('_', '-')).getLanguage()) {
+            case "ru" -> run.player.sendSystemMessage(Component.literal(name + " выпал из мира, сражаясь с " + name));
+            case "en" -> run.player.sendSystemMessage(Component.literal(name + " fell out of the world while fighting " + name));
+            default -> deathByDouble("death.attack.outOfWorld.player");
+        }
     }
 
     private void lastMessageDeath() {
-        deathByDouble(switch (run.random.nextInt(5)) {
-            case 0 -> Text.pick(" was killed by ", " стал жертвой ");
-            case 1 -> Text.pick(" was slain by ", " был убит ");
-            case 2 -> Text.pick(" was shot by ", " был застрелен ");
-            case 3 -> Text.pick(" drowned while trying to escape ", " утонул, спасаясь от ");
-            default -> Text.pick(" hit the ground too hard while trying to escape ", " разбился вдребезги, спасаясь от ");
-        });
+        deathByDouble(LAST_MESSAGE_DEATHS.get(run.random.nextInt(LAST_MESSAGE_DEATHS.size())));
     }
 
-    private void deathByDouble(String cause) {
+    private void deathByDouble(String key) {
         String name = fake.getScoreboardName();
-        run.player.sendSystemMessage(Component.literal(name + cause + name));
+        run.player.sendSystemMessage(Component.translatable(key, name, name));
     }
 
-    private void advancement(String en, String ru) {
-        var text = Component.literal(fake.getScoreboardName() + Text.pick(" has made the advancement ", " получил достижение "));
-        text.append(Component.literal("[" + Text.pick(en, ru) + "]").withStyle(ChatFormatting.GREEN));
-        run.player.sendSystemMessage(text);
+    private void advancement(String titleKey) {
+        var title = Component.translatable("chat.square_brackets", Component.translatable(titleKey))
+                .withStyle(ChatFormatting.GREEN);
+        run.player.sendSystemMessage(Component.translatable("chat.type.advancement.task", fake.getScoreboardName(), title));
     }
 
     @Override boolean tickAndCheckEnd() {
