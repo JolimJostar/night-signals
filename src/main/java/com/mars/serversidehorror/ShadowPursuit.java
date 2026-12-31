@@ -204,7 +204,7 @@ final class ShadowPursuit {
         if (feet.distanceToSqr(target.position()) < .95*.95) return true;
         if (age%5==1) sync();
         if (age%2==0 && !viewers.isEmpty()) {
-            var frame = model.frame(feet,forward,target.position(),stride,age,blocked>0,false);
+            var frame = model.frame(feet,forward,target.position(),stride,blocked>0,false);
             for (var p : viewers) if (present(p)) p.connection.send(frame);
         }
         return false;
@@ -222,7 +222,7 @@ final class ShadowPursuit {
         });
         ClientboundBundlePacket spawn = null;
         for (var p : world.players()) if (present(p) && p.position().distanceToSqr(feet)<64*64 && viewers.add(p)) {
-            if (spawn==null) spawn = model.frame(feet,forward,target.position(),stride,age,blocked>0,true);
+            if (spawn==null) spawn = model.frame(feet,forward,target.position(),stride,blocked>0,true);
             p.connection.send(spawn);
         }
     }
