@@ -125,7 +125,7 @@ final class Apparitions {
                 List.of(Pair.of(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW)))));
         fake.draw(true);
         return new AttackLookout() {
-            // Draw for a full second while hidden. Hold aim for eight ticks once fully exposed.
+            // Draw behind cover. Discovery interrupts the three-second wait at the firing spot.
             private int drawing = 20, aiming;
 
             public boolean expired() {
@@ -144,7 +144,9 @@ final class Apparitions {
             }
 
             public Vec3 eyes() { return fake.getEyePosition(); }
-            public Vec3 firingPoint() { return watcher.standing() && aiming >= 8 ? eyes() : null; }
+            public Vec3 firingPoint() {
+                return watcher.standing() && (watcher.noticed() || aiming > 60) ? eyes() : null;
+            }
             public void releaseBow() {
                 fake.draw(false);
                 watcher.bowReleased();
