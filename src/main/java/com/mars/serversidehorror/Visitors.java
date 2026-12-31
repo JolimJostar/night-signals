@@ -11,7 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Private TAB transport shared by independent visits and private sequences. */
+/** Private TAB transport. A regular visit can also own one shared visual body. */
 final class Visitors extends SessionPart {
     static final SessionKey<Visitors> KEY = new SessionKey<>(Visitors::new);
     private final ServerPlayer owner;
@@ -84,6 +84,9 @@ final class Visitors extends SessionPart {
         final Tuning.Join options;
         int ticks, delay;
         final VisitorChat conversation;
+        RoamingVisitor body;
+
+        void clear() { if (body != null) body.stop(); }
         Text.Pool message;
 
         Visit(EventRun run, Tuning.Join options, int lifetime, VisitorChat conversation, Text.Pool message, int delay) {
@@ -137,7 +140,11 @@ final class Visitors extends SessionPart {
             return run.fail("Visitor limit reached.");
         var fake = profile(name);
         show(fake, options.announceJoin());
-        visits.put(fake, new Visit(run, options, lifetime, conversation, message, delay));
+        var visit = new Visit(run, options, lifetime, conversation, message, delay);
+        if (options.roam() && PlayerEvents.first(KEY, part -> part.visits.values().stream()
+                .anyMatch(v -> v.body != null && v.body.named(name))) == null)
+            visit.body = RoamingVisitor.create(run, fake, options.locatorBar());
+        visits.put(fake, visit);
         return run.start();
     }
 
@@ -172,7 +179,9 @@ final class Visitors extends SessionPart {
                 part.stopStory(false);
                 return;
             }
-            part.visits.remove(fake).run.cancel("Player joined.");
+            var visit = part.visits.remove(fake);
+            visit.clear();
+            visit.run.cancel("Player joined.");
             part.remove(fake, false);
         }));
     }
@@ -181,6 +190,7 @@ final class Visitors extends SessionPart {
         if (story != null && story.fake == fake) return stopStory(true);
         var visit = visits.remove(fake);
         if (visit == null) return false;
+        visit.clear();
         remove(fake, visit.options.announceLeave());
         visit.run.cancel("Visitor dismissed.");
         return true;
@@ -206,11 +216,18 @@ final class Visitors extends SessionPart {
         });
     }
 
+    static boolean attack(ServerPlayer player, int id) {
+        return PlayerEvents.first(KEY, part -> part.visits.values().stream()
+                .anyMatch(visit -> visit.body != null && visit.body.attack(player, id))) != null;
+    }
+
     @Override void tick() {
         if (reactionCooldown > 0) reactionCooldown--;
         visits.entrySet().removeIf(entry -> {
             var visit = entry.getValue();
-            if (!visit.run.valid() || --visit.ticks <= 0) {
+            boolean expired = --visit.ticks <= 0 && (visit.body == null || !visit.body.departing());
+            if (!visit.run.valid() || expired || visit.body != null && visit.body.tick()) {
+                visit.clear();
                 remove(entry.getKey(), visit.options.announceLeave());
                 if (visit.run.live()) visit.run.complete();
                 return true;
@@ -226,6 +243,7 @@ final class Visitors extends SessionPart {
         // The owner is always listening. Exclude the speaker and all other viewers' private TAB entries.
         boolean group = group();
         visits.forEach((fake, visit) -> {
+            if (visit.ticks <= 0) return;
             String line = null;
             if (visit.conversation != null) line = visit.conversation.tick(group, visit.ticks);
             else if (visit.message != null && --visit.delay == 0) {
@@ -241,6 +259,7 @@ final class Visitors extends SessionPart {
     @Override void stop(boolean connected) {
         if (connected && story != null) story.leave(false);
         story = null;
+        visits.values().forEach(Visit::clear);
         if (connected) visits.forEach((fake, visit) -> remove(fake, visit.options.announceLeave()));
         visits.clear();
     }

@@ -19,7 +19,7 @@ interface Tuning {
             case MIMIC_DEATH -> new LowHealth(r);
             case MIMIC -> new Mimic(r);
             case WATCHER, STARER, RANDOM_STARER, COPY -> new WatcherOptions(id, r);
-            case BED_SIGN, STAGED_ATTACK -> new Plain();
+            case LOGIN_CAVE, LOGIN_SHIFT, LOGIN_SHUFFLE, LOGIN_CHEST, BED_SIGN, STAGED_ATTACK -> new Plain();
             case CHEST -> new Chest(r);
             case DOOR_REOPEN -> new Reopen(r);
             case DOOR_UNLOAD -> new Unload(r);
@@ -231,7 +231,7 @@ interface Tuning {
 
     record Join(EventId source, List<Guest> entries, List<String> fallbackNames, Range lifetime, int maxVisitors,
                 Range messageDelay, int manualDelayTicks,
-                boolean chat, boolean announceJoin, boolean announceLeave, int learnedOneIn, Speech speech) implements Tuning {
+                boolean chat, boolean announceJoin, boolean announceLeave, int learnedOneIn, boolean roam, boolean locatorBar, Speech speech) implements Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
             return source == VISITOR && entries.isEmpty() ? "No scripted visitors configured." : null;
         }
@@ -244,6 +244,8 @@ interface Tuning {
                     id == VISITOR ? r.ticks("manualDelayTicks", 60) : 0,
                     r.flag("chat", true), r.flag("announceJoin", true), r.flag("announceLeave", true),
                     id == TAB_JOIN ? r.odds("learnedOneIn", 2) : 0,
+                    id == TAB_JOIN && r.flag("roam", true),
+                    id == TAB_JOIN && r.flag("locatorBar", true),
                     id == TAB_JOIN ? new Speech(r) : null);
         }
     }

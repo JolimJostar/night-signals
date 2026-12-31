@@ -11,6 +11,7 @@
     "PlayerListMixin",
     "PlayerSaveAccessor",
     "MimicInputMixin",
+    "VisitorAttackMixin",
     "ServerLevelMixin",
     "LevelChunkMixin",
     "ServerPlayerMixin",

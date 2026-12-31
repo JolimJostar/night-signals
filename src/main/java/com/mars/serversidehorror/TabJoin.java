@@ -1,6 +1,6 @@
 package com.mars.serversidehorror;
 
-/** The offline name controls appearance only. Every TAB mimic uses the shared chat lists. */
+/** The offline name selects appearance and remembered locations. Every TAB mimic uses the shared chat lists. */
 final class TabJoin {
     static boolean request(EventRun run) {
         var options = run.id.options(Tuning.Join.class);

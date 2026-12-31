@@ -31,6 +31,7 @@ public final class EventCatalog {
 
     private static PlayerAction handler(EventId id) {
         return switch (id) {
+            case LOGIN_CAVE, LOGIN_SHIFT, LOGIN_SHUFFLE, LOGIN_CHEST -> AwayLogin::request;
             case BED_SIGN -> BedSign::request;
             case CHEST -> ChestLid::request;
             case TAB_JOIN -> TabJoin::request;
@@ -167,6 +168,7 @@ public final class EventCatalog {
 
     public static void publicMessage(ServerPlayer sender, String line) { Visitors.publicMessage(sender, SharedChat.fingerprint(line)); }
 
+    public static boolean visitorHit(ServerPlayer player, int id) { return Visitors.attack(player, id); }
     public static void realJoin(String name) { Visitors.realJoin(name); }
 
     public static void disconnected(ServerPlayer player) {

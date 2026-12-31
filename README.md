@@ -1,6 +1,6 @@
-# Night Signals 0.5.38 for Minecraft Java 26.3
+# Night Signals 0.5.39 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.38.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.39.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -93,9 +93,30 @@ A hand-operated door can open on its own and **stay open for everyone**. Closed 
 
 Natural hauntings respect world age. Nearby openings use your personal break. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls.
 
+## Returning after an hour away
+
+The mod records the last disconnect time when `privacy.rememberLogins` is enabled. A Survival player returning to the Overworld after at least **one real hour offline** can notice one change. First joins and quick reconnects skip these rolls. Existing mimic returns and enabled login hazards take priority. The default three-day world grace and event whitelist apply.
+
+| Event | Chance when reached | What you notice |
+| --- | --- | --- |
+| `login_cave` | 1 in 100 | You return to a dry cave in loaded terrain within 300 blocks of logout. |
+| `login_shift` | 1 in 12 | You return 3–8 blocks from where you left. |
+| `login_shuffle` | 1 in 10 | Hotbar stacks move. Sometimes a backpack stack trades places with one on the hotbar. All items keep their counts and data. |
+| `login_chest` | 1 in 8 | The nearest free, unblocked ordinary chest within 16 blocks of where you appear closes after 0.7 seconds. Only you see the lid. |
+
+Rolls stop at the first accepted event. Moving away cancels pending searches. The mod never digs a destination. If no safe spot is available or the complete mining kit will not fit, the cave visit is skipped.
+
+In a cave you hold your own pickaxe or sword. If you lack both, you get an iron pickaxe or sword with 25–60% damage. A light goes in the offhand on Java. Bedrock players keep their offhand. Players without a light get 10–25 torches. The haul includes 32–54 cobblestone, 2–6 raw iron or raw copper and 4–12 coal. These are real additions to your inventory.
+
 ## Fake joins in TAB
 
-Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. The visit creates no world entity.
+Use `/horror join EchoVale 30` to show a yellow join message and a private player-list entry for 30 seconds. Hold Tab to check it. Use `/horror leave EchoVale` to end that visit early. Other visitors remain. A fictional name with no remembered location stays in TAB only.
+
+**To see a roaming visitor**, use the name of an offline player who has disconnected from this world. Stand near their last logout or respawn point and run `/horror join Alex 120 silent` with their name. Everyone tracking the chunk sees the same named figure, even on a silent visit. Only the original viewer gets the TAB listing, notices and dialogue.
+
+The double walks on clear, level ground, opens chest lids visually and pauses at nearby workstations. A hit makes it face the attacker for one or two seconds before departing. It never joins the server as an account, picks up drops, edits blocks or accesses chest contents. Unloading the area removes the figure. The visit can resume in loaded terrain. A real login ends it immediately.
+
+Set `events.tab_join.tuning.locatorBar` to `false` to hide the marker. It defaults to visible for tracking players when the vanilla locator bar is enabled. Set `events.tab_join.tuning.roam` to `false` to keep only the private TAB and chat behavior.
 
 **Fake visitor notices follow each viewer's Minecraft language.** Joins, departures, advancements and deaths use the game's translations. Wrong Dimension has a custom void fight line for English and Russian. Other languages use the localized void death with the same name in both roles. Visitor dialogue and command text default to Russian. To change the server language, edit `language` in [config/night-signals-chat.json](src/main/resources/night-signals-chat.json) and restart. The mod creates the file on first startup. Choose `ru` or `en` for visitor speech, command help, feedback and errors. Commands and event IDs stay the same. Custom lines are sent as written.
 
@@ -248,7 +269,7 @@ Night Signals saves four kinds of information by player UUID in the world's `ser
 
 - **Public chat recording is on by default.** Tell players that Night Signals keeps each player's newest 50 public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. Set `privacy.recordChat` to `false` to stop recording. Existing files with an explicit `false` keep that setting. Tell players that any mimic can repeat eligible lines regardless of who wrote them. Turning recording off also stops use of learned phrases.
 - **Bed and respawn** track the last verified bed separately from the current personal respawn setting. Clearing that setting leaves the bed memory intact. The mod checks only loaded terrain and never assumes a remembered bed still exists.
-- **Login habits** count joins by weekday and hour in the server's local time and summarize completed session lengths. The save contains no individual login timeline.
+- **Login habits** count joins by weekday and hour in the server's local time and summarize completed session lengths. One disconnect timestamp gates the next login and is consumed on return.
 - **Last logout** stores one dimension, exact position and facing, replaced on the next disconnect.
 
 The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. The JVM setting `-Dnightsignals.disableChatHistory=true` disables recording and use of learned lines. See [validation](docs/configuration.md#validation). Minecraft's normal logs and configured fictional lines are separate.

@@ -100,6 +100,8 @@
         "announceJoin": true,
         "announceLeave": true,
         "learnedOneIn": 2,
+        "roam": true,
+        "locatorBar": true,
         "silentPercent": 35,
         "greetingPercent": 65,
         "questionPercent": 25,
@@ -696,6 +698,50 @@
         "entities": true,
         "maxCandidates": 2048
       }
+    },
+    "login_cave": {
+      "enabled": true,
+      "natural": false,
+      "oneIn": 100,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
+    },
+    "login_shift": {
+      "enabled": true,
+      "natural": false,
+      "oneIn": 12,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
+    },
+    "login_shuffle": {
+      "enabled": true,
+      "natural": false,
+      "oneIn": 10,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
+    },
+    "login_chest": {
+      "enabled": true,
+      "natural": false,
+      "oneIn": 8,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
     },
     "long_night": {
       "enabled": true,

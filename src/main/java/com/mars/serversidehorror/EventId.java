@@ -13,7 +13,7 @@ import static com.mars.serversidehorror.EventId.Trigger.*;
  */
 enum EventId {
     CHEST           (TICK,       HAUNTINGS, PRIVATE,  "chest",               72_000),
-    TAB_JOIN        (TICK,       VISITORS,  PRIVATE,  "join",                720_000),
+    TAB_JOIN        (TICK,       VISITORS,  TRACKED,  "join",                720_000),
     VISITOR         (TICK,       VISITORS,  PRIVATE,  "visitor",             720_000),
     WATCHER         (TICK,       WATCHERS,  PRIVATE,  "watcher",             120_000),
     STARER          (TICK,       WATCHERS,  PRIVATE,  "starer",              420_000),
@@ -41,6 +41,10 @@ enum EventId {
     MIMIC_DEATH     (LOW_HEALTH, HAZARDS,   TRIP,     "mimicdeath",         20),
     BEDROCK         (JOIN,       HAZARDS,   RELOCATE, "bedrock",             70),
     DUNGEON         (JOIN,       HAZARDS,   RELOCATE, "dungeon",             140),
+    LOGIN_CAVE      (JOIN,       TRAVEL,    TRIP,     null,                  100),
+    LOGIN_SHIFT     (JOIN,       TRAVEL,    TRIP,     null,                  12),
+    LOGIN_SHUFFLE   (JOIN,       HAUNTINGS, PRIVATE,  null,                  10),
+    LOGIN_CHEST     (JOIN,       HAUNTINGS, PRIVATE,  null,                  8),
     LONG_NIGHT      (MIDNIGHT,   TIME,      CLOCK,    "night",               75),
     STUCK_DOOR      (USE,        HAUNTINGS, PRIVATE,  "door",                200),
     DOOR_REOPEN     (CLOSE,      HAUNTINGS, EDIT,     "reopen",              250),
@@ -87,6 +91,10 @@ enum EventId {
     boolean personal() { return trigger != UNLOAD && trigger != MIDNIGHT; }
     boolean edits() { return scope == EDIT || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }
+
+    boolean requiresAbsence() {
+        return this == LOGIN_CAVE || this == LOGIN_SHIFT || this == LOGIN_SHUFFLE || this == LOGIN_CHEST;
+    }
 
     boolean chain() {
         return switch (this) {

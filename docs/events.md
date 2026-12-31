@@ -9,7 +9,7 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | ID | Family | Scope | Command | Behavior |
 | --- | --- | --- | --- | --- |
 | [`chest`](settings.md#chest) | `hauntings` | private | `/horror chest` | Open and close a private chest lid without touching its inventory |
-| [`tab_join`](settings.md#tab_join) | `visitors` | private | `/horror join` | Show an offline name in the viewer's player list |
+| [`tab_join`](settings.md#tab_join) | `visitors` | tracked | `/horror join` | Show an offline name in TAB with a shared roaming double in loaded chunks |
 | [`visitor`](settings.md#visitor) | `visitors` | private | `/horror visitor` | Show a fictional visitor with optional scripted speech |
 | [`watcher`](settings.md#watcher) | `watchers` | private | `/horror watcher` | Approach from cover with the name tag hidden by default |
 | [`starer`](settings.md#starer) | `watchers` | private | `/horror starer` | Stage a visible-name apparition |
@@ -32,6 +32,10 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`mimic_death`](settings.md#mimic_death) | `hazards` | trip | `/horror mimicdeath` | Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | Build a dungeon in empty space and move the viewer inside |
+| [`login_cave`](settings.md#login_cave) | `travel` | trip | — | Return in a safe nearby cave with mining supplies after an hour offline |
+| [`login_shift`](settings.md#login_shift) | `travel` | trip | — | Return a short walk away after an hour offline |
+| [`login_shuffle`](settings.md#login_shuffle) | `hauntings` | private | — | Reorder existing stacks after an hour offline |
+| [`login_chest`](settings.md#login_chest) | `hauntings` | private | — | Catch the nearest chest closing after an hour offline |
 | [`long_night`](settings.md#long_night) | `time` | clock | `/horror night` | Pause and release the shared Overworld clock |
 | [`stuck_door`](settings.md#stuck_door) | `hauntings` | private | `/horror door` | Briefly block one viewer's use of an eligible door |
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | Remember and reopen a real closed door |
@@ -73,6 +77,10 @@ Odds are per eligible trigger. Disabled rolls keep their configured odds for lat
 | `mimic_death` | low_health | yes | 20 | yes | yes |
 | `bedrock` | join | no | 70 | yes | yes |
 | `dungeon` | join | yes | 140 | yes | yes |
+| `login_cave` | join | yes | 100 | yes | yes |
+| `login_shift` | join | yes | 12 | yes | yes |
+| `login_shuffle` | join | yes | 10 | yes | yes |
+| `login_chest` | join | yes | 8 | yes | yes |
 | `long_night` | midnight | yes | 75 | yes | yes |
 | `stuck_door` | use | yes | 200 | yes | yes |
 | `door_reopen` | close | yes | 250 | yes | yes |

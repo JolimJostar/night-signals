@@ -3,7 +3,6 @@ package com.mars.serversidehorror.mixin;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,12 +38,10 @@ public abstract class PlayerListMixin {
 
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void placeNewPlayer(Connection connection, ServerPlayer player, net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
-        PlayerList self = (PlayerList)(Object)this;
-        MinecraftServer server = self.getServer();
 
         Profiles.rememberSkin(player);
         PlayerMemory.join(player);
 
-        if (!EventCatalog.returnFromMimic(player) && player.level() == server.overworld()) NaturalEvents.join(player);
+        NaturalEvents.join(player, !EventCatalog.returnFromMimic(player));
     }
 }

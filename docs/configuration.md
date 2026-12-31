@@ -207,6 +207,12 @@ A new ordinary public line recorded in this world can be spoken by **any TAB mim
 - Set `events.tab_join.tuning.learnedOneIn` to `2` (default) to try a learned line half the time, `1` to try every time, or `0` to use only configured dialogue while recording continues. Larger values mean a one-in-N chance.
 - Set `privacy.recordChat` to `false` or use `-Dnightsignals.disableChatHistory=true` to stop both recording and reuse. Stored lines remain available if recording resumes.
 
+## Roaming and return settings
+
+Ordinary `tab_join` visits can show one named double around a remembered logout or respawn point. Set `events.tab_join.tuning.roam` to `false` to disable the shared body, or set just `events.tab_join.tuning.locatorBar` to `false` to hide its marker. The marker respects the vanilla locator bar rule and receiver range. The chat switches do not affect movement. Fictional scripted visits and private chains keep their own behavior.
+
+Each [return event](../README.md#returning-after-an-hour-away) has its own `enabled`, `natural` and `oneIn` settings. For example, set `events.login_cave.enabled` to `false` to prevent mining trips, or `events.login_shuffle.oneIn` to `20` for a 5% shuffle chance when reached. Travel controls apply to both moves. The four rolls require `privacy.rememberLogins` and a recorded disconnect at least one hour earlier. They cannot be forced by command.
+
 ## Sign history
 
 `privacy.recordSigns` defaults to `true`. Tell players that written sign text can reappear on a real sign anyone can read. Night Signals saves every nonblank changed side by author UUID in the world's `serversidehorror/sign_history.dat`. It keeps the four lines and their vanilla filtered versions, without formatting or actions. Each saved edit has equal weight. There is no automatic expiry. Removing a sign or clearing chat leaves the stored writing intact.

@@ -655,6 +655,7 @@ public final class Check {
             updates.clear();
             com.mars.serversidehorror.MimicDeathCheck.run(op,at.east(22));
             com.mars.serversidehorror.StagedAttackCheck.run(op,at.east(16));
+            com.mars.serversidehorror.AwayCheck.run(op,at.above(28));
             com.mars.serversidehorror.LightningCheck.run(op,at);
             com.mars.serversidehorror.StareCheck.run(op,at);
             com.mars.serversidehorror.MiningCheck.run(p,at,sounds,updates);

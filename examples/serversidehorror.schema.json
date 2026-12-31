@@ -557,6 +557,16 @@
                   "default": 2,
                   "description": "One in N chance to try shared public chat before the configured list. Zero uses only configured lines"
                 },
+                "roam": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Show one named double to everyone tracking its loaded chunk"
+                },
+                "locatorBar": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Show a roaming double on the vanilla locator bar when allowed"
+                },
                 "silentPercent": {
                   "type": "integer",
                   "minimum": 0,
@@ -646,7 +656,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Show an offline name in the viewer's player list"
+          "description": "Show an offline name in TAB with a shared roaming double in loaded chunks"
         },
         "visitor": {
           "type": "object",
@@ -4033,6 +4043,278 @@
           },
           "additionalProperties": false,
           "description": "Build a dungeon in empty space and move the viewer inside"
+        },
+        "login_cave": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 100,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Return in a safe nearby cave with mining supplies after an hour offline"
+        },
+        "login_shift": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 12,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Return a short walk away after an hour offline"
+        },
+        "login_shuffle": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 10,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Reorder existing stacks after an hour offline"
+        },
+        "login_chest": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow the event through any supported route"
+            },
+            "natural": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow this event on its automatic trigger"
+            },
+            "oneIn": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 8,
+              "description": "Roll once per eligible trigger. Zero skips this roll only"
+            },
+            "worldGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Honor graceDays for natural starts"
+            },
+            "personalGrace": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply the personal break when this event ends a sequence"
+            },
+            "cooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400,
+              "default": 0,
+              "description": "Automatic reuse delay. Defaults to 0, or 1800 for stuck_door and knocking"
+            },
+            "dimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Eligible source dimensions. Empty allows all"
+            },
+            "excludedDimensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+              },
+              "maxItems": 4096,
+              "default": [],
+              "description": "Always refuse these source dimensions, even when listed above"
+            },
+            "tuning": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Catch the nearest chest closing after an hour offline"
         },
         "long_night": {
           "type": "object",

@@ -34,7 +34,8 @@ AREAS = {
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),
     "clock": java("NightClock"),
-    "visitors": java("Visitors TabJoin ScriptedVisitor VisitorChat SharedChat VisitorChain Text", "ChatCheck ChainCheck") + [
+    "away": java("AwayLogin AwayInventory SafeFooting ChestView", "AwayCheck"),
+    "visitors": java("RoamingVisitor VisitorRoute VisualGear mixin/VisitorAttackMixin Visitors TabJoin ScriptedVisitor VisitorChat SharedChat VisitorChain Text", "ChatCheck ChainCheck") + [
         "src/main/resources/night-signals-chat.json", "src/main/resources/night-signals-ru.json"],
     "profiles": java("Profiles ProfileStore PlayerMemory", "PlayerMemoryCheck"),
     "bed-sign": java("BedSign SignHistory mixin/SignTextMixin", "BedSignCheck"),

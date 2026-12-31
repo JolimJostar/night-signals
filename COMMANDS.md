@@ -1,6 +1,6 @@
-# Night Signals 0.5.38 · singleplayer and server commands for 26.3
+# Night Signals 0.5.39 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.38.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.39.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -76,9 +76,9 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror watcher cancel` | Cancel your pending request. This leaves active watchers and other events alone. |
 | `/horror starer` | One immediate attempt at 20–50 blocks with a random skin and visible name. Choose a name with `/horror starer Alex` and optionally a reveal with `/horror starer Alex peek`. Herobrine and MarsThePlanet_ are excluded. An unknown name has no saved gear. |
 | `/horror copy` | One immediate attempt at 20–50 blocks with your current skin, armor and both held items. Append a mode, for example `/horror copy step`. |
-| `/horror join` | A fake TAB visitor and join message. Defaults to an offline player, falling back to a fictional name. A visitor may stay silent, greet you, ask a question, request sleep, react or say goodbye. Edit [visitor dialogue](docs/configuration.md#visitor-dialogue) to change the lines. |
-| `/horror join EchoVale 30` | Test a private 30-second visit from EchoVale. Try public chat for a possible reaction. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
-| `/horror join EchoVale 120 silent` | Join and leave notices only, with no chatter for the entire stay. |
+| `/horror join` | A fake TAB visitor and join message. A known offline player can also [roam in view of nearby players](README.md#fake-joins-in-tab). Defaults to an offline player, falling back to a fictional name. A visitor may stay silent, greet you, ask a question, request sleep, react or say goodbye. Edit [visitor dialogue](docs/configuration.md#visitor-dialogue) to change the lines. |
+| `/horror join EchoVale 30` | Test a 30-second visit from EchoVale. TAB and chat stay private. Try public chat for a possible reaction. Use 1 to 3600 seconds or omit the duration for a random stay. Names can include a leading dot and must fit 16 characters. |
+| `/horror join EchoVale 120 silent` | Silence chatter for the entire stay. Notices and roaming still work. |
 | `/horror join EchoVale 120 normal` | Skip the full-visit silence roll. Each line can still be skipped. |
 | `/horror chain void EchoVale` | Void Loop. Death notices accelerate into a short burst. The guest always leaves. |
 | `/horror chain dimension EchoVale` | Wrong Dimension. Private Nether and End notices, a void death and departure. |

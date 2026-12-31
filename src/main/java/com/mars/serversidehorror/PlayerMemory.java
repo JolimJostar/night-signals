@@ -42,7 +42,8 @@ public final class PlayerMemory extends SavedData {
                 Logout.CODEC.optionalFieldOf("logout").forGetter(p -> p.logout),
                 Codec.INT_STREAM.fieldOf("joins").forGetter(p -> Arrays.stream(p.joins)),
                 Codec.LONG.fieldOf("sessions").forGetter(p -> p.sessions),
-                Codec.LONG.fieldOf("seconds").forGetter(p -> p.seconds)
+                Codec.LONG.fieldOf("seconds").forGetter(p -> p.seconds),
+                Codec.LONG.optionalFieldOf("disconnected_at", 0L).forGetter(p -> p.disconnectedAt)
         ).apply(i, Profile::new));
 
         private final List<String> lines;
@@ -53,11 +54,12 @@ public final class PlayerMemory extends SavedData {
         private Optional<Logout> logout;
         private final int[] joins;
         private long sessions, seconds;
+        long disconnectedAt;
         // Monotonic process time is meaningful only during this connection, including across respawns.
         private Long connectedAt;
 
         private Profile(List<String> lines, int sharedCount, Optional<GlobalPos> bed, Optional<ServerPlayer.RespawnConfig> respawn,
-                        Optional<Logout> logout, IntStream joins, long sessions, long seconds) {
+                        Optional<Logout> logout, IntStream joins, long sessions, long seconds, long disconnectedAt) {
             this.lines = new ArrayList<>(lines.subList(Math.max(0, lines.size() - MAX_LINES), lines.size()));
             this.sharedCount = Math.clamp(sharedCount, 0, this.lines.size());
             this.bed = bed;
@@ -66,10 +68,11 @@ public final class PlayerMemory extends SavedData {
             this.joins = Arrays.copyOf(joins.limit(HOURS).toArray(), HOURS);
             this.sessions = sessions;
             this.seconds = seconds;
+            this.disconnectedAt = disconnectedAt;
         }
 
         private Profile() {
-            this(List.of(), 0, Optional.empty(), Optional.empty(), Optional.empty(), IntStream.empty(), 0, 0);
+            this(List.of(), 0, Optional.empty(), Optional.empty(), Optional.empty(), IntStream.empty(), 0, 0, 0);
         }
 
         Optional<GlobalPos> bed() { return bed; }
@@ -119,11 +122,27 @@ public final class PlayerMemory extends SavedData {
         profile.connectedAt = now;
     }
 
+    // Consume once even if another login effect takes priority. Never infer absence from world ticks.
+    static boolean consumeAbsence(ServerPlayer player, long now) {
+        var settings = Settings.current();
+        if (!settings.enabled || !settings.privacy.rememberLogins()) return false;
+        var memory = of(player.level().getServer());
+        var profile = memory.get(player.getUUID());
+        if (profile == null || profile.disconnectedAt <= 0) return false;
+        long left = profile.disconnectedAt;
+        profile.disconnectedAt = 0;
+        memory.setDirty();
+        return now >= left && now - left >= TimeUnit.HOURS.toMillis(1);
+    }
+
     public static void leave(ServerPlayer player) {
         var settings = Settings.current();
         if (!settings.enabled) return;
-        if (settings.privacy.rememberLogins())
-            of(player.level().getServer()).finishSession(player.getUUID(), System.nanoTime());
+        if (settings.privacy.rememberLogins()) {
+            var memory = of(player.level().getServer());
+            memory.finishSession(player.getUUID(), System.nanoTime());
+            memory.edit(player.getUUID()).disconnectedAt = System.currentTimeMillis();
+        }
         if (settings.privacy.rememberLocations()) {
             respawnChanged(player);
             of(player.level().getServer()).edit(player.getUUID()).logout = Optional.of(

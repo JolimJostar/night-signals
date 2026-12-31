@@ -97,7 +97,7 @@ Use `events.chest.tuning` for these settings.
 
 ## tab_join
 
-Show an offline name in the viewer's player list.
+Show an offline name in TAB with a shared roaming double in loaded chunks.
 
 Fields under `events.tab_join` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
@@ -115,6 +115,8 @@ Use `events.tab_join.tuning` for these settings.
 | `announceJoin` | `true` | boolean | Show the arrival message |
 | `announceLeave` | `true` | boolean | Show the departure message |
 | `learnedOneIn` | `2` | integer 0 to 2147483647 | One in N chance to try shared public chat before the configured list. Zero uses only configured lines |
+| `roam` | `true` | boolean | Show one named double to everyone tracking its loaded chunk |
+| `locatorBar` | `true` | boolean | Show a roaming double on the vanilla locator bar when allowed |
 | `silentPercent` | `35` | integer 0 to 100 | Percent of entire visits without chat |
 | `greetingPercent` | `65` | integer 0 to 100 | Chance in percent to greet on arrival |
 | `questionPercent` | `25` | integer 0 to 100 | Chance in percent to ask one daytime question |
@@ -602,6 +604,30 @@ Use `events.dungeon.tuning` for these settings.
 | `floorY` | `-59` | integer -64 to 315 | Bottom Y of the five-block dungeon. Requires air on all sides |
 | `entities` | `true` | boolean | Include entities stored in the template |
 | `maxCandidates` | `2048` | integer 1 to 8192 | Limit candidate location checks per placement |
+
+## login_cave
+
+Return in a safe nearby cave with mining supplies after an hour offline.
+
+Fields under `events.login_cave` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+## login_shift
+
+Return a short walk away after an hour offline.
+
+Fields under `events.login_shift` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+## login_shuffle
+
+Reorder existing stacks after an hour offline.
+
+Fields under `events.login_shuffle` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
+## login_chest
+
+Catch the nearest chest closing after an hour offline.
+
+Fields under `events.login_chest` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## long_night
 

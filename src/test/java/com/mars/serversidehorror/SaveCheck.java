@@ -93,7 +93,7 @@ final class SaveCheck {
                         && record.joinsAt(when) == 1 && record.averageSeconds() == 60
                         && record.bed().orElseThrow().pos().equals(bed)
                         && record.respawn().orElseThrow().equals(player.getRespawnConfig())
-                        && record.logout().orElseThrow().position().equals(player.position()),
+                        && record.disconnectedAt > 0 && record.logout().orElseThrow().position().equals(player.position()),
                         "reopen all four player memories");
                 System.out.println("NIGHTCHECK OK player memory reopened from disk");
                 SettingsCheck.require(reloaded != null && updated.equals(reloaded.cycle(ID)) && reloaded.nightStart() == 314

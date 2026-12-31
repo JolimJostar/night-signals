@@ -6,7 +6,9 @@
 
 | Audience | Effects | What lasts |
 | --- | --- | --- |
-| One player | Watchers, starers, TAB guests, visitor stories, footsteps, mining, splashes, jumpscares, stuck doors and chest lids | Private sounds, messages and animations. The server restores the current block view when a temporary illusion ends. |
+| One player | Watchers, starers, TAB listings and chat, visitor stories, footsteps, mining, splashes, jumpscares, stuck doors and chest lids | Private sounds, messages and animations. The server restores the current block view when a temporary illusion ends. |
+| Players tracking a visitor | [Roaming TAB double](README.md#fake-joins-in-tab) | Shared movement, name tag, optional locator marker and chest animations end with the visit. |
+| Returning player | [Login changes](README.md#returning-after-an-hour-away) | Positions and item arrangements persist. Cave supplies are real. The closing lid is temporary. |
 | Nearby players | Cosmetic lightning and The Stare | A visible bolt and thunder, or a group of mobs turning together. The Watcher in Following Gaze is private. |
 | Everyone in the world | Real door openings, bed signs, dungeon rooms and bedrock platforms | Open doors and placed blocks persist. Only the selected player travels. |
 | Everyone in the Overworld | Long night | A single shared clock pause. It ends on release or a global stop. |

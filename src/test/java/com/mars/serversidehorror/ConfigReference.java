@@ -163,7 +163,7 @@ final class ConfigReference {
         return switch (id) {
             case BED_SIGN -> "Place a real sign with one of the player’s own messages at the foot of their respawn bed";
             case CHEST -> "Open and close a private chest lid without touching its inventory";
-            case TAB_JOIN -> "Show an offline name in the viewer's player list";
+            case TAB_JOIN -> "Show an offline name in TAB with a shared roaming double in loaded chunks";
             case VOID_LOOP -> "Accelerating private void deaths followed by a departure";
             case WRONG_DIMENSION -> "Private Nether and End advancements, void death and departure";
             case OTHER_YOU -> "Messages and a brief matching apparition where cover permits";
@@ -184,6 +184,10 @@ final class ConfigReference {
             case MIMIC -> "Echo the viewer's real step rhythm";
             case KNOCKING -> "Knock at a door or window and always respond when the listener investigates";
             case SPLASH -> "Play a private splash at an open water surface";
+            case LOGIN_CAVE -> "Return in a safe nearby cave with mining supplies after an hour offline";
+            case LOGIN_SHIFT -> "Return a short walk away after an hour offline";
+            case LOGIN_SHUFFLE -> "Reorder existing stacks after an hour offline";
+            case LOGIN_CHEST -> "Catch the nearest chest closing after an hour offline";
             case BEDROCK -> "Move to an Overworld bedrock platform";
             case DUNGEON -> "Build a dungeon in empty space and move the viewer inside";
             case LONG_NIGHT -> "Pause and release the shared Overworld clock";
@@ -277,6 +281,8 @@ final class ConfigReference {
             case "minLifetimeTicks", "maxLifetimeTicks" -> "Duration of the visit or watch";
             case "maxVisitors" -> "Simultaneous entries of this type per viewer";
             case "chat" -> "Allow this visitor to speak";
+            case "roam" -> "Show one named double to everyone tracking its loaded chunk";
+            case "locatorBar" -> "Show a roaming double on the vanilla locator bar when allowed";
             case "announceJoin" -> "Show the arrival message";
             case "announceLeave" -> "Show the departure message";
             case "fallbackNames" -> "Manual fallback when no offline player is eligible";

@@ -128,7 +128,7 @@ public final class AppearanceCheck {
                     "saved texture and signature");
             check(offline.gear().size()==6 && offline.gear().stream().allMatch(pair ->
                     pair.getSecond().is(slots.get(pair.getFirst()))),"offline equipment including selected slot");
-            check(WatcherAppearance.savedGear(server,UUID.randomUUID()).isEmpty(),"missing data");
+            check(VisualGear.savedGear(server,UUID.randomUUID()).isEmpty(),"missing data");
             System.out.println("NIGHTCHECK watcher appearance PASS");
         } finally {
             old.forEach(other::setItemSlot);

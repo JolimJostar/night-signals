@@ -22,6 +22,7 @@ MODULES = {
     "JUMPSCARE": "Jumpscares ScareMask",
     "KNOCKING": "Knocking KnockSites",
     "SPLASH": "WaterSplash",
+    "LOGIN_CAVE LOGIN_SHIFT LOGIN_SHUFFLE LOGIN_CHEST": "AwayLogin AwayInventory",
     "TAB_JOIN": "TabJoin",
     "VOID_LOOP WRONG_DIMENSION OTHER_YOU LAST_MESSAGE": "VisitorChain",
     "VISITOR": "ScriptedVisitor",
@@ -41,7 +42,7 @@ MODULES = {
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 REGISTERED = {key for ids in MODULES for key in ids.split()}
 SHARED = set(("MimicScene MimicRun AttackLookout BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
-              "GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
+              "RoamingVisitor VisitorRoute VisualGear SafeFooting ChestView GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
