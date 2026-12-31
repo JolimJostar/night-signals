@@ -134,8 +134,6 @@ public final class EventCatalog {
                 player.level().dimension().identifier().toString(), Long.MAX_VALUE) == null) StuckDoor.KEY.of(player);
     }
 
-    public static void hitAttacker(ServerPlayer player, int id) { StagedAttack.hit(player, id); }
-
     public static void doorTarget(ServerPlayer player, int id, boolean attack) {
         var door = StuckDoor.KEY.find(player);
         if (door != null && door.interact(id, attack)

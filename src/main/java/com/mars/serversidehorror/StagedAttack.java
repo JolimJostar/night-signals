@@ -37,7 +37,7 @@ final class StagedAttack extends SessionPart {
 
     static boolean request(EventRun run, Function<EventRun, AttackLookout> search) {
         var p = run.player;
-        if (!eligible(p) || !p.onGround() || p.isOnFire() || p.isInWater() || health(p) <= 10
+        if (!eligible(p) || !p.onGround() || p.isOnFire() || p.isInWater() || p.getHealth() <= 10
                 || p.hasEffect(MobEffects.POISON) || !ScanBudget.radius(0, 16))
             return run.fail(Text.pick("Stand on dry ground with more than five hearts outside Peaceful.",
                     "Нужно больше пяти сердец, сухая земля и сложность выше мирной."));
@@ -48,12 +48,14 @@ final class StagedAttack extends SessionPart {
         part.wave = wave;
         part.run = run;
         part.search = search;
-        return run.start();
+        run.start();
+        wave.engage();
+        return true;
     }
 
-    static void hit(ServerPlayer p, int id) {
+    static void ceaseFire(ServerPlayer p) {
         var part = KEY.find(p);
-        if (part != null && part.wave != null && eligible(p) && part.run.valid()) part.wave.strike(id);
+        if (part != null && part.wave != null) part.wave.ceaseFire();
     }
 
     static void show(ServerPlayer p, Entity entity) {
@@ -111,7 +113,7 @@ final class StagedAttack extends SessionPart {
         if (health(player) < 6) ending = true;
         if (wave != null) {
             if (!ending && !wave.done()) return;
-            wave.remove();
+            wave.release(true);
             wave = null;
             elapsed = 0;
         }
@@ -144,7 +146,7 @@ final class StagedAttack extends SessionPart {
         if (!fired) {
             Vec3 from = lookout == null ? fallback() : lookout.firingPoint();
             if (from != null && AttackArrow.clear(run, from, player.getBoundingBox().getCenter())) {
-                shot = new AttackArrow(run, from, true);
+                shot = new AttackArrow(run, from, null);
                 fired = true;
                 return;
             }
@@ -171,10 +173,8 @@ final class StagedAttack extends SessionPart {
 
     @Override void stop(boolean connected) {
         clearPoison();
-        if (connected) {
-            if (wave != null) wave.remove();
-            dismiss();
-        }
+        if (wave != null) wave.release(connected);
+        if (connected) dismiss();
         wave = null;
         run = null;
         lookout = null;

@@ -179,7 +179,7 @@ final class ConfigReference {
             case MINING -> "Simulate a hidden miner, including optional retreat, torch or sprint";
             case STEPS -> "Play a nearby walk along a fixed path";
             case SPRINT -> "Rush up behind the viewer, following turns and movement";
-            case STAGED_ATTACK -> "A private ambush in monster territory, followed by a Poison II arrow and a possible mimic death";
+            case STAGED_ATTACK -> "Real monsters lose aggression at five hearts, followed by a Poison II arrow and a possible mimic death";
             case MIMIC_DEATH -> "Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait";
             case MIMIC -> "Echo the viewer's real step rhythm";
             case KNOCKING -> "Knock at a door or window and always respond when the listener investigates";

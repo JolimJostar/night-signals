@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 final class AttackArrow {
     private final EventRun run;
     private final Arrow arrow;
+    private final Mob shooter;
     private final boolean tipped;
     private int age;
     private MobEffectInstance applied;
@@ -42,9 +44,10 @@ final class AttackArrow {
                 ClipContext.Fluid.NONE, run.player)).getType() == HitResult.Type.MISS;
     }
 
-    AttackArrow(EventRun run, Vec3 from, boolean tipped) {
+    AttackArrow(EventRun run, Vec3 from, Mob shooter) {
         this.run = run;
-        this.tipped = tipped;
+        this.shooter = shooter;
+        tipped = shooter == null;
         var p = run.player;
         var stack = tipped ? poisonArrow() : new ItemStack(Items.ARROW);
         arrow = new Arrow(p.level(), from.x, from.y, from.z, stack, null);
@@ -68,8 +71,8 @@ final class AttackArrow {
         var hit = target.contains(from) ? java.util.Optional.of(from) : target.clip(from, to);
         if (++age > 30 || !clear(run, from, hit.orElse(to))) return true;
         if (hit.isPresent()) {
-            var source = p.damageSources().arrow(arrow, null);
-            if (StagedAttack.damage(p, source, tipped ? 2 : 4, tipped ? 2 : 10)) {
+            var source = p.damageSources().arrow(arrow, shooter);
+            if (tipped ? StagedAttack.damage(p, source, 2, 2) : AttackWave.mayTarget(shooter, p) && p.hurtServer(p.level(), source, 4)) {
                 PrivateSound.sound(p, p.blockPosition(), SoundEvents.ARROW_HIT_PLAYER, SoundSource.HOSTILE, 1, 1);
                 if (tipped) {
                     var stack = arrow.getPickupItemStackOrigin();
