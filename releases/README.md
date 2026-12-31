@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.63` | 26.3 | [0.5.63](night-signals-26.3-0.5.63.jar) | Give the Forgotten three pale Cluster eyes and retain the single Ivory eye in the source. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.62` | 26.3 | [0.5.62](night-signals-26.3-0.5.62.jar) | Four distant masks across a wider field of view, colored dust for Geyser and a hunger and saturation refill on the first mimic return |
 | `v0.5.61` | 26.3 | [0.5.61](night-signals-26.3-0.5.61.jar) | Remove head and arm glitches from the Forgotten while keeping its single white eye and rigid glide. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.60` | 26.3 | [0.5.60](night-signals-26.3-0.5.60.jar) | Horde survivors step aside to clear the view of the mimic and its pickups |
