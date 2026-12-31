@@ -12,7 +12,7 @@ Everyone on the server shares one maze across Levels 0–5 and the boiler room. 
 
 **Take everything you want to keep.** You can build, drop items and store equipment during a visit. When the last player leaves, the server detaches the levels, closes their chunks and deletes that visit's storage, including every block and item left behind. The next visit can start while the old files finish closing. A normal shutdown ends the visit. A crash can leave an unused folder under `night-signals-visits`. The game creates a new folder each time and never reopens an old one.
 
-Five notes from an earlier explorer stand just south of the Level 0 starting point. Read the seven boards from left to right. The two longer messages each fill a pair. The notes describe the changing maze and a possible portal beyond the signs. The last board on the main approach explains the torches.
+Four notes from an earlier explorer stand just south of the Level 0 starting point. Read the six boards from left to right. The two longer messages each fill a pair. The notes describe the changing maze and a possible portal beyond the signs.
 
 ### Fragments of the Overworld
 
