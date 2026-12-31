@@ -85,7 +85,10 @@ final class MazeCheck {
                     top=Math.max(top,base.get(meta.id()).y+size.y());
                 }
         }
-        require(base.size()==7 && centers.size()==7,"expected torso, four limbs, solid head and eye");
+        require(base.size()==13 && centers.size()==13,"unexpected display count");
+        require(centers.values().stream().anyMatch(x->Math.abs(x+.0625)<1e-6)
+                && centers.values().stream().anyMatch(x->Math.abs(x-.04)<1e-6)
+                && centers.values().stream().anyMatch(x->Math.abs(x-.425)<1e-6),"missing fixed offsets");
         require(Math.abs(top-2.5)<1e-6,"Forgotten height "+top);
         for (int direction : new int[]{-1,0,1}) {
             int legs=0, arms=0;
@@ -100,9 +103,9 @@ final class MazeCheck {
                 else if (Math.abs(x)>.3 && start.y<1.91) { arms++; offset=-Math.signum(x); }
                 require(Math.abs(pos.z-start.z-direction*offset*.15)<1e-6,"incorrect limb travel");
             }
-            require(legs==2 && arms==2,"missing rigid limbs");
+            require(legs==2 && arms==4,"missing rigid limbs");
         }
-        System.out.println("NIGHTCHECK OK Forgotten 2.5 blocks, solid head and arms, opposing glide and stillness at barriers");
+        System.out.println("NIGHTCHECK OK Forgotten 2.5 blocks, fixed head and wrist offsets, opposing glide and stillness at barriers");
     }
 
     // Do not turn the camera to track the entity. A stationary player must see it approach.
