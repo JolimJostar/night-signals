@@ -19,11 +19,6 @@ final class BedSign {
     private static final String NO_BED = "Set your spawn at an intact bed in this dimension and load both halves.";
     private static final String BLOCKED = "The foot of the bed needs a free space over solid ground.";
 
-    static boolean hasSource(ServerPlayer player) {
-        var spawn = player.getRespawnConfig();
-        return spawn != null && !spawn.forced() && !SignHistory.of(player).messages(player.getUUID()).isEmpty();
-    }
-
     static boolean request(EventRun run) {
         var player = run.player;
         var messages = SignHistory.of(player).messages(player.getUUID());

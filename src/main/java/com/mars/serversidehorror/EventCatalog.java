@@ -61,10 +61,6 @@ public final class EventCatalog {
         return new Binding(KNOCKING, run -> Knocking.request(run, source));
     }
 
-    static boolean canCollect(EventId id, ServerPlayer player) {
-        return id != BED_SIGN || BedSign.hasSource(player);
-    }
-
     private static PlayerAction sequence(EventId id, String name) {
         return run -> VisitorChain.request(run, name, id == OTHER_YOU ? Apparitions::glimpse : null);
     }

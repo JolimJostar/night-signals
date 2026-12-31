@@ -83,16 +83,8 @@ final class EventRuntime {
     // Test fixtures may inject a probe. The build rejects raw PlayerAction consumers outside this class and the catalog.
 
     EventRun request(EventId id, EventCause cause, PlayerAction action) {
-        return dispatch(id, cause, action, false);
-    }
-
-    EventRun retry(EventId id) {
-        return dispatch(id, NATURAL, EventCatalog.action(id).action, true);
-    }
-
-    private EventRun dispatch(EventId id, EventCause cause, PlayerAction action, boolean fromGrace) {
         requireOutsideListener();
-        var run = new EventRun(this, id, cause, ++sequence, fromGrace);
+        var run = new EventRun(this, id, cause, ++sequence);
         String blocked = blocked(id, cause);
         if (blocked != null) run.result(run.fail(blocked));
         else {
@@ -148,7 +140,8 @@ final class EventRuntime {
         String reason = policy(run.id, run.cause);
         if (reason != null) return reason;
         if (run.queued() && run.cause == NATURAL) {
-            if (!pacing.available()) return "Another encounter began.";
+            if (!pacing.available() || (graceQueue.owns(run) && live.size() > 1))
+                return "Another encounter began.";
             if (run.id.needsIdle() && !idle(run)) return "Another encounter is active.";
         }
         return null;
@@ -164,7 +157,9 @@ final class EventRuntime {
         return false;
     }
 
-    boolean paused() {
+    boolean busy() { return !live.isEmpty(); }
+
+    private boolean paused() {
         for (var run : live) if (run.started() && run.id.pausesPacing()) return true;
         return false;
     }
@@ -226,20 +221,15 @@ final class EventRuntime {
         }
     }
 
+    void beforeParts() { graceQueue.beforeParts(tick + 1); }
+
     void tick() {
         tick++;
         if (stopped) return;
-        if (NaturalEvents.lowHealth(this)) return;
-        if (!pacing.available()) {
-            if (paused()) return;
-            NaturalEvents.roll(this, Trigger.TICK);
-            pacing.tick();
-            if (pacing.available()) graceQueue.tick(this, tick);
-        } else if (!graceQueue.empty()) {
-            graceQueue.tick(this, tick);
-        } else if (!paused()) {
-            NaturalEvents.roll(this, Trigger.TICK);
-        }
+        boolean started = NaturalEvents.lowHealth(this);
+        if (!started && !pacing.available() && !paused()) pacing.tick();
+        NaturalEvents.roll(this, Trigger.TICK);
+        graceQueue.tick(this, tick);
     }
 
     void stop() {

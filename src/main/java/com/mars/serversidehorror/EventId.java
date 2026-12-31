@@ -94,5 +94,4 @@ enum EventId {
     }
     boolean needsIdle() { return chain() || this == KNOCKING || this == CHEST || this == BED_SIGN || this == DOOR_REOPEN || this == STUCK_DOOR || this == SPLASH; }
     boolean pausesPacing() { return chain() || this == KNOCKING || this == STUCK_DOOR || this == CHEST || this == STARE; }
-    boolean reservesRoll() { return this != CHEST && family != Family.WATCHERS; }
 }

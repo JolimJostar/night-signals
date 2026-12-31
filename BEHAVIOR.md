@@ -14,7 +14,7 @@
 
 ## Timing and cancellation
 
-The default world grace period lasts three Minecraft days. A natural start normally gives the player a five-minute break. During that break, successful random tick rolls wait in order, with one entry per event type. The first entry gets an immediate attempt when the break ends, then retries every five seconds for up to an hour. [Timing settings](docs/configuration.md#odds-time-and-shared-effects) explain the exceptions.
+The default world grace period lasts three Minecraft days. A natural start normally gives the player a five-minute break. Successful random tick rolls wait in order, with one entry per event type. Rolls continue during encounters, searches and breaks. The first entry tries as soon as the player is free, then retries failed attempts every five seconds for up to five minutes. [Timing settings](docs/configuration.md#odds-time-and-shared-effects) explain the exceptions.
 
 Use `/horror explain <id>` to check eligibility and pending work. Use `/horror stop` to end your session or `/horror stop all` to end all sessions and release long night. Placed blocks, saved history and jumpscare rotation progress survive these commands.
 
