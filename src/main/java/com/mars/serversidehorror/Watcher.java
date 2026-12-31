@@ -45,6 +45,7 @@ final class Watcher {
     WatcherReveal reveal;
     private PlayerTeam team;
 
+    boolean noticed() { return focus >= options.focusTicks(); }
     boolean standing() { return reveal == null && escape == null; }
 
     void hideName(ServerPlayer owner, ServerPlayer fake) {

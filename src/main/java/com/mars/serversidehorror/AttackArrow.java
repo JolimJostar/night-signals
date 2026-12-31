@@ -3,6 +3,7 @@ package com.mars.serversidehorror;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -22,6 +23,8 @@ final class AttackArrow {
     private final Arrow arrow;
     private final Mob shooter;
     private final boolean tipped;
+    private final int flightTicks;
+    private double bend;
     private int age;
     private MobEffectInstance applied;
 
@@ -54,25 +57,56 @@ final class AttackArrow {
         var p = run.player;
         var stack = tipped ? poisonArrow() : new ItemStack(Items.ARROW);
         arrow = new Arrow(p.level(), from.x, from.y, from.z, stack, null);
-        // Aim once. Compensate for drag and gravity over the flight, never steer after release.
         var delta = p.getBoundingBox().getCenter().subtract(from);
-        int ticks = Math.max(3, (int)Math.ceil(delta.length() / (tipped ? 2.8 : 1.6)));
-        double travel = (1 - Math.pow(.99, ticks)) / .01;
-        var velocity = delta.add(0, arrow.getGravity() * (ticks - travel) / .01, 0).scale(1 / travel);
+        flightTicks = Math.max(tipped ? 4 : 3, (int)Math.ceil(delta.length() / (tipped ? 2.3 : 1.6)));
+        Vec3 velocity;
+        if (tipped) {
+            // Prefer the highest clear parabola. Flatten it under low ceilings.
+            bend = Math.min(2.5, delta.horizontalDistance() * .08);
+            while (bend > .1 && !clearArc(from, delta)) bend *= .5;
+            if (bend <= .1) bend = 0;
+            velocity = guidedVelocity(delta, flightTicks);
+        } else {
+            // Ordinary skeleton arrows keep their ballistic trajectory.
+            double travel = (1 - Math.pow(.99, flightTicks)) / .01;
+            velocity = delta.add(0, arrow.getGravity() * (flightTicks - travel) / .01, 0).scale(1 / travel);
+        }
         arrow.shoot(velocity.x, velocity.y, velocity.z, (float)velocity.length(), 0);
         StagedAttack.show(p, arrow);
         PrivateSound.sound(p, from.x, from.y, from.z, SoundEvents.ARROW_SHOOT, SoundSource.HOSTILE,
                 tipped ? 2.2f : 1, 1);
     }
 
+    private boolean clearArc(Vec3 origin, Vec3 delta) {
+        var previous = origin;
+        for (int i = 1; i <= flightTicks; i++) {
+            double t = (double)i / flightTicks;
+            var next = origin.add(delta.scale(t)).add(0, 4 * bend * t * (1 - t), 0);
+            if (!clear(run, previous, next)) return false;
+            previous = next;
+        }
+        return true;
+    }
+
+    // Recompute the remaining arc to the live target. The final segment ends at its current center.
+    private Vec3 guidedVelocity(Vec3 delta, int left) {
+        return delta.scale(1.0 / left).add(0, 4 * bend * (left - 1) / (flightTicks * flightTicks), 0);
+    }
+
     boolean finished() {
         var p = run.player;
         var from = arrow.position();
-        var v = arrow.getDeltaMovement();
+        if (tipped && age >= flightTicks) return true;
+        var v = tipped ? guidedVelocity(p.getBoundingBox().getCenter().subtract(from), flightTicks - age)
+                : arrow.getDeltaMovement();
         var to = from.add(v);
         var target = p.getBoundingBox().inflate(.12);
         var hit = target.contains(from) ? java.util.Optional.of(from) : target.clip(from, to);
         if (++age > 30 || !clear(run, from, hit.orElse(to))) return true;
+        if (tipped) {
+            arrow.setDeltaMovement(v);
+            p.connection.send(new ClientboundSetEntityMotionPacket(arrow));
+        }
         if (hit.isPresent()) {
             var source = p.damageSources().arrow(arrow, shooter);
             if (tipped ? StagedAttack.damage(p, source, 2, 2) : AttackWave.mayTarget(shooter, p) && p.hurtServer(p.level(), source, 4)) {
@@ -89,7 +123,7 @@ final class AttackArrow {
             return true;
         }
         arrow.setPos(to);
-        arrow.setDeltaMovement(v.scale(.99).add(0, -arrow.getGravity(), 0));
+        if (!tipped) arrow.setDeltaMovement(v.scale(.99).add(0, -arrow.getGravity(), 0));
         return false;
     }
 

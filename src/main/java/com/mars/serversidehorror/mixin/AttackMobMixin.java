@@ -29,7 +29,7 @@ abstract class AttackMobMixin {
         if (!AttackWave.marked(self)) return;
         var world = (ServerLevel)self.level();
         var saved = world.getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
-        if (!saved.resumeHorde((Monster)self)) {
+        if (AttackWave.abandoned(self) || !saved.resumeHorde((Monster)self)) {
             self.discard();
             ci.cancel();
             return;
