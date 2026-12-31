@@ -34,7 +34,7 @@ public final class AttackWave {
     private static final String TAG = "night_signals.wave";
     private static final Map<Mob, AttackWave> active = new IdentityHashMap<>();
     private static final List<EntityType<?>> TYPES = List.of(HUSK, ZOMBIE, DROWNED, STRAY, PARCHED,
-            BOGGED, SKELETON, SPIDER, WITHER_SKELETON, ENDERMAN);
+            BOGGED, SKELETON, WITHER_SKELETON, ENDERMAN);
     private static final float LAST_HALF_HEART = 1;
     private static final float GOLD_ARMOR = 2 + 5 + 3 + 1; // Helmet, chestplate, leggings and boots. No toughness.
     private static final int PURSUIT_TICKS = 30 * 20;
