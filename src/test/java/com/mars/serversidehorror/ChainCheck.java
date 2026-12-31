@@ -82,18 +82,28 @@ public final class ChainCheck {
             ticks(799);
             require(system(packets, "выпал из мира") == 0, "no early void death");
             ticks(900);
-            long deaths = system(packets, "Ash выпал из мира");
-            require(deaths >= 10 && deaths <= 15 && system(packets, "Ash покинул игру") == 1
+            long ordinary = system(packets, "Ash выпал из мира");
+            String last = "Ash не захотел жить в том же мире, что и Ash";
+            var notices = packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
+                    .map(ClientboundSystemChatPacket.class::cast).map(p -> p.content().getString()).toList();
+            require(ordinary >= 9 && ordinary <= 14 && system(packets, last) == 1
+                    && notices.lastIndexOf("Ash выпал из мира") + 1 == notices.indexOf(last)
+                    && system(packets, "Ash покинул игру") == 1
                     && !part.playing() && part.entries().isEmpty() && chat(packets).isEmpty()
                     && count(packets, ClientboundPlayerInfoRemovePacket.class) == 1, "bounded deaths and one departure");
             packets.clear();
             cmd.execute("horror chain dimension Ash", source);
             ticks(320);
-            require(system(packets, "получил достижение") == 2 && system(packets, "выпал из мира") == 1
+            require(system(packets, "получил достижение") == 2 && system(packets, "Ash выпал из мира, сражаясь с Ash") == 1
                     && count(packets, ClientboundAddEntityPacket.class) == 0 && !part.playing(), "cosmetic dimension trip");
             packets.clear();
             cmd.execute("horror chain last_message Ash", source);
-            ticks(899);
+            ticks(244);
+            int beforeDeath = packets.size();
+            ticks(1);
+            require(packets.size() == beforeDeath + 1 && packets.getLast() instanceof ClientboundSystemChatPacket death
+                    && !death.overlay() && death.content().getString().matches("Ash .+ Ash"), "private fake death at tick 245");
+            ticks(654);
             require(chat(packets).equals(List.of("ку")) && part.entries().isEmpty() && part.playing()
                     && !part.canVisit("ash"), "invisible reserved name");
             ticks(1);
@@ -145,14 +155,45 @@ public final class ChainCheck {
                 NaturalEvents.tick(viewer);
                 require(part.playing() && part.visitor("NaturalTest").isPresent(), "natural dimension story uses offline profile");
                 ticks(320);
-                require(!part.playing() && system(packets, "NaturalTest покинул игру") == 1,
+                require(!part.playing() && system(packets, "NaturalTest покинул игру") == 1
+                        && system(packets, "NaturalTest выпал из мира, сражаясь с NaturalTest") == 1,
                         "natural sequence ends without another chain");
             } finally {
                 storage.set(ProfileStore.TYPE, original);
             }
+            Text.install(Text.parse("{\"language\":\"en\"}"));
+            packets.clear();
+            require(cmd.execute("horror chain dimension .Birch", source) == 1, "named Bedrock visitor");
+            ticks(320);
+            require(system(packets, ".Birch fell out of the world while fighting .Birch") == 1
+                    && count(packets, ClientboundPlayerCombatKillPacket.class) == 0, "English notice preserves both names");
+            cmd.execute("horror chain dimension Ash", source);
+            ticks(259);
+            EventCatalog.realJoin("aSH");
+            packets.clear();
+            ticks(61);
+            require(!part.playing() && packets.isEmpty(), "real login preempts the fake death");
+            var session = PlayerEvents.of(viewer);
+            var saved = session.random;
+            try {
+                session.random = new net.minecraft.world.level.levelgen.LegacyRandomSource(245) {
+                    int cause;
+                    @Override public int nextInt(int bound) { return bound == 5 ? cause++ : super.nextInt(bound); }
+                };
+                for (String cause : List.of("was killed by", "was slain by", "was shot by",
+                        "drowned while trying to escape", "hit the ground too hard while trying to escape")) {
+                    packets.clear();
+                    require(cmd.execute("horror chain last_message Ash", source) == 1, "English last message");
+                    ticks(245);
+                    require(system(packets, "Ash " + cause + " Ash") == 1, "same fake name for " + cause);
+                    cmd.execute("horror chain stop", source);
+                }
+            } finally {
+                session.random = saved;
+            }
             cfg.set("capabilities.visitorMessages", false).apply();
             require(cmd.execute("horror chain void Ash", source) == 0, "global silence blocks sequence");
-            System.out.println("NIGHTCHECK OK four private visitor chains, silent and normal visits, goodbye and scoped cancellation");
+            System.out.println("NIGHTCHECK OK four private visitor chains, fake double deaths, silent and normal visits, goodbye and scoped cancellation");
         } finally {
             PlayerEvents.stop(player);
             PlayerEvents.stop(viewer);

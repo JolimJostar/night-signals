@@ -39,16 +39,21 @@ final class VisitorChain extends Visitors.Story {
             case VOID_LOOP -> {
                 if (run.random.nextInt(100) < options.greetingPercent()) at(160, () -> chat(Text.pick("hey", "ку")));
                 int death = run.random.nextInt(800, 1001);
-                at(death, this::death);
-                for (int delay : new int[]{240, 120, 60, 30}) at(death += delay, this::death);
+                at(death, this::voidDeath);
+                for (int delay : new int[]{240, 120, 60, 30}) at(death += delay, this::voidDeath);
                 int burst = run.random.nextInt(5, 11);
-                for (int i = 0; i < burst; i++) at(death += 13 - i, this::death);
+                for (int i = 0; i < burst; i++) {
+                    death += 13 - i;
+                    if (i == burst - 1) at(death, () -> deathByDouble(Text.pick(
+                            " didn't want to live in the same world as ", " не захотел жить в том же мире, что и ")));
+                    else at(death, this::voidDeath);
+                }
                 depart(death + 45);
             }
             case WRONG_DIMENSION -> {
                 at(120, () -> advancement("We Need to Go Deeper", "Огненные недра"));
                 at(200, () -> advancement("The End?", "Конец?"));
-                at(260, this::death);
+                at(260, () -> deathByDouble(Text.pick(" fell out of the world while fighting ", " выпал из мира, сражаясь с ")));
                 depart(320);
             }
             case OTHER_YOU -> {
@@ -62,7 +67,7 @@ final class VisitorChain extends Visitors.Story {
             case LAST_MESSAGE -> {
                 String hello = Text.pick("hey", "ку");
                 at(100, () -> chat(hello));
-                at(245, this::death);
+                at(245, this::lastMessageDeath);
                 depart(300);
                 at(900, () -> chat(hello));
             }
@@ -73,9 +78,24 @@ final class VisitorChain extends Visitors.Story {
     private void at(int tick, Runnable action) { cues.add(new Cue(tick, action)); }
     private void depart(int tick) { at(tick, () -> leave(true)); }
 
-    private void death() {
+    private void voidDeath() {
         run.player.sendSystemMessage(Component.literal(fake.getScoreboardName()
                 + Text.pick(" fell out of the world", " выпал из мира")));
+    }
+
+    private void lastMessageDeath() {
+        deathByDouble(switch (run.random.nextInt(5)) {
+            case 0 -> Text.pick(" was killed by ", " стал жертвой ");
+            case 1 -> Text.pick(" was slain by ", " был убит ");
+            case 2 -> Text.pick(" was shot by ", " был застрелен ");
+            case 3 -> Text.pick(" drowned while trying to escape ", " утонул, спасаясь от ");
+            default -> Text.pick(" hit the ground too hard while trying to escape ", " разбился вдребезги, спасаясь от ");
+        });
+    }
+
+    private void deathByDouble(String cause) {
+        String name = fake.getScoreboardName();
+        run.player.sendSystemMessage(Component.literal(name + cause + name));
     }
 
     private void advancement(String en, String ru) {
