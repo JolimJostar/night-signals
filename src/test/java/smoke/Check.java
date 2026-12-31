@@ -175,42 +175,45 @@ public final class Check {
             level.setBlockAndUpdate(low.above(),Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(low.above(2),Blocks.STONE.defaultBlockState());
             var dispatcher = server.getCommands().getDispatcher();
-            for (boolean manual : new boolean[]{true,false}) {
-                if (manual) run(op,"steps");
-                else verify(fakeSteps(p), "random walk starts");
-                int steps=0;
-                for (int tick=0;tick<300;tick++) {
-                    sounds.clear();
-                    PlayerEvents.tick();
-                    if (sounds.isEmpty()) continue;
-                    var pkt=sounds.getFirst();
-                    if (sounds.size()!=1 || pkt.getSource()!=SoundSource.BLOCKS
-                            || pkt.getVolume()!=1.35f || tick!=8*steps++)
-                        throw new AssertionError("walk sound or timing");
+            try (var walkConfig = new TestSettings()) {
+                walkConfig.only("steps").apply();
+                for (boolean manual : new boolean[]{true,false}) {
+                    if (manual) run(op,"steps");
+                    else verify(fakeSteps(p), "random walk starts");
+                    int steps=0;
+                    for (int tick=0;tick<300;tick++) {
+                        sounds.clear();
+                        PlayerEvents.tick();
+                        if (sounds.isEmpty()) continue;
+                        var pkt=sounds.getFirst();
+                        if (sounds.size()!=1 || pkt.getSource()!=SoundSource.BLOCKS
+                                || pkt.getVolume()!=1.35f || tick!=8*steps++)
+                            throw new AssertionError("walk sound or timing");
+                    }
+                    verify((manual ? steps==7 : steps>=4 && steps<=9) && !Footsteps.busy(p),
+                            (manual?"manual":"random")+" walk ends without a delayed sprint");
+                    if (manual) run(op,"sprint");
+                    else verify(dispatcher.execute("horror target @s sprint",op)==1, "targeted sprint starts");
+                    verify(dispatcher.execute("horror steps",op)==0 && dispatcher.execute("horror mimic",op)==0,
+                            "active sprint blocks walk and mimic");
+                    int strides=0;
+                    for (int tick=0;tick<24;tick++) {
+                        sounds.clear();
+                        PlayerEvents.tick();
+                        if (sounds.isEmpty()) continue;
+                        var pkt=sounds.getFirst();
+                        if (sounds.size()!=1 || pkt.getSource()!=SoundSource.BLOCKS || pkt.getVolume()!=1.50f
+                                || pkt.getPitch()<.94f || pkt.getPitch()>1.06f
+                                || tick!=new int[]{0,4,7,11,14,18}[strides])
+                            throw new AssertionError("sprint sound or timing");
+                        double dx=pkt.getX()-p.getX(), dz=pkt.getZ()-p.getZ();
+                        if (strides==0 ? dx!=0 || dz!=-8 : dx!=8-strides || dz!=0)
+                            throw new AssertionError("sprint did not follow turn and movement "+dx+" "+dz);
+                        if (strides++==0) p.snapTo(at.east(2),90,0);
+                    }
+                    verify(strides==6 && !Footsteps.busy(p), "six sprint steps with no walk");
+                    p.snapTo(at,0,0);
                 }
-                verify((manual ? steps==7 : steps>=4 && steps<=9) && !Footsteps.busy(p),
-                        (manual?"manual":"random")+" walk ends without a delayed sprint");
-                if (manual) run(op,"sprint");
-                else verify(dispatcher.execute("fakeSprint @s",op)==1, "targeted sprint starts");
-                verify(dispatcher.execute("horror steps",op)==0 && dispatcher.execute("horror mimic",op)==0,
-                        "active sprint blocks walk and mimic");
-                int strides=0;
-                for (int tick=0;tick<24;tick++) {
-                    sounds.clear();
-                    PlayerEvents.tick();
-                    if (sounds.isEmpty()) continue;
-                    var pkt=sounds.getFirst();
-                    if (sounds.size()!=1 || pkt.getSource()!=SoundSource.BLOCKS || pkt.getVolume()!=1.50f
-                            || pkt.getPitch()<.94f || pkt.getPitch()>1.06f
-                            || tick!=new int[]{0,4,7,11,14,18}[strides])
-                        throw new AssertionError("sprint sound or timing");
-                    double dx=pkt.getX()-p.getX(), dz=pkt.getZ()-p.getZ();
-                    if (strides==0 ? dx!=0 || dz!=-8 : dx!=8-strides || dz!=0)
-                        throw new AssertionError("sprint did not follow turn and movement "+dx+" "+dz);
-                    if (strides++==0) p.snapTo(at.east(2),90,0);
-                }
-                verify(strides==6 && !Footsteps.busy(p), "six sprint steps with no walk");
-                p.snapTo(at,0,0);
             }
             run(op,"sprint");
             PlayerEvents.tick();
@@ -309,10 +312,9 @@ public final class Check {
         level.setBlockAndUpdate(a,Blocks.TORCH.defaultBlockState());
         level.setBlockAndUpdate(b,Blocks.TORCH.defaultBlockState());
         var edits = level.getServer().getCommands().getDispatcher();
-        for (var source : java.util.List.of(op, second)) {
-            verify(edits.execute("horror redstone", source) == 0 && edits.execute("horror torches", source) == 0,
-                    "both players denied torch edits");
-        }
+        var horror = edits.getRoot().getChild("horror");
+        verify(horror.getChild("redstone") == null && horror.getChild("torches") == null,
+                "no torch edit commands");
         PlayerEvents.tick();
         verify(mining(p) && mining(other), "identical mining positions have independent cooldowns");
         // Commands swing immediately. Stop before the second player's tick-two break.
@@ -323,32 +325,35 @@ public final class Check {
                 "both players keep their torches");
         level.setBlockAndUpdate(a,Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(b,Blocks.AIR.defaultBlockState());
-        queue(p);
-        queue(other);
-        run(op,"stop");
-        verify(pending(other) && watchers(other)==1 && visitors(other).size()==1
-                && mining(other) && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
-                "stopping one player preserves the other's pending scares, watchers and visitors");
-        // Discard the first swing already heard by each player.
-        sounds.clear();
-        received.clear();
-        for (int i=0;i<80;i++) PlayerEvents.tick();
-        var added = received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
-                .map(ClientboundAddEntityPacket.class::cast).toList();
-        verify(added.size()==1 && added.getFirst().getType()==net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT
-                && received.stream().anyMatch(net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.PosRot.class::isInstance),
-                "the remaining bolt fires and only the second player's existing watcher moves: " + added);
-        verify(sounds.isEmpty() && !mining(other) &&
-                received.stream().filter(ClientboundSoundPacket.class::isInstance)
-                        .map(ClientboundSoundPacket.class::cast).filter(pkt->pkt.getSound().value()==SoundEvents.STONE_BREAK).count()==12,
-                "stopping mid-swing cancels only the owner's pending hits and breaks");
-        verify(received.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()==1,
-                "only the remaining visitor sends a delayed message");
-        run(second,"stop");
+        try (var config = new TestSettings()) {
+            config.only("lightning", "jumpscare").apply();
+            queue(p);
+            queue(other);
+            run(op,"stop");
+            verify(pending(other) && watchers(other)==1 && visitors(other).size()==1
+                    && mining(other) && received.stream().noneMatch(ClientboundPlayerInfoRemovePacket.class::isInstance),
+                    "stopping one player preserves the other's pending scares, watchers and visitors");
+            // Discard the first swing already heard by each player.
+            sounds.clear();
+            received.clear();
+            for (int i=0;i<80;i++) PlayerEvents.tick();
+            var added = received.stream().filter(ClientboundAddEntityPacket.class::isInstance)
+                    .map(ClientboundAddEntityPacket.class::cast).toList();
+            verify(added.size()==1 && added.getFirst().getType()==net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT
+                    && received.stream().anyMatch(net.minecraft.network.protocol.game.ClientboundMoveEntityPacket.PosRot.class::isInstance),
+                    "the remaining bolt fires and only the second player's existing watcher moves: " + added);
+            verify(sounds.isEmpty() && !mining(other) &&
+                    received.stream().filter(ClientboundSoundPacket.class::isInstance)
+                            .map(ClientboundSoundPacket.class::cast).filter(pkt->pkt.getSound().value()==SoundEvents.STONE_BREAK).count()==12,
+                    "stopping mid-swing cancels only the owner's pending hits and breaks");
+            verify(received.stream().filter(ClientboundDisguisedChatPacket.class::isInstance).count()==1,
+                    "only the remaining visitor sends a delayed message");
+            run(second,"stop");
+        }
         com.mars.serversidehorror.AppearanceCheck.run(other,p,received);
         var commands=op.getServer().getCommands().getDispatcher();
         verify(commands.execute("horror starer HeRoBrInE",op)==0
-                && commands.execute("spawnFakePlayer @s MarsThePlanet_ 40 true",op)==0
+                && commands.execute("horror starer MarsThePlanet_",op)==0
                 && watchers(p)==0,"commands reject excluded watcher looks with cover available");
         // Both viewers start in the same place. Only the watcher owner's gaze should count.
         received.clear();
@@ -465,10 +470,9 @@ public final class Check {
                     "immediate command success with cover");
             PlayerEvents.stop(other);
             received.clear();
-            verify(dispatcher.execute("spawnFakePlayer @s Alex 19 true",second)==0,"impossible radius rejected");
             old.forEach((pos,state)->level.setBlock(pos,state,Block.UPDATE_NONE));
-            verify(dispatcher.execute("spawnFakePlayer",second)==2 && watcherMessages(received).size()==2,
-                    "operator receives one failure per target");
+            verify(dispatcher.execute("horror target @s watcher",second)==1 && watcherMessages(received).size()==1,
+                    "issuer receives targeted watcher feedback");
             run(second,"stop all");
             received.clear();
             for(int i=0;i<105;i++) PlayerEvents.tick();
@@ -495,7 +499,7 @@ public final class Check {
             for(int i=0;i<80;i++) PlayerEvents.tick();
             verify(watchers(other)==0,"pass reaches the second hiding place");
             for(String command:java.util.List.of("horror watcher step","horror watcher peek","horror copy pass",
-                    "horror starer Alex peek","spawnFakePlayer @s Alex 50 true step")) {
+                    "horror starer Alex peek","horror target @s watcher step")) {
                 PlayerEvents.stop(other);
                 received.clear();
                 String mode=command.substring(command.lastIndexOf(' ')+1);
@@ -545,8 +549,6 @@ public final class Check {
         a.shown(1);
         a.set("3 1");
         verify(a.next()==3, "reordering a custom pool keeps its progress");
-        var legacy=new Jumpscares.Rotation(new SavedDataHorror.ScareCycle(java.util.List.of(1,2,3,4,5,6),8));
-        verify(legacy.snapshot().previous()==0 && legacy.next()==7, "old saves retain progress on surviving designs");
         a.set("default");
         a.shown(7);
         a.shown(4);
@@ -602,22 +604,20 @@ public final class Check {
                 && java.util.List.of("placeSign","placeHead").stream()
                     .allMatch(k -> server.getCommands().getDispatcher().getRoot().getChild(k)==null),
                 "sign and head commands and event IDs removed");
-        verify(root.getChildren().size()==34 && root.getChild("mimicdeath")!=null && root.getChild("knock").getChildren().size()==2 && root.getChild("bedsign")!=null && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
+        verify(root.getChildren().size()==30 && root.getChild("mimicdeath")!=null && root.getChild("knock").getChildren().size()==2 && root.getChild("bedsign")!=null && root.getChild("target")!=null && root.getChild("chain").getChildren().size()==5
             && root.getChild("chain").getChild("reconnect")==null && root.getChild("escalation")==null
             && root.getChild("explain").getChild("reconnect")==null && root.getChild("explain").getChild("preview")==null
             && !root.canUse(source.withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS))
             && !root.canUse(source.withPermission(LevelBasedPermissionSet.MODERATOR))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.GAMEMASTER))
             && root.canUse(source.withPermission(LevelBasedPermissionSet.ADMIN))
-            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "34 commands and permissions, retired chain routes absent");
+            && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "30 commands and permissions, retired chain routes absent");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
-        data.addMessage("hello");
-        data.addMessage("hello");
         data.setLongNight(true);
         var json=SavedDataHorror.CODEC.encodeStart(JsonOps.INSTANCE,data).getOrThrow();
         var loaded=SavedDataHorror.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
-        verify(loaded.getLongNight() && loaded.getPlayerMessages().size()==1, "saved data round trip");
+        verify(loaded.getLongNight(), "saved data round trip");
 
         var profile=new GameProfile(UUID.randomUUID(),"NightTester");
         var p=new ServerPlayer(server,level,profile,ClientInformation.createDefault());

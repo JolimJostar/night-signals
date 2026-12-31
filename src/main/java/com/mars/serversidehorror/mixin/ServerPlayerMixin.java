@@ -44,9 +44,4 @@ public class ServerPlayerMixin {
         ServerPlayer self = (ServerPlayer)(Object)this;
         if (self.isAlive() && !self.hasDisconnected() && !EventCatalog.backroomsTick(self)) NaturalEvents.tick(self);
     }
-
-    @Inject(method = "stopSleepInBed", at = @At("TAIL"))
-    private void stopSleepInBed(boolean wakeImmediately, boolean updateLevelForSleepingPlayers, CallbackInfo ci) {
-        if (!wakeImmediately) NaturalEvents.wake((ServerPlayer)(Object)this);
-    }
 }

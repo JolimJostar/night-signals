@@ -7,7 +7,6 @@ import static com.mars.serversidehorror.EventId.*;
 
 /** A single policy for hooks, commands, delayed work and Following Gaze. */
 final class EventPolicy {
-    static final String RETIRED = "Removed to protect player builds.";
 
     static final String UNLISTED = "Player is outside the automatic event whitelist.";
 
@@ -43,7 +42,6 @@ final class EventPolicy {
     }
 
     static String blocked(Settings settings, EventId id, EventCause cause, String dimension, long gameTime) {
-        if (id.retired()) return RETIRED;
         if (!settings.enabled) return "Night Signals is disabled.";
         if (!settings.family(id.family)) return "Event family disabled.";
         var rule = settings.rule(id);
@@ -61,10 +59,6 @@ final class EventPolicy {
             return "Private sounds disabled.";
         if (cause.manual()) {
             if (!settings.manual || !rule.manual()) return "Manual triggers disabled.";
-            if (cause == EventCause.OPERATOR) {
-                if (!settings.legacyCommands) return "Legacy commands disabled.";
-                if (!rule.operatorCommand()) return "Operator trigger disabled.";
-            } else if (!rule.selfCommand()) return "Self trigger disabled.";
         } else {
             if (!settings.natural) return "Automatic events disabled.";
             if (!settings.naturalDimensions.allows(dimension)) return "Automatic events excluded here.";

@@ -24,8 +24,6 @@ python tools/test_modules.py -v
 if ($LASTEXITCODE) { throw 'Module guard checks failed.' }
 python tools/test_release.py -v
 if ($LASTEXITCODE) { throw 'Release verifier tests failed.' }
-python tools/check_reference.py
-if ($LASTEXITCODE) { throw 'Legacy reference checks failed.' }
 $mods = Join-Path $env:APPDATA 'PrismLauncher/instances/26.3/minecraft/mods'
 $api = @(Get-ChildItem -LiteralPath $mods -File -Filter 'fabric-api-*+26.3.jar')
 if ($api.Count -ne 1) { throw 'Select the matching Fabric API JAR for this test.' }
@@ -33,7 +31,7 @@ python build.py --test --fabric-api $api[0].FullName --profiles
 if ($LASTEXITCODE) { throw 'Check the failing GameTest log in build.' }
 ```
 
-Confirm fresh `build/test-loader.log` and `build/test-api.log` for this build, both with `NIGHTCHECK PASS` and the GameTest pass. Check `MODULE PASS` and `CONFIG PASS` in the build output. The build validates the generated docs and config presets as well as the binary. Inspect `build/test-<profile>.log` and `build/test-api-<profile>.log` for the named startup fixture, including the expected invalid-file diagnostic. Check the archived 0.4.53 seed and `legacy-upgrade` save checks in both modes. A change to settings requires `python tools/test_config.py --generate` and review of examples and both reference pages before the final test build. Keep server tests distinct from client observations.
+Confirm fresh `build/test-loader.log` and `build/test-api.log` for this build, both with `NIGHTCHECK PASS` and the GameTest pass. Check `MODULE PASS` and `CONFIG PASS` in the build output. The build validates the generated docs and config presets as well as the binary. Inspect `build/test-<profile>.log` and `build/test-api-<profile>.log` for the named startup fixture, including the expected invalid-file diagnostic. Check current save round trips in both modes. A change to settings requires `python tools/test_config.py --generate` and review of examples and both reference pages before the final test build. Keep server tests distinct from client observations.
 
 ## When producing a new version
 

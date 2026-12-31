@@ -1,6 +1,6 @@
 # Configuring Night Signals
 
-Night Signals reads `config/serversidehorror.json` once at startup. On a dedicated server, edit the server copy. For singleplayer, edit the copy in that Minecraft instance. **Existing flat files keep working in place.** Restart the game or server after changes. Minecraft's `/reload` does not reload these settings.
+Night Signals reads `config/serversidehorror.json` once at startup. On a dedicated server, edit the server copy. For singleplayer, edit the copy in that Minecraft instance. **Include `"schemaVersion": 2` in every file.** Restart the game or server after changes. Minecraft's `/reload` does not reload these settings.
 
 [Event directory](events.md) · [Field reference](settings.md) · [Default settings](../examples/serversidehorror.json) · [Manual-only preset](../examples/manual-only/serversidehorror.json) · [JSON Schema](../examples/serversidehorror.schema.json) · [Command guide](../COMMANDS.md)
 
@@ -17,7 +17,7 @@ A v2 file can be short. Unspecified values use the defaults, including automatic
 }
 ```
 
-Add `eventWhitelist` at the top level of a v2 or legacy file. Match each online profile name exactly, including capitalization and any leading dot. Omit the field or use `[]` to let everyone trigger automatic events. Restart after editing. This setting leaves server admission, command permissions, world grace and existing event switches unchanged.
+Add `eventWhitelist` at the top level of the settings file. Match each online profile name exactly, including capitalization and any leading dot. Omit the field or use `[]` to let everyone trigger automatic events. Restart after editing. This setting leaves server admission, command permissions, world grace and existing event switches unchanged.
 
 Only listed players can trigger automatic personal events or collect rolls during grace. With a nonempty list, automatic long night requires a listed player in the Overworld. Chunk unload has no identifiable player, so it cannot reopen doors while the list is restricted. Shared time, real doors, bed signs, mobs and nearby lightning remain visible to others. Operators can [target an online player](../COMMANDS.md#target-one-online-player) regardless of the list.
 
@@ -81,8 +81,6 @@ This denies all apparition variants and all jumpscares, including command reques
 ### Configure walking and sprinting separately
 
 `events.steps` controls walking. `events.sprint` controls fast footsteps behind the listener. Each has its own commands, cooldown and automatic chance of 1 in 500,000 per eligible tick.
-
-When importing older v2 footsteps settings, the reader builds independent walking and sprint rules in memory. An explicit `events.sprint` rule takes precedence. The original file stays untouched.
 
 ### Tune mining without changing footsteps
 
@@ -149,7 +147,7 @@ Each category under `ru` or `en` accepts its own pair of lists. You can use the 
 | `goodbyes` | `{"single":["пока"], "group":["всем пока"]}` |
 | `reactions` | `{"single":["ого", "ты серьёзно?"], "group":["ого", "вы серьёзно?"]}` |
 
-Omitting a category keeps its bundled defaults. Within a pair, an empty or omitted list mutes that audience for the category. A single array such as `"reactions": ["ахах", "пон"]` still works. For old arrays and custom scripted messages, the mod checks common words such as `ты`, `вы` and `everyone` and treats unrecognized wording as neutral. Use explicit pairs for precise control. Existing files stay untouched.
+Omitting a category keeps its bundled defaults. Within a pair, an empty or omitted list mutes that audience for the category. Provide both audience lists for each custom category.
 
 Use up to 4096 plain single-line strings per list, each 1–256 characters. Commands are never executed. A malformed file disables TAB dialogue and logs a diagnostic without rewriting the file.
 
@@ -191,7 +189,7 @@ A new ordinary public line recorded in this world can be spoken by **any TAB mim
 - The mod looks for greetings, questions (including common forms without a question mark), requests to sleep and short reactions. It considers plain lines up to 80 characters in the active language. Numbers, typical links, waypoints, mixed alphabets and unrecognized conversation stay out of mimic speech. Word matching is approximate and cannot catch all sensitive text.
 - At delivery the mimic checks the category and the visible audience. Exact repeats count once while at least one copy remains in the retained histories. The learned reaction pool skips the message that triggered the reply. If there is no suitable match the configured list supplies the line. An empty configured list still silences that category for the selected audience.
 - Set `events.tab_join.tuning.learnedOneIn` to `2` (default) to try a learned line half the time, `1` to try every time, or `0` to use only configured dialogue while recording continues. Larger values mean a one-in-N chance.
-- Set `privacy.recordChat` to `false` or use `-Dnightsignals.disableChatHistory=true` to stop both recording and reuse. Stored lines remain available if recording resumes. Use `/resetMessages` to clear all saved chat and the shared pool, including during a pending visit. This preserves locations, login statistics and authored lines.
+- Set `privacy.recordChat` to `false` or use `-Dnightsignals.disableChatHistory=true` to stop both recording and reuse. Stored lines remain available if recording resumes.
 
 ## Sign history
 
@@ -207,15 +205,12 @@ Set `privacy.recordSigns` to `false` to suspend recording and reuse while retain
 | Block all variants of one family | For example, `families.watchers: false` |
 | Block one event on every route | `events.<id>.enabled: false` |
 | Allow commands only for this event | Set its `natural` to `false`. For Watchers also disable `pacing.gazeWatcher` to disable the reveal during The Stare |
-| Prevent self tests and legacy commands for one event | Set its `manual` to `false` |
-| Keep the self test and block the old operator command | For events with both spellings, set `operatorCommand` to `false` |
-| Keep the operator command and block the self test | For events with both spellings, set `selfCommand` to `false` |
-| Disable only the old operator event commands | `legacyCommands: false` at the root |
+| Prevent manual starts for one event | Set its `manual` to `false` |
 | Keep every automatic event out of a dimension | Add the dimension ID to `naturalDimensions.exclude` |
 | Restrict one event, including commands | Set its `dimensions` or `excludedDimensions`. Exclusions win |
 | Mute visitor arrival, departure and speech | `capabilities.visitorMessages: false` |
 
-A veto at any applicable layer wins. Commands still require the original permissions and a valid physical site. They skip automatic odds, world grace, personal grace and automatic reuse timers. Legacy target commands can use different physical checks or queue behavior from self tests. For example, `/horror lightning` fails indoors while `/hitPlayerLightning` can wait for the sky to clear.
+A veto at any applicable layer wins. Commands still require the original permissions and a valid physical site. They skip automatic odds, world grace, personal grace and automatic reuse timers.
 
 Dimension lists use source dimension IDs. For example, Level 2 uses `serversidehorror:vanilla_backrooms/level_2`. An empty include list allows all dimensions. Filtering an event never grants permission to use it in an unsupported world. Join hazards and the clock still require the Overworld. Use `backrooms.tuning.levels` under `events` for destination policy.
 
@@ -232,10 +227,10 @@ Set `capabilities.worldEdits` to `false` to block bed signs, real door openings 
 - During personal grace, successful random tick rolls enter a private queue in roll order. A type already waiting keeps its place. World grace still blocks affected rolls. Disabled events, active reuse timers and pending requests of the same type cannot add entries. Door interactions, login triggers, Backrooms crossings, shared clock events and commands bypass this queue.
 - The front entry gets a fresh suitability check on the last tick of the break. It has up to 72,000 server ticks (one hour at 20 TPS), with retries every 100 ticks. Fresh random rolls wait while the front entry is retrying. An in-progress search or reveal keeps its place until it starts or fails. Each event keeps its own timing rules, such as the chest delay and steady view for a jumpscare.
 - A successful start consumes that entry and applies normal personal grace. Expired or disabled entries give way to the next entry. Its retry hour starts when it gets its own turn. Leaving the session, changing dimensions, dying or using `/horror stop` clears the queue. Use `/horror explain <id>` to see a waiting event’s position.
-- A queued scan, pending scare or waiting bolt has not committed its effect. Failed attempts spend no mask or reuse delay. Once a real edit succeeds it stays in the world. `limits` bounds terrain searches, queues and retries. `scanBlocksPerTick` and `scanRaysPerTick` cap block visits and visibility tests across one viewer's deferred searches. The matching `PerServerTick` fields share a budget across viewers. Final placement checks run separately. A lower budget can make a search reach `scanTimeoutTicks` before it finishes. Operator sound searches reject a radius over `limits.maxRadius`. Template placement clamps its radius to that limit. Watcher and sound-effect geometry have separate bounds.
+- A queued scan, pending scare or waiting bolt has not committed its effect. Failed attempts spend no mask or reuse delay. Once a real edit succeeds it stays in the world. `limits` bounds terrain searches, queues and retries. `scanBlocksPerTick` and `scanRaysPerTick` cap block visits and visibility tests across one viewer's deferred searches. The matching `PerServerTick` fields share a budget across viewers. Final placement checks run separately. A lower budget can make a search reach `scanTimeoutTicks` before it finishes. Template placement respects `limits.maxRadius`. Watcher and sound-effect geometry have separate bounds.
 - Allowlist values constrain commands too. A zero entry in a weight list removes that branch. Positions matter, especially the different orders in the mining `interrupt` and `endings` lists. Setting all weights to zero gives a quiet fallback where available. A disabled design or reveal cannot be forced by number or name.
 
-## Migration and validation
+## Validation
 
 With Python 3.10+ and JDK 25, run these from the project root. Substitute the actual input and a new output path. The standalone checker reuses the verified Gson library from a build or downloads that pinned library from Maven Central.
 
@@ -245,21 +240,15 @@ python tools/test_config.py --export "config/serversidehorror.json" "serversideh
 python tools/test_config.py --validate "serversidehorror.v2.json"
 ```
 
-Export resolves missing settings and writes a new file. It leaves the input unchanged and refuses to overwrite an existing output. Back up the original file and world before switching. The examples show usable settings. A full export or first-run file also includes compatibility fields marked deprecated in the schema.
+Export resolves missing settings and writes a new file. It leaves the input unchanged and refuses to overwrite an existing output.
 
-- A nonempty unversioned object with recognized flat keys uses the old reader. Missing mimic, stuck door, haunted doors and haunted chests switches inherit `fake_steps_enable` once during translation. Walking and sprinting both inherit the old step switch and chance. The door switch populates two independent rules. Explicit values win.
-- Flat enable flags control automatic activity. Manual tests stay available. An all-off flat preset closes the global automatic gate. See the [mapping table](events.md#flat-config-keys).
-- Check `pacing.graceEnabled`, `pacing.graceSeconds` and `pacing.gazeWatcher` after migration. Explicit v2 pacing values take precedence. The reader clamps timers to supported ranges and treats negative flat odds as zero.
-- Flat visitor lines and sound lists migrate into their tuning sections. Visitor names also seed the TAB fallback list. The reader reports unrecognized keys and filtered names without logging message bodies.
-- Public chat recording defaults to on. Tell players about recording. Existing v2 files with `privacy.recordChat` set to `false` keep recording disabled. Flat files inherit the same recording default. The JVM option `-Dnightsignals.disableChatHistory=true` disables recording in all formats.
-- `privacy.historyLimit` defaults to 50 public lines per UUID. Existing values above 50 are accepted and capped at 50. A lower limit narrows the shared pool on the next lookup and trims that speaker's history on the next write. Repeated messages count separately. Anonymous pre-upgrade lines remain separate. `/resetMessages` clears both collections without changing locations or login statistics. Server logs are separate.
 - [Player memory](../README.md#player-memory) records personal spawn, bed and logout locations with `privacy.rememberLocations` and aggregate session statistics with `privacy.rememberLogins`. Both default to true. The master switch disables all new observations.
 
-Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplicate keys, comments, trailing commas, unknown options and mixing flat keys with v2 groups. Point your editor at the schema externally. The Java checker also validates cross-field rules such as minimums, maximums and stride lengths.
+Use valid UTF-8 JSON with `"schemaVersion": 2` for nested settings. Avoid duplicate keys, comments, trailing commas, and unknown options. Point your editor at the schema externally. The Java checker also validates cross-field rules such as minimums, maximums and stride lengths.
 
 ## Diagnose and recover
 
 1. Run `/horror explain` for the loaded format and master switches. Try `/horror explain mining` for route decisions, odds and recent failure information in your current session. The command does not roll or start the event.
-2. A missing file creates full defaults. An empty object `{}` also selects defaults. An unreadable, malformed, unsupported or over-4-MiB file disables new activity and stays untouched. Look for the field path or parse error in the server log, validate a correction and restart. Deleting a broken file would restore automatic defaults.
+2. A missing file creates full defaults. An existing file must declare the schema version. An unreadable, malformed, unsupported or over-4-MiB file disables new activity and stays untouched. Look for the field path or parse error in the server log, validate a correction and restart. Deleting a broken file would restore automatic defaults.
 3. `/horror stop` clears your session. `/horror stop all` clears everyone and releases a clock pause owned by Night Signals. A console `horror stop` is global. These commands do not roll back edits or reset saved design history.
 4. Keep the usual permissions for recovery. `/horror back` uses the manual Overworld return point. `/horror backrooms leave` and `/horror backrooms spawn` handle a normal return and emergency exit. Players inside can also crouch and look straight up for five seconds to leave, even when entry is disabled.

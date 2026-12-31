@@ -41,7 +41,3 @@ Singleplayer owners can use these commands in Survival with cheats off. Guests a
 Use `/horror backrooms next` to tour 0 through 5, the boiler floor, then 0. The longer selector works too, for example `/horror backrooms level 3`. Use `/horror backrooms room` near the entrance to jump out to segment 16, then continue east one segment per command. Repeated rooms are possible.
 
 `/horror backrooms leave` returns to the first saved outside location. If it is blocked, clear the obstruction or use `/horror backrooms spawn` for an emergency exit to world spawn.
-
-## Upgrading an existing save
-
-The saved dimension IDs remain `serversidehorror:vanilla_backrooms/level_0` through `level_5`. Previously generated chunks and player builds stay in place. Only new chunks get the new layout and working thresholds. At boundaries, old walls and floor heights can interrupt new passages. Use `/horror backrooms room` to explore farther out or the crouch gesture to leave. Older dimensions remain available for recovery. No world reset is needed.

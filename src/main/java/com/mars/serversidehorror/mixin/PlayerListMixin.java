@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import static com.mars.serversidehorror.CommonClass.*;
 import com.mars.serversidehorror.EventCatalog;
 import com.mars.serversidehorror.NaturalEvents;
 import com.mars.serversidehorror.Profiles;
@@ -45,9 +44,6 @@ public abstract class PlayerListMixin {
 
         Profiles.rememberSkin(player);
         PlayerMemory.join(player);
-
-        // Clean up a stale hidden team entry from older saves.
-        removeFromNoTags(server.getScoreboard(), player.getScoreboardName());
 
         if (!EventCatalog.returnFromMimic(player) && player.level() == server.overworld()) NaturalEvents.join(player);
     }

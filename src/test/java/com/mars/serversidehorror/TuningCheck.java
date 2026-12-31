@@ -116,7 +116,7 @@ final class TuningCheck {
     private static void scares(ServerPlayer player, List<ClientboundSoundPacket> sounds,
                                List<ClientboundAddEntityPacket> displays) {
         try (var config = new TestSettings()) {
-            config.only().set("events.jumpscare.tuning.particles", false)
+            config.only("jumpscare").set("events.jumpscare.tuning.particles", false)
                     .set("events.jumpscare.tuning.stableTicks", 2)
                     .set("events.jumpscare.tuning.volume", 0.5).apply();
             var saved = player.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
@@ -124,7 +124,7 @@ final class TuningCheck {
             var runtime = EventRuntime.of(player);
             sounds.clear();
             displays.clear();
-            var queued = runtime.request(JUMPSCARE, OPERATOR);
+            var queued = runtime.request(JUMPSCARE, NATURAL);
             PlayerEvents.tick();
             require(queued.phase() == QUEUED && sounds.isEmpty(), "deferred sound waits for stability");
             PlayerEvents.tick();
@@ -133,7 +133,7 @@ final class TuningCheck {
                     && saved.cycle(player.getUUID()).equals(before), "cue only leaves mask history unchanged");
             config.set("capabilities.privateSounds", false).apply();
             require(runtime.request(JUMPSCARE, MANUAL).phase() == REJECTED, "no output, no encounter");
-            config.set("events.jumpscare.tuning.particles", true).set("events.jumpscare.tuning.overrideLimiter", false).apply();
+            config.set("events.jumpscare.tuning.particles", true).apply();
             require(runtime.request(JUMPSCARE, MANUAL).started() && sounds.size() == 2 && !displays.isEmpty(),
                     "global sound veto leaves the mask visible");
         } finally {
@@ -146,17 +146,15 @@ final class TuningCheck {
         var player = op.getPlayerOrException();
         var commands = op.getServer().getCommands().getDispatcher();
         try (var config = new TestSettings()) {
-            config.only().set("events.starer.tuning.manualAttempts", 2)
-                    .set("events.starer.tuning.manualRetryTicks", 1).apply();
+            config.only().set("events.watcher.tuning.manualAttempts", 2)
+                    .set("events.watcher.tuning.manualRetryTicks", 1).apply();
             var runtime = EventRuntime.of(player);
-            require(commands.execute("spawnFakePlayer @s Alex 32 true", op) == 1 && runtime.queued(WATCHER),
-                    "hidden request queued on flat terrain");
-            require(commands.execute("spawnFakePlayer @s Alex 32 false", op) == 1 && runtime.queued(STARER),
-                    "visible request has a separate attempt budget");
-            require(commands.execute("horror watcher cancel", op) == 1 && !runtime.has(WATCHER) && runtime.queued(STARER),
-                    "watcher cancel preserves starer");
+            require(commands.execute("horror watcher", op) == 1 && runtime.queued(WATCHER),
+                    "watcher queued on flat terrain");
+            require(commands.execute("horror starer Alex", op) == 0 && !runtime.has(STARER) && runtime.queued(WATCHER),
+                    "one starer attempt leaves watcher queued");
             PlayerEvents.tick();
-            require(!runtime.has(STARER) && runtime.lastFailure(STARER) != null, "second visible attempt expires");
+            require(!runtime.has(WATCHER) && runtime.lastFailure(WATCHER) != null, "second attempt expires");
         } finally { PlayerEvents.stop(player); }
     }
 }

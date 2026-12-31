@@ -67,7 +67,6 @@ public final class IsolationCheck {
                     for (var pos : BlockPos.betweenClosed(floor.offset(-1,-1,-1), floor.offset(5,5,5)))
                         world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
                 }
-                case LEGACY_SOUND -> config.set("events.legacy_sound.tuning.sounds", List.of("minecraft:block.stone.step"));
                 default -> {}
             }
             config.apply();
@@ -76,15 +75,11 @@ public final class IsolationCheck {
             var runtime = state.runtime;
             var outcomes = new ArrayList<EventOutcome>();
             runtime.observe(outcomes::add);
-            var cause = id.command != null ? EventCause.MANUAL : id.operator != null ? EventCause.OPERATOR : EventCause.NATURAL;
+            var cause = id.command != null ? EventCause.MANUAL : EventCause.NATURAL;
             var run = runtime.request(id, cause);
             for (int i = 0; i < 180 && run.queued(); i++) PlayerEvents.tick();
-            if (id.retired()) {
-                require(!run.accepted() && EventPolicy.RETIRED.equals(run.message()), "retired in isolation " + id);
-            } else {
-                require(run.started(), "isolated " + id + " failed, " + run.phase() + " " + run.message());
-                if (id.travels()) require(ManualTravel.back(player) == null, "isolated return " + id);
-            }
+            require(run.started(), "isolated " + id + " failed, " + run.phase() + " " + run.message());
+            if (id.travels()) require(ManualTravel.back(player) == null, "isolated return " + id);
             PlayerEvents.stop(player);
             require(!outcomes.isEmpty() && outcomes.stream().allMatch(outcome -> outcome.id() == id)
                     && !run.live(), "sibling action or incomplete cleanup " + id);

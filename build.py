@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "build"
-DIST = OUT / "libs" / "night-signals-26.3-0.5.27.jar"
+DIST = OUT / "libs" / "night-signals-26.3-0.5.28.jar"
 SERVER_URL = "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar"
 SERVER_SHA = "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64"
 
@@ -109,18 +109,14 @@ def compile_jar(part, dependencies, classes, dest):
 def profiles():
     examples = ROOT / "examples"
     return {
-        "legacy-default": (examples / "legacy/serversidehorror.json").read_bytes(),
-        "legacy-upgrade": (examples / "legacy/serversidehorror.json").read_bytes(),
-        "legacy-manual": (examples / "legacy/manual-only.json").read_bytes(),
-        "legacy-partial": (b'{"grace_period":-1,"fake_steps_enable":false,'
-                           b'"mimic_steps_enable":true,"mimic_steps_chance":1}'),
+        "save": (examples / "serversidehorror.json").read_bytes(),
+        "unsupported": b'{"fake_steps_enable":false}',
         "v2-manual": (examples / "manual-only/serversidehorror.json").read_bytes(),
         "v2-filtered": (b'{"schemaVersion":2,"graceDays":-1,"naturalDimensions":{"include":["minecraft:overworld"]},'
                         b'"events":{"mimic":{"oneIn":1}}}'),
         "disabled": b'{"schemaVersion":2,"enabled":false}',
         "invalid": b'{"schemaVersion":2,"enabled":',
         "missing": b'{"schemaVersion":2}',
-        "mismatch": b'{"schemaVersion":2}',
         "limited": b'{"schemaVersion":2,"events":{"backrooms":{"tuning":{"levels":[2]}}}}',
     }
 
@@ -137,20 +133,9 @@ def test(files, temp, smoke, api=None, profile="", content=None):
     path = config / "serversidehorror.json"
     if content is not None:
         path.write_bytes(content)
-    if profile == "mismatch":
-        # A leftover data-only JAR from older installs must be ignored.
-        (config / "Vanilla-Backrooms-0.1.2+1.21.11.jar").write_bytes(b"wrong artifact")
     shutil.copy2(smoke, mods)
     label = (("api-" if api else "") + profile) if profile else ("api" if api else "loader")
     mod = mods / "night-signals.jar"
-    if profile == "legacy-upgrade":
-        old = ROOT / "releases/night-signals-26.3-0.4.53.jar"
-        if digest(old) != "ad4c3bca722426c58b6ad3c525741d0ee593cd93c7d0cb33fbbce72b764bc864":
-            raise SystemExit("Unexpected upgrade fixture. Check the archived JAR for 0.4.53.")
-        shutil.copy2(old, mod)
-        seeded = boot(files, game, label + "-seed", "legacy-seed")
-        if "NIGHTCHECK OK saved 0.4.53 data" not in seeded or path.read_bytes() != content:
-            raise SystemExit("The old server did not seed the expected save with its original config.")
     shutil.copy2(DIST, mod)
     text = boot(files, game, label, profile)
     log = OUT / ("test-" + label + ".log")
@@ -159,10 +144,7 @@ def test(files, temp, smoke, api=None, profile="", content=None):
     if content is not None and path.read_bytes() != content:
         raise SystemExit(f"GameTest rewrote the {profile} config")
     if content is None:
-        # Resolve the public example before comparing the full first-run file, including compatibility keys.
-        from tools import test_config
-        expected = temp / "resolved-example.json"
-        test_config.run(["--export", ROOT / "examples/serversidehorror.json", expected], files)
+        expected = ROOT / "examples/serversidehorror.json"
         if path.read_text(encoding="utf-8") != expected.read_text(encoding="utf-8"):
             raise SystemExit("Generated server config differs from the checked-in example")
 

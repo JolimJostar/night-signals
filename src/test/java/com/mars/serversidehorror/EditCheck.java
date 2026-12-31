@@ -190,36 +190,11 @@ public final class EditCheck {
                 before.put(pos, level.getBlockState(pos));
                 level.setBlock(pos, state, Block.UPDATE_NONE);
             });
-            var retired = List.of(BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE);
-            config.only("break_torches", "replace_torches", "leaves", "fire");
-            for (var id : retired) {
-                String key = "events." + id.key;
-                config.set(key + ".enabled", true).set(key + ".manual", true).set(key + ".oneIn", 1)
-                        .set(key + ".selfCommand", true).set(key + ".operatorCommand", true);
-            }
-            config.apply();
-            var runtime = EventRuntime.of(player);
-            var notices = new java.util.ArrayList<EventOutcome>();
-            runtime.observe(notices::add);
+            config.only().apply();
+            for (var key : List.of("torches", "redstone", "leaves", "fire"))
+                require(dispatcher.getRoot().getChild("horror").getChild(key) == null, "unexpected command " + key);
             NaturalEvents.tick(player);
-            NaturalEvents.wake(player);
-            require(notices.isEmpty(), "retired effects excluded before automatic rolls");
-            for (var id : retired) for (var cause : EventCause.values()) {
-                var run = runtime.request(id, cause);
-                require(run.phase() == REJECTED && EventPolicy.RETIRED.equals(run.message()) && !runtime.has(id),
-                        "hard protection " + id + " " + cause);
-            }
-            for (var cmd : List.of("horror torches", "horror redstone", "horror leaves", "horror fire",
-                    "breakTorches @s 0 8", "replaceTorches @s 0 8", "removeLeaves @s 8 0", "startRandomFire @s 8"))
-                require(dispatcher.execute(cmd, op) == 0, "unsafe command " + cmd);
-            Settings.install(ConfigFile.parse("""
-                    {"grace_period":-1,"break_torches_enable":true,"replace_torches_enable":true,
-                     "removing_leaves_enable":true,"burn_down_house_enable":true}
-                    """).settings());
-            for (var id : retired) require(!runtime.request(id, NATURAL).accepted(), "legacy veto " + id);
             for (int tick = 0; tick < 25; tick++) PlayerEvents.tick();
-            require(notices.stream().allMatch(n -> n.phase() == REJECTED) && runtime.pacing.available(),
-                    "no queued edits or grace");
             fixture.forEach((pos, state) -> require(level.getBlockState(pos) == state, "preserve " + pos));
             for (var pos : BlockPos.betweenClosed(at.offset(-8,-1,-8), at.offset(8,4,8)))
                 require(!level.getBlockState(pos).is(Blocks.FIRE), "no fire");
@@ -231,14 +206,10 @@ public final class EditCheck {
     }
 
     private static void controls(CommandSourceStack op, BlockPos at, TestSettings config) throws Exception {
-        var dispatcher = op.getServer().getCommands().getDispatcher();
         var player = op.getPlayerOrException();
         config.set("limits.maxRadius", 10).apply();
-        for (String command : List.of(
-                "breakTorches @s 10 1", "replaceTorches @s 1 11", "removeLeaves @s 11 0", "startRandomFire @s 999999",
-                "playScarySound @s 2147483647")) {
-            require(dispatcher.execute(command, op) == 0, "unsafe or empty request " + command);
-        }
+        require(ScanBudget.radius(1, 10) && !ScanBudget.radius(1, 11) && !ScanBudget.radius(10, 1),
+                "reject excessive or inverted ranges");
         PlayerEvents.tick();
         for (var pos : BlockPos.betweenClosed(at.offset(-6, 0, -6), at.offset(6, 1, 6)))
             require(player.level().isEmptyBlock(pos), "unexpected block at " + pos);

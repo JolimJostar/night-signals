@@ -224,23 +224,12 @@ public final class BackroomsCheck {
         try {
             EditCheck.fairness(a, b);
             var origin = new BackroomsReturns.Origin(a);
-            var legacy = server.getLevel(net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.DIMENSION,
-                    net.minecraft.resources.Identifier.parse("serversidehorror:backrooms_1")));
-            check(legacy != null && BackroomsLevel.current(legacy) == null, "old dimension unavailable");
-            data.set(a, origin);
-            check(a.teleportTo(legacy, 0.5, -62, 0.5, java.util.Set.of(), 0, 0, true), "legacy login");
-            a.hasChangedDimension();
-            check(command(a, " 1") == 1 && a.level() == server.getLevel(BackroomsLevel.GARAGE.key)
-                    && origin.equals(data.get(a)), "old save lost origin");
-            check(command(a, " leave") == 1 && origin.equals(new BackroomsReturns.Origin(a)), "legacy exit");
-            System.out.println("NIGHTCHECK OK legacy Level 1 to new Level 1 and back to saved origin");
             check(command(a, " leave") == 0 && command(a, " spawn") == 0 && command(a, " room") == 0
                     && command(a, " next") == 0, "Backrooms subcommands from outside");
             var notices = new java.util.ArrayList<EventOutcome>();
             var runtime = EventRuntime.of(a);
             runtime.observe(notices::add);
-            var pending = runtime.request(EventId.JUMPSCARE, EventCause.OPERATOR);
+            var pending = runtime.request(EventId.JUMPSCARE, EventCause.MANUAL, EventRun::queue);
             try (var solo = new TestSettings()) {
                 solo.isolate(EventId.BACKROOMS).apply();
                 check(command(a, "") == 1 && a.level() == level && b.level() == world, "private entry");

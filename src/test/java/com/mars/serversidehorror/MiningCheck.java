@@ -257,7 +257,8 @@ public final class MiningCheck {
         var level=p.level();
         var clock=level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD);
         long oldTime=level.getOverworldClockTime();
-        try {
+        try (var miningConfig = new TestSettings()) {
+            miningConfig.only("mining").set("pacing.graceEnabled", false).apply();
             timing(p,at);
             reactionTests(p,at,sounds);
             watchTests(p,at,sounds);

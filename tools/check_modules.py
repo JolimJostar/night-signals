@@ -21,7 +21,6 @@ MODULES = {
     "JUMPSCARE": "Jumpscares ScareMask",
     "KNOCKING": "Knocking KnockSites",
     "SPLASH": "WaterSplash",
-    "LEGACY_SOUND": "SoundList",
     "TAB_JOIN": "TabJoin",
     "VOID_LOOP WRONG_DIMENSION OTHER_YOU LAST_MESSAGE": "VisitorChain",
     "VISITOR": "ScriptedVisitor",
@@ -39,15 +38,13 @@ MODULES = {
     ),
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
-# Retired IDs have config and diagnostics, never a handler.
-RETIRED = {"BREAK_TORCHES", "REPLACE_TORCHES", "LEAVES", "FIRE"}
-REGISTERED = {key for ids in MODULES for key in ids.split()} | RETIRED
+REGISTERED = {key for ids in MODULES for key in ids.split()}
 SHARED = set(("BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
               "GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
-CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConfig Settings Tuning WatcherOptions").split())
+CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
-ADAPTERS = {"ServersideHorror", "CommandRegistry", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
+ADAPTERS = {"ServersideHorror", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
 ACCESSORS = {"mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
              "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 

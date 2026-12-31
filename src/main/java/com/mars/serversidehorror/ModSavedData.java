@@ -7,7 +7,7 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
-/** Keep the original namespaced files. Each mod codec owns its payload and migration defaults. */
+/** Namespaced storage for the current data codecs. */
 final class ModSavedData {
     static <T extends SavedData> SavedDataType<T> type(String path, Supplier<T> create, Codec<T> codec) {
         // 26.3 calls type.update unconditionally on disk reads, even at the same DataVersion.

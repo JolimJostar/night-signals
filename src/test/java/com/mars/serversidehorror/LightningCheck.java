@@ -94,8 +94,9 @@ public final class LightningCheck {
             settleLight(target);
             verify(dispatcher.execute("horror lightning",command)==0 && !EventRuntime.of(target).queued(LIGHTNING)
                     && bolts(own).isEmpty() && seen.isEmpty(),"indoor manual request fails without queuing");
-            verify(dispatcher.execute("hitPlayerLightning @s",command)==1 && EventRuntime.of(target).queued(LIGHTNING)
-                    && !EventRuntime.of(other).queued(LIGHTNING) && bolts(own).isEmpty(),"operator queues only the target");
+            config.only("lightning").apply();
+            verify(EventRuntime.of(target).request(LIGHTNING, EventCause.NATURAL).accepted() && EventRuntime.of(target).queued(LIGHTNING)
+                    && !EventRuntime.of(other).queued(LIGHTNING) && bolts(own).isEmpty(),"natural request queues only the target");
             PlayerEvents.stop(target);
             verify(!EventRuntime.of(target).queued(LIGHTNING),"stop cancels the queued strike");
             level.setBlock(roof,oldRoof,Block.UPDATE_NONE);
@@ -178,11 +179,8 @@ public final class LightningCheck {
                     && !state.queued(JUMPSCARE) && TestEvents.watchers(target)==0,
                     "automatic strike ends without a watcher or follow-up");
             own.clear();
-            verify(dispatcher.execute("hitPlayerLightning @s",command)==1,"operator strike queued outdoors");
-            own.clear();
-            PlayerEvents.tick();
-            verify(own.size()==1 && bolts(own).size()==1 && !state.queued(LIGHTNING) && TestEvents.watchers(target)==0,
-                    "operator strike sends only the bolt");
+            verify(dispatcher.execute("horror target @s lightning",command)==1 && bolts(own).size()==1
+                    && !state.queued(LIGHTNING), "targeted strike is immediate outdoors");
         } finally {
             if (PlayerEvents.find(target) != null) PlayerEvents.find(target).random = oldRandom;
             WatcherCheck.trunks(target,at,false);

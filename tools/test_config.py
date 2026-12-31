@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 import build
 
 PACKAGE = "com.mars.serversidehorror"
-CONFIG = ("ConfigFile ConfigLists ConfigReader EventCause EventId LegacyConfig "
+CONFIG = ("ConfigFile ConfigLists ConfigReader EventCause EventId "
           "Settings Tuning WatcherOptions").split()
 
 

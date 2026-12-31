@@ -23,11 +23,6 @@
       "default": true,
       "description": "Allow commands that start new activity"
     },
-    "legacyCommands": {
-      "type": "boolean",
-      "default": true,
-      "description": "Allow old operator commands to start events"
-    },
     "eventWhitelist": {
       "type": "array",
       "items": {
@@ -154,9 +149,9 @@
         "historyLimit": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 4096,
+          "maximum": 50,
           "default": 50,
-          "description": "Newest recorded lines per player. Older settings above 50 count as 50"
+          "description": "Newest recorded lines per player"
         },
         "rememberLocations": {
           "type": "boolean",
@@ -187,11 +182,6 @@
           "type": "boolean",
           "default": true,
           "description": "Read stored profiles for appearances and names"
-        },
-        "replayChat": {
-          "type": "boolean",
-          "default": false,
-          "deprecated": true
         }
       },
       "additionalProperties": false
@@ -232,14 +222,7 @@
           "minimum": 1,
           "maximum": 256,
           "default": 128,
-          "description": "Reject overlarge terrain searches, including operator arguments"
-        },
-        "maxQueuedEdits": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 4096,
-          "default": 256,
-          "deprecated": true
+          "description": "Reject overlarge terrain searches"
         },
         "watcherSearchesPerTick": {
           "type": "integer",
@@ -291,20 +274,10 @@
           "default": true,
           "description": "Enable all members of the sounds family"
         },
-        "torches": {
-          "type": "boolean",
-          "default": true,
-          "deprecated": true
-        },
         "hazards": {
           "type": "boolean",
           "default": true,
           "description": "Enable all members of the hazards family"
-        },
-        "terrain": {
-          "type": "boolean",
-          "default": true,
-          "deprecated": true
         },
         "weather": {
           "type": "boolean",
@@ -338,7 +311,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -457,17 +430,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -677,13 +640,6 @@
                   "maximum": 72000,
                   "default": 160,
                   "description": "Lead time in ticks before departure"
-                },
-                "replayOneIn": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 2147483647,
-                  "default": 0,
-                  "deprecated": true
                 }
               },
               "additionalProperties": false
@@ -703,7 +659,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -882,17 +838,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -1201,17 +1147,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -1371,20 +1307,6 @@
                   "maximum": 72000,
                   "default": 80,
                   "description": "Delay between automatic placement attempts"
-                },
-                "manualRetryTicks": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 72000,
-                  "default": 100,
-                  "description": "Delay between eligible command retries"
-                },
-                "manualAttempts": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 10000,
-                  "default": 0,
-                  "description": "Total attempts for retrying commands. Zero means until cancelled"
                 },
                 "copyGear": {
                   "type": "boolean",
@@ -1810,17 +1732,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -1956,11 +1868,6 @@
                   "default": true,
                   "description": "Allow per-session subsets of the designs"
                 },
-                "overrideLimiter": {
-                  "type": "boolean",
-                  "default": true,
-                  "deprecated": true
-                },
                 "maxMovement": {
                   "type": "number",
                   "minimum": 0.0,
@@ -1982,252 +1889,6 @@
           "additionalProperties": false,
           "description": "Flash a private mask at the edge of vision or in the distance"
         },
-        "break_torches": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false
-            },
-            "manual": {
-              "type": "boolean",
-              "default": false
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "natural": {
-              "type": "boolean",
-              "default": false
-            },
-            "oneIn": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "default": 720000
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": true
-            },
-            "personalGrace": {
-              "type": "boolean",
-              "default": false
-            },
-            "cooldownSeconds": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 86400,
-              "default": 0
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "minRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 128,
-                  "default": 10
-                },
-                "maxRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 128,
-                  "default": 30
-                },
-                "clusterRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 32,
-                  "default": 15
-                },
-                "intervalTicks": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 1200,
-                  "default": 11
-                },
-                "manualRadius": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 16,
-                  "default": 10
-                },
-                "manualHeight": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 12,
-                  "default": 6
-                },
-                "manualLimit": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 256,
-                  "default": 12
-                },
-                "drops": {
-                  "type": "boolean",
-                  "default": true
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "deprecated": true
-        },
-        "replace_torches": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false
-            },
-            "manual": {
-              "type": "boolean",
-              "default": false
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "natural": {
-              "type": "boolean",
-              "default": false
-            },
-            "oneIn": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "default": 720000
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": true
-            },
-            "personalGrace": {
-              "type": "boolean",
-              "default": false
-            },
-            "cooldownSeconds": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 86400,
-              "default": 0
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "minRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 128,
-                  "default": 30
-                },
-                "maxRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 128,
-                  "default": 60
-                },
-                "clusterRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 32,
-                  "default": 15
-                },
-                "intervalTicks": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 1200,
-                  "default": 11
-                },
-                "manualRadius": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 16,
-                  "default": 10
-                },
-                "manualHeight": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 12,
-                  "default": 6
-                },
-                "manualLimit": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 256,
-                  "default": 12
-                },
-                "volume": {
-                  "type": "number",
-                  "minimum": 0.0,
-                  "maximum": 4.0,
-                  "default": 1.0
-                },
-                "pitch": {
-                  "type": "number",
-                  "minimum": 0.5,
-                  "maximum": 2.0,
-                  "default": 0.8
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "deprecated": true
-        },
         "lightning": {
           "type": "object",
           "properties": {
@@ -2239,17 +1900,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -2354,17 +2005,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -2743,17 +2384,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -2883,17 +2514,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3009,7 +2630,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3335,109 +2956,6 @@
           "additionalProperties": false,
           "description": "Echo the viewer's real step rhythm"
         },
-        "leaves": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false
-            },
-            "manual": {
-              "type": "boolean",
-              "default": false
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "natural": {
-              "type": "boolean",
-              "default": false
-            },
-            "oneIn": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "default": 2000000
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": true
-            },
-            "personalGrace": {
-              "type": "boolean",
-              "default": false
-            },
-            "cooldownSeconds": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 86400,
-              "default": 0
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "minRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 128,
-                  "default": 30
-                },
-                "maxRadius": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 128,
-                  "default": 100
-                },
-                "manualRadius": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 128,
-                  "default": 12
-                },
-                "perTick": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 256,
-                  "default": 32
-                },
-                "maxBlocks": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 1000000,
-                  "default": 8192
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "deprecated": true
-        },
         "splash": {
           "type": "object",
           "properties": {
@@ -3449,7 +2967,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3563,7 +3081,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3672,7 +3190,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3760,7 +3278,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3841,7 +3359,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -3922,7 +3440,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4003,7 +3521,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4076,7 +3594,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4192,7 +3710,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4273,7 +3791,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4354,7 +3872,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4443,97 +3961,6 @@
           "additionalProperties": false,
           "description": "Build a dungeon in empty space and move the viewer inside"
         },
-        "fire": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": false
-            },
-            "manual": {
-              "type": "boolean",
-              "default": false
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": false
-            },
-            "natural": {
-              "type": "boolean",
-              "default": false
-            },
-            "oneIn": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "default": 100
-            },
-            "worldGrace": {
-              "type": "boolean",
-              "default": true
-            },
-            "personalGrace": {
-              "type": "boolean",
-              "default": false
-            },
-            "cooldownSeconds": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 86400,
-              "default": 0
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": []
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "radius": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 32,
-                  "default": 8
-                },
-                "volume": {
-                  "type": "number",
-                  "minimum": 0.0,
-                  "maximum": 4.0,
-                  "default": 1.0
-                },
-                "pitch": {
-                  "type": "number",
-                  "minimum": 0.5,
-                  "maximum": 2.0,
-                  "default": 1.0
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "deprecated": true
-        },
         "long_night": {
           "type": "object",
           "properties": {
@@ -4545,17 +3972,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "selfCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the self command and its variants"
-            },
-            "operatorCommand": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the legacy operator command for this event"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4643,7 +4060,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4799,7 +4216,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4987,7 +4404,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "dimensions": {
               "type": "array",
@@ -5213,80 +4630,6 @@
           "additionalProperties": false,
           "description": "Use the viewer's appearance while keeping watcher behavior"
         },
-        "legacy_sound": {
-          "type": "object",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow the event through any supported route"
-            },
-            "manual": {
-              "type": "boolean",
-              "default": true,
-              "description": "Allow self tests and operator commands"
-            },
-            "dimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Eligible source dimensions. Empty allows all"
-            },
-            "excludedDimensions": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "maxLength": 4096,
-                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
-              },
-              "maxItems": 4096,
-              "default": [],
-              "description": "Always refuse these source dimensions, even when listed above"
-            },
-            "tuning": {
-              "type": "object",
-              "properties": {
-                "sounds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "maxLength": 4096,
-                    "pattern": "^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$"
-                  },
-                  "maxItems": 4096,
-                  "default": [
-                    "minecraft:block.bell.resonate",
-                    "minecraft:block.bell.use",
-                    "minecraft:entity.splash_potion.break"
-                  ],
-                  "description": "Bell resonance, bell ringing and potion breaking by default. The original 16 IDs in their original order also select these defaults. Other lists keep their configured sounds"
-                },
-                "volume": {
-                  "type": "number",
-                  "minimum": 0.0,
-                  "maximum": 4.0,
-                  "default": 1.0,
-                  "description": "Sound volume multiplier. Zero mutes this layer"
-                },
-                "pitch": {
-                  "type": "number",
-                  "minimum": 0.5,
-                  "maximum": 2.0,
-                  "default": 1.0,
-                  "description": "Sound pitch multiplier"
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "additionalProperties": false,
-          "description": "Play a sound from a list with /playScarySound"
-        },
         "backrooms": {
           "type": "object",
           "properties": {
@@ -5298,7 +4641,7 @@
             "manual": {
               "type": "boolean",
               "default": true,
-              "description": "Allow self tests and operator commands"
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",

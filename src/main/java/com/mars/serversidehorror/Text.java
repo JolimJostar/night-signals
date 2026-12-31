@@ -1,6 +1,5 @@
 package com.mars.serversidehorror;
 
-import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,7 +29,7 @@ public final class Text {
 
         List<String> forAudience(boolean multiple) { return multiple ? group : single; }
 
-        // Only unlabelled lines (old files, learned lines and custom scripts) need a best-effort language check.
+        // Only unlabelled lines (learned lines and custom scripts) need a best-effort language check.
         static boolean fits(String line, boolean multiple) {
             return !(multiple ? SINGLE : GROUP).matcher(line).find();
         }
@@ -40,8 +39,7 @@ public final class Text {
                     lines.stream().filter(s -> fits(s, true)).toList());
         }
 
-        static Pool read(ConfigReader reader, JsonObject section, String key) {
-            if (!section.get(key).isJsonObject()) return shared(strings(reader, key));
+        static Pool read(ConfigReader reader, String key) {
             var category = reader.group(key);
             return new Pool(strings(category, "single"), strings(category, "group"));
         }
@@ -54,10 +52,10 @@ public final class Text {
     }
 
     record Lines(Pool greetings, Pool questions, Pool sleep, Pool reactions, Pool goodbyes) {
-        Lines(ConfigReader reader, JsonObject section) {
-            this(Pool.read(reader, section, "greetings"), Pool.read(reader, section, "questions"),
-                    Pool.read(reader, section, "sleep"), Pool.read(reader, section, "reactions"),
-                    Pool.read(reader, section, "goodbyes"));
+        Lines(ConfigReader reader) {
+            this(Pool.read(reader, "greetings"), Pool.read(reader, "questions"),
+                    Pool.read(reader, "sleep"), Pool.read(reader, "reactions"),
+                    Pool.read(reader, "goodbyes"));
         }
     }
 
@@ -97,8 +95,8 @@ public final class Text {
             }
         }
         var reader = new ConfigReader(input);
-        var ru = new Lines(reader.group("ru"), input.getAsJsonObject("ru"));
-        var en = new Lines(reader.group("en"), input.getAsJsonObject("en"));
+        var ru = new Lines(reader.group("ru"));
+        var en = new Lines(reader.group("en"));
         reader.checkKeys();
         return new Language(russian, russian ? ru : en);
     }

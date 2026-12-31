@@ -13,9 +13,7 @@ import java.util.function.Predicate;
 final class ConfigReader {
     static final Gson JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     static final String ID = "^[a-z0-9_.-]+:[a-z0-9_./-]+$";
-    static final String SOUND = "^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$";
     static final String NAME = "^(?:[A-Za-z0-9_]{1,16}|[.][A-Za-z0-9_]{1,15})$";
-    static final String VISITOR = "^(?:[A-Za-z0-9_]{1,16}|[.][A-Za-z0-9_]{1,15})(?:;[^;]*){0,64};?$";
     private final String path;
     private final JsonObject input;
     final JsonObject resolved = new JsonObject();

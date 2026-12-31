@@ -87,7 +87,7 @@ public final class PlayerMemoryCheck {
             config.set("privacy.recordChat", false).apply();
             list.broadcastChatMessage(line, player, type);
             require(memory.messages(id).isEmpty(), "explicit opt-out prevents recording");
-            config.set("privacy.recordChat", true).set("privacy.historyLimit", 256).apply();
+            config.set("privacy.recordChat", true).set("privacy.historyLimit", 50).apply();
             list.broadcastChatMessage(line, player.createCommandSourceStack(), type);
             list.broadcastChatMessage(line, player, ChatType.bind(ChatType.MSG_COMMAND_INCOMING, player));
             list.broadcastChatMessage(line, player, ChatType.bind(ChatType.TEAM_MSG_COMMAND_OUTGOING, player));

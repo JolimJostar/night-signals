@@ -18,7 +18,7 @@ final class Settings {
     static Settings current() { return current; }
     static void install(Settings next) { current = java.util.Objects.requireNonNull(next); }
 
-    final boolean enabled, natural, manual, legacyCommands, legacy;
+    final boolean enabled, natural, manual;
     final int graceDays;
     final Set<String> eventWhitelist;
     final DimensionFilter naturalDimensions;
@@ -63,41 +63,37 @@ final class Settings {
                    boolean rememberLogins, boolean rememberSkins,
                    boolean readPlayerFiles, boolean resolveTextures, boolean useRememberedSkins) {
         Privacy(ConfigReader r) {
-            this(r.flag("recordSigns", true), r.flag("recordChat", true), r.integer("historyLimit", 50, 1, 4096),
+            this(r.flag("recordSigns", true), r.flag("recordChat", true), r.integer("historyLimit", 50, 1, 50),
                     r.flag("rememberLocations", true), r.flag("rememberLogins", true),
                     r.flag("rememberSkins", true), r.flag("readPlayerFiles", true), r.flag("resolveTextures", true),
                     r.flag("useRememberedSkins", true));
-            r.flag("replayChat", false); // Accept old config files without enabling chat replay.
         }
     }
 
     record Limits(int scanBlocksPerTick, int scanBlocksPerServerTick, int scanRaysPerTick, int scanRaysPerServerTick,
-                  int maxRadius, int maxQueuedEdits,
+                  int maxRadius,
                   int watcherSearchesPerTick, int scanTimeoutTicks) {
         Limits(ConfigReader r) {
             this(r.integer("scanBlocksPerTick", 8192, 256, 131072),
                     r.integer("scanBlocksPerServerTick", 65536, 256, 1048576),
                     r.integer("scanRaysPerTick", 256, 6, 65536),
                     r.integer("scanRaysPerServerTick", 2048, 6, 262144),
-                    r.integer("maxRadius", 128, 1, 256), r.integer("maxQueuedEdits", 256, 1, 4096),
+                    r.integer("maxRadius", 128, 1, 256),
                     r.integer("watcherSearchesPerTick", 4, 1, 64), r.integer("scanTimeoutTicks", 7200, 1, 72000));
         }
     }
 
-    record Rule(boolean enabled, boolean manual, boolean selfCommand, boolean operatorCommand,
+    record Rule(boolean enabled, boolean manual,
                 boolean natural, int oneIn, boolean worldGrace, boolean personalGrace,
                 int cooldownSeconds, Set<String> dimensions, Set<String> excludedDimensions, Tuning tuning) {
         static Rule read(EventId id, ConfigReader r) {
             boolean player = id.personal() || id == LONG_NIGHT;
-            boolean active = !id.retired();
-            return new Rule(r.flag("enabled", active),
-                    id.supportsManual() && r.flag("manual", active),
-                    id.command != null && (id.operator == null || r.flag("selfCommand", active)),
-                    id.operator != null && (id.command == null || r.flag("operatorCommand", active)),
+            return new Rule(r.flag("enabled", true),
+                    id.supportsManual() && r.flag("manual", true),
                     id.automatic() && r.flag("natural", id.defaultNatural()),
                     id.oneIn > 0 ? r.odds("oneIn", id.oneIn) : 0,
                     id.automatic() && r.flag("worldGrace", true),
-                    player && id.automatic() && r.flag("personalGrace", active),
+                    player && id.automatic() && r.flag("personalGrace", true),
                     id.personal() && id.automatic() ? r.integer("cooldownSeconds", id == STUCK_DOOR || id == KNOCKING ? 1800 : 0, 0, 86400) : 0,
                     Settings.dimensions(r, "dimensions"), Settings.dimensions(r, "excludedDimensions"),
                     Tuning.read(id, r));
@@ -108,15 +104,11 @@ final class Settings {
         }
     }
 
-    Settings(ConfigReader r) { this(r, false); }
-
-    Settings(ConfigReader r, boolean legacy) {
-        this.legacy = legacy;
+    Settings(ConfigReader r) {
         r.integer("schemaVersion", VERSION, VERSION, VERSION);
         enabled = r.flag("enabled", true);
         natural = r.flag("natural", true);
         manual = r.flag("manual", true);
-        legacyCommands = r.flag("legacyCommands", true);
         eventWhitelist = Set.copyOf(r.matching("eventWhitelist", List.of(), ConfigReader.NAME, "expected a player name"));
         graceDays = r.integer("graceDays", 3, -1, Integer.MAX_VALUE);
         naturalDimensions = new DimensionFilter(r.group("naturalDimensions"));

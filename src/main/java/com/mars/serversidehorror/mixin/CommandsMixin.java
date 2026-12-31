@@ -1,6 +1,5 @@
 package com.mars.serversidehorror.mixin;
 
-import com.mars.serversidehorror.CommandRegistry;
 import com.mars.serversidehorror.ManualCommands;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandBuildContext;
@@ -18,7 +17,6 @@ public abstract class CommandsMixin {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void nightSignalsRegister(Commands.CommandSelection selection, CommandBuildContext context, CallbackInfo ci) {
-        CommandRegistry.registerCommands(getDispatcher());
         ManualCommands.register(getDispatcher());
     }
 }

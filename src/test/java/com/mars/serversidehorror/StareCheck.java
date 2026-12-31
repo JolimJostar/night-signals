@@ -232,10 +232,10 @@ public final class StareCheck {
                 bystander.clear();
                 boolean natural = test.equals("natural") || test.equals("veto");
                 if (test.equals("off") || test.equals("forced")) {
-                    config.set("events.watcher.selfCommand", test.equals("off")).apply();
+                    config.set("events.watcher.manual", test.equals("off")).apply();
                     require(dispatcher.execute("horror stare watcher", tester) == 0 && !state.runtime.has(STARE)
                             && group.stream().noneMatch(MobStare::participating), "watcher veto before freeze");
-                    config.set("events.watcher.selfCommand", true).apply();
+                    config.set("events.watcher.manual", true).apply();
                     packets.clear();
                 }
                 if (natural) NaturalEvents.tick(owner);

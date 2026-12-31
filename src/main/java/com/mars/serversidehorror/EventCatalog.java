@@ -38,7 +38,6 @@ public final class EventCatalog {
             case VOID_LOOP, WRONG_DIMENSION, OTHER_YOU, LAST_MESSAGE -> sequence(id, null);
             case WATCHER, STARER, RANDOM_STARER, COPY -> WatcherSession::request;
             case JUMPSCARE -> Jumpscares::request;
-            case BREAK_TORCHES, REPLACE_TORCHES, LEAVES, FIRE -> run -> run.fail(EventPolicy.RETIRED);
             case LIGHTNING -> CosmeticLightning::request;
             case STARE -> MobStare::request;
             case MINING -> PhantomMining::request;
@@ -54,7 +53,6 @@ public final class EventCatalog {
             case STUCK_DOOR -> StuckDoor::request;
             case DOOR_REOPEN -> HauntedDoor::request;
             case BACKROOMS -> Backrooms::request;
-            case LEGACY_SOUND -> SoundList::request;
             case DOOR_UNLOAD -> run -> run.fail("Only available from a world hook.");
         };
     }
@@ -100,14 +98,6 @@ public final class EventCatalog {
         var group = MobStare.KEY.find(watcher.player);
         var session = WatcherSession.KEY.find(watcher.player);
         if (group != null && session != null) group.aimAt(session.gazePoint(watcher));
-    }
-
-    static Binding radial(EventId id, int radius) {
-        if (id == FIRE) return action(id);
-        return new Binding(id, switch (id) {
-            case LEGACY_SOUND -> run -> SoundList.request(run, radius);
-            default -> throw new IllegalArgumentException(id.key);
-        });
     }
 
     static Binding scare(int design, Jumpscares.Mode mode) {

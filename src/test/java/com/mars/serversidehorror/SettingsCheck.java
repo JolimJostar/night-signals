@@ -37,14 +37,8 @@ final class SettingsCheck {
                     for (String part : id.command.split(" ")) node = node.getChild(part);
                     require(node != null, "self command " + id);
                 }
-                if (id.operator != null) require(commands.getChild(id.operator) != null, "operator command " + id);
-                if (id.retired()) {
-                    for (var cause : EventCause.values()) require(!allowed(id, cause), "removed " + id + cause);
-                    continue;
-                }
                 require(allowed(id, NATURAL) == id.automatic(), "natural " + id);
                 require(allowed(id, MANUAL) == (id.command != null), "manual " + id);
-                require(allowed(id, OPERATOR) == (id.operator != null), "operator " + id);
                 require(allowed(id, GAZE) == (id == WATCHER), "gaze route " + id);
                 config.set(key + ".dimensions", List.of("minecraft:the_nether")).apply();
                 for (var cause : EventCause.values()) require(!allowed(id, cause), "dimension " + id + cause);
@@ -69,21 +63,13 @@ final class SettingsCheck {
                 }
                 if (id.supportsManual()) {
                     config.set(key + ".manual", false).apply();
-                    require(!allowed(id, MANUAL) && !allowed(id, OPERATOR)
+                    require(!allowed(id, MANUAL)
                             && allowed(id, NATURAL) == id.automatic(), "manual disable " + id);
                     config.set(key + ".manual", true);
                 }
-                if (id.command != null && id.operator != null) {
-                    config.set(key + ".selfCommand", false).apply();
-                    require(!allowed(id, MANUAL)
-                            && allowed(id, OPERATOR), "operator only " + id);
-                    config.set(key + ".selfCommand", true).set(key + ".operatorCommand", false).apply();
-                    require(allowed(id, MANUAL) && !allowed(id, OPERATOR), "self only " + id);
-                    config.set(key + ".operatorCommand", true);
-                }
             }
         }
-        for (var key : List.of("enabled", "natural", "manual", "legacyCommands", "pacing.gazeWatcher",
+        for (var key : List.of("enabled", "natural", "manual", "pacing.gazeWatcher",
                 "capabilities.worldEdits", "capabilities.hazards", "capabilities.travel",
                 "capabilities.sharedTime", "capabilities.privateSounds")) {
             try (var config = new TestSettings()) {
@@ -92,14 +78,12 @@ final class SettingsCheck {
                 for (var id : ALL) for (var cause : EventCause.values()) {
                     boolean supported = switch (cause) {
                         case MANUAL -> id.command != null;
-                        case OPERATOR -> id.operator != null;
                         case NATURAL -> id.automatic();
                         case GAZE -> (id == WATCHER);
                     };
                     boolean veto = switch (key) {
                         case "enabled" -> true;
                         case "manual" -> cause.manual();
-                        case "legacyCommands" -> cause == OPERATOR;
                         case "natural" -> !cause.manual();
                         case "pacing.gazeWatcher" -> cause == GAZE;
                         case "capabilities.worldEdits" -> id.edits();
@@ -109,13 +93,13 @@ final class SettingsCheck {
                         case "capabilities.privateSounds" -> id.family == Family.MOVEMENT || id.family == Family.SOUNDS;
                         default -> throw new AssertionError(key);
                     };
-                    require(allowed(id, cause) == (supported && !veto && !id.retired()), key + " " + id + " " + cause);
+                    require(allowed(id, cause) == (supported && !veto), key + " " + id + " " + cause);
                 }
             }
         }
         try (var config = new TestSettings()) {
             config.set("graceDays", 3).apply();
-            require(!Settings.current().graceOver(72000) && Settings.current().graceOver(72001), "legacy grace boundary");
+            require(!Settings.current().graceOver(72000) && Settings.current().graceOver(72001), "grace boundary");
             require(CommonClass.historyEnabled(), "record public chat by default");
             config.set("privacy.recordChat", false).apply();
             require(!CommonClass.historyEnabled(), "explicit recording opt-out");
@@ -126,7 +110,7 @@ final class SettingsCheck {
             config.set("naturalDimensions.include", List.of("minecraft:overworld"))
                     .set("naturalDimensions.exclude", List.of("minecraft:overworld")).apply();
             for (var id : ALL) require(!allowed(id, NATURAL) && !allowed(id,GAZE)
-                    && allowed(id,MANUAL) == (id.command != null && !id.retired()), "dimension-wide automatic veto " + id);
+                    && allowed(id,MANUAL) == (id.command != null), "dimension-wide automatic veto " + id);
             config.set("naturalDimensions.exclude", List.of()).apply();
             require(allowed(STEPS, NATURAL) && EventPolicy.blocked(Settings.current(), STEPS, NATURAL,
                     "minecraft:the_end", Long.MAX_VALUE) != null, "dimension allowlist");
@@ -135,14 +119,14 @@ final class SettingsCheck {
         String previous = System.getProperty(key);
         try (var config = new TestSettings()) {
             System.clearProperty(key);
-            Settings.install(ConfigFile.parse("{\"grace_period\":3}").settings());
-            require(CommonClass.historyEnabled(), "legacy defaults record");
+            config.apply();
+            require(CommonClass.historyEnabled(), "defaults record");
             System.setProperty(key, "true");
-            require(!CommonClass.historyEnabled(), "legacy JVM veto");
+            require(!CommonClass.historyEnabled(), "JVM veto");
             System.setProperty(key, "false");
-            require(CommonClass.historyEnabled(), "legacy JVM opt-in");
-            config.set("privacy.recordChat", false).set("privacy.replayChat", true).apply();
-            require(!CommonClass.historyEnabled(), "retired replay option cannot turn recording on");
+            require(CommonClass.historyEnabled(), "JVM opt-in");
+            config.set("privacy.recordChat", false).apply();
+            require(!CommonClass.historyEnabled(), "explicit privacy veto");
             System.setProperty(key, "true");
             config.set("privacy.recordChat", true).apply();
             require(!CommonClass.historyEnabled(), "process-level veto");
@@ -201,16 +185,11 @@ final class SettingsCheck {
                     && Math.floorMod(instance.totalTicks(), 24000) == 11000, "configurable freeze time");
             NightClock.tick(level);
             require(instance.isPaused(), "manual-only freeze retained");
-            NightClock.release(level);
-            config.set("events.long_night.selfCommand", false).apply();
-            require(!NightClock.freeze(level, MANUAL), "self-only veto");
-            require(NightClock.freeze(level, OPERATOR), "operator-only freeze accepted");
-            NightClock.tick(level);
-            require(instance.isPaused(), "operator-only freeze retained");
-            config.set("events.long_night.operatorCommand", false).apply();
+            config.set("events.long_night.manual", false).apply();
+            require(!NightClock.freeze(level, MANUAL), "manual veto");
             NightClock.tick(level);
             require(!instance.isPaused(), "closing all routes releases owned freeze");
-            config.set("events.long_night.selfCommand", true).apply();
+            config.set("events.long_night.manual", true).apply();
             require(NightClock.freeze(level, MANUAL), "self-only freeze accepted");
             config.set("events.long_night.enabled", false).apply();
             NightClock.tick(level);

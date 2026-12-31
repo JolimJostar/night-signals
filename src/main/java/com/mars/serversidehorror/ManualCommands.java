@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-import static com.mars.serversidehorror.CommandRegistry.withReveals;
 import static com.mars.serversidehorror.EventCommands.*;
 import static com.mars.serversidehorror.EventId.*;
 import static net.minecraft.commands.Commands.argument;
@@ -48,6 +47,18 @@ public final class ManualCommands {
             Опасности · dungeon, bedrock, mimicdeath (мало здоровья, отключает от сервера)
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
             Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";
+
+    @FunctionalInterface
+    private interface RevealCommand {
+        int run(CommandContext<CommandSourceStack> ctx, WatcherReveal.Kind requested) throws com.mojang.brigadier.exceptions.CommandSyntaxException;
+    }
+
+    private static <T extends ArgumentBuilder<CommandSourceStack,T>> T withReveals(T node, RevealCommand command) {
+        node.executes(ctx -> command.run(ctx, null));
+        node.then(literal("random").executes(ctx -> command.run(ctx, null)));
+        for (var kind : WatcherReveal.Kind.values()) node.then(literal(kind.command()).executes(ctx -> command.run(ctx, kind)));
+        return node;
+    }
 
     static boolean canUse(CommandSourceStack source) {
         MinecraftServer server = source.getServer();

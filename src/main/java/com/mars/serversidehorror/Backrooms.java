@@ -3,7 +3,6 @@ package com.mars.serversidehorror;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.block.Blocks;
 import java.nio.file.Files;
@@ -42,14 +41,6 @@ public final class Backrooms {
             if (allowNew && options.levels().contains(level.number) || Files.isDirectory(root.resolve(id.getPath())))
                 levels.add(Map.entry(stem, new LevelStem(type, new BackroomsGenerator(registries, seed, level))));
         }
-        // Keep old saves available for players who logged out there. No command targets these keys.
-        for (String path : java.util.List.of("backrooms", "backrooms_1", "backrooms_2", "backrooms_3",
-                "backrooms_4", "backrooms_5", "backrooms_boiler")) {
-            if (!Files.isDirectory(root.resolve(path))) continue;
-            var stem = ResourceKey.create(Registries.LEVEL_STEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, path));
-            if (original.stream().noneMatch(e -> e.getKey().equals(stem)))
-                levels.add(Map.entry(stem, new LevelStem(type, new BackroomsGenerator(registries, seed, null))));
-        }
         return levels;
     }
 
@@ -63,7 +54,6 @@ public final class Backrooms {
         var player = run.player;
         if (!options().next()) return run.fail("Next level disabled.");
         var level = BackroomsLevel.current(player.level());
-        if (level == null && inside(player.level())) return visit(run, BackroomsLevel.LOBBY, false);
         if (level == null) return run.fail("Enter with /horror backrooms first.");
         if (level == BackroomsLevel.HOTEL && player.getY() >= 1 && options().boiler() && options().levels().contains(level.number))
             return visit(run, level, true);
@@ -124,12 +114,6 @@ public final class Backrooms {
                     && !BackroomsSurvival.marked(world, aisle.below()) && TravelSafety.clear(world,target,false))
                 return target;
             if (start && !boiler && TravelSafety.clear(world, level.start, false)) return level.start;
-        }
-        // The original boiler entrance used a higher walkway. Keep an existing one usable.
-        if (boiler) {
-            var old = Vec3.atBottomCenterOf(new BlockPos(x, -4, z));
-            if (TravelSafety.clear(world, old, false) && !world.getBlockState(BlockPos.containing(old).below()).is(Blocks.BEDROCK))
-                return old;
         }
         for (int radius = 0; radius <= 18; radius++) {
             for (int i = -radius; i <= radius; i++) for (int j = -radius; j <= radius; j++) {

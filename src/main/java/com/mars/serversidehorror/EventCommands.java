@@ -3,7 +3,6 @@ package com.mars.serversidehorror;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import java.util.Collection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -50,20 +49,6 @@ enum EventCommands {
         return success ? 1 : 0;
     }
 
-    static int targets(CommandSourceStack source, Collection<ServerPlayer> players, EventCatalog.Binding binding) {
-        var id = binding.id;
-        int accepted = 0;
-        for (var player : players) {
-            var run = EventRuntime.of(player).request(binding, OPERATOR);
-            if (run.accepted()) accepted++;
-            else source.sendFailure(Component.literal("[" + player.getScoreboardName() + "] " + Text.tr(run.message())));
-        }
-        if (accepted > 0 && id.family != EventId.Family.WATCHERS)
-            source.sendSystemMessage(Component.literal(Text.pick("Accepted " + id.key + " for " + accepted + " viewer(s).",
-                    "Запрос на " + id.key + " принят. Игроков: " + accepted + ".")));
-        return accepted;
-    }
-
     static LiteralArgumentBuilder<CommandSourceStack> explain() {
         var node = literal("explain").executes(c -> {
             var s = Settings.current();
@@ -82,8 +67,6 @@ enum EventCommands {
             if (id.automatic()) text.append(Text.pick("\nNatural · ", "\nАвтоматически · ")).append(reason(source, id, NATURAL));
             if (id.command != null) text.append("\n/horror ").append(id.command).append(" · ")
                     .append(reason(source, id, MANUAL));
-            if (id.operator != null) text.append("\n/").append(id.operator).append(" · ")
-                    .append(reason(source, id, OPERATOR));
             if (state != null) {
                 int place = state.runtime.graceQueue.position(id);
                 if (place > 0) text.append(Text.pick("\nPersonal queue position · ", "\nМесто в личной очереди · ")).append(place);

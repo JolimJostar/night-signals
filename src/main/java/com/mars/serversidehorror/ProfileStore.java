@@ -10,7 +10,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import java.util.*;
 
-/** Shared name/texture storage. Keep the old save key and codec. */
+/** Shared name/texture storage. */
 final class ProfileStore extends SavedData {
     static final Codec<ProfileStore> CODEC = ExtraCodecs.AUTHLIB_GAME_PROFILE.listOf()
             .xmap(ProfileStore::new, data -> List.copyOf(data.profiles.values()));

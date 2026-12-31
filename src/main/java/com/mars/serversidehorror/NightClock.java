@@ -54,8 +54,7 @@ public final class NightClock {
             if (data.nightStart() < 0) data.setNightStart(level.getGameTime());
             // Never strand a save on a paused clock when its owner switches the event off.
             boolean disabled = !EventPolicy.natural(LONG_NIGHT, level)
-                    && EventPolicy.blocked(LONG_NIGHT, EventCause.MANUAL, level) != null
-                    && EventPolicy.blocked(LONG_NIGHT, EventCause.OPERATOR, level) != null;
+                    && EventPolicy.blocked(LONG_NIGHT, EventCause.MANUAL, level) != null;
             if (disabled
                     || options.maxDurationTicks() > 0 && level.getGameTime() - data.nightStart() >= options.maxDurationTicks()
                     || CommonClass.chanceOneIn(options.releaseOneIn())) release(level);

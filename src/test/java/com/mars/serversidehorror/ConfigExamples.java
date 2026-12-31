@@ -21,21 +21,15 @@ public final class ConfigExamples {
         }
     }
 
-    private static ConfigFile.Parsed read(String path) throws IOException {
-        var parsed = ConfigFile.read(Path.of(path));
-        parsed.notes().forEach(System.out::println);
-        return parsed;
-    }
-
     private static void run(String[] args) throws IOException {
         var examples = Path.of(args[0]);
         if (args.length == 4 && args[2].equals("--validate")) {
-            var parsed = read(args[3]);
-            System.out.println("Valid " + (parsed.legacy() ? "flat legacy config" : "v2 config"));
+            ConfigFile.read(Path.of(args[3]));
+            System.out.println("Valid Night Signals config");
             return;
         }
         if (args.length == 5 && args[2].equals("--export")) {
-            var parsed = read(args[3]);
+            var parsed = ConfigFile.read(Path.of(args[3]));
             Files.writeString(Path.of(args[4]), parsed.json(), StandardOpenOption.CREATE_NEW);
             System.out.println("Wrote a resolved v2 copy to " + args[4]);
             return;
@@ -43,7 +37,7 @@ public final class ConfigExamples {
         boolean generate = args.length == 3 && args[2].equals("--generate");
         if (!generate && args.length != 2)
             throw new IllegalArgumentException("Use --validate FILE, --export INPUT NEW_OUTPUT or --generate");
-        var defaults = ConfigFile.parse("{}");
+        var defaults = ConfigFile.defaults();
         JsonObject manual = defaults.resolved().deepCopy();
         manual.addProperty("natural", false);
         manual.getAsJsonObject("pacing").addProperty("gazeWatcher", false);
@@ -60,9 +54,9 @@ public final class ConfigExamples {
         var docs = examples.resolveSibling("docs");
         var reference = new ConfigReference(defaults);
         String settings = reference.settings(); // also annotates the schema
-        var content = Map.of(examples.resolve("serversidehorror.json"), reference.example(defaults),
-                examples.resolve("manual-only/serversidehorror.json"), reference.example(ConfigFile.parse(manual.toString())),
-                examples.resolve("backrooms-test/serversidehorror.json"), reference.example(ConfigFile.parse(travel.toString())),
+        var content = Map.of(examples.resolve("serversidehorror.json"), defaults.json(),
+                examples.resolve("manual-only/serversidehorror.json"), ConfigFile.parse(manual.toString()).json(),
+                examples.resolve("backrooms-test/serversidehorror.json"), ConfigFile.parse(travel.toString()).json(),
                 docs.resolve("settings.md"), settings,
                 docs.resolve("events.md"), reference.events(),
                 examples.resolve("serversidehorror.schema.json"), ConfigReader.JSON.toJson(defaults.schema()) + "\n");
@@ -73,6 +67,6 @@ public final class ConfigExamples {
                 throw new AssertionError("Stale " + file + ". Run python tools/test_config.py --generate");
         }
         ConfigCheck.run(examples, Path.of(args[1]));
-        System.out.println("CONFIG PASS " + EventId.ALL.size() + " rules, legacy fixtures, malformed files, examples, reference and schema");
+        System.out.println("CONFIG PASS " + EventId.ALL.size() + " rules, unsupported fields, malformed files, examples, reference and schema");
     }
 }

@@ -1,16 +1,16 @@
-# Night Signals 0.5.27 for Minecraft Java 26.3
+# Night Signals 0.5.28 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.27.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.28.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
-[Configuration and migration](docs/configuration.md) · [Event directory](docs/events.md) · [All settings](docs/settings.md) · [Commands](COMMANDS.md) · [Behavior](BEHAVIOR.md) · [Development guide](docs/event-development.md)
+[Configuration](docs/configuration.md) · [Event directory](docs/events.md) · [All settings](docs/settings.md) · [Commands](COMMANDS.md) · [Behavior](BEHAVIOR.md) · [Development guide](docs/event-development.md)
 
-**Existing flat configurations work without conversion.** Night Signals reads `config/serversidehorror.json` on startup. New files use schema version 2. You can start with a [manual-only preset](examples/manual-only/serversidehorror.json) or keep a short file containing only your overrides. A malformed file stays untouched and disables new activity until fixed.
+Night Signals reads `config/serversidehorror.json` on startup. Only schema version 2 with current settings is supported. You can start with a [manual-only preset](examples/manual-only/serversidehorror.json) or keep a short file containing only your overrides. A malformed file stays untouched and disables new activity until fixed.
 
 Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specific-players) to select who can trigger automatic scares. With `"eventWhitelist": []`, everyone is eligible. Operators can target any online player with `/horror target Alex steps` and clear that player's session with `/horror target Alex stop`.
 
-Use `/horror explain` to check the active format. For example, `/horror explain mining` shows the automatic, self and operator routes for mining. Setting `events.mining.enabled` to `false` blocks all three. Setting just `events.mining.natural` to `false` leaves the two command routes available. Family switches and shared capability limits apply to every entry point.
+Use `/horror explain` to check the active format. For example, `/horror explain mining` shows automatic and manual starts for mining. Setting `events.mining.enabled` to `false` blocks both. Setting just `events.mining.natural` to `false` still allows manual starts. Family switches and shared capability limits apply to every entry point.
 
 The [low-health mimic](docs/configuration.md#enable-the-low-health-mimic) saves the player and stages a private death before disconnecting them. Automatic starts are off by default. Use `/horror mimicdeath` at two hearts or less to test it.
 
@@ -89,7 +89,7 @@ A hand-operated door can open on its own and **stay open for everyone**. Closed 
 - A chunk leaving server memory gets one independent 1 in 500 roll. On success, at most one eligible door is saved open. You may discover it when you return. Walking out of view alone does not unload a chunk.
 - An ordinary single or double chest behind you can briefly open. A 1 in 72,000 roll per eligible tick starts a five-second wait. Stay within six blocks and keep the lid clear. Both halves must be behind you at the start and when the lid opens. Turn quickly to catch it before it shuts 1.5 seconds later. Only you see and hear it. Nobody accesses the inventory, changes its real open count or activates redstone.
 
-Natural hauntings respect world age. Nearby openings use your personal break. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls. Flat configs retain the old inheritance rules.
+Natural hauntings respect world age. Nearby openings use your personal break. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls.
 
 ## Fake joins in TAB
 
@@ -111,7 +111,7 @@ Each watcher or starer draws a random eligible player from this world. Other pla
 
 The figure copies a skin, armor and both hands once at spawn. It uses current gear for online players and the selected hotbar slot and equipment from the last player save for offline players. A gear change after spawning has no effect. The figure follows its own gaze and escape behavior. It never copies player actions.
 
-The world remembers names and skin texture properties from joins. Older saves use the server name cache to identify returning players. A missing skin can show a default appearance. Missing or unreadable gear leaves the figure unequipped. The server sends only visual item details to the viewer. It does not send container contents or book pages.
+The world remembers names and skin texture properties from joins. The mod can use the server name cache to identify returning players. A missing skin can show a default appearance. Missing or unreadable gear leaves the figure unequipped. The server sends only visual item details to the viewer. It does not send container contents or book pages.
 
 Every watcher, starer and copy starts behind opaque cover. A single pillar two blocks high can work. The watcher starts walking on its first tick. The whole planned entrance stays at least 20 blocks from your position at spawn.
 
@@ -151,7 +151,7 @@ Stand on a shore or pier and turn away from the water. Run `/horror sound` or `/
 
 The server looks behind you and to either side for a clear path to an exposed surface 4-10 blocks from your ears. It needs two adjacent water source blocks and space above the splash. An isolated irrigation hole, a frozen surface, a solid wall or a submerged listener rules it out. Without a suitable spot the command explains where to stand and a natural attempt consumes no event.
 
-Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction. Use the independent [operator sound list](docs/settings.md#legacy_sound) for `/playScarySound <targets> <radius>`. The default list contains bell resonance, bell ringing and potion breaking.
+Use [splash settings](docs/settings.md#splash) to adjust distance, depth and direction.
 
 ## Personal breaks
 
@@ -177,9 +177,9 @@ On a normal close approach, the miner falls silent (55%), places a private redst
 
 ## Footsteps
 
-Run `/horror steps` on solid ground. The walk starts seven blocks behind you and follows a fixed line, one step every eight ticks. Automatic walks and `/fakeSteps <targets>` use a random nearby path of 4–9 steps, with at least two steps within eight blocks of the listener when planned. The walk ends on its final step.
+Run `/horror steps` on solid ground. The walk starts seven blocks behind you and follows a fixed line, one step every eight ticks. Automatic walks use a random nearby path of 4–9 steps, with at least two steps within eight blocks of the listener when planned. The walk ends on its final step.
 
-Run `/horror sprint` or `/fakeSprint <targets>` for six fast steps. They start eight blocks behind the listener and close to three blocks at [normal sprint speed](https://minecraft.wiki/w/Sprint). Each stride follows the listener’s current position and facing, with a slight change in pitch.
+Run `/horror sprint` or `/horror target <player> sprint` for six fast steps. They start eight blocks behind the listener and close to three blocks at [normal sprint speed](https://minecraft.wiki/w/Sprint). Each stride follows the listener’s current position and facing, with a slight change in pitch.
 
 Both events use the Blocks channel so Presence Footsteps can stay enabled. They search from two blocks above foot level down to six below, skipping columns without a solid surface. Walks use 135% of the surface’s base volume and sprints use 150%. Only the target hears the sounds. Run `/horror stop` to cancel either event. Leaving the world, dying or changing dimensions also ends it.
 
@@ -220,13 +220,13 @@ Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpsc
 
 The server sends temporary text displays only to the viewer. It creates no world entities and changes no blocks. Replacing a flash or running `/horror stop` clears the active displays immediately. Java particle settings have no effect. A local Geyser API enables a smaller pattern of at most 192 displays. Bedrock rendering depends on the bridge. A missing or unavailable API uses the full pattern.
 
-Flashes are silent by default. Under `events.jumpscare.tuning`, set `cueWithMask` to `true` to include the private cave sound when `sound` is enabled. The existing `particles` key controls the visual. Set it to `false` for audio-only scares. Existing files can still contain `overrideLimiter`, which has no effect on displays.
+Flashes are silent by default. Under `events.jumpscare.tuning`, set `cueWithMask` to `true` to include the private cave sound when `sound` is enabled. The existing `particles` key controls the visual. Set it to `false` for audio-only scares.
 
 ## Singleplayer
 
 For the local Prism Launcher 26.3 instance, close Minecraft and run `./tools/install-prism.ps1` from PowerShell. Add `-WhatIf` to preview the change. The script checks the release metadata and SHA-256, installs the current JAR, and removes superseded Night Signals JARs from the same instance, including disabled copies. Matching [archived versions](releases/README.md) remain available outside Prism. The script saves unarchived copies under `build/prism-backups/`.
 
-Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can run the available subcommands with cheats off. Other players must be operators with gamemaster permissions or higher, including for legacy commands.
+Place the JAR in the Fabric instance's mods folder, remove earlier copies of Night Signals and Server-Side Horror from that instance, then fully restart Minecraft. In your own world, run `/horror help` and `/horror jumpscare`. The world owner can run the available subcommands with cheats off. Other players must be operators with gamemaster permissions or higher.
 
 ## Dedicated server
 
@@ -244,12 +244,12 @@ Run `horror help` from the server console or `/horror help` as an in-game operat
 
 Night Signals saves four kinds of information by player UUID in the world's `serversidehorror/player_memory.dat` saved data. There is no continuous movement sampling.
 
-- **Public chat recording is on by default.** Tell players that Night Signals keeps each player's newest 50 public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. Set `privacy.recordChat` to `false` to stop recording. Existing files with an explicit `false` keep that setting. Tell players that any mimic can repeat eligible lines regardless of who wrote them. Only public chat recorded since 0.5.5 is eligible. Earlier history stays separate. Turning recording off also stops use of learned phrases. Use `/resetMessages` to clear recorded chat and the shared pool.
+- **Public chat recording is on by default.** Tell players that Night Signals keeps each player's newest 50 public lines, including repeats. Commands, whispers, team chat and filtered messages are excluded. Set `privacy.recordChat` to `false` to stop recording. Existing files with an explicit `false` keep that setting. Tell players that any mimic can repeat eligible lines regardless of who wrote them. Turning recording off also stops use of learned phrases.
 - **Bed and respawn** track the last verified bed separately from the current personal respawn setting. Clearing that setting leaves the bed memory intact. The mod checks only loaded terrain and never assumes a remembered bed still exists.
 - **Login habits** count joins by weekday and hour in the server's local time and summarize completed session lengths. The save contains no individual login timeline.
 - **Last logout** stores one dimension, exact position and facing, replaced on the next disconnect.
 
-The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. The JVM setting `-Dnightsignals.disableChatHistory=true` disables recording and use of learned lines. See [migration and validation](docs/configuration.md#migration-and-validation). Minecraft's normal logs and configured fictional lines are separate.
+The two location observations use `privacy.rememberLocations`. Login statistics use `privacy.rememberLogins`. Both default to on. Disabling collection preserves previously saved observations. The JVM setting `-Dnightsignals.disableChatHistory=true` disables recording and use of learned lines. See [validation](docs/configuration.md#validation). Minecraft's normal logs and configured fictional lines are separate.
 
 ## Build and test
 
@@ -260,14 +260,13 @@ python tools/test_config.py
 python tools/test_modules.py -v
 python tools/test_release.py -v
 python tools/test_agents.py -v
-python tools/check_reference.py
 python build.py --test
 python build.py --test --fabric-api "/path/to/matching-fabric-api+26.3.jar" --profiles
 ```
 
 The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR for module dependencies, validate the presets and settings reference, then run a separate smoke JAR in isolated GameTest worlds. The server tests exercise concurrent viewers, command permissions, denial paths, movement, weather, real edits, temporary overlays, terrain budgets, persistence, Overworld registry checks, the dungeon template and Backrooms travel. Main logs are `build/test-loader.log` and `build/test-api.log`.
 
-Use `--profiles` to boot separate servers for full and partial flat configs, manual-only presets, a dimension filter, disabled and invalid files, restricted Backrooms routes and standalone Backrooms startup. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `legacy-upgrade` fixture loads the archived 0.4.53 JAR, writes test data and carries its three unmodified save records into the new server. The test checks those records again after writing changes and reopening the files. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
+Use `--profiles` to boot separate servers for the current defaults, a manual-only preset, a dimension filter, disabled and invalid files, restricted Backrooms routes and standalone Backrooms startup. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `save` profile writes current data and reopens it from disk. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
 
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 

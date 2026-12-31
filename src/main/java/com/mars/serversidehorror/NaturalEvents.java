@@ -11,18 +11,16 @@ public final class NaturalEvents {
     static final class Plan {
         private final Settings settings;
         private final boolean graceOver;
-        private final EventId[] ticks, joins, wakes;
+        private final EventId[] ticks, joins;
 
         Plan(Settings settings, String dimension, boolean graceOver) {
             this.settings = settings;
             this.graceOver = graceOver;
             long time = graceOver ? Long.MAX_VALUE : Long.MIN_VALUE;
-            var eligible = ALL.stream().filter(id -> id.trigger == Trigger.TICK || id.trigger == Trigger.JOIN
-                    || id.trigger == Trigger.WAKE).filter(id ->
+            var eligible = ALL.stream().filter(id -> id.trigger == Trigger.TICK || id.trigger == Trigger.JOIN).filter(id ->
                     EventPolicy.blocked(settings, id, NATURAL, dimension, time) == null).toList();
             ticks = eligible.stream().filter(id -> id.trigger == Trigger.TICK).toArray(EventId[]::new);
             joins = eligible.stream().filter(id -> id.trigger == Trigger.JOIN).toArray(EventId[]::new);
-            wakes = eligible.stream().filter(id -> id.trigger == Trigger.WAKE).toArray(EventId[]::new);
         }
 
         boolean matches(Settings current, boolean grace) { return settings == current && graceOver == grace; }
@@ -30,7 +28,6 @@ public final class NaturalEvents {
 
     public static void tick(ServerPlayer player) { EventRuntime.of(player).tick(); }
     public static void join(ServerPlayer player) { roll(EventRuntime.of(player), Trigger.JOIN); }
-    public static void wake(ServerPlayer player) { roll(EventRuntime.of(player), Trigger.WAKE); }
 
     static boolean lowHealth(EventRuntime runtime) {
         var rule = MIMIC_DEATH.rule();
@@ -57,7 +54,6 @@ public final class NaturalEvents {
         var events = switch (trigger) {
             case TICK -> plan.ticks;
             case JOIN -> plan.joins;
-            case WAKE -> plan.wakes;
             default -> throw new IllegalArgumentException("Not a player roll " + trigger);
         };
         for (var id : events) {

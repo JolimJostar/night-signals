@@ -31,12 +31,8 @@ interface Tuning {
             case STARE -> new Stare(r);
             case KNOCKING -> new Knock(r);
             case SPLASH -> new Splash(r);
-            case BREAK_TORCHES, REPLACE_TORCHES -> new Torches(id, r);
-            case LEAVES -> new Leaves(r);
-            case FIRE -> new Fire(r);
             case DUNGEON -> new Dungeon(r);
             case BEDROCK -> new Bedrock(r);
-            case LEGACY_SOUND -> new Sounds(r);
             case LONG_NIGHT -> new Night(r);
             case BACKROOMS -> new Travel(r);
         };
@@ -249,12 +245,11 @@ interface Tuning {
                     r.flag("chat", true), r.flag("announceJoin", true), r.flag("announceLeave", true),
                     id == TAB_JOIN ? r.odds("learnedOneIn", 2) : 0,
                     id == TAB_JOIN ? new Speech(r) : null);
-            if (id == TAB_JOIN) r.odds("replayOneIn", 0); // Legacy setting, ignored.
         }
     }
 
     record Scare(List<Integer> designs, boolean particles, boolean sound, boolean cueWithMask, float volume, float pitch, int stableTicks,
-                 int retryTicks, int timeoutTicks, boolean customPool, boolean overrideLimiter,
+                 int retryTicks, int timeoutTicks, boolean customPool,
                  double maxMovement, double minLookAlignment) implements Tuning {
         static final List<Integer> IDS = List.of(1, 3, 4, 6, 7);
         boolean audible() { return sound && volume > 0 && Settings.current().capabilities.privateSounds(); }
@@ -268,7 +263,7 @@ interface Tuning {
                     r.flag("cueWithMask", false), (float)r.decimal("volume", 1.5, 0, 2),
                     r.pitch("pitch", 1), r.integer("stableTicks", 6, 1, 1200), r.integer("retryTicks", 10, 1, 1200),
                     r.integer("timeoutTicks", 1200, 1, 72000), r.flag("customPool", true),
-                    r.flag("overrideLimiter", true), r.decimal("maxMovement", 0.03, 0, 1),
+                    r.decimal("maxMovement", 0.03, 0, 1),
                     r.decimal("minLookAlignment", 0.99985, 0, 1));
             r.require("timeoutTicks", timeoutTicks >= stableTicks, "must be at least stableTicks");
         }
@@ -289,29 +284,6 @@ interface Tuning {
         }
     }
 
-    record Torches(Range radius, int clusterRadius, int intervalTicks, int manualRadius, int manualHeight,
-                   int manualLimit, boolean drops, float volume, float pitch) implements Tuning {
-        Torches(EventId id, ConfigReader r) {
-            this(new Range(r, "Radius", id == BREAK_TORCHES ? 10 : 30, id == BREAK_TORCHES ? 30 : 60, 0, 128),
-                    r.integer("clusterRadius", 15, 0, 32), r.integer("intervalTicks", 11, 1, 1200),
-                    r.integer("manualRadius", 10, 1, 16), r.integer("manualHeight", 6, 0, 12),
-                    r.integer("manualLimit", 12, 1, 256), id == BREAK_TORCHES && r.flag("drops", true),
-                    id == REPLACE_TORCHES ? r.volume("volume", 1) : 0,
-                    id == REPLACE_TORCHES ? r.pitch("pitch", 0.8) : 1);
-        }
-    }
-
-    record Leaves(Range radius, int manualRadius, int perTick, int maxBlocks) implements Tuning {
-        Leaves(ConfigReader r) {
-            this(new Range(r, "Radius", 30, 100, 0, 128), r.integer("manualRadius", 12, 1, 128),
-                    r.integer("perTick", 32, 1, 256), r.integer("maxBlocks", 8192, 1, 1_000_000));
-        }
-    }
-
-    record Fire(int radius, float volume, float pitch) implements Tuning {
-        Fire(ConfigReader r) { this(r.integer("radius", 8, 1, 32), r.volume("volume", 1), r.pitch("pitch", 1)); }
-    }
-
     record Dungeon(int radius, int floorY, boolean entities, int maxCandidates) implements Tuning {
         Dungeon(ConfigReader r) {
             this(r.integer("radius", 80, 1, 128), r.integer("floorY", -59, -64, 315), r.flag("entities", true),
@@ -321,21 +293,6 @@ interface Tuning {
 
     record Bedrock(int platformY) implements Tuning {
         Bedrock(ConfigReader r) { this(r.integer("platformY", 319, -64, 319)); }
-    }
-
-    record Sounds(List<String> sounds, float volume, float pitch) implements Tuning {
-        @Override public String unavailable(Settings.Capabilities caps) {
-            return sounds.isEmpty() || volume <= 0 ? "Sound list empty or muted." : null;
-        }
-        Sounds(ConfigReader r) {
-            this(library(r), r.volume("volume", 1), r.pitch("pitch", 1));
-        }
-        private static List<String> library(ConfigReader r) {
-            var ids = r.matching("sounds", ConfigLists.SOUNDS, ConfigReader.SOUND, "expected a sound ID");
-            if (!ids.equals(ConfigLists.OLD_DEFAULT_SOUNDS)) return ids;
-            r.resolved.add("sounds", ConfigReader.JSON.toJsonTree(ConfigLists.SOUNDS));
-            return ConfigLists.SOUNDS;
-        }
     }
 
     record Night(int freezeAt, int releaseOneIn, int maxDurationTicks) implements Tuning {

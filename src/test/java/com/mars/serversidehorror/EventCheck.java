@@ -29,7 +29,10 @@ public final class EventCheck {
         try {
             PlayerEvents.of(p).random=RandomSource.create(19);
             StuckDoorCheck.run(p,at,sounds);
-            walks(p,at,sounds);
+            try (var config = new TestSettings()) {
+                config.only("steps").apply();
+                walks(p,at,sounds);
+            }
             mimic(p,at,sounds);
             reveal(p,at,sounds,displays);
             placement(p,at,displays);

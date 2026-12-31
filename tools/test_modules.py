@@ -52,7 +52,7 @@ class Boundaries(unittest.TestCase):
             self.assertTrue(violation(source, target), (source, target))
 
     def test_deny_indirect_dispatch(self):
-        self.assertTrue(violation("CommandRegistry", "PlayerAction"))
+        self.assertTrue(violation("ManualCommands", "PlayerAction"))
         self.assertFalse(violation("EventCatalog$Binding", "PlayerAction"))
         for source in ("PhantomMining", "WatcherSession$Pending", "StepAudio$Sprint", "Profiles"):
             for target in ("EventRuntime", "EventCatalog", "NaturalEvents", "ManualCommands", "EventPacing", "GraceQueue"):

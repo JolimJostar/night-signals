@@ -47,12 +47,12 @@ public final class AppearanceCheck {
             });
             var pool=ProfileStore.of(server);
             var options=EventId.WATCHER.options(WatcherOptions.class);
-            var legacy=new GameProfile(UUID.randomUUID(),"MarsThePlanet_");
+            var excludedProfile=new GameProfile(UUID.randomUUID(),"MarsThePlanet_");
             var excluded=new GameProfile(UUID.randomUUID(),".hErObRiNe");
-            var blocked=List.of(legacy,excluded);
+            var blocked=List.of(excludedProfile,excluded);
             var saved=new ProfileStore(blocked);
-            check(WatcherAppearance.randomSource(blocked,legacy.id(), options, PlayerEvents.random(viewer)).isEmpty(),"skip if even the viewer is excluded");
-            check(WatcherAppearance.randomSource(List.of(legacy,excluded,viewer.getGameProfile()),viewer.getUUID(), options, PlayerEvents.random(viewer))
+            check(WatcherAppearance.randomSource(blocked,excludedProfile.id(), options, PlayerEvents.random(viewer)).isEmpty(),"skip if even the viewer is excluded");
+            check(WatcherAppearance.randomSource(List.of(excludedProfile,excluded,viewer.getGameProfile()),viewer.getUUID(), options, PlayerEvents.random(viewer))
                     .orElseThrow().id().equals(viewer.getUUID()),"eligible viewer fallback");
             for (int i=0;i<16;i++)
                 check(WatcherAppearance.choose(saved,viewer,null,options).orElseThrow().profile().name().equals(other.getScoreboardName()),

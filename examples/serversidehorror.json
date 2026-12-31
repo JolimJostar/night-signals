@@ -3,7 +3,6 @@
   "enabled": true,
   "natural": true,
   "manual": true,
-  "legacyCommands": true,
   "eventWhitelist": [],
   "graceDays": 3,
   "naturalDimensions": {
@@ -80,8 +79,6 @@
     "tab_join": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 720000,
       "worldGrace": true,
@@ -162,8 +159,6 @@
     "watcher": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 120000,
       "worldGrace": true,
@@ -215,8 +210,6 @@
     "starer": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 420000,
       "worldGrace": true,
@@ -240,8 +233,6 @@
         "maxLifetimeTicks": 1200,
         "retries": 3,
         "retryTicks": 80,
-        "manualRetryTicks": 100,
-        "manualAttempts": 0,
         "copyGear": true,
         "copyArmor": true,
         "copyHands": true,
@@ -316,8 +307,6 @@
     "jumpscare": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 1080000,
       "worldGrace": true,
@@ -349,8 +338,6 @@
     "lightning": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 1800000,
       "worldGrace": true,
@@ -369,8 +356,6 @@
     "mining": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 500000,
       "worldGrace": true,
@@ -440,8 +425,6 @@
     "steps": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 500000,
       "worldGrace": true,
@@ -463,8 +446,6 @@
     "sprint": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 500000,
       "worldGrace": true,
@@ -707,8 +688,6 @@
     "long_night": {
       "enabled": true,
       "manual": true,
-      "selfCommand": true,
-      "operatorCommand": true,
       "natural": true,
       "oneIn": 75,
       "worldGrace": true,
@@ -821,21 +800,6 @@
         "doorVolume": 1.0,
         "rememberSites": 4,
         "avoidRepeatTicks": 2400
-      }
-    },
-    "legacy_sound": {
-      "enabled": true,
-      "manual": true,
-      "dimensions": [],
-      "excludedDimensions": [],
-      "tuning": {
-        "sounds": [
-          "minecraft:block.bell.resonate",
-          "minecraft:block.bell.use",
-          "minecraft:entity.splash_potion.break"
-        ],
-        "volume": 1.0,
-        "pitch": 1.0
       }
     },
     "backrooms": {

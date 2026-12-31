@@ -5,7 +5,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,6 @@ public final class SavedDataHorror extends SavedData {
     }
 
     public static final Codec<SavedDataHorror> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.STRING.listOf().optionalFieldOf("player_messages", List.of()).forGetter(SavedDataHorror::getPlayerMessages),
             Codec.BOOL.optionalFieldOf("long_night", false).forGetter(SavedDataHorror::getLongNight),
             Codec.unboundedMap(Codec.STRING, ScareCycle.CODEC).optionalFieldOf("jumpscare_cycles", Map.of())
                     .forGetter(data -> data.cycles),
@@ -36,7 +34,6 @@ public final class SavedDataHorror extends SavedData {
             Constants.SAVED_DATA_HORROR,
             SavedDataHorror::new, CODEC);
 
-    private final List<String> messages;
     private final Map<String, ScareCycle> cycles;
     private final Map<String, Long> doors;
     private final Map<String, GlobalPos> mimicReturns;
@@ -55,11 +52,10 @@ public final class SavedDataHorror extends SavedData {
     long nightStart() { return nightStart; }
     void setNightStart(long value) { nightStart = value; setDirty(); }
 
-    public SavedDataHorror() { this(List.of(), false, Map.of(), -1L, Map.of(), Map.of()); }
-    private SavedDataHorror(List<String> messages, boolean longNight, Map<String, ScareCycle> cycles, long nightStart, Map<String,Long> doors,
+    public SavedDataHorror() { this(false, Map.of(), -1L, Map.of(), Map.of()); }
+    private SavedDataHorror(boolean longNight, Map<String, ScareCycle> cycles, long nightStart, Map<String,Long> doors,
                             Map<String, GlobalPos> mimicReturns) {
         this.mimicReturns = new HashMap<>(mimicReturns);
-        this.messages = new ArrayList<>(messages);
         this.longNight = longNight;
         this.nightStart = nightStart;
         this.cycles = new HashMap<>(cycles);
@@ -77,20 +73,6 @@ public final class SavedDataHorror extends SavedData {
     public void saveCycle(UUID player, ScareCycle cycle) {
         if (!cycle.equals(cycles.put(player.toString(), cycle))) setDirty();
     }
-    public void addMessage(String message) {
-        if (messages.contains(message)) return;
-        int overflow = messages.size() - Settings.current().privacy.historyLimit() + 1;
-        if (overflow > 0) messages.subList(0, overflow).clear();
-        messages.add(message);
-        setDirty();
-    }
-    public void setPlayerMessages(List<String> value) {
-        var copy = List.copyOf(value);
-        messages.clear();
-        messages.addAll(copy);
-        setDirty();
-    }
-    public List<String> getPlayerMessages() { return java.util.Collections.unmodifiableList(messages); }
     public boolean getLongNight() { return longNight; }
     public void setLongNight(boolean value) {
         if (longNight != value) {

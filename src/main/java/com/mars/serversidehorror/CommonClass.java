@@ -8,9 +8,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.Team;
 
 /** Small server-wide primitives. No event implementations or player state live here. */
 public final class CommonClass {
@@ -22,7 +19,6 @@ public final class CommonClass {
         Text.load(file.resolveSibling(Text.FILE));
         if (result.error() == null) {
             Constants.LOG.info("Night Signals loaded {} from {}", ConfigFile.status(), file);
-            for (var note : result.notes()) Constants.LOG.info("{}", note);
         } else Constants.LOG.error("Night Signals events disabled. Check {}. {}", file, result.error());
     }
 
@@ -31,12 +27,6 @@ public final class CommonClass {
         if (!settings.enabled || !settings.privacy.recordChat()) return false;
         String override = System.getProperty("nightsignals.disableChatHistory");
         return override == null || "false".equalsIgnoreCase(override);
-    }
-
-    public static void removeFromNoTags(Scoreboard scoreboard, String name){
-        PlayerTeam team = scoreboard.getPlayersTeam(name);
-        if(team != null && team.getName().equals("ns_hidden") && team.getNameTagVisibility() == Team.Visibility.NEVER)
-            scoreboard.removePlayerFromTeam(name);
     }
 
     static boolean chanceOneIn(int denominator) { return chanceOneIn(worldRandom, denominator); }

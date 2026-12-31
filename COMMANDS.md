@@ -1,8 +1,8 @@
-# Night Signals 0.5.27 · singleplayer and server commands for 26.3
+# Night Signals 0.5.28 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.27.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.28.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
-The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The same check protects legacy aliases. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
+The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
 ## Target one online player
 
@@ -16,7 +16,7 @@ Use `/horror target <player> <event> [arguments]` in game or omit the slash at t
 
 Use the same event arguments and manual switches as the personal commands below. The jumpscare pool is a personal preference. Long night uses one clock for everyone and has no targeted form.
 
-Manual tests skip automatic odds, world grace and personal cooldowns. They still respect the [configuration](docs/configuration.md), including hard disables, capabilities, dimensions and per-event manual switches. For events with both forms, `selfCommand` controls the `/horror` form and `operatorCommand` controls its legacy equivalent. The timings, content and ranges below describe the defaults. Personal effects stay with the viewer. Long night and real world changes affect everyone. [Multiplayer events](README.md#multiplayer-events) covers shared visibility.
+Manual tests skip automatic odds, world grace and personal cooldowns. They still respect the [configuration](docs/configuration.md), including hard disables, capabilities, dimensions and per-event manual switches. The timings, content and ranges below describe the defaults. Personal effects stay with the viewer. Long night and real world changes affect everyone. [Multiplayer events](README.md#multiplayer-events) covers shared visibility.
 
 ## Check a rule
 
@@ -62,7 +62,7 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror knock [door\|window]` | Knock at a closed wooden door or a head-height window 4–12 blocks away. Within 20 seconds, approach within three blocks, aim for 0.75 seconds or open the door to guarantee a private response. Try `/horror target Alex knock window` for another player. |
 | `/horror chest` | Stand within six blocks with an unused ordinary chest behind you. Turn quickly to see its private lid close after 1.5 seconds. |
 | `/horror steps` | Seven [walking steps](README.md#footsteps) approach along a fixed line on flat ground. |
-| `/horror sprint` | Six fast steps approach from eight to three blocks behind you. Turn or move to hear them follow. Use `/fakeSprint <targets>` for other players. |
+| `/horror sprint` | Six fast steps approach from eight to three blocks behind you. Turn or move to hear them follow. Use `/horror target <player> sprint` for other players. |
 | `/horror mimic` | Walk for at least 33 seconds, then stop. Listen for [the mimic](README.md#mimic-footsteps) getting closer as it matches your rhythm, one extra step and a private shriek. |
 | `/horror mining` | Start [phantom mining](README.md#phantom-mining) toward you. Also works as `/horror target Alex mining`. Checks below raised floors and bypasses daylight. The selected player hears the first hit immediately on the Blocks channel. If there is no concealed tunnel, try solid ground or a hillside. |
 | `/horror door` | While out of combat, stand one or two blocks from a closed, unpowered [opaque door](README.md#stuck-doors). Use it within 30 seconds. Aim briefly first on Java. Tap directly on Bedrock. Wait for three heavy blows and click again after 2.1 seconds. |
@@ -87,14 +87,12 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror chain stop` | Cancel only your current [visitor sequence](docs/configuration.md#private-visitor-sequences). The name is optional on all four start commands. |
 | `/horror leave EchoVale` | End this fake visit early without affecting other entries. A real player joining under the same name silently replaces their fake entry. |
 | `/horror visitor` | A configured fake visitor speaks after about three seconds. |
-| `/horror stare` | In development builds, freeze at least three nearby mobs within 32 blocks for 6–12 seconds, even in combat. All players see the same mobs. Following Gaze has a 10% chance. |
-| `/horror stare watcher` | Force Following Gaze once, even with the manual-only preset. Stand near at least three eligible mobs with trees or walls 20–50 blocks behind either shoulder. Both self commands must be enabled. If placement fails, the issuer receives the reason and the mobs look at an empty spot. |
+| `/horror stare` | Freeze at least three nearby mobs within 32 blocks for 6–12 seconds, even in combat. All players see the same mobs. Following Gaze has a 10% chance. |
+| `/horror stare watcher` | Force Following Gaze once, even with the manual-only preset. Stand near at least three eligible mobs with trees or walls 20–50 blocks behind either shoulder. Both manual commands must be enabled. If placement fails, the issuer receives the reason and the mobs look at an empty spot. |
 | `/horror lightning` | Show a harmless bolt at your feet. Nearby players can see and hear it. Under cover the command fails without queuing a strike. |
 | `/horror night` | Pauses the shared Overworld clock at midnight for everyone. Ends naturally or with `/horror stop all`. |
 | `/horror stop` | Clears your active scares and personal grace period. Long night continues. From the server console without a player, this clears all effects. |
 | `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |
-
-The operator command `/spawnFakePlayer` requests a watcher for every online player. Its targeted form is `/spawnFakePlayer <targets> <name> <radius> <hideNametag> [step|pass|peek|door|random]`. For example, `/spawnFakePlayer @s Alex 50 true pass` requests a crossing. The final boolean selects the watcher or visible starer rule. These rules have separate retries, gear, name tags and reveal settings. Only the issuer receives the reports. Invalid names and radii outside the allowed range fail immediately.
 
 ## World edits and hazards
 
@@ -107,19 +105,3 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 | `/horror mimicdeath` | At two hearts or less in survival, stage a private death and **disconnect** after three seconds on Java. Stand on clear ground away from lava and drops. Reconnect to return about ten blocks away with your original items and XP. See [low-health mimic](docs/configuration.md#enable-the-low-health-mimic). |
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
 | `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |
-
-## Operator commands
-
-The operator command `/hitPlayerLightning <targets>` queues the cosmetic strike until each target has open sky or the request expires. Operator commands report the number of accepted targets. See the [event directory](docs/events.md) for each operator command's rule.
-
-| Command | Effect |
-| --- | --- |
-| `/fakeSteps <targets>`, `/fakeSprint <targets>`, `/fakeMining <targets>` | Start a private walk, sprint or mining encounter |
-| `/playScarySound <targets> <radius>` | Play a configured sound near each target |
-| `/particleJumpScare <targets>` | Request a jumpscare for each target |
-| `/setLongNight` | Pause the shared Overworld clock |
-| `/addFakeJoiner <name>` | Add a private TAB guest |
-| `/listFakeJoiner` | List active guests with their UUIDs |
-| `/removeFakeJoiner <uuid>` | Dismiss a listed guest |
-
-The three guest commands apply to your own visitors in game and to all connected players from the console. Public chat recording is on by default. Any TAB mimic can repeat suitable new public messages from the shared pool. Use `/resetMessages` to clear recorded chat and learned lines. See [server settings](README.md#server-administration).

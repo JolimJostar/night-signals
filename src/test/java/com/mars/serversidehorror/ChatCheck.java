@@ -92,7 +92,7 @@ public final class ChatCheck {
             require(feedback(packets, "Наблюдатель") && feedback(packets, "Автоматически")
                     && feedback(packets, "нет такого гостя"), "Russian help, diagnostics and command errors");
             Text.install(Text.parse("""
-                    {"ru":{"greetings":["дарова"],"questions":["где вы?"],"sleep":["спать пора"],"reactions":["ого!"]}}
+                    {"ru":{"greetings":{"single":["дарова"],"group":["дарова"]},"questions":{"single":["где вы?"],"group":["где вы?"]},"sleep":{"single":["спать пора"],"group":["спать пора"]},"reactions":{"single":["ого!"],"group":["ого!"]}}}
                     """));
             manager.setTotalTicks(clock, 6000);
             packets.clear();
@@ -127,7 +127,7 @@ public final class ChatCheck {
             require(speech(packets).equals(List.of("дарова", "спать пора")), "night replaces question");
             commands.execute("horror stop", source);
             Text.install(Text.parse("""
-                    {"language":"en","en":{"greetings":["hello there"],"sleep":[],"reactions":["hmm"]}}
+                    {"language":"en","en":{"greetings":{"single":["hello there"],"group":["hello there"]},"sleep":{"single":[],"group":[]},"reactions":{"single":["hmm"],"group":["hmm"]}}}
                     """));
             packets.clear();
             commands.execute("horror help", source);
@@ -175,7 +175,7 @@ public final class ChatCheck {
             storage.set(PlayerMemory.TYPE, memory);
             config.set("privacy.recordChat", true).set("events.tab_join.tuning.learnedOneIn", 1).apply();
             Text.install(Text.parse("""
-                    {"ru":{"greetings":["общий привет"],"questions":["общий вопрос"],"reactions":["ответ"]}}
+                    {"ru":{"greetings":{"single":["общий привет"],"group":["общий привет"]},"questions":{"single":["общий вопрос"],"group":["общий вопрос"]},"reactions":{"single":["ответ"],"group":["ответ"]}}}
                     """));
             for (String text : List.of("Всем привет!", "ты где?", "вы где", "ложитесь пж", "hello", "hey everyone"))
                 players.broadcastChatMessage(PlayerChatMessage.unsigned(other.getUUID(), text), other, type);
@@ -212,12 +212,12 @@ public final class ChatCheck {
         var viewer = source.getPlayerOrException();
         var players = source.getServer().getPlayerList();
         var commands = source.getServer().getCommands().getDispatcher();
-        var legacy = Text.parse("""
-                {"ru":{"sleep":["го спать","поспи пж","ложитесь пж","давайте скипнем ночь"]}}
-                """).lines().sleep();
-        require(legacy.single().equals(List.of("го спать", "поспи пж"))
-                && legacy.group().equals(List.of("го спать", "ложитесь пж", "давайте скипнем ночь")),
-                "legacy mixed lists keep neutral lines for both audiences");
+        try {
+            Text.parse("""
+                    {"ru":{"sleep":["test"]}}
+                    """);
+            throw new AssertionError("Unexpected ungrouped dialogue");
+        } catch (IllegalArgumentException expected) {}
         var english = Text.parse("{\"language\":\"en\"}").lines();
         require(english.greetings().group().contains("hi everyone") && !english.greetings().single().contains("hi everyone"),
                 "English defaults distinguish groups");

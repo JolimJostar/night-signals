@@ -26,7 +26,7 @@ AREAS = {
     "mimic-death": java("MimicDeath mixin/MimicInputMixin mixin/PlayerSaveAccessor", "MimicDeathCheck"),
     "mimic": java("MimicSteps"),
     "knocking": java("Knocking KnockSites", "KnockingCheck"),
-    "audio": java("PrivateSound StepAudio SoundList WaterSplash", "SplashCheck"),
+    "audio": java("PrivateSound StepAudio WaterSplash", "SplashCheck"),
     "particles": java("Jumpscares ScareMask mixin/DisplayAccessor mixin/TextDisplayAccessor") + ["src/main/resources/night-signals-masks.json"],
     "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
@@ -53,17 +53,17 @@ AREAS = {
                 + ["src/main/resources/META-INF/services/com.mars.serversidehorror.platform.services.IPlatformHelper"],
     "hooks": java("Constants ServersideHorror mixin/ServerPlayerMixin mixin/MinecraftServerMixin "
                   "mixin/PlayerListMixin mixin/ServerLevelMixin") + ["src/main/resources/serversidehorror.mixins.json"],
-    "commands": java("ManualCommands CommandRegistry EventCommands BackroomsCommands mixin/CommandsMixin"),
-    "config": java("Settings ConfigFile ConfigReader LegacyConfig ConfigLists Tuning WatcherOptions",
+    "commands": java("ManualCommands EventCommands BackroomsCommands mixin/CommandsMixin"),
+    "config": java("Settings ConfigFile ConfigReader ConfigLists Tuning WatcherOptions",
                    "ConfigCheck ConfigExamples ConfigReference") + [
         "examples/serversidehorror.json", "examples/manual-only/serversidehorror.json",
         "examples/serversidehorror.schema.json", "docs/settings.md", "docs/events.md", "tools/test_config.py"],
-    "tests": java(tests="EventCheck ModuleCheck IsolationCheck TuningCheck SettingsCheck LoadCheck SaveUpgradeCheck PerformanceCheck TestEvents "
+    "tests": java(tests="EventCheck ModuleCheck IsolationCheck TuningCheck SettingsCheck LoadCheck SaveCheck PerformanceCheck TestEvents "
                         "TestSettings") + ["src/test/java/smoke/Check.java", "src/test/java/smoke/mixin/Launch.java",
                                            "src/test/java/org/geysermc/geyser/api/GeyserApi.java",
                                            "src/test/resources/fabric.mod.json", "src/test/resources/night-tests.mixins.json"],
     "release-tools": ["tools/check_release.py", "tools/test_release.py"],
-    "boundaries": ["tools/check_modules.py", "tools/test_modules.py", "tools/check_reference.py"],
+    "boundaries": ["tools/check_modules.py", "tools/test_modules.py"],
     "docs": ["README.md", "COMMANDS.md", "docs/configuration.md", "docs/event-development.md", "docs/agent-context.md"],
 }
 

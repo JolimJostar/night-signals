@@ -7,8 +7,8 @@ import static com.mars.serversidehorror.EventCause.*;
 
 /** Adapters for the external smoke package. Trigger the same dispatchers as gameplay. */
 public final class TestEvents {
-    public static boolean fakeSteps(ServerPlayer player) { return EventRuntime.of(player).request(STEPS, OPERATOR).accepted(); }
-    static boolean fakeMining(ServerPlayer player) { return EventRuntime.of(player).request(MINING, OPERATOR).accepted(); }
+    public static boolean fakeSteps(ServerPlayer player) { return EventRuntime.of(player).request(STEPS, NATURAL).accepted(); }
+    static boolean fakeMining(ServerPlayer player) { return EventRuntime.of(player).request(MINING, NATURAL).accepted(); }
     public static boolean mining(ServerPlayer p) { return PhantomMining.KEY.of(p).active(); }
     public static int watchers(ServerPlayer p) { return WatcherSession.KEY.of(p).count(); }
     public static Set<ServerPlayer> visitors(ServerPlayer p) { return Visitors.KEY.of(p).entries(); }
@@ -20,8 +20,8 @@ public final class TestEvents {
     }
 
     public static void queue(ServerPlayer p) {
-        EventRuntime.of(p).request(JUMPSCARE, OPERATOR);
-        EventRuntime.of(p).request(LIGHTNING, OPERATOR);
+        EventRuntime.of(p).request(JUMPSCARE, NATURAL);
+        EventRuntime.of(p).request(LIGHTNING, NATURAL);
     }
 
     public static boolean pending(ServerPlayer p) {
