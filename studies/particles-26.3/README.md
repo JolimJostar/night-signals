@@ -14,13 +14,13 @@ The [26.3 method signature](https://aldak0.ru/javadoc/26.3.x/net/minecraft/serve
 
 A private test copy used this one-line change on the server side. The test client set Minimal and the integrated server received Minimal before each scare. We captured each effect in the same test world with the same camera and the same particle counts. See the [test log](java-test.txt).
 
-| Design | Minimal, original | Minimal, forced | Current Geyser events | One per point per wave |
-|---|---|---|---:|---:|
-| 1 Split Mask | [View](minimal-1.png) | [View](forced-1.png) | 2,100 | 38 |
-| 3 Bloodshot | [View](minimal-3.png) | [View](forced-3.png) | 5,137 | 464 |
-| 4 The Wail | [View](minimal-4.png) | [View](forced-4.png) | 4,086 | 362 |
-| 6 The Swarm | [View](minimal-6.png) | [View](forced-6.png) | 3,108 | 261 |
-| 7 The Seam | [View](minimal-7.png) | [View](forced-7.png) | 9,752 | 1,604 |
+| Design | Geyser events in the original test | One per point per wave |
+|---|---:|---:|
+| 1 Split Mask | 2,100 | 38 |
+| 3 Bloodshot | 5,137 | 464 |
+| 4 The Wail | 4,086 | 362 |
+| 6 The Swarm | 3,108 | 261 |
+| 7 The Seam | 9,752 | 1,604 |
 
 ## Bedrock through Geyser
 
