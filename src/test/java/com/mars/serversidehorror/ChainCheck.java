@@ -3,8 +3,10 @@ package com.mars.serversidehorror;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
@@ -23,6 +25,20 @@ public final class ChainCheck {
                 .map(ClientboundSystemChatPacket.class::cast).filter(p -> p.content().getString().contains(text)).count();
     }
 
+    private static List<TranslatableContents> notices(List<Packet<?>> packets, String key) {
+        return packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
+                .map(ClientboundSystemChatPacket.class::cast).filter(p -> !p.overlay())
+                .map(p -> p.content().getContents()).filter(TranslatableContents.class::isInstance)
+                .map(TranslatableContents.class::cast).filter(t -> t.getKey().equals(key)).toList();
+    }
+
+    private static void locale(ServerPlayer viewer, String language) {
+        var info = viewer.clientInformation();
+        viewer.updateOptions(new ClientInformation(language, info.viewDistance(), info.chatVisibility(),
+                info.chatColors(), info.modelCustomisation(), info.mainHand(), info.textFilteringEnabled(),
+                info.allowsListing(), info.particleStatus()));
+    }
+
     private static List<String> chat(List<Packet<?>> packets) {
         return packets.stream().filter(ClientboundDisguisedChatPacket.class::isInstance)
                 .map(ClientboundDisguisedChatPacket.class::cast).map(p -> p.message().getString()).toList();
@@ -33,10 +49,12 @@ public final class ChainCheck {
         var source = first.withEntity(viewer);
         var player = first.getPlayerOrException();
         var lang = Text.language();
+        var client = viewer.clientInformation();
         var previous = viewer.position();
         float yaw = viewer.getYRot(), pitch = viewer.getXRot();
         try (var cfg = new TestSettings()) {
             viewer.snapTo(at, 0, 0);
+            locale(viewer, "ru_ru");
             String tab = "events.tab_join.tuning.";
             cfg.only().set("privacy.resolveTextures", false).set("privacy.recordChat", false)
                     .set(tab + "silentPercent", 100).set(tab + "greetingPercent", 0)
@@ -54,7 +72,8 @@ public final class ChainCheck {
             ticks(70);
             EventCatalog.publicMessage(player, "ку");
             ticks(230);
-            require(chat(packets).isEmpty() && system(packets, "покинул игру") == 2, "silence includes replies and goodbye");
+            require(chat(packets).isEmpty() && notices(packets, "multiplayer.player.joined").size() == 2
+                    && notices(packets, "multiplayer.player.left").size() == 2, "localized silent visits");
             cfg.set(tab + "silentPercent", 0).set(tab + "greetingPercent", 100).apply();
             packets.clear();
             cmd.execute("horror join Cedar 15 silent", source);
@@ -80,21 +99,22 @@ public final class ChainCheck {
             require(cmd.execute("horror chain void Ash", source) == 1, "start void loop");
             require(cmd.execute("horror chain dimension Pine", source) == 0, "no overlapping sequences");
             ticks(799);
-            require(system(packets, "выпал из мира") == 0, "no early void death");
+            require(notices(packets, "death.attack.outOfWorld").isEmpty(), "no early void death");
             ticks(900);
-            long ordinary = system(packets, "Ash выпал из мира");
-            String last = "Ash не захотел жить в том же мире, что и Ash";
-            var notices = packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
+            int ordinary = notices(packets, "death.attack.outOfWorld").size();
+            String last = "Ash didn't want to live in the same world as Ash";
+            var lines = packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
                     .map(ClientboundSystemChatPacket.class::cast).map(p -> p.content().getString()).toList();
-            require(ordinary >= 9 && ordinary <= 14 && system(packets, last) == 1
-                    && notices.lastIndexOf("Ash выпал из мира") + 1 == notices.indexOf(last)
-                    && system(packets, "Ash покинул игру") == 1
+            require(ordinary >= 9 && ordinary <= 14 && notices(packets, "death.attack.outOfWorld.player").size() == 1
+                    && lines.lastIndexOf("Ash fell out of the world") + 1 == lines.indexOf(last)
+                    && system(packets, "Ash left the game") == 1
                     && !part.playing() && part.entries().isEmpty() && chat(packets).isEmpty()
                     && count(packets, ClientboundPlayerInfoRemovePacket.class) == 1, "bounded deaths and one departure");
             packets.clear();
             cmd.execute("horror chain dimension Ash", source);
             ticks(320);
-            require(system(packets, "получил достижение") == 2 && system(packets, "Ash выпал из мира, сражаясь с Ash") == 1
+            require(notices(packets, "chat.type.advancement.task").size() == 2
+                    && system(packets, "Ash выпал из мира, сражаясь с Ash") == 1
                     && count(packets, ClientboundAddEntityPacket.class) == 0 && !part.playing(), "cosmetic dimension trip");
             packets.clear();
             cmd.execute("horror chain last_message Ash", source);
@@ -138,8 +158,8 @@ public final class ChainCheck {
             packets.clear();
             cmd.execute("horror chain void Oak", source);
             int elapsed = 0;
-            while (elapsed++ < 420 && system(packets, "выпал из мира") < 6) ticks(1);
-            require(system(packets, "выпал из мира") == 6 && chat(packets).equals(List.of("ку")), "enter final burst");
+            while (elapsed++ < 420 && notices(packets, "death.attack.outOfWorld").size() < 6) ticks(1);
+            require(notices(packets, "death.attack.outOfWorld").size() == 6 && chat(packets).equals(List.of("ку")), "enter final burst");
             cmd.execute("horror chain stop", source);
             packets.clear();
             ticks(420);
@@ -155,18 +175,33 @@ public final class ChainCheck {
                 NaturalEvents.tick(viewer);
                 require(part.playing() && part.visitor("NaturalTest").isPresent(), "natural dimension story uses offline profile");
                 ticks(320);
-                require(!part.playing() && system(packets, "NaturalTest покинул игру") == 1
+                require(!part.playing() && system(packets, "NaturalTest left the game") == 1
                         && system(packets, "NaturalTest выпал из мира, сражаясь с NaturalTest") == 1,
                         "natural sequence ends without another chain");
             } finally {
                 storage.set(ProfileStore.TYPE, original);
             }
-            Text.install(Text.parse("{\"language\":\"en\"}"));
             packets.clear();
             require(cmd.execute("horror chain dimension .Birch", source) == 1, "named Bedrock visitor");
-            ticks(320);
+            ticks(259);
+            locale(viewer, "en_GB");
+            ticks(61);
             require(system(packets, ".Birch fell out of the world while fighting .Birch") == 1
-                    && count(packets, ClientboundPlayerCombatKillPacket.class) == 0, "English notice preserves both names");
+                    && count(packets, ClientboundPlayerCombatKillPacket.class) == 0, "live English locale on a Russian server");
+            Text.install(Text.parse("{\"language\":\"en\"}"));
+            locale(viewer, "RU-RU");
+            packets.clear();
+            require(cmd.execute("horror target " + viewer.getScoreboardName() + " chain dimension Ash", first) == 1,
+                    "operator starts a sequence for a Russian viewer");
+            ticks(320);
+            require(system(packets, "Ash выпал из мира, сражаясь с Ash") == 1, "target locale overrides issuer and server");
+            locale(viewer, "fr_fr");
+            packets.clear();
+            require(cmd.execute("horror chain dimension Ash", source) == 1, "French visitor sequence");
+            ticks(320);
+            var localized = notices(packets, "death.attack.outOfWorld.player");
+            require(localized.size() == 1 && java.util.Arrays.equals(localized.getFirst().getArgs(), new Object[]{"Ash", "Ash"}),
+                    "other languages get vanilla void combat with both names");
             cmd.execute("horror chain dimension Ash", source);
             ticks(259);
             EventCatalog.realJoin("aSH");
@@ -183,9 +218,11 @@ public final class ChainCheck {
                 for (String cause : List.of("was killed by", "was slain by", "was shot by",
                         "drowned while trying to escape", "hit the ground too hard while trying to escape")) {
                     packets.clear();
-                    require(cmd.execute("horror chain last_message Ash", source) == 1, "English last message");
+                    require(cmd.execute("horror chain last_message Ash", source) == 1, "localized last message");
                     ticks(245);
-                    require(system(packets, "Ash " + cause + " Ash") == 1, "same fake name for " + cause);
+                    require(system(packets, "Ash " + cause + " Ash") == 1
+                            && packets.getLast() instanceof ClientboundSystemChatPacket message
+                            && message.content().getContents() instanceof TranslatableContents, "localized " + cause);
                     cmd.execute("horror chain stop", source);
                 }
             } finally {
@@ -193,8 +230,9 @@ public final class ChainCheck {
             }
             cfg.set("capabilities.visitorMessages", false).apply();
             require(cmd.execute("horror chain void Ash", source) == 0, "global silence blocks sequence");
-            System.out.println("NIGHTCHECK OK four private visitor chains, fake double deaths, silent and normal visits, goodbye and scoped cancellation");
+            System.out.println("NIGHTCHECK OK four private visitor chains, viewer locale, fake double deaths, silent and normal visits, goodbye and scoped cancellation");
         } finally {
+            viewer.updateOptions(client);
             PlayerEvents.stop(player);
             PlayerEvents.stop(viewer);
             viewer.snapTo(previous.x, previous.y, previous.z, yaw, pitch);

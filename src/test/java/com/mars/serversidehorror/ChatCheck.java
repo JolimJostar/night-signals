@@ -7,6 +7,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
@@ -27,6 +28,13 @@ public final class ChatCheck {
     private static boolean feedback(List<Packet<?>> packets, String fragment) {
         return packets.stream().filter(ClientboundSystemChatPacket.class::isInstance)
                 .map(ClientboundSystemChatPacket.class::cast).anyMatch(p -> p.content().getString().contains(fragment));
+    }
+
+    private static boolean joined(List<Packet<?>> packets, String name) {
+        return packets.stream().anyMatch(packet -> packet instanceof ClientboundSystemChatPacket message
+                && message.content().getContents() instanceof TranslatableContents text
+                && text.getKey().equals("multiplayer.player.joined")
+                && text.getArgs().length == 1 && name.equals(text.getArgs()[0]));
     }
 
     public static void run(CommandSourceStack source, ServerPlayer other, List<Packet<?>> packets) throws Exception {
@@ -90,7 +98,7 @@ public final class ChatCheck {
             packets.clear();
             require(commands.execute("horror join Birch 40", source) == 1, "start conversation");
             ticks(59);
-            require(speech(packets).isEmpty() && feedback(packets, "Birch присоединился"), "join before greeting");
+            require(speech(packets).isEmpty() && joined(packets, "Birch"), "localized join before Russian greeting");
             ticks(1);
             require(speech(packets).equals(List.of("дарова")), "one configured greeting");
             players.broadcastChatMessage(msg, other, ChatType.bind(ChatType.MSG_COMMAND_INCOMING, other));
@@ -125,7 +133,7 @@ public final class ChatCheck {
             commands.execute("horror help", source);
             commands.execute("horror join Pine 30", source);
             ticks(240);
-            require(feedback(packets, "Watchers") && feedback(packets, "Pine joined") &&
+            require(feedback(packets, "Watchers") && joined(packets, "Pine") &&
                     speech(packets).equals(List.of("hello there")), "English, custom lines and empty category");
             players.broadcastChatMessage(PlayerChatMessage.unsigned(viewer.getUUID(), "hello"), viewer,
                     ChatType.bind(ChatType.CHAT, viewer));
