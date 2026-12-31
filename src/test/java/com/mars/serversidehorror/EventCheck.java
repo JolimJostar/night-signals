@@ -10,6 +10,9 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import static com.mars.serversidehorror.CommonClass.*;
@@ -21,7 +24,7 @@ public final class EventCheck {
     }
 
     public static void run(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
-                           List<ClientboundAddEntityPacket> displays) {
+                           List<ClientboundAddEntityPacket> displays) throws InterruptedException {
         var saved=PlayerEvents.of(p).random;
         try {
             PlayerEvents.of(p).random=RandomSource.create(19);
@@ -29,6 +32,7 @@ public final class EventCheck {
             walks(p,at,sounds);
             mimic(p,at,sounds);
             reveal(p,at,sounds,displays);
+            placement(p,at,displays);
         } finally {
             if (PlayerEvents.find(p) != null) PlayerEvents.find(p).random = saved;
             p.snapTo(at,0,0);
@@ -280,6 +284,90 @@ public final class EventCheck {
     private static void frame(EventRuntime runtime) {
         runtime.tick();
         PlayerEvents.tick();
+    }
+
+    private static void placement(ServerPlayer p, BlockPos at, List<ClientboundAddEntityPacket> displays)
+            throws InterruptedException {
+        PlayerEvents.stop(p);
+        p.snapTo(at,0,0);
+        var level = p.level();
+        var added = new java.util.ArrayList<BlockPos>();
+        try (var config = new TestSettings()) {
+            config.isolate(JUMPSCARE).apply();
+            PlayerEvents.of(p).random = RandomSource.create(831);
+            var runtime = EventRuntime.of(p);
+            var eye = p.getEyePosition();
+            var heights = new java.util.HashSet<Integer>();
+            var angles = new java.util.HashSet<Integer>();
+            boolean left = false, right = false;
+            for (int n=0; n<40; n++) {
+                displays.clear();
+                var run = runtime.request(EventCatalog.scare(1, Jumpscares.Mode.PERIPHERAL), EventCause.MANUAL);
+                require(run.started() && !displays.isEmpty(), "open peripheral flash");
+                var first = displays.getFirst();
+                double x = first.getX()-eye.x, z = first.getZ()-eye.z;
+                left |= x > 0;
+                right |= x < 0;
+                angles.add((int)Math.round(Math.toDegrees(Math.atan2(Math.abs(x),z))));
+                heights.add((int)Math.round(10*(first.getY()-eye.y)));
+                for (int i=0; i<3; i++) PlayerEvents.tick();
+                require(!run.live(), "peripheral lifetime");
+            }
+            require(left && right && heights.size()>10 && angles.size()>=5
+                    && heights.stream().anyMatch(y -> y<0) && heights.stream().anyMatch(y -> y>7),
+                    "variable edge angles, sides and heights");
+            var main = p.getMainHandItem();
+            var off = p.getOffhandItem();
+            try {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+                p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+                for (int n=0; n<12; n++) {
+                    displays.clear();
+                    var binding = EventCatalog.scare(1, Jumpscares.Mode.PERIPHERAL);
+                    require(runtime.request(binding, EventCause.MANUAL).started(), "held item flash");
+                    var bounds = displays.stream().mapToDouble(ClientboundAddEntityPacket::getY).summaryStatistics();
+                    require(bounds.getCount()>0 && (bounds.getMax()+bounds.getMin())*.5>eye.y,
+                            "keep the center above a held item");
+                    for (int i=0; i<3; i++) PlayerEvents.tick();
+                }
+            } finally {
+                p.setItemInHand(InteractionHand.MAIN_HAND, main);
+                p.setItemInHand(InteractionHand.OFF_HAND, off);
+            }
+            // A canopy at the far end of the open test floor casts the only deep shadow.
+            for (var pos : BlockPos.betweenClosed(at.offset(-10,5,24),at.offset(10,5,44))) {
+                if (!level.isEmptyBlock(pos)) continue;
+                level.setBlock(pos,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                added.add(pos.immutable());
+            }
+            LightningCheck.settleLight(p);
+            int shade = level.getMaxLocalRawBrightness(at.offset(0,1,34));
+            int open = level.getMaxLocalRawBrightness(at.offset(0,1,12));
+            require(shade < open, "canopy lighting "+shade+" vs "+open);
+            displays.clear();
+            var binding = EventCatalog.scare(1, Jumpscares.Mode.DISTANT);
+            require(runtime.request(binding, EventCause.MANUAL).started(), "distant shadow flash");
+            var pixel = displays.getFirst();
+            var chosen = BlockPos.containing(pixel.getX(),pixel.getY(),pixel.getZ());
+            int light = level.getMaxLocalRawBrightness(chosen);
+            require(light<=shade+1 && pixel.getZ()-eye.z>28 && pixel.getZ()-eye.z<=40,
+                    "darkest visible shadow over bright foreground "+chosen+" light "+light+" shade "+shade);
+            require(runtime.scans.rays()<=256 && runtime.scans.used()<=8192, "bounded visibility search");
+            for (int i=0; i<4; i++) PlayerEvents.tick();
+            for (var pos : BlockPos.betweenClosed(at.offset(-9,0,8),at.offset(9,6,8))) {
+                if (!level.isEmptyBlock(pos)) continue;
+                level.setBlock(pos,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
+                added.add(pos.immutable());
+            }
+            displays.clear();
+            require(!runtime.request(binding, EventCause.MANUAL).accepted() && displays.isEmpty(),
+                    "hidden darkness cannot win behind a wall");
+            System.out.println("NIGHTCHECK OK peripheral spread and visible dark canopy light "+light+" vs "+open);
+        } finally {
+            for (var pos : added) level.setBlock(pos,Blocks.AIR.defaultBlockState(),Block.UPDATE_NONE);
+            LightningCheck.settleLight(p);
+            PlayerEvents.stop(p);
+        }
     }
 
     private static void reveal(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,

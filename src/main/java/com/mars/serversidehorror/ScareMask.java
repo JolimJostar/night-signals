@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.*;
@@ -14,6 +15,7 @@ import net.minecraft.network.syncher.SynchedEntityData.DataValue;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -64,28 +66,110 @@ final class ScareMask {
         return new Pattern(List.copyOf(strips), right - left + 1, rows.lastKey() - rows.firstKey() + 1);
     }
 
-    Flash place(ServerPlayer viewer, boolean edge, int side, boolean bedrock) {
+    Flash place(EventRun run, boolean edge, boolean bedrock) {
+        var viewer = run.player;
         var pattern = bedrock ? compact : full;
-        Vec3 eye = viewer.getEyePosition(), look = viewer.getLookAngle().normalize();
+        Vec3 look = viewer.getLookAngle().normalize();
         double yaw = Math.toRadians(viewer.getYRot());
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 up = right.cross(look).normalize();
-        double angle = Math.toRadians(edge ? 42 : 8);
-        double range = edge ? 4.2 : 12;
-        double unit = Math.min((edge ? 1.05 : 3.2) / pattern.width, (edge ? .72 : 1.85) / pattern.height);
-        for (int sign : new int[]{side, -side}) {
-            Vec3 offset = look.scale(range * Math.cos(angle)).add(right.scale(sign * range * Math.sin(angle)))
-                    .add(up.scale(edge ? 1.22 : .16));
-            // A fixed plane faces the initial eye even for steep camera angles.
-            double heading = Math.atan2(-offset.x, offset.z);
-            var across = new Vec3(-Math.cos(heading), 0, -Math.sin(heading));
-            var vertical = across.cross(offset).normalize();
-            var flash = new Flash(pattern, eye.add(offset), across.scale(unit), vertical.scale(unit),
-                    (float)Math.toDegrees(heading) + 180, (float)Math.toDegrees(Math.asin(offset.normalize().y)),
-                    edge ? 2 : 3);
+        if (!edge) return darkest(run, pattern, look, right, up);
+
+        // Pick once per flash in camera space. Mirror blocked positions across the view.
+        var eye = viewer.getEyePosition();
+        int side = run.random.nextBoolean() ? 1 : -1;
+        double angle = Math.toRadians(37 + 6 * run.random.nextDouble());
+        double height = 2.4 * run.random.nextDouble() - 1.2;
+        for (int i = 0; i < 4; i++) {
+            int sign = i % 2 == 0 ? side : -side;
+            // Leave the lower corner clear on the side of a held item.
+            var arm = sign > 0 ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
+            double y = i < 2 ? height : -height;
+            if (!viewer.getItemHeldByArm(arm).isEmpty()) y = .65 + y * .45;
+            var offset = look.scale(4.2 * Math.cos(angle)).add(right.scale(sign * 4.2 * Math.sin(angle)))
+                    .add(up.scale(y));
+            var flash = facing(pattern, eye, offset, true);
             if (flash.clear(viewer, eye)) return flash;
         }
         return null;
+    }
+
+    private record Site(Vec3 offset, int light, boolean backed, double tie) {}
+
+    // The server knows the look vector but not client FOV. Sample a conservative screen rectangle.
+    // The mask plane has radius < 1.86, so its outer pixels also stay within 40 blocks.
+    private static final double FAR = 39.95;
+    private static final double NEAR = 12;
+    private static final int COLUMNS = 13, ROWS = 9, SAMPLES = COLUMNS * ROWS;
+
+    private static Flash darkest(EventRun run, Pattern pattern, Vec3 look, Vec3 right, Vec3 up) {
+        var viewer = run.player;
+        var level = viewer.level();
+        Vec3 eye = viewer.getEyePosition();
+        var sites = new ArrayList<Site>();
+        // Shift the grid slightly so repeated views of the same shadow need not hit the crosshair.
+        double dx = (run.random.nextDouble() - .5) * .10;
+        double dy = (run.random.nextDouble() - .5) * .08;
+        // A coprime stride spreads a partial scan across the view. Reserve four corner rays.
+        int start = run.random.nextInt(SAMPLES);
+        search: for (int i = 0; i < SAMPLES && run.scans.canTrace(5); i++) {
+            int slot = (start + 47 * i) % SAMPLES;
+            int col = slot % COLUMNS - COLUMNS / 2, row = slot / COLUMNS - ROWS / 2;
+            // Keep an exact sightline down narrow corridors. A small tilt at 40 blocks can
+            // otherwise move the whole middle row into the floor or just under a ceiling.
+            Vec3 dir = col == 0 && row == 0 ? look : look.add(right.scale(col * .14 + dx))
+                    .add(up.scale(row * .115 + (row == 0 ? dy * .3 : dy))).normalize();
+            double end = FAR;
+            while (end >= NEAR && !loaded(viewer, eye, eye.add(dir.scale(end)))) end -= 4;
+            if (end < NEAR) continue;
+            run.scans.chargeRay();
+            var hit = level.clip(new ClipContext(eye, eye.add(dir.scale(end)), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, viewer));
+            boolean wall = hit.getType() != HitResult.Type.MISS;
+            double limit = wall ? eye.distanceTo(hit.getLocation()) - .25 : end;
+            for (double d = limit; d >= NEAR; d -= 1) {
+                if (!run.scans.take()) break search;
+                var offset = dir.scale(d);
+                var pos = BlockPos.containing(eye.add(offset));
+                if (level.isOutsideBuildHeight(pos.getY()) || !level.isEmptyBlock(pos)) continue;
+                sites.add(new Site(offset, level.getMaxLocalRawBrightness(pos),
+                        wall && limit - d < 2, run.random.nextDouble()));
+            }
+        }
+        // Darkness wins. At equal light favor a nearby backdrop, then break ties per viewer.
+        sites.sort(Comparator.comparingInt(Site::light).thenComparing(site -> !site.backed)
+                .thenComparingDouble(Site::tie));
+        int checks = 0;
+        for (var site : sites) {
+            if (!run.scans.canTrace(4)) break;
+            var flash = facing(pattern, eye, site.offset, false);
+            if (!flash.fits(run, eye)) continue;
+            if (flash.clear(viewer, eye)) return flash;
+            if (++checks == 4) break; // Cap expensive final silhouette checks in dense cover.
+        }
+        return null;
+    }
+
+    private static Flash facing(Pattern pattern, Vec3 eye, Vec3 offset, boolean edge) {
+        double unit = Math.min((edge ? 1.05 : 3.2) / pattern.width, (edge ? .72 : 1.85) / pattern.height);
+        double heading = Math.atan2(-offset.x, offset.z);
+        var across = new Vec3(-Math.cos(heading), 0, -Math.sin(heading));
+        var vertical = across.cross(offset).normalize();
+        return new Flash(pattern, eye.add(offset), across.scale(unit), vertical.scale(unit),
+                (float)Math.toDegrees(heading) + 180, (float)Math.toDegrees(Math.asin(offset.normalize().y)),
+                edge ? 2 : 3);
+    }
+
+    private static boolean loaded(ServerPlayer viewer, Vec3 eye, Vec3 center) {
+        // Check the entire ray envelope including the mask before any clip or light query.
+        int x0 = (int)Math.floor(Math.min(eye.x, center.x) - 2) >> 4;
+        int x1 = (int)Math.floor(Math.max(eye.x, center.x) + 2) >> 4;
+        int z0 = (int)Math.floor(Math.min(eye.z, center.z) - 2) >> 4;
+        int z1 = (int)Math.floor(Math.max(eye.z, center.z) + 2) >> 4;
+        var chunks = viewer.level().getChunkSource();
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+            if (chunks.getChunkNow(x, z) == null) return false;
+        return true;
     }
 
     record Flash(Pattern pattern, Vec3 center, Vec3 right, Vec3 up, float yaw, float pitch, int ticks) {
@@ -93,16 +177,18 @@ final class ScareMask {
             return center.add(right.scale(x)).add(up.scale(y));
         }
 
+        private boolean fits(EventRun run, Vec3 eye) {
+            for (int i = 0; i < 4; i++) {
+                run.scans.chargeRay();
+                double x = (i % 2 == 0 ? -.5 : .5) * pattern.width;
+                double y = (i < 2 ? -.5 : .5) * pattern.height;
+                if (blocked(run.player, eye, point(x, y))) return false;
+            }
+            return true;
+        }
+
         private boolean clear(ServerPlayer viewer, Vec3 eye) {
-            var level = viewer.level();
-            // Plane radius is below two blocks. Check the whole ray envelope before clipping.
-            int x0 = (int)Math.floor(Math.min(eye.x, center.x) - 2) >> 4;
-            int x1 = (int)Math.floor(Math.max(eye.x, center.x) + 2) >> 4;
-            int z0 = (int)Math.floor(Math.min(eye.z, center.z) - 2) >> 4;
-            int z1 = (int)Math.floor(Math.max(eye.z, center.z) + 2) >> 4;
-            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
-                if (!level.getChunkSource().hasChunk(x, z)) return false;
-            if (blocked(viewer, eye, center)) return false;
+            if (!loaded(viewer, eye, center) || blocked(viewer, eye, center)) return false;
             for (var strip : pattern.strips) {
                 double half = strip.width * .5;
                 for (int i = 0; i <= strip.width; i++) {

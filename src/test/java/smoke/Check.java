@@ -83,8 +83,9 @@ public final class Check {
                     var ids=new java.util.HashSet<Integer>();
                     verify(!displays.isEmpty() && displays.size()<1024 && (!bedrock || displays.size()<=192)
                             && displays.stream().allMatch(d -> ids.add(d.getId()) && player.level().getEntity(d.getId())==null
-                            && (edge ? Math.abs(d.getX()-eye.x)>2 && d.getY()>eye.y+.7 && d.getZ()-eye.z>2.5
-                                : d.getZ()-eye.z>11 && d.getZ()-eye.z<13)),
+                            && (edge ? Math.abs(d.getX()-eye.x)>1.9 && Math.abs(d.getY()-eye.y)<1.6 && d.getZ()-eye.z>2.5
+                                : d.getZ()>eye.z && eye.distanceToSqr(d.getX(),d.getY(),d.getZ())>=143.99
+                                && eye.distanceToSqr(d.getX(),d.getY(),d.getZ())<=1600)),
                             "private world-space display "+id+" "+(edge?"edge":"distant")+" pieces "+displays.size());
                     player.setYRot(95);
                     for (int tick=1;tick<=(edge?2:3);tick++) PlayerEvents.tick();
