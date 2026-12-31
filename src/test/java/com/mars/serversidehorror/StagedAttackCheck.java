@@ -115,6 +115,8 @@ public final class StagedAttackCheck {
             p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
             config.set("events.staged_attack.enabled", false).apply();
             p.doTick();
+            require(weak >= 4 && AttackWave.count(p, 8) >= 4 && AttackWave.count(p, 0) <= 10,
+                    "larger horde even in crowded areas");
             require(fed > weak && AttackWave.count(p, 0) > fed, "saturation and loadout " + weak + "/" + fed + "/" + AttackWave.count(p,0) + " armor " + p.getArmorValue());
             p.getInventory().clearContent();
             p.doTick();
@@ -136,10 +138,11 @@ public final class StagedAttackCheck {
             require(commands.execute("horror target WaveProbe attack", op) == 1, "targeted ambush "
                     + EventRuntime.of(p).lastFailure(STAGED_ATTACK));
             var group = wave(p);
-            require(!group.isEmpty() && group.size() <= 6 && group.stream().allMatch(a ->
+            require(group.size() >= 4 && group.size() <= 10 && group.stream().allMatch(a ->
                     a.getZ() <= p.getZ() && level.getEntity(a.getId()) == a && !a.isNoAi()
                             && a.getTarget() == p && a.isAggressive()), "real flanking mobs target the victim " + group.stream().map(m ->
                     m.getType() + " target=" + (m.getTarget() == p) + " aggro=" + m.isAggressive()).toList());
+            System.out.println("NIGHTCHECK OK flanking horde size " + group.size() + " with three nearby monsters");
             var first = group.getFirst();
             first.setTarget(other.player);
             require(first.getTarget() == p, "no retarget to a bystander");
@@ -197,9 +200,11 @@ public final class StagedAttackCheck {
             for (int i = 0; i < 50 && !p.hasEffect(MobEffects.POISON); i++) tick(p);
             var poison = p.getEffect(MobEffects.POISON);
             require(live.stream().noneMatch(StagedAttackCheck::watching), "no gaze at invisible archer");
-            require(poison != null && poison.getAmplifier() == 1 && poison.getDuration() == 54, "invisible shot delivers Poison II");
-            System.out.println("NIGHTCHECK OK real attack, five hearts and vanilla Poison II ticks " + poison.getDuration());
+            require(poison != null && poison.getAmplifier() == 1 && poison.getDuration() == 100, "invisible shot delivers Poison II");
+            System.out.println("NIGHTCHECK OK real attack, five hearts and five-second Poison II ticks " + poison.getDuration());
             p.setHealth(5);
+            for (int i = 0; i < 60; i++) tick(p);
+            require(!MimicScene.active(p), "allow all three seconds below three hearts");
             tick(p);
             require(MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "low health stages a mimic without saving poison");
             require(live.stream().allMatch(Entity::isRemoved) && wave(p).isEmpty(),
@@ -249,12 +254,17 @@ public final class StagedAttackCheck {
             reset(client, at);
             require(commands.execute(attack, source) == 1, "start threshold");
             p.setHealth(6);
+            for (int i = 0; i < 55; i++) tick(p);
+            require(!MimicScene.active(p), "no instant death at three hearts");
+            p.setHealth(7);
             tick(p);
-            require(!MimicScene.active(p), "exactly three hearts does not bypass archer");
-            p.setHealth(5);
+            p.setHealth(6);
+            for (int i = 0; i < 60; i++) tick(p);
+            require(!MimicScene.active(p), "healing resets the full three seconds");
             tick(p);
             require(MimicScene.active(p) && client.all(ClientboundAddEntityPacket.class).stream()
-                    .noneMatch(a -> a.getType() == ARROW), "below three before shot skips archer");
+                    .noneMatch(a -> a.getType() == ARROW), "exactly three hearts for three full seconds before shot");
+            System.out.println("NIGHTCHECK OK continuous three seconds including exactly three hearts, healing resets");
             reset(client, at);
             WatcherCheck.trunks(p, at, true);
             other.packets.clear();
@@ -288,7 +298,9 @@ public final class StagedAttackCheck {
             var start = new Vec3(arrow.getX(), arrow.getY(), arrow.getZ());
             require(!watchers.isEmpty() && watchers.stream().allMatch(m -> m.isAlive() && watching(m)
                     && m.getTarget() == null && !m.isAggressive() && m.getLookAngle().dot(
-                            start.subtract(m.getEyePosition()).normalize()) > .98), "entire calm horde faces the shooter");
+                            start.subtract(m.getEyePosition()).normalize()) > .98), "entire calm horde faces the shooter " + watchers.stream().map(m ->
+                            m.getType() + " alive=" + m.isAlive() + " watching=" + watching(m) + " dot="
+                                    + m.getLookAngle().dot(start.subtract(m.getEyePosition()).normalize())).toList());
             require(monsters.stream().noneMatch(StagedAttackCheck::watching), "ordinary monsters do not turn");
             require(start.distanceTo(new Vec3(watcher.getX(), watcher.getY(), watcher.getZ())) < 5,
                     "shot comes from cover");
@@ -296,11 +308,17 @@ public final class StagedAttackCheck {
             p.setXRot(0);
             for (int i = 0; i < 9; i++) tick(p);
             require(!MimicScene.active(p), "no mimic while Watcher still visible");
-            for (int i = 0; i < 220 && !MimicScene.active(p); i++) tick(p);
-            require(MimicScene.active(p) && p.getHealth() >= 6
-                    && !client.all(ClientboundPlayerInfoRemovePacket.class).isEmpty(), "noticed Watcher leaves before mimic");
+            for (int i = 0; i < 80; i++) tick(p);
+            require(!MimicScene.active(p) && p.getHealth() > 6 && p.hasEffect(MobEffects.POISON)
+                    && !client.all(ClientboundPlayerInfoRemovePacket.class).isEmpty(), "noticing shooter cannot bypass low health");
             checkRetreat(client, watcher, arrow);
-            require(wave(p).isEmpty(), "Watcher-triggered death clears survivors too");
+            p.setHealth(6);
+            for (int i = 0; i < 50; i++) tick(p);
+            p.removeEffect(MobEffects.POISON);
+            for (int i = 0; i < 10; i++) tick(p);
+            require(!MimicScene.active(p) && EventRuntime.of(p).busy(), "timer survives poison expiry");
+            tick(p);
+            require(MimicScene.active(p) && wave(p).isEmpty(), "low-health death clears survivors after visible shot");
             require(other.all(ClientboundSetEquipmentPacket.class).stream().noneMatch(e -> e.getEntity() == archerId)
                     && other.all(ClientboundAddEntityPacket.class).stream().noneMatch(e -> e.getId() == archerId),
                     "archer remains private");
@@ -311,7 +329,8 @@ public final class StagedAttackCheck {
             for (int i = 0; i < 12; i++) tick(p);
             var unseen = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == PLAYER)
                     .findFirst().orElseThrow();
-            require(idle.stream().allMatch(StagedAttackCheck::watching), "turn as soon as the archer appears");
+            for (var mob : idle) mob.aiStep();
+            require(idle.stream().allMatch(StagedAttackCheck::watching), "keep the gaze even on a delayed first AI tick");
             p.setYRot(180);
             for (int i = 0; i < 110; i++) tick(p);
             var unseenShot = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == ARROW)
@@ -370,7 +389,7 @@ public final class StagedAttackCheck {
             require(monsters.stream().allMatch(Mob::isAlive), "local mobs untouched");
             System.out.println("NIGHTCHECK OK real and mimic deaths discard only the victim's active and released hordes");
             System.out.println("NIGHTCHECK OK melee attack, dodge, cover, strict three-heart threshold");
-            System.out.println("NIGHTCHECK OK staged attack escape, lookout shot, recognition, removal and high-health mimic");
+            System.out.println("NIGHTCHECK OK staged attack escape, visible shooter, no high-health mimic and timer after poison");
         } finally {
             PlayerEvents.stop(p);
             PlayerEvents.stop(other.player);

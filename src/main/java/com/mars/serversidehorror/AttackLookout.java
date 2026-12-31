@@ -8,6 +8,5 @@ interface AttackLookout {
     Vec3 eyes();
     Vec3 firingPoint();
     void releaseBow();
-    boolean noticed();
     void remove();
 }
