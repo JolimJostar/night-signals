@@ -16,6 +16,7 @@
     "LevelChunkMixin",
     "ServerPlayerMixin",
     "SignTextMixin",
+    "PlayerPlacementMixin",
     "MiningActionMixin",
     "BackroomsBlockMixin",
     "BackroomsServerAccess",

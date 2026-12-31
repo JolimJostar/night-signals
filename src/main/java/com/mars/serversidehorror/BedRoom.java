@@ -57,16 +57,12 @@ final class BedRoom {
     private static boolean opening(int n) { return n>=7 && n<=10 || n>=37 && n<=40; }
 
     private static void guide(BackroomsVisit.MazeLevel lobby) {
-        String[] notes = {
-            Text.pick("I got stuck\nhere too.\nI left these\nnotes for you.", "Я тоже здесь\nзастрял.\nОставлю пару\nподсказок."),
-            Text.pick("Each time I\ncome back,\nthe maze\nhas changed.", "Каждый раз,\nкогда я здесь,\nлабиринт уже\nдругой."),
-            Text.pick("Look for\nEXIT signs.\nFollow the\narrows.", "Ищи таблички\n«ВЫХОД».\nИди по\nстрелкам."),
-            Text.pick("Take your gear.\nWhen the last\none leaves,\nit all vanishes.", "Забери вещи.\nКогда уйдёт\nпоследний,\nвсё исчезнет.")
-        };
+        var notes = notes();
+        int[] xs = {20,22,23,25,26,28};
         var state = Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,
                 RotationSegment.convertToSegment(Direction.NORTH));
         for (int i=0; i<notes.length; i++) {
-            var pos = new BlockPos(21+2*i,2,28);
+            var pos = new BlockPos(xs[i],2,28);
             if (!lobby.isEmptyBlock(pos) || !state.canSurvive(lobby,pos) || TravelSafety.occupied(lobby,pos,pos)
                     || !lobby.setBlock(pos,state,Placement.FLAGS)
                     || !(lobby.getBlockEntity(pos) instanceof SignBlockEntity sign)) continue;
@@ -77,8 +73,20 @@ final class BedRoom {
         }
     }
 
+    // Adjacent pairs carry the two longer messages. Each face reads left to right.
+    static String[] notes() {
+        return new String[]{
+            Text.pick("Hi. I hope I\ncan help someone\nbefore I get\nout myself.", "Привет, надеюсь\nсмогу помочь\nкому-то перед\nтем выйду сам"),
+            Text.pick("There's no use\nbreaking or\nbuilding things\nhere.", "Сдесь\nбесполезно\nломать и\nстроить,"),
+            Text.pick("The maze\nchanges\nevery time.\n", "\nлабиринт каждый\nраз меняется\n"),
+            Text.pick("\nI followed\nthe signs\n", "\nЯ следовал за\nтабличками и\n"),
+            Text.pick("and found\nsomething like\na portal.\n", "нашел что-то\nтипо вроде\nпортала\n"),
+            Text.pick("Don't stay in\none place too\nlong. God be\nwith you.", "Не задерживайся\nна одном месте,\nбог в помощь\n")
+        };
+    }
+
     private static SignText note(String note) {
-        var lines = List.of(note.split("\n")).stream().<Component>map(Component::literal).toList();
+        var lines = List.of(note.split("\n",-1)).stream().<Component>map(Component::literal).toList();
         return new SignText(lines,lines,DyeColor.BLACK,false);
     }
 
@@ -145,7 +153,7 @@ final class BedRoom {
             + ".*_(planks|log|wood|stairs|slab|fence|wall|wool|carpet|glass|glass_pane|terracotta|"
             + "concrete|bricks|tiles|sandstone|quartz|quartz_block|stone|cobblestone)");
 
-    private static boolean decorative(BlockState state) {
+    static boolean decorative(BlockState state) {
         if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) return false;
         var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return id.getNamespace().equals("minecraft") && !id.getPath().startsWith("infested_")

@@ -34,7 +34,7 @@ MODULES = {
     "DUNGEON": "DungeonEntry",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
-    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival BackroomsVisit BedRoom",
+    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival BackroomsVisit BedRoom BackroomsArchive LobbyFragments",
     "WATCHER STARER RANDOM_STARER COPY": (
         "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
@@ -47,7 +47,7 @@ CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings T
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
 ADAPTERS = {"ServersideHorror", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents",
-            "mixin.BackroomsBlockMixin", "mixin.BedUseMixin"}
+            "mixin.BackroomsBlockMixin", "mixin.BedUseMixin", "mixin.PlayerPlacementMixin"}
 ACCESSORS = {"mixin.BackroomsServerAccess", "mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
              "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 

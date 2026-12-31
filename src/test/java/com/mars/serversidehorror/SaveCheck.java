@@ -65,7 +65,19 @@ final class SaveCheck {
         SettingsCheck.require(data.enlist(ID, survivor), "associate survivor before save");
         var second = new GameProfile(UUID.randomUUID(), "NextProfile");
         profiles.remember(second);
-        saves.saveAndJoin();
+        var shelf = bed.east(3);
+        SettingsCheck.require(level.isEmptyBlock(shelf) && level.isEmptyBlock(shelf.above()),"empty archive fixture");
+        try {
+            for (var pos : List.of(shelf,shelf.above())) {
+                level.setBlock(pos,net.minecraft.world.level.block.Blocks.BOOKSHELF.defaultBlockState(),Placement.FLAGS);
+                BackroomsArchive.placed(player,pos);
+            }
+            BackroomsArchive.edited(player,blank,edited);
+            saves.saveAndJoin();
+        } finally {
+            for (var pos : List.of(shelf,shelf.above()))
+                level.setBlock(pos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),Placement.FLAGS);
+        }
         var root = server.getWorldPath(LevelResource.ROOT);
         try (var files = Files.walk(root)) {
             var file = files.filter(p -> p.endsWith("serversidehorror/saved_data_horror.dat")).findFirst().orElseThrow();
@@ -86,6 +98,14 @@ final class SaveCheck {
                         && book.messages(ID).getFirst().filtered().equals(List.of("", "Дом", "", "")),
                         "sign edits and filtered lines persist by author");
                 System.out.println("NIGHTCHECK OK sign history reopened from disk");
+                var archive = reopened.get(BackroomsArchive.TYPE);
+                var selection = archive.draw(second.id(),1234,LobbyFragments.EMPTY);
+                SettingsCheck.require(selection.pieces().size()==1 && selection.pieces().getFirst().cells().size()==2
+                        && selection.messages().size()==1 && selection.messages().getFirst().lines().get(1).equals("Твой дом")
+                        && selection.messages().getFirst().filtered().get(1).equals("Дом")
+                        && archive.draw(ID,1234,LobbyFragments.EMPTY).equals(LobbyFragments.EMPTY),
+                        "persisted placements, messages and exclusion");
+                System.out.println("NIGHTCHECK OK Overworld fragments and filtered signs reopened from disk");
                 var remembered = reopened.get(PlayerMemory.TYPE);
                 var record = remembered.get(ID);
                 SettingsCheck.require(remembered.messages(ID).equals(List.of("приветик"))

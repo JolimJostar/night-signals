@@ -31,9 +31,12 @@ final class BackroomsGenerator extends FlatLevelSource {
     final BackroomsLevel level;
     final VanillaBackrooms source;
     private final long seed;
+    private final LobbyFragments fragments;
 
-    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level, VanillaBackrooms source) {
+    BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level, VanillaBackrooms source,
+                       LobbyFragments fragments) {
         super(settings(registries));
+        this.fragments = fragments;
         this.level = level;
         this.seed = seed;
         this.source = source;
@@ -76,7 +79,8 @@ final class BackroomsGenerator extends FlatLevelSource {
             return chunk;
         }
         var pos = new BlockPos.MutableBlockPos();
-        for (var piece : source.plan(level, seed, rx, rz)) {
+        var plan = source.plan(level, seed, rx, rz);
+        for (var piece : plan) {
             int px = rx * side + piece.x(), pz = rz * side + piece.z();
             int width = piece.template().width;
             for (int z = Math.max(z0,pz); z < Math.min(z0+16,pz+width); z++)
@@ -92,6 +96,8 @@ final class BackroomsGenerator extends FlatLevelSource {
                         }
                     }
         }
+        if (level == BackroomsLevel.LOBBY && (rx!=0 || rz!=0) && !plan.getFirst().template().exits)
+            fragments.scatter(chunk,seed,rx,rz);
         return chunk;
     }
 }

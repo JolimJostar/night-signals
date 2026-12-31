@@ -12,7 +12,18 @@ Everyone on the server shares one maze across Levels 0–5 and the boiler room. 
 
 **Take everything you want to keep.** You can build, drop items and store equipment during a visit. When the last player leaves, the server detaches the levels, closes their chunks and deletes that visit's storage, including every block and item left behind. The next visit can start while the old files finish closing. A normal shutdown ends the visit. A crash can leave an unused folder under `night-signals-visits`. The game creates a new folder each time and never reopens an old one.
 
-Four notes from an earlier explorer stand just south of the Level 0 starting point. They explain how the maze changes, point to the exit signs and warn you to take your gear. The notes use the server language.
+Four notes from an earlier explorer stand just south of the Level 0 starting point. Read the six boards from left to right. The two longer messages each fill a pair. The notes describe the changing maze and a possible portal beyond the signs.
+
+### Fragments of the Overworld
+
+Look for pieces of other players’ builds and their handwritten signs throughout Level 0. They are more common in the first ring around spawn. They appear in clear space with a walkable border, outside the start room, bed hall and original exit rooms. A player’s message is a memory, so it might give bad directions.
+
+The first visitor starts the draw. The server excludes that visitor’s own work and chooses up to 16 different fragments and 16 messages. Everyone sees the same selection until the last player leaves. The next visit prefers different material from the previous visit on that server. A single available piece or message can recur in new locations. With no eligible contributors, the rooms stay as they were.
+
+* The server keeps up to 8,192 recent decorative Overworld placements per save. It joins neighboring blocks by the same builder into pieces up to 5 × 4 × 5. Breaking or replacing a block removes its attribution. The copy includes no inventories, commands or block entities.
+* The server remembers up to 512 distinct accepted Overworld sign edits by author and message. Either face can contribute. Copies repeat plain text on both sides and preserve Minecraft’s filtered version. They keep the writer’s language. Changing or removing the original sign does not erase its history.
+* Collection begins with new placements and sign edits. Earlier saves lack the placement author or the sign’s source dimension. Offline contributors can appear. The server reads its own saved records without loading distant builds.
+* Turn off `privacy.rememberLocations` for build fragments, `privacy.recordSigns` for messages or `capabilities.worldEdits` for both. Restart after changing settings. These switches stop collection and display without erasing recorded history.
 
 ### The bed hall
 
