@@ -11,6 +11,8 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,13 +22,23 @@ import static com.mars.serversidehorror.EventCause.*;
 
 final class MazeCheck {
     private static final class View extends ServerGamePacketListenerImpl {
-        int lights, cracks, clears, parts, removed, sounds;
+        int lights, cracks, clears, parts, removed, sounds, masks;
+        double closest = Double.POSITIVE_INFINITY;
         View(ServerPlayer player) {
             super(player.level().getServer(),new Connection(PacketFlow.SERVERBOUND),player,
                     CommonListenerCookie.createInitial(player.getGameProfile(),false));
         }
         @Override public boolean hasClientLoaded() { return true; }
         @Override public void send(Packet<?> packet) {
+            if (packet instanceof ClientboundBundlePacket bundle) {
+                for (var nested : bundle.subPackets()) {
+                    if (nested instanceof ClientboundAddEntityPacket p && p.getType()==EntityTypes.TEXT_DISPLAY) {
+                        masks++;
+                        closest=Math.min(closest, player.getEyePosition().distanceTo(
+                                new net.minecraft.world.phys.Vec3(p.getX(),p.getY(),p.getZ())));
+                    }
+                }
+            }
             if (packet instanceof ClientboundBlockUpdatePacket) lights++;
             if (packet instanceof ClientboundBlockDestructionPacket p) {
                 if (p.getProgress()<0) clears++; else cracks++;
@@ -34,6 +46,36 @@ final class MazeCheck {
             if (packet instanceof ClientboundAddEntityPacket p && p.getType()==EntityTypes.BLOCK_DISPLAY) parts++;
             if (packet instanceof ClientboundRemoveEntitiesPacket) removed++;
             if (packet instanceof ClientboundSoundPacket) sounds++;
+        }
+    }
+
+    // Do not turn the camera to track the entity. A stationary player must see it approach.
+    private static void arrival(ServerPlayer player) {
+        float yaw=player.getYRot(), pitch=player.getXRot();
+        int worst=Integer.MAX_VALUE;
+        try {
+            for(int angle=0;angle<360;angle+=15) {
+                player.setYRot(angle);
+                player.setXRot(0);
+                var shadow=new ShadowPursuit(player);
+                int visible=0;
+                try {
+                    for(int i=0;i<600 && !shadow.tick();i++) {
+                        var chest=shadow.feet.add(0,1.5,0);
+                        var delta=chest.subtract(player.getEyePosition());
+                        if(delta.length()>2 && delta.normalize().dot(player.getLookAngle())>.88
+                                && player.level().clip(new ClipContext(player.getEyePosition(),chest,
+                                ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player)).getType()==HitResult.Type.MISS) visible++;
+                    }
+                    require(shadow.feet.distanceTo(player.position())<1,"failed contact "+angle);
+                } finally { shadow.remove(); }
+                require(visible>=20,"unseen spawn approach at "+angle+", visible ticks "+visible);
+                worst=Math.min(visible,worst);
+            }
+            System.out.println("NIGHTCHECK OK spawn pursuit 24 fixed views, minimum visible ticks "+worst);
+        } finally {
+            player.setYRot(yaw);
+            player.setXRot(pitch);
         }
     }
 
@@ -104,7 +146,14 @@ final class MazeCheck {
             var outcomes=new ArrayList<EventOutcome>();
             runtime.observe(outcomes::add);
             runtime.maze.due=10000;
-            for(int i=0;i<1200;i++) runtime.tick();
+            for(int i=0;i<1199;i++) runtime.tick();
+            require(!room.blackout(),"early distant-only restriction");
+            runtime.tick();
+            require(room.blackout() && !EventCatalog.blackout(b),"blackout scope");
+            PlayerEvents.tick();
+            var forced=runtime.request(EventCatalog.scare(1,Jumpscares.Mode.PERIPHERAL),MANUAL);
+            require(!forced.started() || view.masks>0 && view.closest>=11.9,"peripheral during blackout");
+            outcomes.clear();
             require(view.lights>100 && bystander.lights==0,"blackout isolation");
             runtime.maze.grace=1200;
             for(int i=1200;i<2399;i++) {
@@ -113,6 +162,9 @@ final class MazeCheck {
             }
             require(room.escalated() && room.shadow==null && outcomes.stream().anyMatch(n ->
                     n.id()==JUMPSCARE && n.phase()==EventOutcome.Phase.STARTED),"accelerated masks");
+            require(view.masks>0 && view.closest>=11.9 && bystander.masks==0,"flash range "+view.closest);
+            arrival(a);
+            view.parts=bystander.parts=view.removed=bystander.removed=view.sounds=0;
             var center=a.blockPosition();
             for(var p : BlockPos.betweenClosed(center.offset(-1,0,-1),center.offset(1,2,1))) {
                 if (p.getX()==center.getX() && p.getZ()==center.getZ()) continue;
@@ -123,7 +175,7 @@ final class MazeCheck {
             require(room.age==2400 && room.shadow!=null && view.parts==6 && bystander.parts==6 && view.sounds>0,
                     "shared arrival "+view.parts+"/"+bystander.parts);
             for(int i=0;i<1500 && room.shadow!=null;i++) runtime.tick();
-            require(room.shadow==null && !runtime.has(OVERSTAY) && view.cracks>0 && bystander.cracks>0
+            require(!room.blackout() && room.shadow==null && !runtime.has(OVERSTAY) && view.cracks>0 && bystander.cracks>0
                     && bystander.clears>0 && bystander.removed>0,"breach and cleanup "+view.cracks);
             require(a.getHealth()==health && a.level()==world && a.position().equals(before)
                     && saved.keySet().stream().allMatch(p->world.getBlockState(p).is(Blocks.BEDROCK)),
