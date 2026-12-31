@@ -17,22 +17,15 @@ import org.joml.Vector3f;
 /** A single pose shared by all viewers. Only the displays move, never the simulated contact point. */
 final class Forgotten {
     private enum Joint { BODY, LEFT_LEG, RIGHT_LEG, LEFT_ARM, RIGHT_ARM, HEAD, EYE }
-    // Bottom centers in blocks. The narrow displaced strips are fixed to their parent
-    // joint, so they follow the pose without any independent motion or flicker.
+    // Bottom centers in blocks. The eye sits just in front of the solid head.
     private record Part(Joint joint, double x, double y, double z, double width, double height, double depth) {}
     private static final Part[] PARTS = {
         new Part(Joint.BODY, 0,.94,0, .58,1,.33),
         new Part(Joint.LEFT_LEG, -.145,0,0, .24,.97,.29),
         new Part(Joint.RIGHT_LEG, .145,0,0, .24,.97,.29),
         new Part(Joint.LEFT_ARM, -.38,.77,0, .19,1.14,.23),
-        new Part(Joint.RIGHT_ARM, .38,.77,0, .19,.18,.23),
-        new Part(Joint.RIGHT_ARM, .425,.95,0, .19,.045,.23),
-        new Part(Joint.RIGHT_ARM, .38,.995,0, .19,.915,.23),
-        new Part(Joint.HEAD, 0,1.93,0, .56,.105,.54),
-        new Part(Joint.HEAD, .04,2.035,0, .56,.035,.54),
-        new Part(Joint.HEAD, 0,2.07,0, .56,.23,.54),
-        new Part(Joint.HEAD, -.0625,2.30,0, .56,.06,.54),
-        new Part(Joint.HEAD, 0,2.36,0, .56,.14,.54),
+        new Part(Joint.RIGHT_ARM, .38,.77,0, .19,1.14,.23),
+        new Part(Joint.HEAD, 0,1.93,0, .56,.57,.54),
         new Part(Joint.EYE, -.126,2.173,.28, .042,.042,.025)
     };
     static final int COUNT = PARTS.length;
