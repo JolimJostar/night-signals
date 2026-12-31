@@ -101,26 +101,36 @@ public final class Horde {
         mob.getLookControl().setLookAt(eyes.x, eyes.y, eyes.z, 35, 25);
     }
 
-    // A temporary look goal wins over wandering without setting an attack target or anger.
+    // Measure the viewing area from the victim's position and the camera's horizontal heading.
+    static boolean inView(Mob mob, Vec3 victim, Vec3 forward) {
+        var offset = mob.position().subtract(victim);
+        double depth = offset.dot(forward);
+        double across = offset.x * forward.z - offset.z * forward.x;
+        return depth >= 0 && depth <= 6 && Math.abs(across) < 3
+                && mob.getBoundingBox().maxY > victim.y && mob.getY() < victim.y + 3;
+    }
+
+    public static boolean concealed(ServerPlayer viewer, Monster mob) {
+        return MimicScene.concealed(viewer, mob);
+    }
+
+    // Lock out wandering and face the double. Only survivors in front need to move.
     static final class Gaze extends Goal {
-        private static final double RETREAT_BLOCKS = 4;
-        private static final int RETREAT_TICKS = 40; // Leave the last second for the mimic's stare.
+        private static final int RETREAT_TICKS = 16;
         private final Monster mob;
-        private final Vec3 start, retreat;
+        private final Vec3 victim, forward, retreat;
         private Vec3 eyes;
+        private boolean moving;
         private int age;
 
         Gaze(Monster mob, Vec3 victim, Vec3 forward, Vec3 eyes) {
             this.mob = mob;
             this.eyes = eyes;
-            start = mob.position();
-            var away = start.subtract(victim).multiply(1, 0, 1).normalize();
-            if (away.lengthSqr() < .5) away = forward.scale(-1);
-            // Anyone between the camera and the double also yields to the nearer side.
+            this.victim = victim;
+            this.forward = forward;
             var side = new Vec3(forward.z, 0, -forward.x);
-            double across = start.subtract(victim).dot(side);
-            retreat = away.dot(forward) > 0 && Math.abs(across) < 2
-                    ? away.add(side.scale(Math.copySign(2, across))).normalize() : away;
+            double across = mob.position().subtract(victim).dot(side);
+            retreat = side.scale(Math.copySign(.28, across)).add(forward.scale(.06));
             setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
             mob.getGoalSelector().addGoal(1, this);
         }
@@ -130,20 +140,21 @@ public final class Horde {
         @Override public void start() { mob.getNavigation().stop(); }
         @Override public void tick() {
             face(mob, eyes);
-            if (age >= RETREAT_TICKS || mob.position().subtract(start).dot(retreat) >= RETREAT_BLOCKS || !canStep()) {
+            mob.setXxa(0);
+            mob.setZza(0);
+            if (age >= RETREAT_TICKS || !inView(mob, victim, forward) || !canStep()) {
                 stop();
                 return;
             }
-            // Express the step in local coordinates so the head can keep tracking the moving killer.
-            var forward = Vec3.directionFromRotation(0, mob.getYRot());
-            mob.getMoveControl().strafe((float)retreat.dot(forward),
-                    (float)(retreat.x * forward.z - retreat.z * forward.x));
+            // Travel still applies gravity and collisions. Sidestep independently of the head turn.
+            mob.setDeltaMovement(retreat.x, mob.getDeltaMovement().y, retreat.z);
+            moving = true;
         }
 
         private boolean canStep() {
             var level = (ServerLevel)mob.level();
-            if (!mob.onGround() || retreat.lengthSqr() < .5) return false;
-            var step = retreat.scale(.5);
+            if (!mob.onGround()) return false;
+            var step = retreat.scale(2);
             var pos = BlockPos.containing(mob.position().add(step));
             var box = mob.getBoundingBox().expandTowards(step);
             return CommonClass.loadedArea(level, Mth.floor(box.minX), Mth.floor(box.minZ),
@@ -153,8 +164,12 @@ public final class Horde {
         }
 
         @Override public void stop() {
-            mob.setXxa(0);
-            mob.setZza(0);
+            if (moving) mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+            moving = false;
+        }
+
+        boolean steppingAside(Monster other) {
+            return mob == other && age < RETREAT_TICKS && canStep();
         }
 
         void follow(Vec3 position, int age) {

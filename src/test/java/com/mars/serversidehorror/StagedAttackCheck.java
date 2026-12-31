@@ -371,9 +371,9 @@ public final class StagedAttackCheck {
             System.out.println("NIGHTCHECK OK half-heart floor, saturation, normal bow range and pending arrow cancellation");
             require(!MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "three seconds without a shooter");
             var blocked = live.stream().filter(m -> m != enderman && m != skeleton).findFirst().orElseThrow();
-            enderman.snapTo(at.west(2), -90, 0);
+            enderman.snapTo(at.west(2).north(2), -90, 0);
             skeleton.snapTo(at.south(2), 180, 0);
-            blocked.snapTo(at.north(6), 0, 0);
+            blocked.snapTo(at.south(4).west(), 0, 0);
             for (var actor : java.util.List.of(enderman, skeleton, blocked)) {
                 actor.setDeltaMovement(Vec3.ZERO);
                 actor.setOnGround(true);
@@ -390,7 +390,7 @@ public final class StagedAttackCheck {
             var codec = new VecDeltaCodec();
             var spawn = new Vec3(killer.getX(), killer.getY(), killer.getZ());
             codec.setBase(spawn);
-            var obstacle = at.north(7);
+            var obstacle = at.south(4).west(2);
             var barrierBlock = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
             require(level.isEmptyBlock(obstacle), "clear retreat fixture");
             var initial = enderman.position();
@@ -404,16 +404,19 @@ public final class StagedAttackCheck {
                         actor.tickCount++;
                         actor.aiStep();
                     }
+                    if (i == 5) require(!blocked.broadcastToPlayer(p) && blocked.broadcastToPlayer(other.player)
+                            && skeleton.broadcastToPlayer(p), "only victim loses sight of trapped survivor");
+                    if (i == 15) require(Math.abs(front.x - skeleton.getX()) >= 3
+                            && skeleton.broadcastToPlayer(p), "clear center within 0.8 seconds " + skeleton.position().subtract(front));
                 }
-                var distance = initial.x - enderman.getX();
-                require(distance > 3.5 && distance < 5 && Math.abs(front.x - skeleton.getX()) > 2.5
-                        && skeleton.getZ() > front.z, "step back and clear the camera " + distance + " " + skeleton.position().subtract(front));
+                require(initial.distanceTo(enderman.position()) < .3 && skeleton.getZ() > front.z
+                        && skeleton.broadcastToPlayer(p), "rear stays in place while front moves aside");
                 require(blocked.position().distanceTo(trapped) < .3 && level.getBlockState(obstacle) == barrierBlock,
                         "blocked retreat holds position and leaves wall intact");
             } finally {
                 level.setBlock(obstacle, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
             }
-            System.out.println("NIGHTCHECK OK survivors step back four blocks, clear the camera and respect blocked ground");
+            System.out.println("NIGHTCHECK OK survivors clear six by six view in 16 ticks, private fallback and intact wall");
             for (var move : client.all(ClientboundMoveEntityPacket.PosRot.class))
                 codec.setBase(move.getPositionDelta().decode(codec).endPosition());
             var eyes = codec.getBase().add(0, p.getEyeHeight(), 0);
@@ -428,6 +431,20 @@ public final class StagedAttackCheck {
             require(live.stream().allMatch(Entity::isRemoved) && wave(p).isEmpty(), "alone on disconnect");
             require(MimicDeath.rejoin(p), "saved login return");
             System.out.println("NIGHTCHECK OK horde tracks moving mimic until actual disconnect, no observers");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start interrupted scene");
+            var stalled = wave(p).getFirst();
+            stalled.snapTo(at.south(4), 180, 0);
+            p.setHealth(6);
+            for (int i = 0; i < 61; i++) tick(p);
+            require(MimicScene.active(p), "scene started before camera check");
+            for (int i = 0; i < 16; i++) tick(p);
+            require(!stalled.broadcastToPlayer(p) && stalled.broadcastToPlayer(other.player),
+                    "stationary obstruction hidden only for the victim");
+            require(commands.execute("horror stop", source) == 1 && stalled.broadcastToPlayer(p)
+                    && stalled.isAlive() && !watching(stalled) && !MimicDeath.rejoin(p),
+                    "cancel restores normal visibility without removing the monster");
+            System.out.println("NIGHTCHECK OK interrupted mimic restores private tracking");
             reset(client, at);
             require(commands.execute(attack, source) == 1, "start ranged pressure");
             var shooters = wave(p);
