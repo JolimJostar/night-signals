@@ -23,7 +23,7 @@ import static com.mars.serversidehorror.EventCause.*;
 
 final class MazeCheck {
     private static final class View extends ServerGamePacketListenerImpl {
-        int lights, cracks, clears, parts, removed, sounds, masks, eyes, black, frames;
+        int lights, cracks, clears, parts, removed, sounds, masks, white, black, frames;
         final Set<Integer> displays = new HashSet<>();
         final Map<Integer,net.minecraft.world.phys.Vec3> positions = new HashMap<>();
         double closest = Double.POSITIVE_INFINITY;
@@ -41,7 +41,7 @@ final class MazeCheck {
                     }
                     if (nested instanceof ClientboundSetEntityDataPacket p && displays.contains(p.id())) {
                         for (var item : p.packedItems()) if (item.value() instanceof BlockState state) {
-                            if (state.is(Blocks.CONCRETE.white())) eyes++;
+                            if (state.is(Blocks.CONCRETE.white())) white++;
                             if (state.is(Blocks.CONCRETE.black())) black++;
                         }
                     }
@@ -71,10 +71,18 @@ final class MazeCheck {
 
     // Inspect actual display coordinates at the two extremes of a step.
     private static void glide(ServerPlayer player) {
-        var model=new Forgotten(player.level());
+        glide(new Forgotten(player.level()), new double[][]{
+            {-.100,2.193,.022}, {.107,2.290,.015}, {.096,2.118,.012}
+        });
+        glide(new Forgotten(player.level(),Forgotten.Face.IVORY), new double[][]{{-.078,2.193,.022}});
+        System.out.println("NIGHTCHECK OK Forgotten Cluster and Ivory, 2.5 blocks, rigid glide and stillness at barriers");
+    }
+
+    private static void glide(Forgotten model, double[][] eyes) {
         var ahead=new Vec3(0,0,1);
         var base=new HashMap<Integer,Vec3>();
         var centers=new HashMap<Integer,Double>();
+        int[] strips=new int[eyes.length];
         double top=0;
         for (var packet : model.frame(Vec3.ZERO,ahead,ahead,0,false,true).subPackets()) {
             if (packet instanceof ClientboundAddEntityPacket spawn)
@@ -82,10 +90,24 @@ final class MazeCheck {
             if (packet instanceof ClientboundSetEntityDataPacket meta)
                 for (var item : meta.packedItems()) if (item.value() instanceof org.joml.Vector3fc size) {
                     centers.put(meta.id(),base.get(meta.id()).x+size.x()/2);
-                    top=Math.max(top,base.get(meta.id()).y+size.y());
+                    var origin=base.get(meta.id());
+                    top=Math.max(top,origin.y+size.y());
+                    if (origin.z>.27) {
+                        require(Math.abs(origin.z-.275)<1e-6,"eye detached from face");
+                        for (int i=0;i<eyes.length;i++) {
+                            double[] eye=eyes[i];
+                            if (Math.abs(size.y()-eye[2])<1e-6) {
+                                require(Math.abs(centers.get(meta.id())-eye[0])+size.x()/2<=4.5*eye[2]+1e-6
+                                        && Math.abs(origin.y+size.y()/2-eye[1])<=3.5*eye[2]+1e-6,
+                                        "eye outside its ring");
+                                strips[i]++;
+                            }
+                        }
+                    }
                 }
         }
-        require(base.size()==7 && centers.size()==7,"expected torso, four limbs, solid head and eye");
+        for (int n : strips) require(n==19,"incomplete eye "+n);
+        require(base.size()==6+19*eyes.length && centers.size()==base.size(),"unexpected silhouette");
         require(Math.abs(top-2.5)<1e-6,"Forgotten height "+top);
         for (int direction : new int[]{-1,0,1}) {
             int legs=0, arms=0;
@@ -102,7 +124,6 @@ final class MazeCheck {
             }
             require(legs==2 && arms==2,"missing rigid limbs");
         }
-        System.out.println("NIGHTCHECK OK Forgotten 2.5 blocks, solid head and arms, opposing glide and stillness at barriers");
     }
 
     // Do not turn the camera to track the entity. A stationary player must see it approach.
@@ -223,7 +244,7 @@ final class MazeCheck {
             arrival(a);
             for (var camera : List.of(view,bystander)) {
                 require(camera.displays.isEmpty(),"leaked spawn pursuit");
-                camera.parts=camera.removed=camera.eyes=camera.black=camera.sounds=camera.frames=0;
+                camera.parts=camera.removed=camera.white=camera.black=camera.sounds=camera.frames=0;
                 camera.positions.clear();
             }
             var center=a.blockPosition();
@@ -233,18 +254,18 @@ final class MazeCheck {
                 world.setBlock(p,Blocks.BEDROCK.defaultBlockState(),Block.UPDATE_NONE);
             }
             runtime.tick();
-            require(room.age==2400 && room.shadow!=null && view.parts==Forgotten.COUNT
+            require(room.age==2400 && room.shadow!=null && view.parts==6+3*19
                     && view.displays.equals(bystander.displays) && view.sounds>0
-                    && view.eyes==1 && bystander.eyes==1 && view.black==Forgotten.COUNT-1 && view.black==bystander.black,
+                    && view.white==3*7 && bystander.white==view.white && view.black==6 && view.black==bystander.black,
                     "shared arrival "+view.parts+"/"+bystander.parts);
             for(int i=0;i<1500 && room.shadow!=null;i++) runtime.tick();
             require(!room.blackout() && room.shadow==null && !runtime.has(OVERSTAY) && view.cracks>0 && bystander.cracks>0
                     && bystander.clears>0 && bystander.removed>0,"breach and cleanup "+view.cracks);
             require(view.displays.isEmpty() && bystander.displays.isEmpty()
-                    && view.frames>Forgotten.COUNT && view.frames==bystander.frames
-                    && view.positions.size()==Forgotten.COUNT && view.positions.equals(bystander.positions),
+                    && view.frames>view.parts && view.frames==bystander.frames
+                    && view.positions.size()==view.parts && view.positions.equals(bystander.positions),
                     "Forgotten pose or cleanup differs by viewer");
-            System.out.println("NIGHTCHECK OK Forgotten shared pose, single eye, black silhouette and full removal");
+            System.out.println("NIGHTCHECK OK Forgotten shared pose, three Cluster eyes, black silhouette and full removal");
             require(a.getHealth()==health && a.level()==world && a.position().equals(before)
                     && saved.keySet().stream().allMatch(p->world.getBlockState(p).is(Blocks.BEDROCK)),
                     "pursuit caused harm");
