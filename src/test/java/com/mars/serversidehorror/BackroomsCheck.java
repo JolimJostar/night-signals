@@ -40,12 +40,12 @@ public final class BackroomsCheck {
 
     private static void signs(VanillaBackrooms rooms, boolean russian) {
         String notes = String.join("\n",BedRoom.notes()).replaceAll("\\s+"," ").trim();
-        check(BedRoom.notes().length==7 && java.util.Arrays.stream(BedRoom.notes())
+        check(BedRoom.notes().length==6 && java.util.Arrays.stream(BedRoom.notes())
                 .allMatch(n -> n.split("\n",-1).length==4), "guide length");
         if (russian) check(notes.equals("Привет, надеюсь смогу помочь кому-то перед тем выйду сам "
                 + "Строить базу бесполезно, лабиринт каждый раз меняется "
-                + "Я следовал за табличками и нашел что-то типо вроде портала "
-                + "Не задерживайся на одном месте, бог в помощь Если увидишь факел, иди туда. Я оставлял их по пути."), "guide wording");
+                + "Я следовал за табличками и нашел что-то вроде портала "
+                + "Не задерживайся на одном месте, бог в помощь"), "guide wording");
         var found = new HashSet<String>();
         var designs = new HashSet<String>();
         var fronts = new java.util.HashMap<String, Integer>();
@@ -545,7 +545,8 @@ public final class BackroomsCheck {
                     && lobby.getBlockState(copy.south())==world.getBlockState(foot)
                     && lobby.getBlockState(copy.below()).is(Blocks.OAK_PLANKS)
                     && lobby.getBlockState(copy.east()).is(Blocks.GLASS) && lobby.isEmptyBlock(copy.west()),"bed copy");
-            for (int x : new int[]{20,22,23,25,26,28,30}) {
+            check(!(lobby.getBlockEntity(new BlockPos(30,2,28)) instanceof SignBlockEntity), "unexpected seventh guide board");
+            for (int x : new int[]{20,22,23,25,26,28}) {
                 var sign = lobby.getBlockEntity(new BlockPos(x,2,28));
                 check(sign instanceof net.minecraft.world.level.block.entity.SignBlockEntity note
                         && note.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(false)

@@ -68,7 +68,7 @@ final class BedRoom {
 
     private static void guide(BackroomsVisit.MazeLevel lobby) {
         var notes = notes();
-        int[] xs = {20,22,23,25,26,28,30};
+        int[] xs = {20,22,23,25,26,28};
         var state = Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,
                 RotationSegment.convertToSegment(Direction.NORTH));
         for (int i=0; i<notes.length; i++) {
@@ -76,8 +76,8 @@ final class BedRoom {
             if (!lobby.isEmptyBlock(pos) || !state.canSurvive(lobby,pos) || TravelSafety.occupied(lobby,pos,pos)
                     || !lobby.setBlock(pos,state,Placement.FLAGS)
                     || !(lobby.getBlockEntity(pos) instanceof SignBlockEntity sign)) continue;
-            // Reverse the six main boards when facing south. The torch hint stands alone.
-            sign.setText(note(notes[i==notes.length-1 ? i : notes.length-2-i]), SignTextSlot.FRONT);
+            // Facing south from spawn, east is on the reader's left.
+            sign.setText(note(notes[notes.length-1-i]), SignTextSlot.FRONT);
             sign.setText(note(notes[i]), SignTextSlot.BACK);
             sign.setWaxed(true);
         }
@@ -90,9 +90,8 @@ final class BedRoom {
             Text.pick("There's no use\nbreaking or\nbuilding things\nhere.", "\nСтроить базу\nбесполезно,\n"),
             Text.pick("The maze\nchanges\nevery time.\n", "\nлабиринт каждый\nраз меняется\n"),
             Text.pick("\nI followed\nthe signs\n", "\nЯ следовал за\nтабличками и\n"),
-            Text.pick("and found\nsomething like\na portal.\n", "нашел что-то\nтипо вроде\nпортала\n"),
-            Text.pick("Don't stay in\none place too\nlong. God be\nwith you.", "Не задерживайся\nна одном месте,\nбог в помощь\n"),
-            Text.pick("Follow the\ntorches. I left\nthem along\nthe way.", "Если увидишь\nфакел, иди туда.\nЯ оставлял их\nпо пути.")
+            Text.pick("and found\nsomething like\na portal.\n", "\nнашел что-то\nвроде портала\n"),
+            Text.pick("Don't stay in\none place too\nlong. God be\nwith you.", "Не задерживайся\nна одном месте,\nбог в помощь\n")
         };
     }
 
