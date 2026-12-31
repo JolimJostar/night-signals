@@ -1,5 +1,11 @@
 package com.mars.serversidehorror;
 
+import com.mojang.authlib.GameProfile;
+import java.nio.file.Files;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -19,9 +25,65 @@ import static com.mars.serversidehorror.EventOutcome.Phase.*;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
 public final class ModuleCheck {
+    private static final class Operator extends ServerPlayer {
+        final List<Component> received = new ArrayList<>();
+
+        Operator(ServerLevel level, String name) {
+            super(level.getServer(), level, new GameProfile(UUID.randomUUID(), name), ClientInformation.createDefault());
+        }
+
+        @Override public void sendSystemMessage(Component message) { received.add(message); }
+    }
+
+    private static void feedback(ServerLevel level) throws Exception {
+        var issuer = new Operator(level, "SenderProbe");
+        var recipient = new Operator(level, "AdminProbe");
+        var other = new Operator(level, "OtherOp");
+        var group = List.of(issuer, recipient, other);
+        var players = level.getServer().getPlayerList().getPlayers();
+        var file = Files.createTempFile("night-feedback", ".txt");
+        try {
+            for (var player : group) TestSettings.operator(player, true);
+            players.addAll(group);
+            var source = issuer.createCommandSourceStack();
+            var line = Component.literal("Command feedback probe");
+            source.sendSuccess(() -> line, true);
+            require(group.stream().allMatch(p -> p.received.size() == 1), "vanilla admin copies without local filter");
+            group.forEach(p -> p.received.clear());
+            Files.writeString(file, "AdminProbe\n");
+            CommonClass.loadFeedbackRecipient(file);
+            source.sendSuccess(() -> line, true);
+            require(issuer.received.equals(List.of(line)) && recipient.received.size() == 1
+                    && other.received.isEmpty(), "only sender and exact admin receive feedback");
+            recipient.createCommandSourceStack().sendSuccess(() -> line, true);
+            require(recipient.received.size() == 2 && issuer.received.size() == 1 && other.received.isEmpty(),
+                    "no duplicate when recipient issues command");
+            Files.writeString(file, "adminprobe");
+            CommonClass.loadFeedbackRecipient(file);
+            source.sendSuccess(() -> line, true);
+            require(recipient.received.size() == 2 && issuer.received.size() == 2 && other.received.isEmpty(),
+                    "no case folding or fallback broadcast");
+            players.remove(recipient);
+            TestSettings.operator(recipient, false);
+            players.add(recipient);
+            Files.writeString(file, "AdminProbe");
+            CommonClass.loadFeedbackRecipient(file);
+            source.sendSuccess(() -> line, true);
+            require(recipient.received.size() == 2 && issuer.received.size() == 3 && other.received.isEmpty(),
+                    "filter grants no operator rights");
+            System.out.println("NIGHTCHECK OK admin copies restricted, direct replies intact, exact name and op required");
+        } finally {
+            players.removeAll(group);
+            for (var player : group) TestSettings.operator(player, false);
+            Files.deleteIfExists(file);
+            CommonClass.loadFeedbackRecipient(file);
+        }
+    }
+
     public static void access(CommandSourceStack op, ServerPlayer guest, List<Packet<?>> packets,
                               List<ClientboundSoundPacket> sounds) throws Exception {
         var server = op.getServer();
+        feedback(op.getLevel());
         var commands = server.getCommands().getDispatcher();
         var issuer = op.getPlayerOrException();
         var name = guest.getGameProfile().name();

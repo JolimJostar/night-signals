@@ -48,26 +48,21 @@ public final class NaturalEvents {
     static void roll(EventRuntime runtime, Trigger trigger) {
         var settings = Settings.current();
         if (!settings.enabled || !settings.natural || !EventPolicy.eligible(runtime.player)) return;
-        boolean collecting = !runtime.pacing.available();
-        if (collecting && trigger != Trigger.TICK) return;
         var plan = runtime.plan(settings);
-        var events = switch (trigger) {
-            case TICK -> plan.ticks;
-            case JOIN -> plan.joins;
-            default -> throw new IllegalArgumentException("Not a player roll " + trigger);
-        };
-        for (var id : events) {
-            if (collecting) {
-                // Admission and terrain are checked on delivery. This plan already excludes world grace.
-                if (!runtime.graceQueue.contains(id) && !runtime.coolingDown(id) && !runtime.queued(id)
+        if (trigger == Trigger.JOIN) {
+            // Travel is bound to this login. Never replay a teleport minutes later.
+            for (var id : plan.joins) {
+                if (runtime.conflicts(id, NATURAL) == null
                         && CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn())
-                        && EventCatalog.canCollect(id, runtime.player))
-                    runtime.graceQueue.add(id);
-                continue;
+                        && runtime.request(id, NATURAL).accepted()) return;
             }
-            if (runtime.conflicts(id, NATURAL) != null || !CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn())) continue;
-            var attempt = runtime.request(id, NATURAL);
-            if (attempt.started() || attempt.queued() && id.reservesRoll()) return;
+            return;
+        }
+        // Finish every eligible roll, even when another event won on this very tick.
+        for (var id : plan.ticks) {
+            if (!runtime.graceQueue.contains(id) && !runtime.coolingDown(id)
+                    && CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn()))
+                runtime.graceQueue.add(id);
         }
     }
 }

@@ -23,8 +23,7 @@ final class CosmeticLightning extends SessionPart {
     static boolean request(EventRun run) {
         var part = KEY.of(run.player);
         var options = run.id.options(Tuning.Bolt.class);
-        // Grace retries own their five-second cadence, including the sky check.
-        if (run.cause == EventCause.MANUAL || run.fromGrace) {
+        if (run.manual()) {
             if (!part.ready(options)) return run.fail("Stand under open sky. No strike queued.");
             show(run, options);
             return true;

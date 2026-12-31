@@ -13,12 +13,11 @@ final class EventRun {
     final EventId id;
     final EventCause cause;
     final long sequence;
-    final boolean fromGrace;
     private EventOutcome.Phase phase;
     private String message;
     private boolean started, discovered;
 
-    EventRun(EventRuntime runtime, EventId id, EventCause cause, long sequence, boolean fromGrace) {
+    EventRun(EventRuntime runtime, EventId id, EventCause cause, long sequence) {
         this.runtime = runtime;
         scans = runtime.scans;
         random = runtime.random();
@@ -26,7 +25,6 @@ final class EventRun {
         this.id = id;
         this.cause = cause;
         this.sequence = sequence;
-        this.fromGrace = fromGrace;
     }
 
     EventOutcome.Phase phase() { return phase; }

@@ -6,7 +6,7 @@ import static com.mars.serversidehorror.EventCause.NATURAL;
 /** Successful personal rolls in this player session. Only the front entry owns a retry clock. */
 final class GraceQueue {
     private static final int RETRY_TICKS = 5 * 20;
-    private static final int WINDOW_TICKS = 60 * 60 * 20;
+    private static final int WINDOW_TICKS = 5 * 60 * 20;
     private final LinkedHashSet<EventId> waiting = new LinkedHashSet<>();
     private long deadline, nextAttempt;
     private EventRun pending;
@@ -43,19 +43,25 @@ final class GraceQueue {
         else if (!run.live()) pending = null;
     }
 
+    boolean owns(EventRun run) { return pending == run; }
+
+    // Parts tick before the player scheduler. A delayed effect must not commit on its expiry tick.
+    void beforeParts(long now) {
+        if (pending != null && now >= deadline) pending.expire("Grace queue entry expired.");
+    }
+
     void tick(EventRuntime runtime, long now) {
         while (!empty()) {
             var id = waiting.getFirst();
-            if (deadline == 0) deadline = now + WINDOW_TICKS;
-            if (now >= deadline || runtime.policy(id, NATURAL) != null) {
+            if ((deadline != 0 && now >= deadline) || runtime.policy(id, NATURAL) != null) {
                 if (pending != null) pending.expire("Grace queue entry expired.");
                 advance();
                 continue;
             }
-            if (pending != null || now < nextAttempt) return;
+            if (pending != null || now < nextAttempt || !runtime.pacing.available() || runtime.busy()) return;
+            if (deadline == 0) deadline = now + WINDOW_TICKS;
             nextAttempt = now + RETRY_TICKS;
-            if (runtime.paused()) return;
-            var attempt = runtime.retry(id);
+            var attempt = runtime.request(id, NATURAL);
             if (attempt.started()) advance();
             else if (attempt.queued()) pending = attempt;
             return;

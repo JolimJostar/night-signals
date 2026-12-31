@@ -14,7 +14,7 @@ import static com.mars.serversidehorror.EventId.*;
 import static com.mars.serversidehorror.EventOutcome.Phase.*;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
-/** Advance the actual scheduler in server ticks, including a full hour with an unsuitable first choice. */
+/** Advance the actual scheduler in server ticks, including five minutes with an unsuitable first choice. */
 public final class GraceQueueCheck {
     public static void run(CommandSourceStack op, ServerPlayer viewer, ServerPlayer other, BlockPos at,
                            List<Packet<?>> nearby, List<ClientboundSoundPacket> sounds) throws Exception {
@@ -22,6 +22,10 @@ public final class GraceQueueCheck {
             viewer.snapTo(at, 0, 0);
             nearby.clear();
             sounds.clear();
+            busy(viewer);
+            PlayerEvents.stop(viewer);
+            deadline(viewer, sounds);
+            PlayerEvents.stop(viewer);
             expiry(viewer, other);
             require(!sounds.isEmpty() && nearby.isEmpty(), "only the correct viewer hears the next event, sounds="
                     + sounds.size() + ", nearby=" + nearby.size());
@@ -30,7 +34,7 @@ public final class GraceQueueCheck {
             delayed(viewer, sounds);
             PlayerEvents.stop(viewer);
             policy(op, viewer, other);
-            System.out.println("NIGHTCHECK OK personal FIFO, duplicates, 720 retries, hour expiry, delayed start, isolation and stop");
+            System.out.println("NIGHTCHECK OK personal FIFO, duplicates, 60 attempts, five-minute expiry, delayed start, isolation and stop");
         } finally {
             PlayerEvents.stop(viewer);
             PlayerEvents.stop(other);
@@ -48,6 +52,67 @@ public final class GraceQueueCheck {
         return state.runtime;
     }
 
+    private static void busy(ServerPlayer viewer) {
+        try (var config = new TestSettings()) {
+            var runtime = EventRuntime.of(viewer);
+            var q = runtime.graceQueue;
+            config.only("stare").set("pacing.graceEnabled", false).set("events.stare.oneIn", 1)
+                    .set("events.stare.tuning.minMobs", 64).apply();
+            var notices = new ArrayList<EventOutcome>();
+            runtime.observe(notices::add);
+            runtime.tick();
+            require(q.position(STARE) == 1 && notices.size() == 1 && notices.getFirst().phase() == REJECTED,
+                    "idle roll tries immediately and retains an unsuitable event");
+            config.only("stare", "sprint").set("events.sprint.oneIn", 1).apply();
+            for (int i = 0; i < 99; i++) runtime.tick();
+            require(q.position(SPRINT) == 2 && notices.size() == 1, "fresh rolls join behind failed head");
+            runtime.tick();
+            require(notices.size() == 2 && notices.getLast().id() == STARE, "retry even outside grace");
+            var active = runtime.request(KNOCKING, MANUAL, EventRun::start);
+            require(active.started(), "command starts during retries");
+            config.only("sprint", "mimic").set("events.mimic.oneIn", 1).apply();
+            for (int i = 0; i < 6_001; i++) runtime.tick();
+            require(q.position(SPRINT) == 1 && q.position(MIMIC) == 2 && !runtime.has(SPRINT),
+                    "blocked head removed, live event collects rolls without spending the next window");
+            active.complete();
+            runtime.tick();
+            require(runtime.has(SPRINT) && q.position(MIMIC) == 1, "start in FIFO order after release");
+            config.only("mimic").apply();
+            runtime.tick();
+            require(!runtime.has(MIMIC) && q.position(MIMIC) == 1, "active sprint blocks delivery even without grace");
+            for (int i = 0; i < 20; i++) PlayerEvents.tick();
+            runtime.tick();
+            require(runtime.has(MIMIC) && q.empty(), "next starts once the previous event ends");
+        }
+    }
+
+    private static void deadline(ServerPlayer viewer, List<ClientboundSoundPacket> sounds) {
+        try (var config = new TestSettings()) {
+            var runtime = EventRuntime.of(viewer);
+            var notices = new ArrayList<EventOutcome>();
+            runtime.observe(notices::add);
+            config.only("jumpscare", "sprint").set("events.jumpscare.oneIn", 1).set("events.sprint.oneIn", 1)
+                    .set("events.jumpscare.tuning.particles", false).set("events.jumpscare.tuning.stableTicks", 2)
+                    .set("events.jumpscare.tuning.timeoutTicks", 7_200).apply();
+            runtime.tick();
+            require(runtime.queued(JUMPSCARE) && runtime.graceQueue.position(SPRINT) == 2,
+                    "simultaneous rolls keep catalog order");
+            config.only("jumpscare", "sprint", "mimic").set("events.mimic.oneIn", 1).apply();
+            for (int i = 1; i < 6_000; i++) {
+                if (i < 5_999) viewer.setYRot(i % 2 == 0 ? 0 : 20);
+                PlayerEvents.tick();
+                runtime.tick();
+            }
+            require(runtime.queued(JUMPSCARE) && runtime.graceQueue.position(MIMIC) == 3, "collect during pending search");
+            PlayerEvents.tick();
+            require(notices.getLast().phase() == EXPIRED && sounds.isEmpty(), "expiry beats delivery on tick 6000");
+            runtime.tick();
+            require(runtime.has(SPRINT) && runtime.graceQueue.position(MIMIC) == 1
+                    && !runtime.graceQueue.contains(JUMPSCARE), "no late cue or extra grace at deadline");
+            viewer.setYRot(0);
+        }
+    }
+
     private static void expiry(ServerPlayer viewer, ServerPlayer other) {
         try (var config = new TestSettings()) {
             var runtime = begin(viewer, config);
@@ -63,14 +128,14 @@ public final class GraceQueueCheck {
                     && EventRuntime.of(other).graceQueue.empty(), "FIFO is private and silent in grace");
             NaturalEvents.tick(viewer);
             require(notices.size() == 1 && notices.getFirst().phase() == REJECTED, "immediate attempt on tick 20");
-            for (int t = 1; t < 72_000; t++) NaturalEvents.tick(viewer);
-            require(notices.size() == 720 && !runtime.has(SPRINT), "no fresh roll cuts the line");
+            for (int t = 1; t < 6_000; t++) NaturalEvents.tick(viewer);
+            require(notices.size() == 60 && !runtime.has(SPRINT), "no fresh roll cuts the line");
             for (int i = 0; i < notices.size(); i++) {
                 var n = notices.get(i);
                 require(n.id() == STARE && n.phase() == REJECTED && n.tick() == 20 + i * 100, "exact retry cadence");
             }
             NaturalEvents.tick(viewer);
-            require(notices.getLast().tick() == 72_020 && notices.getLast().id() == SPRINT
+            require(notices.getLast().tick() == 6_020 && notices.getLast().id() == SPRINT
                     && notices.getLast().phase() == STARTED && runtime.pacing.graceTicks() == 20 && q.empty(),
                     "expired head advances immediately, no duplicate entries");
             for (int i = 0; i < 40; i++) PlayerEvents.tick();

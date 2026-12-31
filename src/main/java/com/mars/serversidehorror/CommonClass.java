@@ -1,5 +1,8 @@
 package com.mars.serversidehorror;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,11 +18,35 @@ public final class CommonClass {
 
     public static void init() {
         var file = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("serversidehorror.json");
+        loadFeedbackRecipient(file.resolveSibling("night-signals-admin.txt"));
         var result = ConfigFile.load(file);
         Text.load(file.resolveSibling(Text.FILE));
         if (result.error() == null) {
             Constants.LOG.info("Night Signals loaded {} from {}", ConfigFile.status(), file);
         } else Constants.LOG.error("Night Signals events disabled. Check {}. {}", file, result.error());
+    }
+
+    // Keep operator identity server-local and independent of event settings and command permissions.
+    private static String feedbackRecipient;
+
+    static void loadFeedbackRecipient(Path file) {
+        if (Files.notExists(file)) {
+            feedbackRecipient = null; // No local restriction.
+            return;
+        }
+        feedbackRecipient = ""; // An unreadable or invalid restriction must never widen the audience.
+        try {
+            if (Files.size(file) > 128) throw new IOException("Expected one player name");
+            var name = Files.readString(file).strip();
+            if (!name.matches(ConfigReader.NAME)) throw new IOException("Expected one player name");
+            feedbackRecipient = name;
+        } catch (IOException failure) {
+            Constants.LOG.error("Operator feedback copies suppressed. Check {} and restart.", file, failure);
+        }
+    }
+
+    public static boolean allowAdminCopy(ServerPlayer recipient) {
+        return feedbackRecipient == null || feedbackRecipient.equals(recipient.getGameProfile().name());
     }
 
     public static boolean historyEnabled() {

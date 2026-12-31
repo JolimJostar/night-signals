@@ -53,7 +53,7 @@ AREAS = {
                 + ["src/main/resources/META-INF/services/com.mars.serversidehorror.platform.services.IPlatformHelper"],
     "hooks": java("Constants ServersideHorror mixin/ServerPlayerMixin mixin/MinecraftServerMixin "
                   "mixin/PlayerListMixin mixin/ServerLevelMixin") + ["src/main/resources/serversidehorror.mixins.json"],
-    "commands": java("ManualCommands EventCommands BackroomsCommands mixin/CommandsMixin"),
+    "commands": java("ManualCommands EventCommands BackroomsCommands mixin/CommandsMixin mixin/CommandFeedbackMixin"),
     "config": java("Settings ConfigFile ConfigReader ConfigLists Tuning WatcherOptions",
                    "ConfigCheck ConfigExamples ConfigReference") + [
         "examples/serversidehorror.json", "examples/manual-only/serversidehorror.json",

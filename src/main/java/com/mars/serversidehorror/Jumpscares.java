@@ -262,14 +262,7 @@ public final class Jumpscares extends SessionPart {
         }
         if (design == 0) design = rotation(viewer).draw();
         var candidate = placement(pending, design, Mode.RANDOM);
-        if (candidate == null) {
-            // Keep the steady-look test, but leave retries to the personal queue.
-            if (pending.fromGrace) {
-                pending.expire("No steady clear view.");
-                pending = null;
-            }
-            return; // A blocked view never spends a rotation entry.
-        }
+        if (candidate == null) return; // A blocked view never spends a rotation entry.
         var ready = pending;
         pending = null;
         show(ready, design, candidate);

@@ -130,13 +130,12 @@ final class WatcherSession extends SessionPart {
         boolean attempt() {
             var options = run.id.options(WatcherOptions.class);
             int limit = switch (run.cause) {
-                case NATURAL -> run.fromGrace ? 1 : 1 + options.retries();
+                case NATURAL -> 1 + options.retries();
                 case MANUAL -> run.id == WATCHER ? options.manualAttempts() : 1;
                 default -> 1;
             };
             // Keep immediate command feedback. Automatic work and later retries share a tick cap.
             if ((!run.manual() || attempts > 0) && !ScanBudget.watcher()) {
-                if (run.fromGrace) return run.fail("No suitable conditions.");
                 delay = 1;
                 return true;
             }

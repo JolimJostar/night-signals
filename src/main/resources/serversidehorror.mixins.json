@@ -29,7 +29,7 @@
     "ServerPacksSourceMixin"
   ],
   "client": [],
-  "server": [],
+  "server": ["CommandFeedbackMixin"],
   "injectors": {
     "defaultRequire": 1
   }

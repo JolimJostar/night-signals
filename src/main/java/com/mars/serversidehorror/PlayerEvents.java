@@ -92,6 +92,7 @@ public final class PlayerEvents {
             stop(owner);
             return;
         }
+        runtime.beforeParts();
         // New parts join on the next tick, even if a callback creates one during iteration.
         int size = order.size(), jobs = terrain.size();
         for (int i = 0; i < size && !closed; i++) order.get(i).tick();
