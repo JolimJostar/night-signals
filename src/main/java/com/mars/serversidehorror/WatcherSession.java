@@ -4,11 +4,8 @@ import java.util.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.Team;
 
 import static com.mars.serversidehorror.EventId.*;
 
@@ -184,22 +181,14 @@ final class WatcherSession extends SessionPart {
         watcher.reveal = new WatcherReveal(owner, plan, options);
         search.remember(plan, owner.level().getGameTime(), options);
         if (hide) {
-            var board = new Scoreboard();
-            var team = board.addPlayerTeam("ns" + fake.getId());
-            team.setNameTagVisibility(Team.Visibility.NEVER);
-            board.addPlayerToTeam(fake.getScoreboardName(), team);
-            watcher.team = team;
-            owner.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true));
+            watcher.hideName(owner, fake);
         }
     }
 
     int count() { return watchers.size(); }
 
     private void remove(ServerPlayer fake, Active active) {
-        owner.connection.send(new ClientboundRemoveEntitiesPacket(fake.getId()));
-        owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
-        if (active.watcher.team != null)
-            owner.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(active.watcher.team));
+        active.watcher.remove(owner, fake);
     }
 
     @Override void tick() {

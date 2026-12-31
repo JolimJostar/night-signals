@@ -37,7 +37,7 @@ import static com.mars.serversidehorror.EventId.MIMIC_DEATH;
 import static com.mars.serversidehorror.SettingsCheck.require;
 
 public final class MimicDeathCheck {
-    private static final class Capture extends ServerGamePacketListenerImpl {
+    static final class Capture extends ServerGamePacketListenerImpl {
         final List<Packet<?>> packets = new ArrayList<>();
         Component reason;
         Capture(ServerLevel level, GameProfile profile) {
@@ -45,6 +45,7 @@ public final class MimicDeathCheck {
                     new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault()),
                     CommonListenerCookie.createInitial(profile, false));
         }
+        @Override public boolean hasClientLoaded() { return true; }
         @Override public void send(Packet<?> packet) { packets.add(packet); }
         @Override public void disconnect(Component message) { reason = message; }
         <T> List<T> all(Class<T> type) {
@@ -89,7 +90,7 @@ public final class MimicDeathCheck {
         ticks(player, 20);
         require(rolls.attempts == 0, "fresh two-second timer after recovery");
         ticks(player, 1);
-        require(rolls.attempts == 1 && !MimicDeath.active(player), "partial healing counts, roll on tick 41");
+        require(rolls.attempts == 1 && !MimicScene.active(player), "partial healing counts, roll on tick 41");
         player.setHealth(1);
         ticks(player, 240);
         require(rolls.attempts == 1, "no reroll while low or after further injury");
@@ -100,7 +101,7 @@ public final class MimicDeathCheck {
         ticks(player, 20);
         require(rolls.attempts == 1, "one second exactly");
         ticks(player, 1);
-        require(rolls.attempts == 2 && !MimicDeath.active(player), "roll on tick 21");
+        require(rolls.attempts == 2 && !MimicScene.active(player), "roll on tick 21");
         player.setHealth(7);
         ticks(player, 1);
         player.setHealth(4);
@@ -111,7 +112,7 @@ public final class MimicDeathCheck {
         require(rolls.attempts == 2, "wait for knockback to end");
         player.setOnGround(true);
         ticks(player, 1);
-        require(rolls.attempts == 3 && MimicDeath.active(player), "third roll succeeds on landing");
+        require(rolls.attempts == 3 && MimicScene.active(player), "third roll succeeds on landing");
         System.out.println("NIGHTCHECK OK mimic death 5% after 3, 2, 1 seconds, one roll per episode");
     }
 
@@ -197,11 +198,11 @@ public final class MimicDeathCheck {
             witness.player.snapTo(at.west(2), 0, 0);
             var probe = new ItemEntity(level, p.getX() + 1.40, p.getY(), p.getZ(),
                     new ItemStack(Items.GOLD_INGOT), 0, 0, 0);
-            require(MimicDeath.withinReach(p, probe), "overlap at the edge of vanilla pickup reach");
+            require(MimicScene.withinReach(p, probe), "overlap at the edge of vanilla pickup reach");
             probe.setPos(p.getX() + 1.45, p.getY(), p.getZ());
-            require(!MimicDeath.withinReach(p, probe), "outside vanilla pickup reach");
+            require(!MimicScene.withinReach(p, probe), "outside vanilla pickup reach");
             probe.setPos(p.getX(), p.getY() - 1, p.getZ());
-            require(!MimicDeath.withinReach(p, probe), "no pickup one block below");
+            require(!MimicScene.withinReach(p, probe), "no pickup one block below");
             var command = "horror mimicdeath";
             config.isolate(MIMIC_DEATH).set("graceDays", -1).apply();
             require(commands.execute(command, source) == 0, "healthy rejected");
@@ -216,10 +217,10 @@ public final class MimicDeathCheck {
             require(commands.execute(command, source) == 0, "void column");
             for (int i=1;i<=3;i++) level.setBlock(edge.below(i), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
             client.packets.clear();
-            require(commands.execute(command, source) == 1 && MimicDeath.active(p), "forced mimic " + EventRuntime.of(p).lastFailure(MIMIC_DEATH) + " at " + p.position() + " ground " + p.onGround());
+            require(commands.execute(command, source) == 1 && MimicScene.active(p), "forced mimic " + EventRuntime.of(p).lastFailure(MIMIC_DEATH) + " at " + p.position() + " ground " + p.onGround());
             for (int i = 0; i < 59; i++) PlayerEvents.tick();
             checkRun(client, 0);
-            require(commands.execute("horror stop", source) == 1 && !MimicDeath.active(p)
+            require(commands.execute("horror stop", source) == 1 && !MimicScene.active(p)
                     && !MimicDeath.rejoin(p) && client.all(ClientboundContainerClosePacket.class).size()==1
                     && client.all(ClientboundPlayerInfoRemovePacket.class).size()==1, "stop dismisses death and cancels return");
             witness.packets.clear();
@@ -234,7 +235,7 @@ public final class MimicDeathCheck {
                 require(start.x > p.getX() + 2 && start.z <= p.getZ(), "only clear side selected");
                 level.setBlock(at.east(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
                 for (int i = 0; i < 6; i++) PlayerEvents.tick();
-                require(!MimicDeath.active(p) && !MimicDeath.rejoin(p) && client.reason == null
+                require(!MimicScene.active(p) && !MimicDeath.rejoin(p) && client.reason == null
                         && client.all(ClientboundPlayerInfoRemovePacket.class).size() == 1
                         && level.getBlockState(at.east(2)).is(Blocks.STONE), "new obstacle cancels cleanly");
             } finally {
@@ -290,7 +291,7 @@ public final class MimicDeathCheck {
             var rng = RandomSource.create(976);
             PlayerEvents.of(p).random = rng;
             for (int i=0;i<60;i++) {
-                var weapon = MimicDeath.weapon(List.of(new ItemStack(Items.NETHERITE_AXE)), rng);
+                var weapon = MimicScene.weapon(List.of(new ItemStack(Items.NETHERITE_AXE)), rng);
                 require(!weapon.is(Items.NETHERITE_AXE) && !weapon.is(Items.NETHERITE_SWORD)
                         && (weapon.is(Items.BOW) || weapon.is(net.minecraft.tags.ItemTags.SWORDS)
                         || weapon.is(net.minecraft.tags.ItemTags.AXES)), "fallback weapon");
@@ -300,7 +301,7 @@ public final class MimicDeathCheck {
             lowHealth(p);
             require(client.all(ClientboundSoundPacket.class).stream().map(x -> x.getSound().value()).toList()
                     .equals(List.of(SoundEvents.PLAYER_ATTACK_SWEEP, SoundEvents.PLAYER_DEATH)), "sword sweep before death");
-            require(MimicDeath.active(p) && client.all(ClientboundPlayerCombatKillPacket.class).size()==1,
+            require(MimicScene.active(p) && client.all(ClientboundPlayerCombatKillPacket.class).size()==1,
                     "one natural threshold crossing");
             var text = client.all(ClientboundPlayerCombatKillPacket.class).getFirst().message().getString();
             require(text.contains("Last Light") && text.indexOf(profile.name()) != text.lastIndexOf(profile.name()),
@@ -320,7 +321,7 @@ public final class MimicDeathCheck {
                             ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
                     client.handleSetCarriedItem(new ServerboundSetCarriedItemPacket(3));
                 }
-                require(client.reason == null && client.player==p && MimicDeath.active(p), "no early respawn or kick");
+                require(client.reason == null && client.player==p && MimicScene.active(p), "no early respawn or kick");
             }
             checkRun(client, 4);
             PlayerEvents.tick();

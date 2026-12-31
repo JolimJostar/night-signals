@@ -43,6 +43,7 @@ public final class EventCatalog {
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case SPRINT -> SprintSteps::request;
+            case STAGED_ATTACK -> run -> StagedAttack.request(run, Apparitions::lookout);
             case MIMIC_DEATH -> MimicDeath::request;
             case MIMIC -> MimicSteps::request;
             case KNOCKING -> run -> Knocking.request(run, Knocking.Source.ANY);
@@ -112,7 +113,7 @@ public final class EventCatalog {
     static final Binding NEXT_ROOM = new Binding(BACKROOMS, Backrooms::nextRoom);
     static final Binding NIGHT_REACTION = new Binding(LONG_NIGHT, run -> true);
 
-    public static boolean mimicScene(ServerPlayer player) { return MimicDeath.active(player); }
+    public static boolean mimicScene(ServerPlayer player) { return MimicScene.active(player); }
 
     public static boolean returnFromMimic(ServerPlayer player) { return MimicDeath.rejoin(player); }
 
@@ -132,6 +133,8 @@ public final class EventCatalog {
         if (EventPolicy.eligible(player) && EventPolicy.blocked(Settings.current(), STUCK_DOOR, EventCause.NATURAL,
                 player.level().dimension().identifier().toString(), Long.MAX_VALUE) == null) StuckDoor.KEY.of(player);
     }
+
+    public static void hitAttacker(ServerPlayer player, int id) { StagedAttack.hit(player, id); }
 
     public static void doorTarget(ServerPlayer player, int id, boolean attack) {
         var door = StuckDoor.KEY.find(player);

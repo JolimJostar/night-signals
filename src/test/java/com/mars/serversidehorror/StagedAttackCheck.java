@@ -1,0 +1,205 @@
+package com.mars.serversidehorror;
+
+import com.mojang.authlib.GameProfile;
+import java.util.ArrayList;
+import java.util.UUID;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+import static com.mars.serversidehorror.EventId.STAGED_ATTACK;
+import static com.mars.serversidehorror.SettingsCheck.require;
+import static net.minecraft.world.entity.EntityTypes.*;
+
+public final class StagedAttackCheck {
+    private static void reset(MimicDeathCheck.Capture client, BlockPos at) {
+        var p = client.player;
+        PlayerEvents.stop(p);
+        p.snapTo(at, 0, 0);
+        p.setOnGround(true);
+        p.setHealth(20);
+        p.setInvulnerableTime(0);
+        p.damageCooldownTime = 0;
+        p.removeEffect(MobEffects.POISON);
+        p.setDeltaMovement(Vec3.ZERO);
+        client.reason = null;
+        client.packets.clear();
+        ScanBudget.beginTick();
+        PlayerEvents.of(p).random = RandomSource.create(891);
+    }
+
+    private static void tick(ServerPlayer p) {
+        PlayerEvents.tick();
+        if (p.damageCooldownTime > 0) p.damageCooldownTime--;
+    }
+
+    public static void run(CommandSourceStack op, BlockPos at) throws Exception {
+        var level = op.getLevel();
+        var server = level.getServer();
+        var oldDifficulty = level.getDifficulty();
+        var players = server.getPlayerList().getPlayers();
+        var client = new MimicDeathCheck.Capture(level, new GameProfile(UUID.randomUUID(), "WaveProbe"));
+        var other = new MimicDeathCheck.Capture(level, new GameProfile(UUID.randomUUID(), "Bystander"));
+        var p = client.player;
+        var commands = server.getCommands().getDispatcher();
+        var source = op.withEntity(p);
+        String attack = "horror attack";
+        var monsters = new ArrayList<Mob>();
+        TestSettings.operator(p, true);
+        players.add(p);
+        players.add(other.player);
+        try (var config = new TestSettings()) {
+            server.setDifficulty(Difficulty.NORMAL, true);
+            p.setGameMode(GameType.SURVIVAL);
+            other.player.snapTo(at.west(2), 0, 0);
+            reset(client, at);
+            config.isolate(STAGED_ATTACK).only("staged_attack").set("privacy.resolveTextures", false)
+                    .set("events.staged_attack.oneIn", 1).apply();
+            p.getFoodData().setFoodLevel(16);
+            int weak = AttackWave.count(p, 0);
+            p.getFoodData().setFoodLevel(20);
+            p.getFoodData().setSaturation(8);
+            int fed = AttackWave.count(p, 0);
+            p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+            config.set("events.staged_attack.enabled", false).apply();
+            p.doTick();
+            require(fed > weak && AttackWave.count(p, 0) > fed, "saturation and loadout " + weak + "/" + fed + "/" + AttackWave.count(p,0) + " armor " + p.getArmorValue());
+            p.getInventory().clearContent();
+            p.doTick();
+            reset(client, at);
+            for (var type : java.util.List.of(ZOMBIE, SKELETON, SPIDER)) {
+                var monster = type.create(level, EntitySpawnReason.EVENT);
+                monster.snapTo(at.south(9).east(monsters.size()*2), 0, 0);
+                monster.setNoAi(true);
+                level.addFreshEntity(monster);
+                monsters.add(monster);
+            }
+            config.set("events.staged_attack.enabled", false).apply();
+            require(commands.execute(attack, source) == 0, "attack switch");
+            config.set("events.staged_attack.enabled", true).apply();
+            p.setHealth(10);
+            require(commands.execute(attack, source) == 0, "refuse already hurt player");
+            reset(client, at);
+            other.packets.clear();
+            require(commands.execute("horror target WaveProbe attack", op) == 1, "targeted ambush "
+                    + EventRuntime.of(p).lastFailure(STAGED_ATTACK));
+            var group = client.all(ClientboundAddEntityPacket.class);
+            require(!group.isEmpty() && group.size() <= 6 && group.stream().allMatch(a ->
+                    a.getZ() <= p.getZ() && level.getEntity(a.getId()) == null), "private flanking spawns");
+            require(other.all(ClientboundAddEntityPacket.class).isEmpty(), "bystander sees no attackers");
+            var first = group.getFirst();
+            client.handleAttack(new ServerboundAttackPacket(first.getId()));
+            require(client.all(ClientboundHurtAnimationPacket.class).isEmpty(), "distant hit rejected");
+            p.snapTo(first.getX(), first.getY(), first.getZ() + 1.5, 180, 0);
+            client.handleAttack(new ServerboundAttackPacket(first.getId()));
+            require(client.all(ClientboundHurtAnimationPacket.class).size() == 1, "fight a nearby staged attacker");
+            require(commands.execute("horror stop", source) == 1 && !EventRuntime.of(p).busy()
+                    && client.all(ClientboundRemoveEntitiesPacket.class).size() >= group.size(), "stop clears actors");
+            reset(client, at);
+            NaturalEvents.tick(p);
+            require(EventRuntime.of(p).has(STAGED_ATTACK), "isolated automatic attack");
+            for (int i = 0; i < 300 && p.getHealth() > 10.1; i++) tick(p);
+            require(p.getHealth() >= 10 && p.getHealth() <= 10.1, "wave stops at five hearts " + p.getHealth());
+            for (int i = 0; i < 50 && !p.hasEffect(MobEffects.POISON); i++) tick(p);
+            var poison = p.getEffect(MobEffects.POISON);
+            require(poison != null && poison.getAmplifier() == 1 && poison.getDuration() == 54, "invisible shot delivers Poison II");
+            System.out.println("NIGHTCHECK OK private attack, five hearts and vanilla Poison II ticks " + poison.getDuration());
+            p.setHealth(5);
+            tick(p);
+            require(MimicScene.active(p) && !p.hasEffect(MobEffects.POISON), "low health stages a mimic without saving poison");
+            for (int i = 0; i < 60; i++) tick(p);
+            require(client.reason != null && !EventRuntime.of(p).busy(), "mimic completes the same attack");
+            require(MimicDeath.rejoin(p), "saved login return");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start escape");
+            p.snapTo(at.west(13), 0, 0);
+            p.setOnGround(true);
+            for (int i = 0; i < 30; i++) tick(p);
+            require(p.hasEffect(MobEffects.POISON) && client.all(ClientboundAddEntityPacket.class).stream()
+                    .filter(a -> a.getType() == ARROW).count() == 1, "flight still triggers one fallback shot");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start wall check");
+            p.setHealth(10);
+            for (int i = 0; i < 12; i++) tick(p);
+            var launched = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == ARROW)
+                    .findFirst().orElseThrow();
+            var barrier = BlockPos.containing(new Vec3(launched.getX(), launched.getY(), launched.getZ())
+                    .lerp(p.getBoundingBox().getCenter(), .5));
+            var previous = level.getBlockState(barrier);
+            try {
+                level.setBlock(barrier, net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK.defaultBlockState(), 0);
+                for (int i = 0; i < 25; i++) tick(p);
+                require(!p.hasEffect(MobEffects.POISON) && p.getHealth() == 10 && !EventRuntime.of(p).busy()
+                        && level.getBlockState(barrier).is(net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK),
+                        "new cover intercepts the arrow without damage");
+            } finally {
+                level.setBlock(barrier, previous, 0);
+            }
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start dodge");
+            p.setHealth(10);
+            for (int i = 0; i < 12; i++) tick(p);
+            var incoming = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == ARROW)
+                    .findFirst().orElseThrow();
+            var side = new Vec3(incoming.getMovement().z, 0, -incoming.getMovement().x).normalize().scale(3);
+            p.snapTo(p.position().add(side));
+            for (int i = 0; i < 40; i++) tick(p);
+            require(!p.hasEffect(MobEffects.POISON) && p.getHealth() == 10 && !EventRuntime.of(p).busy(),
+                    "sidestep the shot for a quiet ending");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "start threshold");
+            p.setHealth(6);
+            tick(p);
+            require(!MimicScene.active(p), "exactly three hearts does not bypass archer");
+            p.setHealth(5);
+            tick(p);
+            require(MimicScene.active(p) && client.all(ClientboundAddEntityPacket.class).stream()
+                    .noneMatch(a -> a.getType() == ARROW), "below three before shot skips archer");
+            reset(client, at);
+            WatcherCheck.trunks(p, at, true);
+            require(commands.execute(attack, source) == 1, "start Watcher branch");
+            p.setHealth(10);
+            ClientboundAddEntityPacket watcher = null, arrow = null;
+            for (int i = 0; i < 100 && arrow == null; i++) {
+                tick(p);
+                for (var a : client.all(ClientboundAddEntityPacket.class)) {
+                    if (a.getType() == PLAYER) watcher = a;
+                    if (a.getType() == ARROW) arrow = a;
+                }
+            }
+            require(watcher != null && arrow != null, "find a Watcher before shooting");
+            var start = new Vec3(arrow.getX(), arrow.getY(), arrow.getZ());
+            require(start.distanceTo(new Vec3(watcher.getX(), watcher.getY(), watcher.getZ())) < 5,
+                    "shot comes from cover");
+            p.setYRot(MimicRun.yaw(start.subtract(p.getEyePosition())));
+            p.setXRot(0);
+            for (int i = 0; i < 9; i++) tick(p);
+            require(!MimicScene.active(p), "no mimic while Watcher still visible");
+            for (int i = 0; i < 220 && !MimicScene.active(p); i++) tick(p);
+            require(MimicScene.active(p) && p.getHealth() >= 6
+                    && !client.all(ClientboundPlayerInfoRemovePacket.class).isEmpty(), "noticed Watcher leaves before mimic");
+            require(monsters.stream().allMatch(Mob::isAlive), "local mobs untouched");
+            System.out.println("NIGHTCHECK OK melee reach, dodge, cover, strict three-heart threshold");
+            System.out.println("NIGHTCHECK OK staged attack escape, lookout shot, recognition, removal and high-health mimic");
+        } finally {
+            PlayerEvents.stop(p);
+            PlayerEvents.stop(other.player);
+            WatcherCheck.trunks(p, at, false);
+            monsters.forEach(Mob::discard);
+            players.remove(p);
+            players.remove(other.player);
+            TestSettings.operator(p, false);
+            server.setDifficulty(oldDifficulty, true);
+        }
+    }
+}

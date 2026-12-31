@@ -35,7 +35,7 @@ public final class IsolationCheck {
                 world.setBlock(b, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
             WatcherCheck.trunks(player, at, true);
             // The dedicated fixtures exercise these effects in isolation via their real hooks.
-            var tested = EnumSet.of(MIMIC_DEATH, BED_SIGN, CHEST, KNOCKING, SPLASH, STARE, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS);
+            var tested = EnumSet.of(STAGED_ATTACK, MIMIC_DEATH, BED_SIGN, CHEST, KNOCKING, SPLASH, STARE, STUCK_DOOR, DOOR_REOPEN, DOOR_UNLOAD, BACKROOMS);
             for (var event : ALL) {
                 if (tested.contains(event)) continue;
                 check(player, at, event);

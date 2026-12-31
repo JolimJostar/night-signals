@@ -27,6 +27,16 @@ On a dedicated server, put one exact operator profile name in `config/night-sign
 
 A missing file preserves vanilla behavior. A blank, invalid or unreadable file suppresses all operator copies. No other operator receives a copy when the named player is absent or lacks operator status.
 
+### Staged attack
+
+Use `/horror attack` or `/horror target <player> attack`. In survival, stand on dry ground with more than five hearts and space behind or beside you. Find an area with light level 7 or less or at least three nearby monsters. Peaceful difficulty, fire, existing poison and a lack of suitable local monsters or open spawn sites prevent the start. The automatic event rolls once per eligible tick with a default chance of 1 in 720,000. It uses the usual five-minute personal queue.
+
+- **Fight or flee.** One to six private monsters appear roughly 3–8 blocks away. The mod chooses from local spawn types and nearby monsters. Armor, protection, resistance, absorption, weapon damage and speed, a shield, food and saturation affect the group size. Nearby monsters reduce the number of extra attackers. The staged enemies take melee and arrow hits and give no drops or XP. They cannot alter blocks. Their hits can cost real health and armor durability. The wave stops near five hearts, after 15 seconds, when defeated or when you move more than 12 blocks from the start. Ordinary dangers can still kill you.
+- **Watch the shot.** After the wave, a Watcher can step from cover 20–32 blocks away. A hidden archer shoots from its position. Without a suitable Watcher site the archer uses an open direction. Cover, a shield or a sidestep can stop the shot. A hit uses the vanilla strong tipped arrow, giving Poison II for 54 ticks (2.7 seconds). The attacker never shoots through a solid wall.
+- **Ending.** Dropping below three hearts including absorption triggers the [mimic scene](#enable-the-low-health-mimic) without a second roll. Looking directly at the exposed Watcher for six ticks also triggers the scene once it disappears, even at higher health. Without either trigger the attack ends quietly. The mimic needs safe ground and room to run. It retries for up to five seconds and skips an unsafe ending.
+
+The whole encounter belongs to `events.staged_attack`, including its own Watcher and mimic phases. It requires both the hazards and travel capabilities. The standalone Watcher and low-health mimic settings control their own independent events. Set `events.staged_attack.natural` to `false` for commands only or `events.staged_attack.enabled` to `false` to disable the entire encounter. Use `/horror stop` to interrupt an active attack.
+
 ### Enable the low-health mimic
 
 Automatic starts are on by default. At three hearts or less, the player has one 5% chance per low-health episode. The event disconnects the player. These are the default settings for the trigger.

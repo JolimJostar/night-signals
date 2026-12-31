@@ -640,6 +640,18 @@
         "volume": 0.8
       }
     },
+    "staged_attack": {
+      "enabled": true,
+      "manual": true,
+      "natural": false,
+      "oneIn": 720000,
+      "worldGrace": true,
+      "personalGrace": true,
+      "cooldownSeconds": 0,
+      "dimensions": [],
+      "excludedDimensions": [],
+      "tuning": {}
+    },
     "mimic_death": {
       "enabled": true,
       "manual": true,

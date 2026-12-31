@@ -19,7 +19,7 @@ interface Tuning {
             case MIMIC_DEATH -> new LowHealth(r);
             case MIMIC -> new Mimic(r);
             case WATCHER, STARER, RANDOM_STARER, COPY -> new WatcherOptions(id, r);
-            case BED_SIGN -> new Plain();
+            case BED_SIGN, STAGED_ATTACK -> new Plain();
             case CHEST -> new Chest(r);
             case DOOR_REOPEN -> new Reopen(r);
             case DOOR_UNLOAD -> new Unload(r);

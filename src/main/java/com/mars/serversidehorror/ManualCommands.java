@@ -30,7 +30,7 @@ public final class ManualCommands {
             Private sequences · chain <void|dimension|other_you|last_message> [name], chain stop
             Sound & vision: door, knock [door|window], steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
             Jumpscare: jumpscare [peripheral|distant] [1|3|4|6|7]. Customize with jumpscare pool.
-            Hazards: dungeon, bedrock, mimicdeath (low health, disconnects)
+            Hazards: dungeon, bedrock, attack, mimicdeath (low health, disconnects)
             Backrooms: backrooms [0-5|boiler], next (level), room (same level), leave (return), spawn (emergency exit)
             Controls: explain [event ID], back, stop (personal), stop all (server-wide)""";
 
@@ -44,7 +44,7 @@ public final class ManualCommands {
             Личные события · chain <void|dimension|other_you|last_message> [имя], chain stop
             Звуки и эффекты · door, knock [door|window], steps, sprint, mimic, mining, sound [splash], jumpscare, lightning, night
             Скример · jumpscare [peripheral|distant] [1|3|4|6|7]. Выбор набора · jumpscare pool
-            Опасности · dungeon, bedrock, mimicdeath (мало здоровья, отключает от сервера)
+            Опасности · dungeon, bedrock, attack, mimicdeath (мало здоровья, отключает от сервера)
             Закулисье · backrooms [0-5|boiler], next (дальше), room (другая комната), leave (назад), spawn (аварийный выход)
             Управление · explain [ID события], back, stop (для себя), stop all (для всех)""";
 

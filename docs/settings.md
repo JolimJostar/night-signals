@@ -558,6 +558,12 @@ Use `events.knocking.tuning` for these settings.
 | `maxResponseTicks` | `80` | integer 1 to 200 | Delay after investigation before the private response |
 | `volume` | `0.8` | number 0.0 to 4.0 | Sound volume multiplier. Zero mutes this layer |
 
+## staged_attack
+
+A private ambush in monster territory, followed by a Poison II arrow and a possible mimic death.
+
+Fields under `events.staged_attack` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+
 ## mimic_death
 
 Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait.

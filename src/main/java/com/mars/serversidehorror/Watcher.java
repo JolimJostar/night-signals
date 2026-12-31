@@ -17,6 +17,11 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 
 /** A fake player seen by just one viewer. */
 final class Watcher {
@@ -35,7 +40,26 @@ final class Watcher {
     private WatcherEscape escape;
     boolean silentRoute;
     WatcherReveal reveal;
-    PlayerTeam team;
+    private PlayerTeam team;
+
+    boolean noticed() { return focus >= options.focusTicks(); }
+    boolean standing() { return reveal == null && escape == null; }
+
+    void hideName(ServerPlayer owner, ServerPlayer fake) {
+        var board = new Scoreboard();
+        var team = board.addPlayerTeam("ns" + fake.getId());
+        team.setNameTagVisibility(Team.Visibility.NEVER);
+        board.addPlayerToTeam(fake.getScoreboardName(), team);
+        this.team = team;
+        owner.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true));
+    }
+
+    void remove(ServerPlayer owner, ServerPlayer fake) {
+        owner.connection.send(new ClientboundRemoveEntitiesPacket(fake.getId()));
+        owner.connection.send(new ClientboundPlayerInfoRemovePacket(List.of(fake.getUUID())));
+        if (team != null)
+            owner.connection.send(ClientboundSetPlayerTeamPacket.createRemovePacket(team));
+    }
 
     private static final int COVER_RADIUS = 3;
     private record Candidate(BlockPos feet,double score) {}

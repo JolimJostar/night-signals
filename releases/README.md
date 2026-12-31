@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.35` | 26.3 | [0.5.35](night-signals-26.3-0.5.35.jar) | Stage private monster attacks with a Poison II archer, Watcher and mimic ending |
 | `v0.5.34` | 26.3 | [0.5.34](night-signals-26.3-0.5.34.jar) | Use Vanilla Backrooms templates and noclip exits, with Server Backrooms wall patterns only in Level 0 multirooms. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.33` | 26.3 | [0.5.33](night-signals-26.3-0.5.33.jar) | Let the mimic collect nearby drops as it runs past them |
 | `v0.5.32` | 26.3 | [0.5.32](night-signals-26.3-0.5.32.jar) | Scatter private mimic drops like vanilla, collect nearby items ahead and hold eye contact before disconnect |

@@ -87,6 +87,36 @@ final class Apparitions {
         return () -> watcher.expired(owner, fake);
     }
 
+    static AttackLookout lookout(EventRun run) {
+        var owner = run.player;
+        var options = WatcherOptions.ARCHER;
+        int radius = Math.min(options.radius(), Settings.current().limits.maxRadius());
+        if (radius < options.minDistance() || !ScanBudget.watcher()) return null;
+        var plan = Watcher.find(owner, radius, WatcherReveal.Kind.STEP, new Watcher.Search(), options).plan();
+        if (plan == null) return null;
+        var level = owner.level();
+        var appearance = WatcherAppearance.choose(ProfileStore.of(level.getServer()), owner, null, options).orElse(null);
+        if (appearance == null) return null;
+        var skin = appearance.profile();
+        var profile = new GameProfile(skin.id(), "ns" + skin.id().toString().replace("-", "").substring(0,14),
+                skin.properties());
+        var fake = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
+        position(owner, fake, plan.start());
+        if (!level.noCollision(fake, fake.getBoundingBox())) return null;
+        fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
+        var watcher = new Watcher(options, run.random);
+        watcher.silentRoute = true;
+        watcher.reveal = new WatcherReveal(owner, plan, options);
+        watcher.hideName(owner, fake);
+        showWatcher(owner, fake, appearance);
+        return new AttackLookout() {
+            public boolean expired() { return watcher.expired(owner, fake); }
+            public boolean noticed() { return watcher.noticed(); }
+            public Vec3 firingPoint() { return watcher.standing() ? fake.getEyePosition() : null; }
+            public void remove() { watcher.remove(owner, fake); }
+        };
+    }
+
     private static void showWatcher(ServerPlayer target,ServerPlayer fake,WatcherAppearance.Sample appearance) {
         // 26.3 reads connection latency while creating the player-info packet.
         fake.connection = target.connection;

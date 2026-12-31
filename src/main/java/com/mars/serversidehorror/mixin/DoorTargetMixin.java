@@ -24,6 +24,7 @@ public abstract class DoorTargetMixin {
 
     @Inject(method="handleAttack",at=@At(value="INVOKE",target="Lnet/minecraft/server/level/ServerLevel;getEntityOrPart(I)Lnet/minecraft/world/entity/Entity;"))
     private void nightSignalsBreak(ServerboundAttackPacket packet,CallbackInfo ci) {
+        EventCatalog.hitAttacker(player, packet.entityId());
         EventCatalog.doorTarget(player,packet.entityId(),true);
     }
 }
