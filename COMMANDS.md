@@ -1,6 +1,6 @@
-# Night Signals 0.5.61 · singleplayer and server commands for 26.3
+# Night Signals 0.5.62 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.61.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.62.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -10,7 +10,7 @@ Use `/horror target <player> <event> [arguments]` in game or omit the slash at t
 
 - `/horror target Alex steps` starts footsteps for Alex.
 - `/horror target .Nickname door` arms a stuck door for that online player. Use the exact name shown in TAB.
-- `/horror target Alex jumpscare 7` selects design 7.
+- `/horror target Alex jumpscare 17` selects Bellows.
 - `/horror target Alex watcher peek` checks cover around Alex. Reports go to the issuer. Use `/horror target Alex watcher cancel` to cancel your pending attempt.
 - `/horror target Alex stop` clears only Alex's session. Use `/horror target Alex back` for hazard returns or `/horror target Alex backrooms leave` for Backrooms returns.
 
@@ -33,25 +33,20 @@ Manual tests skip automatic odds, world grace and personal cooldowns. They still
 
 ## Jumpscare designs
 
-Try these in open space. Each [private flash](README.md#private-mask-displays) disappears all at once and stays fixed if you turn. Add a design number after either mode or omit it to draw from your pool.
-
-| Command | What to watch for |
-| --- | --- |
-| `/horror jumpscare peripheral 3` | Bloodshot at a random height and angle along the left or right edge for two full ticks. |
-| `/horror jumpscare distant 4` | Splinter at the darkest visible spot sampled 12 to 40 blocks away for three full ticks. |
-| `/horror target Alex jumpscare distant` | Only Alex sees the distant flash. |
-
-Use `/horror jumpscare` for a random design and placement. A number alone still randomizes placement. Peripheral flashes can try the opposite side or a different height. Distant flashes compare sky and block light in the direction you face. An explicit mode fails if the server cannot find a clear spot for the whole mask. The default rotation contains **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each player draws all the designs in their pool before the next round. If there are two or more choices, the first pick in a new round always differs from the last pick of the previous round. A numbered command can repeat a design. It marks the design as seen in any active pool that includes it. Repeating a numbered command does not consume an additional slot in an unfinished cycle. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
+Try `/horror jumpscare` in open space. Every [private flash](README.md#private-mask-displays) appears 12 to 40 blocks away, up to 46° left or right. The server chooses a dark spot with a clear view of the entire mask. A blocked command leaves the rotation unchanged.
 
 | Command | Design | Reveal |
 |---|---|---|
 | `/horror jumpscare 1` | Split mask | The original dark mask appears instantly. |
-| `/horror jumpscare 3` | Bloodshot | A single red eye with a vertical pupil. |
 | `/horror jumpscare 4` | [Splinter](screenshots/04-splinter.png) | A cracked skull between curved spines. |
-| `/horror jumpscare 6` | The Swarm | Ten amber eyes. |
-| `/horror jumpscare 7` | [The Seam](screenshots/07-the-seam.png) | Five eyes peer through a tear in the air. |
+| `/horror jumpscare 12` | Only one | A single bright eye in a dark silhouette. |
+| `/horror jumpscare 17` | Bellows | A gaping mouth lined with long teeth. |
 
-Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only IDs enabled on this server. This selection also applies to automatic jumpscares. Use `/horror jumpscare pool all` or `/horror jumpscare pool default` to resume your saved rotation over the server's allowed designs. Reordering the same pool keeps its progress. A server can disable overrides. Changing the pool never enables automatic scares.
+You can spell out the distance with `/horror jumpscare distant 4`. Use `/horror target Alex jumpscare distant` for a random design visible only to Alex. Java displays stay fixed for three full ticks. Bedrock particles fade on the client.
+
+Each player draws every design in their pool before the next round. With two or more choices, the first pick in a new round always differs from the previous pick. A numbered command can repeat a design and counts it once in any active pool that includes it. The default cycle is saved per player in the world, shared between automatic and manual scares, and survives restarts.
+
+Use `/horror jumpscare pool 4 12 17` to choose a personal rotation. Choose only IDs enabled on this server. This selection also applies to automatic jumpscares. Use `/horror jumpscare pool all` or `/horror jumpscare pool default` to resume your saved rotation over the server's allowed designs. Reordering the same pool keeps its progress. A server can disable overrides. Changing the pool never enables automatic scares.
 
 ## Scares you can try without editing blocks
 

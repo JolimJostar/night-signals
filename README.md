@@ -1,6 +1,6 @@
-# Night Signals 0.5.61 for Minecraft Java 26.3
+# Night Signals 0.5.62 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.61.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.62.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -235,19 +235,19 @@ The [mimic](docs/settings.md#mimic) has its own odds, timing and responses. A vi
 
 ## Jumpscare rotation
 
-Each visual scare picks one of two placements with equal odds. **Peripheral** flashes vary in height and appear 37 to 43 degrees to the left or right. On the side of a held item, they appear higher to help keep them in view. **Distant** flashes appear 12 to 40 blocks away. The server samples up to 117 directions across your view and picks the darkest spot it finds with a clear line of sight to the whole mask. It uses block light and sky light in loaded terrain. Your exact field of view and shader settings are private to your client. The mask stays fixed in the world when you turn. The server removes all its pieces together after two full ticks for peripheral flashes or three for distant flashes. At 20 ticks per second that is about 100 or 150 milliseconds. Commands allow the current partial tick to finish. Frame rate, field of view and network timing affect what you see.
+All four designs appear **12 to 40 blocks away**. The server samples up to 117 directions across the view, reaching 46° to either side. It checks loaded terrain for a clear view of the whole mask and favors the darkest available spot. At equal light, each flash favors a randomly chosen left, middle or right sector, then a nearby backdrop. A direct sightline remains available in narrow corridors. Client field of view, shaders and network timing affect what you see.
 
-Automatic scares wait for six steady ticks of position and camera direction. A blocked peripheral flash can move to the opposite side or change height. Random placement can also try the other mode. If neither fits, the cue and visual wait together for up to 1,200 ticks per attempt by default, within the five-minute queue limit. Manual commands try immediately and report a blocked view. Failed attempts and sound-only cues leave the rotation intact.
+Automatic scares wait for six steady ticks of position and camera direction. If the view is blocked, the cue and visual wait together for up to 1,200 ticks per attempt by default, within the five-minute queue limit. Manual commands try immediately and report a blocked view. Failed attempts and sound-only cues leave the rotation intact.
 
-Run `/horror jumpscare` to shuffle **1 Split mask, 3 Bloodshot, 4 Splinter, 6 The Swarm and 7 The Seam**. Each random draw picks from the designs that player has yet to see. Once the player has seen all five, the cycle resets. The first random draw of a new cycle avoids the last design shown. Automatic scares and commands share the same progress. A successful numbered command counts the requested design toward the cycle if it belongs to the pool.
+Run `/horror jumpscare` to shuffle **1 Split mask, 4 Splinter, 12 Only one and 17 Bellows**. Automatic scares and commands share the same rotation. You see each design once per cycle, and a new cycle avoids an immediate repeat. A successful numbered command counts the requested design toward each pool that includes it.
 
-The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and normal restarts. Custom pools last for the current session. A design shared by a custom pool and the default five counts toward both. The [command guide](COMMANDS.md#jumpscare-designs) lists all five designs. Their original numbers are preserved for saved games.
-
-Use `/horror jumpscare pool 3 4 7` for a smaller selection. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` restore the server's enabled designs and resume your saved cycle. The server can restrict design IDs or disable custom pools.
+The world saves each player’s default cycle by UUID, including the last design shown. Progress survives reconnects and restarts. Use `/horror jumpscare pool 4 12 17` for a smaller selection during this session. Both `/horror jumpscare pool all` and `/horror jumpscare pool default` resume your saved cycle. The server can restrict design IDs or disable custom pools. See the [command guide](COMMANDS.md#jumpscare-designs).
 
 ## Private mask displays
 
-The server sends temporary text displays only to the viewer. It creates no world entities and changes no blocks. Replacing a flash or running `/horror stop` clears the active displays immediately. Java particle settings have no effect. A local Geyser API enables a smaller pattern of at most 192 displays. Bedrock rendering depends on the bridge. A missing or unavailable API uses the full pattern.
+Java players receive private text displays fixed in the world for three full ticks (about 150 ms). Commands also allow the current partial tick to finish. A replacement or `/horror stop` clears every display immediately. Java particle settings have no effect.
+
+For Bedrock players identified by the local Geyser API or a leading dot in their name, the server sends one private burst of up to 512 colored dust points at the same site. Geyser translates their positions and colors. The client controls particle visibility and fade time. Neither path creates server entities or changes blocks.
 
 Flashes are silent by default. Under `events.jumpscare.tuning`, set `cueWithMask` to `true` to include the private cave sound when `sound` is enabled. The existing `particles` key controls the visual. Set it to `false` for audio-only scares.
 
