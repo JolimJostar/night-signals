@@ -1,5 +1,7 @@
 package com.mars.serversidehorror;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -9,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.Vec3;
 
 /** One personal run owns the fight, optional lookout, arrow and any staged death. */
@@ -17,6 +20,9 @@ final class StagedAttack extends SessionPart {
     private final ServerPlayer player;
     private EventRun run;
     private AttackWave wave;
+    private List<Monster> survivors = List.of();
+    private final List<AttackWave.Gaze> gazes = new ArrayList<>();
+    private boolean fiveHearts;
     private Function<EventRun, AttackLookout> search;
     private AttackLookout lookout;
     private AttackArrow shot;
@@ -55,7 +61,10 @@ final class StagedAttack extends SessionPart {
 
     static void ceaseFire(ServerPlayer p) {
         var part = KEY.find(p);
-        if (part != null && part.wave != null) part.wave.ceaseFire();
+        if (part != null && part.run != null) {
+            part.fiveHearts = true;
+            if (part.wave != null) part.wave.ceaseFire();
+        }
     }
 
     static void show(ServerPlayer p, Entity entity) {
@@ -86,13 +95,25 @@ final class StagedAttack extends SessionPart {
         return null;
     }
 
-    private void dismiss() {
-        if (lookout != null) {
-            lookout.remove();
-            lookout = null;
-        }
+    private void watchArcher() {
+        if (!fiveHearts) return;
+        var eyes = lookout.eyes();
+        for (var mob : survivors)
+            if (mob.isAlive() && mob.level() == player.level()) gazes.add(new AttackWave.Gaze(mob, eyes));
+        survivors = List.of();
+        for (var gaze : gazes) gaze.follow(eyes);
+    }
+
+    private void dismissLookout(boolean connected) {
+        gazes.forEach(AttackWave.Gaze::detach);
+        gazes.clear();
+        if (connected && lookout != null) lookout.remove();
+        lookout = null;
+    }
+
+    private void dismissShot(boolean connected) {
         if (shot != null) {
-            shot.remove();
+            if (connected) shot.remove();
             shot = null;
         }
     }
@@ -111,9 +132,10 @@ final class StagedAttack extends SessionPart {
             return;
         }
         if (health(player) < 6) ending = true;
+        if (player.getHealth() <= 10) fiveHearts = true;
         if (wave != null) {
             if (!ending && !wave.done()) return;
-            wave.release(true);
+            survivors = wave.release(true);
             wave = null;
             elapsed = 0;
         }
@@ -129,14 +151,14 @@ final class StagedAttack extends SessionPart {
             boolean gone = lookout.expired();
             noticed |= lookout.noticed();
             if (gone || elapsed >= 220) {
-                lookout.remove();
-                lookout = null;
+                dismissLookout(true);
                 if (noticed) ending = true;
-            }
+            } else watchArcher();
         }
         if (ending) {
-            if (noticed && lookout != null) return;
-            dismiss();
+            dismissShot(true);
+            if (lookout != null && (noticed || fired)) return;
+            dismissLookout(true);
             clearPoison();
             // Landing after knockback, putting down a shield and reaching safe ground may take time.
             if (++retry > 100) { finish(); return; }
@@ -146,6 +168,7 @@ final class StagedAttack extends SessionPart {
         if (!fired) {
             Vec3 from = lookout == null ? fallback() : lookout.firingPoint();
             if (from != null && AttackArrow.clear(run, from, player.getBoundingBox().getCenter())) {
+                if (lookout != null) lookout.releaseBow();
                 shot = new AttackArrow(run, from, null);
                 fired = true;
                 return;
@@ -156,8 +179,7 @@ final class StagedAttack extends SessionPart {
         if (shot != null && shot.finished()) {
             poison = shot.poison();
             if (poison != null) duration = poison.getDuration();
-            shot.remove();
-            shot = null;
+            dismissShot(true);
         }
         if (shot == null && lookout == null && (poison == null || poison != player.getEffect(MobEffects.POISON))
                 && health(player) >= 6) finish();
@@ -174,11 +196,12 @@ final class StagedAttack extends SessionPart {
     @Override void stop(boolean connected) {
         clearPoison();
         if (wave != null) wave.release(connected);
-        if (connected) dismiss();
+        dismissShot(connected);
+        dismissLookout(connected);
+        survivors = List.of();
+        fiveHearts = false;
         wave = null;
         run = null;
-        lookout = null;
-        shot = null;
         search = null;
         elapsed = retry = 0;
         ending = noticed = fired = false;

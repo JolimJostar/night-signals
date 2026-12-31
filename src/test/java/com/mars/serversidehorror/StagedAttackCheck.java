@@ -51,6 +51,39 @@ public final class StagedAttackCheck {
         if (p.damageCooldownTime > 0) p.damageCooldownTime--;
     }
 
+    private static boolean watching(Mob mob) {
+        return mob.getGoalSelector().getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof AttackWave.Gaze);
+    }
+
+    private static void checkRetreat(MimicDeathCheck.Capture client, ClientboundAddEntityPacket archer,
+                                     ClientboundAddEntityPacket arrow) {
+        var codec = new VecDeltaCodec();
+        codec.setBase(new Vec3(archer.getX(), archer.getY(), archer.getZ()));
+        boolean released = false, ran = false;
+        var path = new WatcherPath(client.player, WatcherOptions.ARCHER);
+        for (var packet : client.packets) {
+            if (packet == arrow) {
+                released = true;
+                require(codec.getBase().add(0, 1.62, 0).distanceTo(new Vec3(arrow.getX(), arrow.getY(), arrow.getZ())) < .01,
+                        "arrow starts at the archer's eyes");
+            }
+            if (packet instanceof ClientboundMoveEntityPacket.PosRot move) {
+                var next = move.getPositionDelta().decode(codec).endPosition();
+                if (released) {
+                    double step = next.distanceTo(codec.getBase());
+                    require(step <= .401, "no teleport on the run to cover");
+                    if (step > .3) ran = true;
+                }
+                codec.setBase(next);
+            }
+            if (packet instanceof ClientboundRemoveEntitiesPacket remove && remove.entityIds().contains(archer.getId())) {
+                require(ran && path.concealed(codec.getBase()), "sprint into full cover before removal");
+                return;
+            }
+        }
+        throw new AssertionError("archer was never removed");
+    }
+
     public static void run(CommandSourceStack op, BlockPos at) throws Exception {
         var level = op.getLevel();
         var server = level.getServer();
@@ -163,6 +196,7 @@ public final class StagedAttackCheck {
             System.out.println("NIGHTCHECK OK real attackers, Enderman anger, immediate five-heart release and no reacquisition");
             for (int i = 0; i < 50 && !p.hasEffect(MobEffects.POISON); i++) tick(p);
             var poison = p.getEffect(MobEffects.POISON);
+            require(live.stream().noneMatch(StagedAttackCheck::watching), "no gaze at invisible archer");
             require(poison != null && poison.getAmplifier() == 1 && poison.getDuration() == 54, "invisible shot delivers Poison II");
             System.out.println("NIGHTCHECK OK real attack, five hearts and vanilla Poison II ticks " + poison.getDuration());
             p.setHealth(5);
@@ -223,18 +257,39 @@ public final class StagedAttackCheck {
                     .noneMatch(a -> a.getType() == ARROW), "below three before shot skips archer");
             reset(client, at);
             WatcherCheck.trunks(p, at, true);
+            other.packets.clear();
             require(commands.execute(attack, source) == 1, "start Watcher branch");
             p.setHealth(10);
+            var watchers = wave(p);
+            int appeared = -1, fired = -1;
             ClientboundAddEntityPacket watcher = null, arrow = null;
             for (int i = 0; i < 100 && arrow == null; i++) {
                 tick(p);
+                for (var mob : watchers) mob.aiStep();
                 for (var a : client.all(ClientboundAddEntityPacket.class)) {
-                    if (a.getType() == PLAYER) watcher = a;
-                    if (a.getType() == ARROW) arrow = a;
+                    if (a.getType() == PLAYER && watcher == null) { watcher = a; appeared = i; }
+                    if (a.getType() == ARROW) { arrow = a; fired = i; }
                 }
             }
             require(watcher != null && arrow != null, "find a Watcher before shooting");
+            int archerId = watcher.getId();
+            var bow = client.all(ClientboundSetEquipmentPacket.class).stream()
+                    .filter(e -> e.getEntity() == archerId && e.getSlots().stream()
+                            .anyMatch(s -> s.getFirst() == EquipmentSlot.MAINHAND && s.getSecond().is(Items.BOW)))
+                    .findFirst().orElse(null);
+            require(bow != null && fired - appeared >= 20, "archer draws a visible bow before shooting");
+            var flags = client.packets.subList(client.packets.indexOf(bow) + 1, client.packets.indexOf(arrow)).stream()
+                    .filter(ClientboundSetEntityDataPacket.class::isInstance).map(ClientboundSetEntityDataPacket.class::cast)
+                    .filter(packet -> packet.id() == archerId).toList();
+            require(flags.size() == 2 && flags.getFirst().packedItems().stream().anyMatch(flag ->
+                    Byte.valueOf((byte)1).equals(flag.value()) && flags.getLast().packedItems().stream()
+                            .anyMatch(clear -> clear.id() == flag.id() && Byte.valueOf((byte)0).equals(clear.value()))),
+                    "use the equipped main hand, then lower it on release");
             var start = new Vec3(arrow.getX(), arrow.getY(), arrow.getZ());
+            require(!watchers.isEmpty() && watchers.stream().allMatch(m -> m.isAlive() && watching(m)
+                    && m.getTarget() == null && !m.isAggressive() && m.getLookAngle().dot(
+                            start.subtract(m.getEyePosition()).normalize()) > .98), "entire calm horde faces the shooter");
+            require(monsters.stream().noneMatch(StagedAttackCheck::watching), "ordinary monsters do not turn");
             require(start.distanceTo(new Vec3(watcher.getX(), watcher.getY(), watcher.getZ())) < 5,
                     "shot comes from cover");
             p.setYRot(MimicRun.yaw(start.subtract(p.getEyePosition())));
@@ -244,7 +299,45 @@ public final class StagedAttackCheck {
             for (int i = 0; i < 220 && !MimicScene.active(p); i++) tick(p);
             require(MimicScene.active(p) && p.getHealth() >= 6
                     && !client.all(ClientboundPlayerInfoRemovePacket.class).isEmpty(), "noticed Watcher leaves before mimic");
+            checkRetreat(client, watcher, arrow);
             require(wave(p).isEmpty(), "Watcher-triggered death clears survivors too");
+            require(other.all(ClientboundSetEquipmentPacket.class).stream().noneMatch(e -> e.getEntity() == archerId)
+                    && other.all(ClientboundAddEntityPacket.class).stream().noneMatch(e -> e.getId() == archerId),
+                    "archer remains private");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "unnoticed archer");
+            p.setHealth(10);
+            var idle = wave(p);
+            for (int i = 0; i < 12; i++) tick(p);
+            var unseen = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == PLAYER)
+                    .findFirst().orElseThrow();
+            require(idle.stream().allMatch(StagedAttackCheck::watching), "turn as soon as the archer appears");
+            p.setYRot(180);
+            for (int i = 0; i < 110; i++) tick(p);
+            var unseenShot = client.all(ClientboundAddEntityPacket.class).stream().filter(a -> a.getType() == ARROW)
+                    .findFirst().orElseThrow();
+            checkRetreat(client, unseen, unseenShot);
+            require(!MimicScene.active(p) && idle.stream().allMatch(m -> m.isAlive() && !watching(m)
+                    && m.getTarget() == null), "unnoticed escape restores wandering");
+            reset(client, at);
+            require(commands.execute(attack, source) == 1, "escape above five hearts");
+            var interrupted = wave(p);
+            p.snapTo(at.west(13), 0, 0);
+            tick(p);
+            p.snapTo(at, 0, 0);
+            p.setOnGround(true);
+            for (int i = 0; i < 13; i++) tick(p);
+            require(!interrupted.isEmpty() && interrupted.stream().noneMatch(StagedAttackCheck::watching)
+                    && client.all(ClientboundAddEntityPacket.class).stream().anyMatch(a -> a.getType() == PLAYER),
+                    "escaping above five hearts leaves survivors free to wander even with an archer");
+            p.setHealth(10);
+            tick(p);
+            require(interrupted.stream().allMatch(StagedAttackCheck::watching)
+                    && commands.execute("horror stop", source) == 1
+                    && interrupted.stream().noneMatch(StagedAttackCheck::watching)
+                    && client.all(ClientboundAddEntityPacket.class).stream().noneMatch(a -> a.getType() == ARROW),
+                    "stop during draw removes gaze and cancels arrow");
+            System.out.println("NIGHTCHECK OK horde gaze, drawn bow, release, watched and unwatched runs to cover");
             reset(client, at);
             other.player.setGameMode(GameType.SURVIVAL);
             reset(other, at.west(2));

@@ -2,6 +2,7 @@ package com.mars.serversidehorror;
 
 import com.mars.serversidehorror.mixin.PlayerAccessor;
 import com.mojang.authlib.GameProfile;
+import com.mojang.datafixers.util.Pair;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.*;
@@ -12,6 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /** Shared packet construction. The requesting event owns its search and its lifetime. */
@@ -100,7 +104,14 @@ final class Apparitions {
         var skin = appearance.profile();
         var profile = new GameProfile(skin.id(), "ns" + skin.id().toString().replace("-", "").substring(0,14),
                 skin.properties());
-        var fake = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
+        var fake = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault()) {
+            // Only animate the viewer's copy. Real item use would also emit world vibrations.
+            void draw(boolean using) {
+                setLivingEntityFlag(LIVING_ENTITY_FLAG_IS_USING, using);
+                var data = getEntityData().packDirty();
+                if (data != null) owner.connection.send(new ClientboundSetEntityDataPacket(getId(), data));
+            }
+        };
         position(owner, fake, plan.start());
         if (!level.noCollision(fake, fake.getBoundingBox())) return null;
         fake.getEntityData().set(PlayerAccessor.getDataPlayerModeCustomisation(), (byte)255);
@@ -109,10 +120,38 @@ final class Apparitions {
         watcher.reveal = new WatcherReveal(owner, plan, options);
         watcher.hideName(owner, fake);
         showWatcher(owner, fake, appearance);
+        // Remote clients start their use timer from the item already equipped in the indicated hand.
+        owner.connection.send(new ClientboundSetEquipmentPacket(fake.getId(),
+                List.of(Pair.of(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW)))));
+        fake.draw(true);
         return new AttackLookout() {
-            public boolean expired() { return watcher.expired(owner, fake); }
+            // Draw for a full second while hidden. Hold aim for eight ticks once fully exposed.
+            private int drawing = 20, aiming, followThrough = -1;
+
+            public boolean expired() {
+                if (!level.isLoaded(fake.blockPosition())) return true;
+                if (drawing > 0 && fake.distanceToSqr(owner) > options.flightRadius() * options.flightRadius()) {
+                    drawing--;
+                    return false;
+                }
+                drawing = 0;
+                if (followThrough == 0) return watcher.retreat(owner, fake);
+                if (followThrough > 0) followThrough--;
+                if (watcher.expired(owner, fake)) return true;
+                if (watcher.standing() && fake.isUsingItem()) {
+                    watcher.aim(owner, fake);
+                    aiming++;
+                } else if (!watcher.standing() && watcher.reveal == null && fake.isUsingItem()) fake.draw(false);
+                return false;
+            }
+
             public boolean noticed() { return watcher.noticed(); }
-            public Vec3 firingPoint() { return watcher.standing() ? fake.getEyePosition() : null; }
+            public Vec3 eyes() { return fake.getEyePosition(); }
+            public Vec3 firingPoint() { return watcher.standing() && aiming >= 8 ? eyes() : null; }
+            public void releaseBow() {
+                fake.draw(false);
+                followThrough = 6;
+            }
             public void remove() { watcher.remove(owner, fake); }
         };
     }
