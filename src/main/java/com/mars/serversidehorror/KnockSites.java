@@ -42,7 +42,7 @@ final class KnockSites {
             if (distance > 16) return false;
             var end = eye.add(player.getLookAngle().scale(distance + 1.5));
             var to = BlockPos.containing(end);
-            if (!CommonClass.loadedArea(player.level(), player.getBlockX(), player.getBlockZ(), to.getX(), to.getZ()))
+            if (!LoadedTerrain.area(player.level(), player.getBlockX(), player.getBlockZ(), to.getX(), to.getZ()))
                 return false;
             var hit = player.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
             if (hit.getType() != HitResult.Type.BLOCK) return false;

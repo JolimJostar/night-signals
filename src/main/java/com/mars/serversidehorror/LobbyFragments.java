@@ -1,16 +1,8 @@
 package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.Unit;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
@@ -19,15 +11,9 @@ import java.util.Map;
 import java.util.Random;
 
 /** Frozen for the visit. Terrain workers only inspect the current protochunk. */
-record LobbyFragments(List<Piece> pieces, List<Message> messages) {
+record LobbyFragments(List<Piece> pieces, List<SignMessage> messages) {
     static final LobbyFragments EMPTY = new LobbyFragments(List.of(),List.of());
     record Piece(int width, int depth, Map<BlockPos,BlockState> cells) {}
-    record Message(List<String> lines, List<String> filtered) {
-        SignText text() {
-            return new SignText(lines.stream().<Component>map(Component::literal).toList(),
-                    filtered.stream().<Component>map(Component::literal).toList(), DyeColor.BLACK,false);
-        }
-    }
 
     void scatter(ChunkAccess chunk, long seed, int rx, int rz) {
         scatter(chunk.getPos().getMinBlockX(),chunk.getPos().getMinBlockZ(),seed,rx,rz,chunk::getBlockState,
@@ -56,12 +42,7 @@ record LobbyFragments(List<Piece> pieces, List<Message> messages) {
             if (site==null) return;
             var state = Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,random.nextInt(4)*4);
             var text = messages.get(random.nextInt(messages.size())).text();
-            var entity = ((SignBlock)state.getBlock()).newBlockEntity(site,state);
-            entity.applyComponents(DataComponentMap.builder().set(DataComponents.SIGN_TEXT_FRONT,text)
-                    .set(DataComponents.SIGN_TEXT_BACK,text).set(DataComponents.WAXED,Unit.INSTANCE).build(),
-                    DataComponentPatch.EMPTY);
-            chunk.setBlockState(site,state);
-            chunk.setBlockEntity(entity);
+            LobbyDecor.placeSign(chunk, site, state, text, text);
         }
     }
 

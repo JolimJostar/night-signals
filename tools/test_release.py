@@ -21,7 +21,9 @@ class ReleaseTests(unittest.TestCase):
                                          "id": "serversidehorror", "name": "Night Signals"}), encoding="utf8")
         self.jar = self.archive / self.built.name
         self.index = self.archive / "SHA256SUMS"
+        (self.root / "LICENSE.txt").write_bytes(b"license")
         with ZipFile(self.built, "w") as jar:
+            jar.writestr("LICENSE.txt", b"license")
             jar.writestr("fabric.mod.json", self.meta.read_bytes())
             jar.writestr("com/mars/serversidehorror/ServersideHorror.class", b"fixture")
         self.jar.write_bytes(self.built.read_bytes())
@@ -81,6 +83,18 @@ class ReleaseTests(unittest.TestCase):
             check_current(self.root, self.built)
         with self.assertRaisesRegex(ValueError, "checksum"):
             check_archive(self.archive)
+
+    def test_resource_inventory(self):
+        template = self.meta.parent / "night-signals/data/serversidehorror/structure/rejoin_dungeon.nbt"
+        template.parent.mkdir(parents=True)
+        template.write_bytes(b"structure")
+        with self.assertRaisesRegex(ValueError, "Unmatched resources.*rejoin_dungeon"):
+            check_current(self.root, self.built)
+        with ZipFile(self.built, "a") as jar:
+            jar.writestr(template.relative_to(self.meta.parent).as_posix(), b"stale")
+        self.jar.write_bytes(self.built.read_bytes())
+        with self.assertRaisesRegex(ValueError, "rejoin_dungeon.nbt differs"):
+            check_current(self.root, self.built)
 
     def test_stub(self):
         with ZipFile(self.built, "a") as jar:

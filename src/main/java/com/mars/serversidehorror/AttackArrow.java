@@ -70,7 +70,7 @@ final class AttackArrow {
         var a = BlockPos.containing(from);
         var b = BlockPos.containing(to);
         var level = player.level();
-        if (!scans.canTrace(1) || !CommonClass.loadedArea(level, Math.min(a.getX(), b.getX())-1,
+        if (!scans.canTrace(1) || !LoadedTerrain.area(level, Math.min(a.getX(), b.getX())-1,
                 Math.min(a.getZ(), b.getZ())-1, Math.max(a.getX(), b.getX())+1, Math.max(a.getZ(), b.getZ())+1))
             return false;
         scans.chargeRay();

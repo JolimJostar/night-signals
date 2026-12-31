@@ -10,15 +10,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ServerPacksSource.class)
 public abstract class ServerPacksSourceMixin {
-    // Loader alone does not register mod data packs. Let Fabric API handle them when installed.
+    // Supply the same event template on Loader and API without adding a pack ID to level.dat.
     @ModifyExpressionValue(method = "createVanillaPackSource", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;pushJarResources()Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;"))
     private static VanillaPackResourcesBuilder nightSignalsData(VanillaPackResourcesBuilder builder) {
-        var loader = FabricLoader.getInstance();
-        if (!loader.isModLoaded("fabric-resource-loader-v1") && !loader.isModLoaded("fabric-resource-loader-v0")) {
-            var data = loader.getModContainer(Constants.MOD_ID).orElseThrow().findPath("data").orElseThrow();
-            builder.exposeNamespace(Constants.MOD_ID).pushUniversalPath(data.getParent());
-        }
-        return builder;
+        var root = FabricLoader.getInstance().getModContainer(Constants.MOD_ID).orElseThrow()
+                .findPath("night-signals").orElseThrow();
+        return builder.exposeNamespace(Constants.MOD_ID).pushUniversalPath(root);
     }
 }

@@ -27,11 +27,11 @@ final class PerformanceCheck {
             require(runtime.plan(Settings.current()) != plan, "stale scheduler plan");
             session.random = RandomSource.create(191);
             var options = WATCHER.options(WatcherOptions.class);
-            var search = new Watcher.Search();
+            var search = new WatcherSearch();
             long[] samples = new long[61];
             for (int i = -32; i < samples.length; i++) {
                 started = System.nanoTime();
-                var found = Watcher.find(player, 50, WatcherReveal.Kind.STEP, search, options);
+                var found = search.find(player, 50, WatcherReveal.Kind.STEP, options);
                 long elapsed = System.nanoTime() - started;
                 require(found.plan() == null, "flat test platform unexpectedly has cover");
                 if (i >= 0) samples[i] = elapsed;

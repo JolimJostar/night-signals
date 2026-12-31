@@ -140,6 +140,11 @@ public final class BackroomsCheck {
                 var plan = source.plan(area, 2468, x, z);
                 var parent = plan.getFirst();
                 check(plan.equals(source.plan(area, 2468, x, z)), "generation depends on order");
+                if (area == lobby) {
+                    var exit = source.lobbyExit(2468, x, z);
+                    check(parent.template().exits ? parent.equals(exit) : exit == null,
+                            "navigation disagrees with seeded terrain " + x + "," + z);
+                }
                 check(parent.y() + parent.template().anchor == 1, "wrong jigsaw height");
                 seen.add(parent.template().key);
                 if (parent.template().key.contains("/parking/")) {
@@ -449,12 +454,15 @@ public final class BackroomsCheck {
             for (int test=0; test<6; test++) {
                 check(command(p, test == 1 ? " boiler" : "") == 1, "recovery entry " + test);
                 var level = p.level();
-                Backrooms.recover(p);
+                BackroomsRecovery.of(p).recover(p);
                 check(p.level() == level && p.getInventory().getItem(22) == stack, "normal arrival " + test);
                 if (test == 0) mining(p, world, first);
                 if (test < 4) {
                     if (test == 2) returns.set(p, null);
-                    if (test == 3) world.setBlock(first, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                    if (test == 3) {
+                        world.setBlock(first, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                        checkFallbackSave(p, origin.pos());
+                    }
                     p.snapTo(24, test == 1 ? -64.01 : 48, 24, 0, 0);
                     p.setDeltaMovement(0,-3,0);
                 } else {
@@ -462,10 +470,13 @@ public final class BackroomsCheck {
                     if (test == 4) p.kill(level);
                     else p.hurtServer(level,level.damageSources().lava(),1000);
                     check(p.isAlive() && p.getInventory().getItem(22) == stack, "death intercepted " + test);
+                    check(BackroomsRecovery.of(p).awaitingRespawn()
+                            && !p.entityTags().contains(BackroomsRecovery.RESPAWN), "death recovery needs no player tag");
+                    checkFallbackSave(p, origin.pos());
                 }
                 try (var disabled = new TestSettings()) {
                     disabled.set("enabled",false).apply();
-                    Backrooms.recover(p);
+                    BackroomsRecovery.of(p).recover(p);
                 }
                 if (p.isChangingDimension()) p.hasChangedDimension();
                 check(p.level()==world && returns.get(p)==null && other.level()==world, "personal recovery " + test);
@@ -488,6 +499,23 @@ public final class BackroomsCheck {
 
     public static void observeLoot(Entity entity) {
         if (drops != null && (entity instanceof ItemEntity || entity instanceof ExperienceOrb)) drops.add(entity);
+    }
+
+    private static net.minecraft.nbt.CompoundTag snapshot(ServerPlayer player) {
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, player.registryAccess());
+        player.saveWithoutId(out);
+        return out.buildResult();
+    }
+
+    private static void checkFallbackSave(ServerPlayer player, net.minecraft.world.phys.Vec3 origin) {
+        var tag = snapshot(player);
+        var recovery = new BackroomsRecovery();
+        recovery.load(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, player.registryAccess(), tag));
+        check(recovery.awaitingRespawn() && tag.getStringOr("Dimension", "").equals("minecraft:overworld")
+                && !tag.read("Pos", net.minecraft.world.phys.Vec3.CODEC).orElseThrow().equals(origin)
+                && Backrooms.inside(player.level()), "blocked origin or pending death saves outside without live travel");
     }
 
     private static void mining(ServerPlayer p, ServerLevel outside, BlockPos start) {
@@ -527,7 +555,10 @@ public final class BackroomsCheck {
     }
 
     static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
-        var profile = new GameProfile(UUID.randomUUID(), name);
+        return player(server, new GameProfile(UUID.randomUUID(), name), at);
+    }
+
+    static ServerPlayer player(MinecraftServer server, GameProfile profile, BlockPos at) {
         var level = server.overworld();
         var p = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), p,
@@ -550,6 +581,11 @@ public final class BackroomsCheck {
     }
 
     private static void temporary(ServerPlayer a, ServerPlayer b, BlockPos first, BlockPos second) throws Exception {
+        var stairs = Blocks.OAK_STAIRS.defaultBlockState();
+        check(LobbyDecor.canCopy(stairs) && !LobbyDecor.canCopy(stairs.setValue(
+                        net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true))
+                && !LobbyDecor.canCopy(Blocks.INFESTED_STONE.defaultBlockState())
+                && !LobbyDecor.canCopy(Blocks.CHEST.defaultBlockState()), "copy only dry, inert blocks");
         var world = a.level();
         var server = world.getServer();
         BackroomsVisit.tick(server);
@@ -602,11 +638,8 @@ public final class BackroomsCheck {
                         && note.getText(net.minecraft.world.level.block.entity.SignTextSlot.BACK).hasMessage(false),
                         "guide " + x);
             }
-            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
-                    net.minecraft.util.ProblemReporter.DISCARDING,server.registryAccess());
-            a.saveWithoutId(out);
-            var tag = out.buildResult();
-            check(tag.getBooleanOr(BackroomsVisit.RETURN,false) && tag.getStringOr("Dimension","").equals("minecraft:overworld")
+            var tag = snapshot(a);
+            check(tag.getBooleanOr(BackroomsRecovery.RETURN,false) && tag.getStringOr("Dimension","").equals("minecraft:overworld")
                     && tag.read("Pos",net.minecraft.world.phys.Vec3.CODEC).orElseThrow()
                     .equals(net.minecraft.world.phys.Vec3.atBottomCenterOf(first)),
                     "save while visiting " + tag.get("Pos"));
@@ -704,8 +737,8 @@ public final class BackroomsCheck {
                 }
             }
             check(seenBuild && seenSign,"generated build and sign " + seenBuild + " " + seenSign);
-            BackroomsArchive.edited(author,net.minecraft.world.level.block.entity.SignText.EMPTY,
-                    source.getText(SignTextSlot.FRONT));
+            EventCatalog.signEdited(author, net.minecraft.world.level.block.entity.SignText.EMPTY,
+                    source.getText(SignTextSlot.FRONT), true);
             check(command(author," leave")==1 && command(guest," leave")==1 && command(guest,"")==1,"regenerate");
             var second = ((BackroomsVisit.MazeLevel)guest.level()).trip.fragments;
             check(second.pieces().size()==1 && second.messages().size()==1

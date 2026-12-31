@@ -2,7 +2,6 @@ package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.Backrooms;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -19,7 +18,7 @@ abstract class BedUseMixin {
     @Inject(method = "useWithoutItem", at = @At("HEAD"), cancellable = true)
     private void nightSignalsTemporaryBed(BlockState state, Level level, BlockPos pos, Player player,
                                           BlockHitResult hit, CallbackInfoReturnable<InteractionResult> result) {
-        if (level instanceof ServerLevel world && Backrooms.inside(world))
+        if (Backrooms.inside(level))
             result.setReturnValue(InteractionResult.FAIL);
     }
 }

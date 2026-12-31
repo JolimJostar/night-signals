@@ -11,6 +11,7 @@ import net.minecraft.util.RandomSource;
 final class SharedChat {
     enum Kind { GREETING, QUESTION, SLEEP, REACTION }
 
+    private static final Pattern TRAILING = Pattern.compile("[!?.…,() ]+$");
     private static final Pattern PLAIN = Pattern.compile("[а-яёa-z '’!?.,()…-]+");
     private static final Pattern RU = Pattern.compile("[а-яё]");
     private static final Pattern EN = Pattern.compile("[a-z]");
@@ -34,26 +35,45 @@ final class SharedChat {
         String text = line.toLowerCase(Locale.ROOT);
         if (!PLAIN.matcher(text).matches() || PRIVATE.matcher(text).find()
                 || RU.matcher(text).find() == EN.matcher(text).find()) return null;
-        String words = text.replaceFirst("[!?.…,() ]+$", "");
+        String words = TRAILING.matcher(text).replaceFirst("");
         if (GREETING.matcher(words).matches()) return Kind.GREETING;
         if (SLEEP.matcher(words).matches()) return Kind.SLEEP;
         if (REACTION.matcher(words).matches()) return Kind.REACTION;
         return text.endsWith("?") || ASK.matcher(words).matches() ? Kind.QUESTION : null;
     }
 
-    // Count references so a repeated line gets one vote until its last retained occurrence expires.
-    private final Map<Kind, Map<String, Integer>> lines = new EnumMap<>(Kind.class);
+    // Lookups run while composing a reply. Evaluate language and audience once per distinct line.
+    private static final class Line {
+        final String text;
+        final boolean russian, single, multiple;
+        final int fingerprint;
+        int references;
+
+        Line(String text) {
+            this.text = text;
+            String normalized = text.toLowerCase(Locale.ROOT);
+            russian = RU.matcher(normalized).find();
+            single = Text.Pool.fits(text, false);
+            multiple = Text.Pool.fits(text, true);
+            fingerprint = normalized.hashCode();
+        }
+    }
+
+    private final Map<Kind, Map<String, Line>> lines = new EnumMap<>(Kind.class);
 
     void add(String line) {
         String clean = line.strip();
         var kind = classify(clean);
-        if (kind != null) lines.computeIfAbsent(kind, k -> new LinkedHashMap<>()).merge(clean, 1, Integer::sum);
+        if (kind != null) lines.computeIfAbsent(kind, k -> new LinkedHashMap<>())
+                .computeIfAbsent(clean, Line::new).references++;
     }
 
     void remove(String line) {
         String clean = line.strip();
         var kind = classify(clean);
-        if (kind != null) lines.get(kind).computeIfPresent(clean, (key, count) -> count == 1 ? null : count - 1);
+        if (kind == null) return;
+        var pool = lines.get(kind);
+        if (pool != null) pool.computeIfPresent(clean, (key, entry) -> --entry.references == 0 ? null : entry);
     }
 
     static int fingerprint(String line) { return line.strip().toLowerCase(Locale.ROOT).hashCode(); }
@@ -61,12 +81,14 @@ final class SharedChat {
     String pick(Kind kind, boolean group, int trigger, RandomSource random) {
         var pool = lines.get(kind);
         if (pool == null) return null;
+        boolean russian = Text.ru();
         String choice = null;
         int matches = 0;
-        for (String line : pool.keySet()) {
-            if (RU.matcher(line.toLowerCase(Locale.ROOT)).find() != Text.ru() || !Text.Pool.fits(line, group)) continue;
-            if (kind == Kind.REACTION && fingerprint(line) == trigger) continue;
-            if (random.nextInt(++matches) == 0) choice = line;
+        // Reservoir order and one vote per retained text are independent of reference count.
+        for (var line : pool.values()) {
+            if (line.russian != russian || !(group ? line.multiple : line.single)) continue;
+            if (kind == Kind.REACTION && line.fingerprint == trigger) continue;
+            if (random.nextInt(++matches) == 0) choice = line.text;
         }
         return choice;
     }

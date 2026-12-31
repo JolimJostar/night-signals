@@ -13,17 +13,16 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import static com.mars.serversidehorror.CommonClass.*;
 
 public final class WatcherCheck {
     private static WatcherOptions options() { return EventId.WATCHER.options(WatcherOptions.class); }
 
-    private static Watcher.Site find(ServerPlayer player, int radius) {
+    private static WatcherSearch.Site find(ServerPlayer player, int radius) {
         return find(player, radius, null);
     }
 
-    private static Watcher.Site find(ServerPlayer player, int radius, WatcherReveal.Kind mode) {
-        return Watcher.find(player, radius, mode, WatcherSession.KEY.of(player).search(EventId.WATCHER, false), options());
+    private static WatcherSearch.Site find(ServerPlayer player, int radius, WatcherReveal.Kind mode) {
+        return WatcherSession.KEY.of(player).search(EventId.WATCHER, false).find(player, radius, mode, options());
     }
 
     private static void check(boolean valid,String label) {
@@ -84,12 +83,12 @@ public final class WatcherCheck {
     private static void directedPlacement(ServerPlayer owner, BlockPos at) {
         var target = Vec3.atBottomCenterOf(at.north(24));
         var path = new WatcherPath(owner, options(), false);
-        var search = new Watcher.Search();
+        var search = new WatcherSearch();
         owner.snapTo(at, 0, 65);
         for (var mode : WatcherPlacement.Mode.values()) {
             if (mode == WatcherPlacement.Mode.FOCUS) continue;
             var placement = new WatcherPlacement(mode, mode == WatcherPlacement.Mode.TARGETED ? target : null, 80);
-            var plan = Watcher.find(owner, 40, WatcherReveal.Kind.STEP, search.directed(placement), options()).plan();
+            var plan = search.directed(placement).find(owner, 40, WatcherReveal.Kind.STEP, options()).plan();
             check(plan != null, "directed placement " + mode);
             var feet = Vec3.atBottomCenterOf(plan.stand());
             var delta = feet.subtract(owner.position());
@@ -100,7 +99,7 @@ public final class WatcherCheck {
             if (mode == WatcherPlacement.Mode.PERIPHERAL) check(angle >= 60 && angle <= 100, "peripheral arc");
             if (mode == WatcherPlacement.Mode.TARGETED) check(feet.distanceTo(target) <= 8, "target radius");
         }
-        check(Watcher.find(owner, 40, WatcherReveal.Kind.STEP, search.directed(WatcherPlacement.behind(5)),
+        check(search.directed(WatcherPlacement.behind(5)).find(owner, 40, WatcherReveal.Kind.STEP,
                 options()).plan() == null, "skip a walk that cannot finish before release");
         owner.snapTo(at, 0, 0);
         System.out.println("NIGHTCHECK OK directional watcher placement, cover and reveal deadline");
@@ -173,11 +172,11 @@ public final class WatcherCheck {
             }
             check(styles.size()>=2,"vary reveal while preserving valid placement");
             System.out.println("NIGHTCHECK OK 32 stationary searches near crosshair with varied reveals");
-            var open=Watcher.atmosphere(level,at.east(4));
+            var open=WatcherSearch.atmosphere(level,at.east(4));
             level.setBlock(cover,Blocks.STONE.defaultBlockState(),Block.UPDATE_NONE);
-            check(Watcher.atmosphere(level,at.east(4))>open,"wall preference");
+            check(WatcherSearch.atmosphere(level,at.east(4))>open,"wall preference");
             level.setBlock(cover,Blocks.OAK_LOG.defaultBlockState(),Block.UPDATE_NONE);
-            check(Watcher.atmosphere(level,at.east(4))>open,"tree preference");
+            check(WatcherSearch.atmosphere(level,at.east(4))>open,"tree preference");
             level.setBlock(cover,previous,Block.UPDATE_NONE);
             player.snapTo(at.above(34),0,0);
             check(find(player,40).plan()==null,"no unsupported or forward fallback");
@@ -676,7 +675,7 @@ public final class WatcherCheck {
             search.remember(first, now, options());
             var second=find(owner,50,WatcherReveal.Kind.STEP).plan();
             check(first.start().distSqr(second.start())>16,"prefer fresh cover");
-            var expired=new Watcher.Search();
+            var expired=new WatcherSearch();
             expired.remember(first, now-2400, options());
             expired.begin(owner,50,WatcherReveal.Kind.STEP);
             check(expired.penalty(first.start())==0,"reuse cover after two minutes");

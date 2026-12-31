@@ -18,14 +18,14 @@ def java(main="", tests=""):
 
 # Keep the frequently shared files separate so unrelated module work can proceed independently.
 AREAS = {
-    "watcher": java("Watcher WatcherPlacement WatcherPath WatcherEscape WatcherDoors WatcherReveal WatcherSession WatcherTerrain "
+    "watcher": java("Watcher WatcherSearch WatcherPlacement WatcherPath WatcherEscape WatcherDoors WatcherReveal WatcherSession WatcherTerrain "
                     "WatcherAppearance Apparitions mixin/PlayerAccessor", "WatcherCheck AppearanceCheck"),
-    "mining": java("PhantomMining mixin/MiningActionMixin", "MiningCheck"),
+    "mining": java("PhantomMining MiningTunnel mixin/MiningActionMixin", "MiningCheck"),
     "steps": java("Footsteps"),
     "sprint": java("SprintSteps"),
-    "staged-attack": java("StagedAttack AttackWave Encounter Horde Archer AttackArrow AttackLookout "
+    "staged-attack": java("StagedAttack AttackWave Encounter Horde HordeRoster Archer AttackArrow AttackLookout "
                           "mixin/AttackMobMixin mixin/AttackEntityMixin mixin/AttackLootMixin mixin/AttackSkeletonMixin mixin/AttackDamageMixin", "StagedAttackCheck"),
-    "mimic-death": java("MimicDeath MimicScene MimicRun mixin/MimicInputMixin mixin/PlayerSaveAccessor", "MimicDeathCheck"),
+    "mimic-death": java("MimicDeath MimicScene MimicDrops MimicReturn MimicRun mixin/MimicInputMixin mixin/PlayerSaveAccessor", "MimicDeathCheck"),
     "mimic": java("MimicSteps"),
     "knocking": java("Knocking KnockSites", "KnockingCheck"),
     "audio": java("PrivateSound StepAudio WaterSplash", "SplashCheck"),
@@ -33,38 +33,39 @@ AREAS = {
     "stare": java("MobStare mixin/MobStareMixin mixin/StareSoundMixin "
                   "mixin/StareContactMixin mixin/StareEndermanMixin mixin/StareShulkerMixin", "StareCheck"),
     "lightning": java("CosmeticLightning", "LightningCheck"),
-    "clock": java("NightClock"),
+    "clock": java("NightClock mixin/ServerClockMixin"),
     "away": java("AwayLogin AwayInventory SafeFooting ChestView", "AwayCheck"),
     "visitors": java("RoamingVisitor VisitorRoute VisualGear mixin/VisitorAttackMixin Visitors TabJoin ScriptedVisitor VisitorChat SharedChat VisitorChain Text", "ChatCheck ChainCheck") + [
         "src/main/resources/night-signals-chat.json", "src/main/resources/night-signals-ru.json"],
     "profiles": java("Profiles ProfileStore PlayerMemory", "PlayerMemoryCheck"),
-    "bed-sign": java("BedSign SignHistory mixin/SignTextMixin", "BedSignCheck"),
+    "bed-sign": java("BedSign SignHistory SignMessage RespawnBed mixin/SignTextMixin", "BedSignCheck"),
     "hauntings": java("PrivateBlocks ChestLid HauntedDoor DoorUnload DoorAccess mixin/LevelChunkMixin", "HauntingCheck"),
     "stuck-door": java("StuckDoor DoorTarget mixin/DoorBlockMixin mixin/DoorTargetMixin mixin/CombatAccessor "
                        "mixin/InteractionAccessor", "StuckDoorCheck"),
     "edits": java(tests="EditCheck"),
-    "scans": java("ScanBudget BlockSearch TerrainJob"),
-    "hazards": java("BedrockPlatform DungeonEntry ManualTravel TravelSafety Placement"),
-    "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns LobbyLayout VanillaBackrooms BackroomsSurvival "
-                      "Overstay ShadowPursuit Forgotten RoomLights MazeClock LobbyRoutes BackroomsVisit BedRoom BackroomsArchive LobbyFragments mixin/PlayerPlacementMixin "
-                      "mixin/BackroomsBlockMixin mixin/BackroomsServerAccess mixin/BedUseMixin",
+    "scans": java("ScanBudget BlockSearch TerrainJob LoadedTerrain"),
+    "hazards": java("BedrockPlatform DungeonEntry DungeonSite DungeonTemplate ManualTravel TravelSafety Placement mixin/StructureTemplateAccessor"),
+    "backrooms": java("Backrooms BackroomsGenerator BackroomsLevel BackroomsReturns BackroomsRecovery LobbyLayout VanillaBackrooms BackroomsSurvival "
+                      "Overstay ShadowPursuit Forgotten RoomLights MazeClock LobbyRoutes BackroomsVisit VisitStorage BedRoom BackroomsArchive LobbyDecor LobbyFragments mixin/PlayerPlacementMixin "
+                      "mixin/BackroomsBlockMixin mixin/BackroomsServerAccess mixin/BedUseMixin mixin/SpawnCommandMixin",
                       "MazeCheck BackroomsCheck") + ["docs/backrooms.md"],
     "worldgen": java("mixin/ServerPacksSourceMixin") + [
-        "src/main/resources/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],
-    "events": java("EventPacing GraceQueue PlayerEvents ModSavedData CommonClass SavedDataHorror EventRuntime EventOutcome EventRun "
+        "src/main/resources/night-signals/data/serversidehorror/structure/rejoin_dungeon.nbt", "tools/structures.py"],
+    "events": java("EventPacing GraceQueue PlayerEvents ModSavedData Rolls SavedDataHorror EventRuntime EventConflicts EventNotices EventOutcome EventRun "
                    "EventPolicy NaturalEvents SessionPart SessionKey PlayerAction", "RuntimeCheck GraceQueueCheck"),
     "catalog": java("EventCatalog EventId EventCause"),
-    "platform": java("GeyserPlayers platform/Services platform/FabricPlatformHelper platform/services/IPlatformHelper")
-                + ["src/main/resources/META-INF/services/com.mars.serversidehorror.platform.services.IPlatformHelper"],
+    "platform": java("GeyserPlayers"),
     "hooks": java("Constants ServersideHorror mixin/ServerPlayerMixin mixin/MinecraftServerMixin "
                   "mixin/PlayerListMixin mixin/ServerLevelMixin") + ["src/main/resources/serversidehorror.mixins.json"],
-    "commands": java("ManualCommands EventCommands BackroomsCommands mixin/CommandsMixin mixin/CommandFeedbackMixin"),
+    "commands": java("AdminFeedback ManualCommands EventCommands BackroomsCommands mixin/CommandsMixin mixin/CommandFeedbackMixin"),
     "config": java("Settings ConfigFile ConfigReader ConfigLists Tuning WatcherOptions",
                    "ConfigCheck ConfigExamples ConfigReference") + [
         "examples/serversidehorror.json", "examples/manual-only/serversidehorror.json",
         "examples/serversidehorror.schema.json", "docs/settings.md", "docs/events.md", "tools/test_config.py"],
-    "tests": java(tests="EventCheck ModuleCheck IsolationCheck TuningCheck SettingsCheck LoadCheck SaveCheck PerformanceCheck TestEvents "
-                        "TestSettings") + ["src/test/java/smoke/Check.java", "src/test/java/smoke/mixin/Launch.java",
+    "tests": java(tests="EventCheck ModuleCheck IsolationCheck TuningCheck SettingsCheck LoadCheck SaveCheck RemovalCheck PerformanceCheck TestEvents "
+                        "TestSettings") + ["src/test/java/smoke/Check.java", "src/test/java/smoke/VanillaReopen.java",
+                                           "src/test/java/smoke/SavedWorld.java",
+                                           "src/test/java/smoke/mixin/Launch.java",
                                            "src/test/java/org/geysermc/geyser/api/GeyserApi.java",
                                            "src/test/resources/fabric.mod.json", "src/test/resources/night-tests.mixins.json"],
     "release-tools": ["tools/check_release.py", "tools/test_release.py"],

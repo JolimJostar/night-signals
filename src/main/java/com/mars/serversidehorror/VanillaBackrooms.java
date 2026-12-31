@@ -104,6 +104,7 @@ final class VanillaBackrooms {
         final String key;
         final int width, height, anchor;
         final List<Socket> sockets;
+        final boolean multiroom;
         final BlockState[][] palette;
         final short[] blocks;
         final Map<Integer, DataComponentMap> signs = new HashMap<>();
@@ -154,6 +155,7 @@ final class VanillaBackrooms {
                 throw new IOException("Invalid jigsaws in " + key);
             anchor = origin;
             sockets = List.copyOf(links);
+            multiroom = !sockets.isEmpty() && sockets.stream().allMatch(s -> s.pool.equals("level_0/multiroom_segment"));
             palette = new BlockState[4][states.size()];
             for (int r=0; r<4; ++r) for (int i=0; i<states.size(); ++i)
                 palette[r][i] = states.get(i).rotate(ROTATIONS[r]);
@@ -272,7 +274,15 @@ final class VanillaBackrooms {
         return replacements.get(random.nextInt(replacements.size()));
     }
 
-    List<Piece> plan(BackroomsLevel level, long seed, int rx, int rz) {
+    // Retain the exact random stream between selecting the root and choosing its children.
+    private record Selection(Template template, int rotation, RandomSource random) {
+        Piece root(BackroomsLevel level) {
+            var walls = level == BackroomsLevel.LOBBY && template.multiroom ? LobbyLayout.walls(random) : null;
+            return new Piece(template, rotation, 0, 1 - template.anchor, 0, walls);
+        }
+    }
+
+    private Selection select(BackroomsLevel level, long seed, int rx, int rz) {
         String key = pool(level, seed, rx, rz);
         boolean fixed = level == BackroomsLevel.UTILITY || key.endsWith("/parking")
                 || (key.endsWith("/start") && (level == BackroomsLevel.GARAGE || level == BackroomsLevel.OFFICE));
@@ -280,23 +290,33 @@ final class VanillaBackrooms {
         // Jigsaw selection starts from the rotated anchor's chunk.
         var rng = random(seed, rx*3 + (rotation == 1 || rotation == 2 ? 2 : 0),
                 rz*3 + (rotation >= 2 ? 2 : 0));
-        var root = draw(key, rng);
-        int bottom = 1 - root.anchor;
+        return new Selection(draw(key, rng), rotation, rng);
+    }
+
+    /** Route searches cover many rooms. Only exit rooms need their actual floor geometry. */
+    Piece lobbyExit(long seed, int rx, int rz) {
+        var selected = select(BackroomsLevel.LOBBY, seed, rx, rz);
+        return selected.template.exits ? selected.root(BackroomsLevel.LOBBY) : null;
+    }
+
+    List<Piece> plan(BackroomsLevel level, long seed, int rx, int rz) {
+        var selected = select(level, seed, rx, rz);
+        var first = selected.root(level);
+        var root = selected.template;
+        if (first.walls != null || root.sockets.isEmpty()) return List.of(first);
         var result = new ArrayList<Piece>(5);
-        boolean multiroom = level == BackroomsLevel.LOBBY && !root.sockets.isEmpty()
-                && root.sockets.stream().allMatch(s -> s.pool.equals("level_0/multiroom_segment"));
-        result.add(new Piece(root, rotation, 0, bottom, 0, multiroom ? LobbyLayout.walls(rng) : null));
-        if (multiroom) return result;
+        result.add(first);
+        var rng = selected.random;
         for (var link : root.sockets) {
             int x = link.x, z = link.z;
-            for (int r = 0; r < rotation; ++r) {
+            for (int r = 0; r < selected.rotation; ++r) {
                 int old = x;
                 x = SIDE - 1 - z;
                 z = old;
             }
             var child = draw(link.pool, rng);
-            result.add(new Piece(child, rng.nextInt(4), x - 11, bottom + link.y + 1, z - 11, null));
+            result.add(new Piece(child, rng.nextInt(4), x - 11, first.y + link.y + 1, z - 11, null));
         }
-        return result;
+        return List.copyOf(result);
     }
 }

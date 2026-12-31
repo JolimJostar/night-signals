@@ -61,7 +61,7 @@ final class EventRun {
 
     /** One observation per request. The effect remains active and pacing stays untouched. */
     void discover() {
-        EventRuntime.requireOutsideListener();
+        EventNotices.requireOutsideListener();
         if (phase != STARTED || discovered) return;
         discovered = true;
         runtime.discovery(this);
@@ -85,7 +85,7 @@ final class EventRun {
     }
 
     private void change(EventOutcome.Phase next, String reason) {
-        EventRuntime.requireOutsideListener();
+        EventNotices.requireOutsideListener();
         var previous = phase;
         phase = next;
         if (next == STARTED) started = true;

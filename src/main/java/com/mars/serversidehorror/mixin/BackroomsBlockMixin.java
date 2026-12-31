@@ -20,7 +20,7 @@ abstract class BackroomsBlockMixin {
     @Inject(method = "popResource(Lnet/minecraft/world/level/Level;Ljava/util/function/Supplier;Lnet/minecraft/world/item/ItemStack;)V",
             at = @At("HEAD"), cancellable = true)
     private static void nightSignalsBlockDrop(Level level, Supplier<ItemEntity> drop, ItemStack item, CallbackInfo ci) {
-        if (level instanceof ServerLevel world && Backrooms.inside(world)) ci.cancel();
+        if (Backrooms.inside(level)) ci.cancel();
     }
 
     @Inject(method = "popExperience", at = @At("HEAD"), cancellable = true)

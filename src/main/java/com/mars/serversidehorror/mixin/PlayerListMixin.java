@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mars.serversidehorror.EventCatalog;
+import com.mars.serversidehorror.BackroomsRecovery;
 import com.mars.serversidehorror.SavedDataHorror;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -49,7 +50,7 @@ public abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void placeNewPlayer(Connection connection, ServerPlayer player, net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
 
-        com.mars.serversidehorror.BackroomsVisit.joined(player);
+        BackroomsRecovery.of(player).joined(player);
         Profiles.rememberSkin(player);
         PlayerMemory.join(player);
 

@@ -10,12 +10,11 @@ final class BedrockPlatform {
         var level = player.level();
         if (level != level.getServer().overworld()) return run.fail("Run this in the Overworld.");
         var pos = new BlockPos(player.getBlockX(), run.id.options(Tuning.Bedrock.class).platformY(), player.getBlockZ());
-        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos) || TravelSafety.occupied(level, pos, pos.above(2))
-                || !level.getWorldBorder().isWithinBounds(pos)
+        if (!Placement.loaded(level, pos) || TravelSafety.occupied(level, pos, pos.above(2))
                 || !level.isEmptyBlock(pos.above()) || !level.isEmptyBlock(pos.above(2)))
             return run.fail("Platform landing blocked.");
         if (!level.getBlockState(pos).is(Blocks.BEDROCK) && (!level.isEmptyBlock(pos)
-                || !CommonClass.loadedArea(level, pos.getX() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getZ() + 1)
+                || !LoadedTerrain.area(level, pos.getX() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getZ() + 1)
                 || !level.isEmptyBlock(pos.below()) || !level.isEmptyBlock(pos.north()) || !level.isEmptyBlock(pos.south())
                 || !level.isEmptyBlock(pos.west()) || !level.isEmptyBlock(pos.east())
                 || !level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), Placement.FLAGS)))

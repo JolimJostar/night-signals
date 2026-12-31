@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import static com.mars.serversidehorror.CommonClass.*;
 import static com.mars.serversidehorror.EventId.*;
 
 public final class EventCheck {

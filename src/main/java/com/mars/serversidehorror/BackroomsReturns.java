@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /** Store the last successful entry in this save, independently of /horror back and reconnects. */
 final class BackroomsReturns extends SavedData {
@@ -39,13 +40,17 @@ final class BackroomsReturns extends SavedData {
         this.origins = new HashMap<>(origins);
     }
 
+    static BackroomsReturns of(ServerPlayer player) {
+        return player.level().getServer().overworld().getDataStorage().computeIfAbsent(TYPE);
+    }
+
     Origin get(ServerPlayer player) {
         return origins.get(player.getStringUUID());
     }
 
     void set(ServerPlayer player, Origin origin) {
-        if (origin == null) origins.remove(player.getStringUUID());
-        else origins.put(player.getStringUUID(), origin);
-        setDirty();
+        var id = player.getStringUUID();
+        var previous = origin == null ? origins.remove(id) : origins.put(id, origin);
+        if (!Objects.equals(previous, origin)) setDirty();
     }
 }

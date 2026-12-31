@@ -1,6 +1,5 @@
 package com.mars.serversidehorror;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -16,8 +15,7 @@ import static com.mars.serversidehorror.EventOutcome.Phase.*;
 final class EventRuntime {
     // A stopped viewer can immediately reconnect or start another session in the same dimension.
     private static final java.util.concurrent.atomic.AtomicLong sessions = new java.util.concurrent.atomic.AtomicLong();
-    private static final ThreadLocal<Boolean> delivering = new ThreadLocal<>();
-    final long sessionId = sessions.incrementAndGet();
+    private final long sessionId = sessions.incrementAndGet();
     private final PlayerEvents session;
     final ServerPlayer player;
     final ServerLevel level;
@@ -31,11 +29,10 @@ final class EventRuntime {
     private final List<EventRun> live = new ArrayList<>();
     private final EnumMap<EventId,Long> readyAt = new EnumMap<>(EventId.class);
     private final EnumMap<EventId,String> lastFailure = new EnumMap<>(EventId.class);
-    private final List<Consumer<EventOutcome>> observers = new ArrayList<>();
+    private EventNotices notices;
     private long sequence, tick;
     private boolean stopped;
     private int dispatchDepth;
-    private ArrayDeque<EventOutcome> notices;
     private NaturalEvents.Plan plan;
 
     net.minecraft.util.RandomSource random() { return session.random; }
@@ -49,20 +46,20 @@ final class EventRuntime {
     }
 
     static EventRuntime of(ServerPlayer player) { return PlayerEvents.of(player).runtime; }
-    /** Subscribe to values only. Any future coordinator must schedule work for a later tick. */
-    Runnable observe(Consumer<EventOutcome> observer) {
+
+    private EventNotices notices() {
         if (stopped) throw new IllegalStateException("Session ended");
-        // Subscriptions are independent even if the same observer registers twice. A retained
-        // unsubscribe action must not hold the runtime, its player or its level after stop.
-        Consumer<EventOutcome> subscription = java.util.Objects.requireNonNull(observer)::accept;
-        var subscriptions = observers;
-        subscriptions.add(subscription);
-        return () -> subscriptions.remove(subscription);
+        if (notices == null) notices = new EventNotices();
+        return notices;
     }
 
-    static void requireOutsideListener() {
-        if (delivering.get() != null)
-            throw new IllegalStateException("Event listeners must schedule work for a later tick");
+    Runnable observe(Consumer<EventOutcome> observer) { return notices().observe(observer); }
+
+    void onTerminal(long sequence, Consumer<EventOutcome> observer) { notices().onTerminal(sequence, observer); }
+
+    private void releaseObservers() {
+        if (notices != null) notices.clear();
+        notices = null;
     }
 
     boolean owns(EventOutcome notice) {
@@ -84,9 +81,8 @@ final class EventRuntime {
     }
 
     // Test fixtures may inject a probe. The build rejects raw PlayerAction consumers outside this class and the catalog.
-
     EventRun request(EventId id, EventCause cause, PlayerAction action) {
-        requireOutsideListener();
+        EventNotices.requireOutsideListener();
         var run = new EventRun(this, id, cause, ++sequence);
         String blocked = blocked(id, cause);
         if (blocked != null) run.result(run.fail(blocked));
@@ -100,7 +96,7 @@ final class EventRuntime {
                 throw error;
             } finally {
                 // A successful dimension transfer ends this session during its own request.
-                if (--dispatchDepth == 0 && stopped) observers.clear();
+                if (--dispatchDepth == 0 && stopped) releaseObservers();
             }
         }
         return run;
@@ -129,28 +125,16 @@ final class EventRuntime {
         if (!cause.manual() && coolingDown(id)) return "Event cooldown active.";
         if (id == STUCK_DOOR && !cause.manual() && EventPolicy.doorCooldown(player))
             return "Door cooldown active.";
-        if (live.isEmpty()) return null;
-        if (id == MIMIC_DEATH || has(MIMIC_DEATH) || id == STAGED_ATTACK || has(STAGED_ATTACK)
-                || id == ARCHER || has(ARCHER)) return "Another encounter is active.";
-        if (id == KNOCKING && (!idle(null) || has(STUCK_DOOR) || has(CHEST) || has(DOOR_REOPEN)
-                || live.stream().anyMatch(run -> run.id.family == Family.WATCHERS)))
-            return "Another encounter is active.";
-        if (has(KNOCKING) && (id == STUCK_DOOR || id == CHEST || id == DOOR_REOPEN || id.family == Family.WATCHERS))
-            return "Another encounter is active.";
-        if (id.family == Family.MOVEMENT && (has(STEPS) || has(SPRINT) || has(MIMIC))) return "Footsteps already active.";
-        if (cause == NATURAL && id.needsIdle() && !idle(null)) return "Another encounter is active.";
-        if (cause == NATURAL && queued(id)) return "Event already pending.";
-        return null;
+        return EventConflicts.blocked(id, cause, live);
     }
 
     String invalid(EventRun run) {
         String reason = policy(run.id, run.cause);
         if (reason != null) return reason;
         if (run.queued() && run.cause == NATURAL) {
-            if (escalating) return "Another encounter began.";
-            if (!pacing.available() || (graceQueue.owns(run) && live.size() > 1))
+            if (escalating || !pacing.available() || (graceQueue.owns(run) && live.size() > 1))
                 return "Another encounter began.";
-            if (run.id.needsIdle() && !idle(run)) return "Another encounter is active.";
+            if (run.id.needsIdle() && !EventConflicts.idleExcept(live, run)) return "Another encounter is active.";
         }
         return null;
     }
@@ -172,12 +156,8 @@ final class EventRuntime {
         return false;
     }
 
-    private boolean idle(EventRun except) {
-        for (var run : live) {
-            if (run == except) continue;
-            if (run.id.family == Family.MOVEMENT || run.id == MINING || run.id == LIGHTNING || run.id == JUMPSCARE
-                    || run.started() && (run.id.family == Family.WATCHERS || run.id.pausesPacing())) return false;
-        }
+    private boolean onlyOverstay() {
+        for (var run : live) if (run.id != OVERSTAY) return false;
         return true;
     }
 
@@ -200,39 +180,17 @@ final class EventRuntime {
             pacing.changed(run);
             graceQueue.changed(run);
         }
-        if (observers.isEmpty()) return;
-        enqueue(run, run.phase(), reason);
-        if (delivering.get() == null) deliver();
+        publish(run, run.phase(), reason);
     }
 
     void discovery(EventRun run) {
-        if (stopped || observers.isEmpty()) return;
-        enqueue(run, DISCOVERED, null);
-        if (delivering.get() == null) deliver();
+        if (!stopped) publish(run, DISCOVERED, null);
     }
 
-    private void enqueue(EventRun run, EventOutcome.Phase phase, String reason) {
-        if (notices == null) notices = new ArrayDeque<>();
-        notices.addLast(new EventOutcome(sessionId, run.sequence, run.id, run.cause, player.getUUID(),
-                dimension, tick, phase, reason));
-    }
-
-    private void deliver() {
-        delivering.set(Boolean.TRUE);
-        try {
-            while (!notices.isEmpty()) {
-                var notice = notices.removeFirst();
-                for (var observer : List.copyOf(observers)) {
-                    try { observer.accept(notice); }
-                    catch (RuntimeException failure) {
-                        observers.remove(observer);
-                        Constants.LOG.warn("Detached failing event listener on {}", notice.id(), failure);
-                    }
-                }
-            }
-        } finally {
-            delivering.remove();
-        }
+    private void publish(EventRun run, EventOutcome.Phase phase, String reason) {
+        if (notices != null && !notices.empty())
+            notices.publish(new EventOutcome(sessionId, run.sequence, run.id, run.cause, player.getUUID(),
+                    dimension, tick, phase, reason));
     }
 
     void beforeParts() { graceQueue.beforeParts(tick + 1); }
@@ -248,7 +206,7 @@ final class EventRuntime {
             try { escalating = EventCatalog.overstay(this); }
             finally { roomTick = false; }
             if (!escalating && --maze.due <= 0 && maze.grace == 0
-                    && live.stream().allMatch(run -> run.id == OVERSTAY)) NaturalEvents.maze(this,maze);
+                    && onlyOverstay()) NaturalEvents.maze(this, maze);
             return;
         }
         boolean started = NaturalEvents.lowHealth(this);
@@ -258,9 +216,10 @@ final class EventRuntime {
     }
 
     void stop() {
+        EventNotices.requireOutsideListener();
         stopped = true;
         graceQueue.clear();
         for (var run : List.copyOf(live)) run.cancel("Session ended.");
-        if (dispatchDepth == 0) observers.clear();
+        if (dispatchDepth == 0) releaseObservers();
     }
 }

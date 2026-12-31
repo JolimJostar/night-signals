@@ -13,8 +13,18 @@ class Launch {
     @Inject(method="main", at=@At(value="INVOKE", target="Lnet/minecraft/server/dedicated/DedicatedServerSettings;forceSave()V"), cancellable=true)
     private static void test(String[] args, CallbackInfo ci) throws Exception {
         if (!Boolean.getBoolean("nightsignalsTest")) throw new IllegalStateException("Test jar only");
-        String universe = "test-"+System.nanoTime();
-        net.minecraft.gametest.Main.main(new String[]{"--universe", universe, "--tests", "minecraft:always_pass"});
+        switch (System.getProperty("nightsignalsTest.profile", "")) {
+            case "resume", "resume-disabled" -> com.mars.serversidehorror.RemovalCheck.resume();
+            case "removed" -> {
+                if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("serversidehorror"))
+                    throw new AssertionError("Night Signals still installed");
+                smoke.VanillaReopen.reopen(java.nio.file.Path.of("removed"));
+            }
+            default -> {
+                String universe = "test-"+System.nanoTime();
+                net.minecraft.gametest.Main.main(new String[]{"--universe", universe, "--tests", "minecraft:always_pass"});
+            }
+        }
         ci.cancel();
     }
 }
@@ -24,7 +34,8 @@ class Verify {
     @Inject(method="initServer", at=@At("RETURN"))
     private void verify(CallbackInfoReturnable<Boolean> ci) throws Exception {
         var server = (GameTestServer)(Object)this;
-        smoke.Check.run(server);
+        String profile = System.getProperty("nightsignalsTest.profile");
+        if (!profile.startsWith("resume") && !"removed".equals(profile)) smoke.Check.run(server);
     }
 }
 
@@ -33,6 +44,7 @@ class Verify {
 class LootProbe {
     @Inject(method = "addEntity", at = @At("RETURN"))
     private void observe(net.minecraft.world.entity.Entity entity, CallbackInfoReturnable<Boolean> ci) {
-        if (ci.getReturnValueZ()) com.mars.serversidehorror.BackroomsCheck.observeLoot(entity);
+        if (ci.getReturnValueZ() && !"removed".equals(System.getProperty("nightsignalsTest.profile")))
+            com.mars.serversidehorror.BackroomsCheck.observeLoot(entity);
     }
 }

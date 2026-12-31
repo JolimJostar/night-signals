@@ -17,12 +17,12 @@ final class WatcherSession extends SessionPart {
     private final ServerPlayer owner;
     private final Map<ServerPlayer, Active> watchers = new LinkedHashMap<>();
     private final Map<Slot, Pending> pending = new LinkedHashMap<>();
-    private final Map<Slot, Watcher.Search> searches = new HashMap<>();
+    private final Map<Slot, WatcherSearch> searches = new HashMap<>();
 
     private WatcherSession(ServerPlayer owner) { this.owner = owner; }
 
-    Watcher.Search search(EventId id, boolean manual) {
-        return searches.computeIfAbsent(new Slot(id, manual), unused -> new Watcher.Search());
+    WatcherSearch search(EventId id, boolean manual) {
+        return searches.computeIfAbsent(new Slot(id, manual), unused -> new WatcherSearch());
     }
 
     static boolean request(EventRun run) {
@@ -103,11 +103,11 @@ final class WatcherSession extends SessionPart {
         private final String name;
         private final int radius;
         private final WatcherReveal.Kind mode;
-        private final Watcher.Search search;
+        private final WatcherSearch search;
         private int attempts, delay;
 
         Pending(EventRun run, CommandSourceStack source, String name, int radius, WatcherReveal.Kind mode,
-                Watcher.Search search) {
+                WatcherSearch search) {
             this.run = run;
             this.source = source;
             this.name = name;
@@ -174,7 +174,7 @@ final class WatcherSession extends SessionPart {
         }
     }
 
-    void watch(EventRun run, ServerPlayer fake, boolean hide, WatcherReveal.Plan plan, Watcher.Search search) {
+    void watch(EventRun run, ServerPlayer fake, boolean hide, WatcherReveal.Plan plan, WatcherSearch search) {
         var options = run.id.options(WatcherOptions.class);
         var watcher = new Watcher(options, run.random);
         watchers.put(fake, new Active(watcher, run));

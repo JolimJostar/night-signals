@@ -25,21 +25,29 @@ final class VisualGear {
         for (var slot : SLOTS) {
             var source = get.apply(slot);
             if (source.isEmpty()) continue;
-            var item = new ItemStack(source.getItem());
-            item.copyFrom(DataComponents.ITEM_MODEL,source);
-            item.copyFrom(DataComponents.CUSTOM_MODEL_DATA,source);
-            item.copyFrom(DataComponents.DYED_COLOR,source);
-            item.copyFrom(DataComponents.TRIM,source);
-            item.copyFrom(DataComponents.EQUIPPABLE,source);
-            item.copyFrom(DataComponents.BANNER_PATTERNS,source);
-            item.copyFrom(DataComponents.BASE_COLOR,source);
-            item.copyFrom(DataComponents.PROFILE,source);
-            item.copyFrom(DataComponents.DAMAGE,source);
-            item.copyFrom(DataComponents.POTION_CONTENTS,source);
-            if (item.hasFoil()!=source.hasFoil()) item.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,source.hasFoil());
-            result.add(Pair.of(slot,item));
+            result.add(Pair.of(slot, item(source, true)));
         }
         return result;
+    }
+
+    static ItemStack display(ItemStack source) { return item(source, false); }
+
+    private static ItemStack item(ItemStack source, boolean equipped) {
+        var item = new ItemStack(source.getItem(), equipped ? 1 : source.getCount());
+        item.copyFrom(DataComponents.ITEM_MODEL, source);
+        item.copyFrom(DataComponents.CUSTOM_MODEL_DATA, source);
+        item.copyFrom(DataComponents.DYED_COLOR, source);
+        if (equipped) {
+            item.copyFrom(DataComponents.TRIM, source);
+            item.copyFrom(DataComponents.EQUIPPABLE, source);
+            item.copyFrom(DataComponents.BANNER_PATTERNS, source);
+            item.copyFrom(DataComponents.BASE_COLOR, source);
+            item.copyFrom(DataComponents.PROFILE, source);
+            item.copyFrom(DataComponents.DAMAGE, source);
+            item.copyFrom(DataComponents.POTION_CONTENTS, source);
+        }
+        if (item.hasFoil() != source.hasFoil()) item.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, source.hasFoil());
+        return item;
     }
 
     // Only the chosen offline player, once at spawn. Do not instantiate or log in a real player.

@@ -198,11 +198,11 @@ public final class MimicDeathCheck {
             witness.player.snapTo(at.west(2), 0, 0);
             var probe = new ItemEntity(level, p.getX() + 1.40, p.getY(), p.getZ(),
                     new ItemStack(Items.GOLD_INGOT), 0, 0, 0);
-            require(MimicScene.withinReach(p, probe), "overlap at the edge of vanilla pickup reach");
+            require(MimicDrops.withinReach(p, probe), "overlap at the edge of vanilla pickup reach");
             probe.setPos(p.getX() + 1.45, p.getY(), p.getZ());
-            require(!MimicScene.withinReach(p, probe), "outside vanilla pickup reach");
+            require(!MimicDrops.withinReach(p, probe), "outside vanilla pickup reach");
             probe.setPos(p.getX(), p.getY() - 1, p.getZ());
-            require(!MimicScene.withinReach(p, probe), "no pickup one block below");
+            require(!MimicDrops.withinReach(p, probe), "no pickup one block below");
             var command = "horror mimicdeath";
             config.isolate(MIMIC_DEATH).set("graceDays", -1).apply();
             require(commands.execute(command, source) == 0, "healthy rejected");
@@ -210,6 +210,11 @@ public final class MimicDeathCheck {
             config.set("events.mimic_death.enabled", false).apply();
             require(commands.execute(command, source) == 0, "mimic disabled");
             config.set("events.mimic_death.enabled", true).apply();
+            var carried = new ItemStack(Items.AMETHYST_SHARD, 12);
+            p.inventoryMenu.setCarried(carried);
+            require(commands.execute(command, source) == 0 && p.inventoryMenu.getCarried() == carried
+                    && !MimicDeath.rejoin(p), "never stage a death or leave a return with items on the cursor");
+            p.inventoryMenu.setCarried(ItemStack.EMPTY);
             level.setBlock(edge, Blocks.LAVA.defaultBlockState(), Block.UPDATE_NONE);
             require(commands.execute(command, source) == 0, "nearby lava");
             level.setBlock(edge, Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
@@ -259,6 +264,13 @@ public final class MimicDeathCheck {
             checkRun(client, p.getInventory().getContainerSize());
             require(client.reason == null && witness.packets.isEmpty(), "private sprint before disconnect");
             PlayerEvents.stop(p);
+            var removed = client.all(ClientboundRemoveEntitiesPacket.class);
+            require(client.all(ClientboundAddEntityPacket.class).stream()
+                    .allMatch(packet -> removed.stream().anyMatch(r -> r.entityIds().contains(packet.getId()))),
+                    "cancel removes avatar and all private drops, including picked-up items");
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++)
+                require(p.getInventory().getItem(i).is(Items.GOLD_INGOT)
+                        && p.getInventory().getItem(i).getCount() == 1, "real slot untouched on cancellation " + i);
             p.getInventory().clearContent();
             p.snapTo(at, 0, 0);
             p.setOnGround(true);
@@ -292,6 +304,10 @@ public final class MimicDeathCheck {
             require(witness.packets.isEmpty(), "weapon sounds stay private");
             var sword = new ItemStack(Items.DIAMOND_SWORD);
             sword.set(DataComponents.CUSTOM_NAME, Component.literal("Last Light"));
+            var display = VisualGear.display(sword);
+            require(display != sword && !display.has(DataComponents.CUSTOM_NAME)
+                    && sword.has(DataComponents.CUSTOM_NAME) && VisualGear.display(carried).getCount() == 12,
+                    "visual copies preserve counts and omit private item data");
             p.getInventory().setItem(22, sword);
             p.getInventory().setItem(0, new ItemStack(Items.GOLD_INGOT, 11));
             p.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));

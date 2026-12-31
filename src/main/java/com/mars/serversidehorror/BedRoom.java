@@ -2,19 +2,12 @@ package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
@@ -22,7 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.*;
 
@@ -96,8 +88,7 @@ final class BedRoom {
     }
 
     private static SignText note(String note) {
-        var lines = List.of(note.split("\n",-1)).stream().<Component>map(Component::literal).toList();
-        return new SignText(lines,lines,DyeColor.BLACK,false);
+        return SignMessage.plain(List.of(note.split("\n", -1)));
     }
 
     void prepare(BackroomsVisit.MazeLevel lobby, ServerPlayer player) {
@@ -108,35 +99,21 @@ final class BedRoom {
         var settings = Settings.current();
         if (!settings.privacy.rememberLocations() || !settings.capabilities.worldEdits()
                 || visitors.contains(player.getUUID())) return;
-        var spawn = player.getRespawnConfig();
-        if (spawn == null || spawn.forced() || spawn.respawnData().dimension()!=Level.OVERWORLD) return;
         var world = lobby.getServer().overworld();
-        var center = spawn.respawnData().pos();
-        if (beds.contains(center)) return;
-        for (int x : new int[]{-4,4}) for (int z : new int[]{-4,4}) {
-            var corner = center.offset(x,0,z);
-            if (!world.isInWorldBounds(corner) || !world.getWorldBorder().isWithinBounds(corner)) return;
-        }
-        var bed = world.getBlockState(center);
-        if (!(bed.getBlock() instanceof AbstractBedBlock)) return;
-        var facing = bed.getValue(HORIZONTAL_FACING);
-        var other = center.relative(bed.getValue(BED_PART)==BedPart.HEAD ? facing.getOpposite() : facing);
-        var half = world.getBlockState(other);
-        if (!half.is(bed.getBlock()) || half.getValue(HORIZONTAL_FACING)!=facing
-                || half.getValue(BED_PART)==bed.getValue(BED_PART)) return;
-        // Finish any synchronous source chunk loads before checking the destination for edits.
-        for (int dx : new int[]{-4,4}) for (int dz : new int[]{-4,4})
-            world.getChunkAt(center.offset(dx,0,dz));
+        var center = RespawnBed.position(player, world);
+        if (center == null || beds.contains(center)) return;
+        var bed = RespawnBed.withSurroundings(world, center, 4);
+        if (bed == null) return;
         var slot = freeSlot(lobby);
         if (slot == null) return;
         used.add(slot);
-        beds.add(center);
-        beds.add(other);
+        beds.add(bed.head());
+        beds.add(bed.foot());
         visitors.add(player.getUUID());
         for (var from : BlockPos.betweenClosed(center.offset(-4,-1,-4),center.offset(4,3,4))) {
-            if (from.equals(center) || from.equals(other)) continue;
+            if (from.equals(bed.head()) || from.equals(bed.foot())) continue;
             var block = world.getBlockState(from);
-            if (!decorative(block)) {
+            if (!LobbyDecor.canCopy(block)) {
                 if (from.getY()!=center.getY()-1) continue;
                 block = Blocks.BIRCH_PLANKS.defaultBlockState();
             }
@@ -150,23 +127,16 @@ final class BedRoom {
             if (used.contains(slot)) continue;
             var low = slot.offset(-4,-1,-4);
             var high = slot.offset(4,3,4);
-            if (!TravelSafety.occupied(lobby,low,high)
-                    && BlockPos.betweenClosedStream(low,high).allMatch(lobby::isEmptyBlock)
-                    && BlockPos.betweenClosedStream(low.below(),low.offset(8,-1,8)).allMatch(p ->
-                    lobby.getBlockState(p).isFaceSturdy(lobby,p,Direction.UP))) return slot;
+            if (free(lobby, low, high)) return slot;
         }
         return null;
     }
 
-    private static final Pattern DECOR = Pattern.compile(
-            "stone|dirt|grass_block|cobblestone|bricks|bookshelf|obsidian|glass|glass_pane|terracotta|"
-            + ".*_(planks|log|wood|stairs|slab|fence|wall|wool|carpet|glass|glass_pane|terracotta|"
-            + "concrete|bricks|tiles|sandstone|quartz|quartz_block|stone|cobblestone)");
-
-    static boolean decorative(BlockState state) {
-        if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) return false;
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return id.getNamespace().equals("minecraft") && !id.getPath().startsWith("infested_")
-                && DECOR.matcher(id.getPath()).matches();
+    private static boolean free(BackroomsVisit.MazeLevel lobby, BlockPos low, BlockPos high) {
+        for (var pos : BlockPos.betweenClosed(low, high))
+            if (!lobby.isEmptyBlock(pos)) return false;
+        for (var pos : BlockPos.betweenClosed(low.below(), high.atY(low.getY() - 1)))
+            if (!lobby.getBlockState(pos).isFaceSturdy(lobby, pos, Direction.UP)) return false;
+        return !TravelSafety.occupied(lobby, low, high);
     }
 }

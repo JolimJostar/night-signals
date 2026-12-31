@@ -50,7 +50,7 @@ final class BackroomsSurvival extends SessionPart {
             }
             if (!state.ready) return false;
             state.ready = false;
-            return CommonClass.chanceOneIn(PlayerEvents.random(player), BACKROOMS.rule().oneIn());
+            return Rolls.oneIn(PlayerEvents.random(player), BACKROOMS.rule().oneIn());
         }
         var state = KEY.of(player);
         // The emergency gesture is only for trips where normal progression is unavailable.

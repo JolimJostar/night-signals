@@ -5,11 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -18,6 +16,7 @@ import java.util.*;
 
 /** Bounded, per-save Overworld observations. No chunk loads or live world references. */
 public final class BackroomsArchive extends SavedData {
+    private static final Direction[] NEIGHBORS = Direction.values();
     private static final int MAX_BLOCKS = 8192, MAX_SIGNS = 512;
     private final LinkedHashMap<BlockPos, Placement> blocks = new LinkedHashMap<>();
     private final LinkedHashSet<Writing> signs = new LinkedHashSet<>();
@@ -30,13 +29,11 @@ public final class BackroomsArchive extends SavedData {
         ).apply(i,Placement::new));
     }
 
-    private record Writing(UUID author, LobbyFragments.Message message) {
-        private static final Codec<List<String>> LINES = Codec.STRING.listOf(4,4);
+    private record Writing(UUID author, SignMessage message) {
         static final Codec<Writing> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.STRING_CODEC.fieldOf("author").forGetter(Writing::author),
-                LINES.fieldOf("lines").forGetter(w -> w.message.lines()),
-                LINES.fieldOf("filtered").forGetter(w -> w.message.filtered())
-        ).apply(i,(id,lines,filtered) -> new Writing(id,new LobbyFragments.Message(lines,filtered))));
+                SignMessage.CODEC.forGetter(Writing::message)
+        ).apply(i, Writing::new));
     }
 
     static final SavedDataType<BackroomsArchive> TYPE = ModSavedData.type("backrooms_archive",
@@ -46,7 +43,7 @@ public final class BackroomsArchive extends SavedData {
             ).apply(i,BackroomsArchive::new)));
 
     private BackroomsArchive(List<Placement> saved, List<Writing> messages) {
-        for (var p : saved) if (BedRoom.decorative(p.state)) blocks.put(p.pos,p);
+        for (var p : saved) if (LobbyDecor.canCopy(p.state)) blocks.put(p.pos,p);
         signs.addAll(messages);
     }
 
@@ -67,7 +64,7 @@ public final class BackroomsArchive extends SavedData {
         var data = archive(world);
         if (data==null || !enabled() || !Settings.current().privacy.rememberLocations()) return;
         var state = world.getBlockState(pos);
-        if (!BedRoom.decorative(state)) return;
+        if (!LobbyDecor.canCopy(state)) return;
         var key = pos.immutable();
         data.blocks.putLast(key,new Placement(player.getUUID(),key,state));
         if (data.blocks.size()>MAX_BLOCKS) data.blocks.pollFirstEntry();
@@ -80,20 +77,16 @@ public final class BackroomsArchive extends SavedData {
         if (data==null) return;
         var old = data.blocks.get(pos);
         if (old==null || old.state==state) return;
-        if (state.is(old.state.getBlock()) && BedRoom.decorative(state))
+        if (state.is(old.state.getBlock()) && LobbyDecor.canCopy(state))
             data.blocks.put(old.pos,new Placement(old.author,old.pos,state));
         else data.blocks.remove(pos);
         data.setDirty();
     }
 
-    public static void edited(ServerPlayer author, SignText before, SignText after) {
+    static void record(ServerPlayer author, SignMessage message) {
         var data = archive(author.level());
-        if (data==null || !enabled() || !Settings.current().privacy.recordSigns() || before==after) return;
-        var lines = after.getMessages(false).stream().map(Component::getString).toList();
-        if (lines.stream().allMatch(String::isBlank)
-                || lines.equals(before.getMessages(false).stream().map(Component::getString).toList())) return;
-        var filtered = after.getMessages(true).stream().map(Component::getString).toList();
-        data.signs.addLast(new Writing(author.getUUID(),new LobbyFragments.Message(lines,filtered)));
+        if (data == null || !enabled()) return;
+        data.signs.addLast(new Writing(author.getUUID(), message));
         if (data.signs.size()>MAX_SIGNS) data.signs.removeFirst();
         data.setDirty();
     }
@@ -104,7 +97,7 @@ public final class BackroomsArchive extends SavedData {
         var random = new Random(seed);
         var pieces = privacy.rememberLocations() ? fragments(opener) : List.<LobbyFragments.Piece>of();
         var messages = privacy.recordSigns() ? signs.stream().filter(w -> !w.author.equals(opener))
-                .map(Writing::message).distinct().toList() : List.<LobbyFragments.Message>of();
+                .map(Writing::message).distinct().toList() : List.<SignMessage>of();
         return new LobbyFragments(sample(pieces,last.pieces(),random),sample(messages,last.messages(),random));
     }
 
@@ -129,7 +122,7 @@ public final class BackroomsArchive extends SavedData {
             group.add(first);
             int x = first.pos.getX(), y = first.pos.getY(), z = first.pos.getZ();
             int maxX=x, maxY=y, maxZ=z;
-            for (int i=0; i<group.size(); i++) for (var direction : Direction.values()) {
+            for (int i=0; i<group.size(); i++) for (var direction : NEIGHBORS) {
                 var pos = group.get(i).pos.relative(direction);
                 var next = remaining.get(pos);
                 if (next==null || !next.author.equals(first.author)) continue;

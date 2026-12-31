@@ -62,7 +62,17 @@ public final class HauntingCheck {
             check(section.chunkSection().getBlockState(pos.getX()&15,pos.getY()&15,pos.getZ()&15)
                     ==chunk.getBlockState(pos),"both halves in save snapshot across section boundary");
         }
-        System.out.println("NIGHTCHECK OK haunted door saved on real loaded-to-unloaded transition");
+        chunk.setBlockState(lower, oak, Block.UPDATE_NONE);
+        chunk.setBlockState(lower.above(), top(oak), Block.UPDATE_NONE);
+        check(!DoorAccess.open(chunk, lower, oak, (pos, state) -> {
+            if (pos.equals(lower)) chunk.setBlockState(pos, state, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+        }) && DoorAccess.intact(chunk, lower, oak), "refused upper write leaves no split door");
+        var replacement = Blocks.BOOKSHELF.defaultBlockState();
+        check(!DoorAccess.open(chunk, lower, oak, (pos, state) -> {
+            chunk.setBlockState(pos, state, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            if (pos.equals(lower)) chunk.setBlockState(pos.above(), replacement, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+        }) && chunk.getBlockState(lower.above()) == replacement, "never overwrite a concurrent replacement");
+        System.out.println("NIGHTCHECK OK haunted door saved across sections, protected replacement and refused write");
     }
 
     private static long lids(List<Packet<?>> packets,int count) {

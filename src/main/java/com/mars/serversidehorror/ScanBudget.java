@@ -41,7 +41,7 @@ final class ScanBudget {
 
     boolean visible(ServerPlayer viewer, BlockPos target) {
         chargeRay();
-        return CommonClass.canSeeBlock(viewer, target);
+        return LoadedTerrain.visible(viewer, target);
     }
 
     void chargeRay() {

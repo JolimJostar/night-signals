@@ -39,14 +39,9 @@ enum EventCommands {
         if (!run.accepted()) return reply(context, viewer, run.message(), false);
         if (run.queued()) {
             // Follow only this attempt. A delayed failure must go to the issuer, even for a target.
-            var runtime = EventRuntime.of(viewer);
-            long sequence = run.sequence;
-            Runnable[] unsubscribe = new Runnable[1];
-            unsubscribe[0] = runtime.observe(outcome -> {
-                if (outcome.sequence() != sequence || outcome.phase() == EventOutcome.Phase.STARTED) return;
-                unsubscribe[0].run();
+            EventRuntime.of(viewer).onTerminal(run.sequence, outcome -> {
                 if (outcome.phase() == EventOutcome.Phase.COMPLETED) {
-                    if (run.id.travels()) reply(context, viewer, "Use /horror back before leaving the world to return.", true);
+                    if (outcome.id().travels()) reply(context, viewer, "Use /horror back before leaving the world to return.", true);
                 } else if (outcome.reason() != null && !viewer.hasDisconnected()) {
                     reply(context, viewer, outcome.reason(), false);
                 }

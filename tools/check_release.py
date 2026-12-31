@@ -46,7 +46,13 @@ def check_current(root, built):
         names = release.namelist()
         require(len(names) == len(set(names)), "Duplicate file in release")
         require(release.testzip() is None, "Corrupt JAR entry")
-        require(release.read("fabric.mod.json") == resource.read_bytes(), "Packaged fabric.mod.json differs from source")
+        resources = {p.relative_to(resource.parent).as_posix(): p
+                     for p in resource.parent.rglob("*") if p.is_file()}
+        resources["LICENSE.txt"] = root / "LICENSE.txt"
+        packaged = {name for name in names if not name.endswith(".class")}
+        require(packaged == resources.keys(), f"Unmatched resources: {sorted(packaged ^ resources.keys())}")
+        for name, source in resources.items():
+            require(release.read(name) == source.read_bytes(), f"Packaged {name} differs from source")
         require("com/mars/serversidehorror/ServersideHorror.class" in names, "Missing server entry point")
         tests = root / "src/test/java"
         test_types = {p.relative_to(tests).as_posix()[:-5] for p in tests.rglob("*.java")}

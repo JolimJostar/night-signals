@@ -41,7 +41,7 @@ final class MimicDeath extends SessionPart {
     }
 
     static boolean rejoin(ServerPlayer player) {
-        if (!MimicScene.rejoin(player)) return false;
+        if (!MimicReturn.rejoin(player)) return false;
         KEY.of(player).resetAfterKill();
         return true;
     }

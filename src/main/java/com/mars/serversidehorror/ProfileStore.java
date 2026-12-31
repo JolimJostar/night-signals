@@ -17,7 +17,9 @@ final class ProfileStore extends SavedData {
     static final SavedDataType<ProfileStore> TYPE = ModSavedData.type(
             "watcher_skins",
             () -> new ProfileStore(List.of()), CODEC);
-    private final Map<UUID,GameProfile> profiles = new HashMap<>();
+    private final Map<UUID, GameProfile> profiles = new HashMap<>();
+    private final Map<UUID, GameProfile> view = Collections.unmodifiableMap(profiles);
+    private Map<String, GameProfile> byName;
 
     ProfileStore(List<GameProfile> stored) {
         for (var profile : stored) profiles.put(profile.id(),profile);
@@ -32,16 +34,20 @@ final class ProfileStore extends SavedData {
         var properties = ImmutableMultimap.<String,com.mojang.authlib.properties.Property>builder()
                 .putAll("textures",source.properties().get("textures")).build();
         var saved = new GameProfile(source.id(),source.name(),new PropertyMap(properties));
-        if (!saved.equals(profiles.put(saved.id(),saved))) setDirty();
-    }
-
-    List<String> knownNames() {
-        return profiles.values().stream().map(GameProfile::name).toList();
+        if (!saved.equals(profiles.put(saved.id(), saved))) {
+            byName = null;
+            setDirty();
+        }
     }
 
     Optional<GameProfile> known(String name) {
-        return profiles.values().stream().filter(p -> p.name().equalsIgnoreCase(name)).findFirst();
+        if (byName == null) {
+            // Preserve the first match for duplicate names and invalidate on renames or texture changes.
+            byName = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            for (var profile : profiles.values()) byName.putIfAbsent(profile.name(), profile);
+        }
+        return Optional.ofNullable(byName.get(name));
     }
 
-    Map<UUID, GameProfile> profiles() { return Collections.unmodifiableMap(profiles); }
+    Map<UUID, GameProfile> profiles() { return view; }
 }

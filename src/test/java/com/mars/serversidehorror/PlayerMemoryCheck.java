@@ -53,6 +53,23 @@ public final class PlayerMemoryCheck {
         require(SharedChat.classify("you guys here?") == SharedChat.Kind.QUESTION
                 && SharedChat.classify("everyone sleep pls") == SharedChat.Kind.SLEEP
                 && SharedChat.classify("када успели") == SharedChat.Kind.QUESTION, "bilingual category checks");
+        var shared = new SharedChat();
+        shared.add("Всем привет!");
+        shared.add("Hello everyone");
+        shared.add("WOW!");
+        var original = Text.language();
+        try {
+            Text.install(Text.parse("{\"language\":\"ru\"}"));
+            require("Всем привет!".equals(shared.pick(greeting, true, 0, random))
+                    && shared.pick(greeting, false, 0, random) == null, "Russian group audience");
+            Text.install(Text.parse("{\"language\":\"en\"}"));
+            require("Hello everyone".equals(shared.pick(greeting, true, 0, random))
+                    && shared.pick(greeting, false, 0, random) == null, "English group audience");
+            require(shared.pick(SharedChat.Kind.REACTION, false, SharedChat.fingerprint(" wow! "), random) == null
+                    && "WOW!".equals(shared.pick(SharedChat.Kind.REACTION, false, 0, random)), "do not echo a trigger");
+        } finally {
+            Text.install(original);
+        }
     }
 
     public static void run(ServerPlayer other, BlockPos pos) {

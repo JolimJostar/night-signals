@@ -31,12 +31,13 @@ public final class LoadCheck {
         var at = new BlockPos(40, 80, 40);
         var level = server.overworld();
         level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
-        var player = BackroomsCheck.player(server, "ProfileTester", at);
+        var player = BackroomsCheck.player(server, smoke.SavedWorld.VISITOR, at);
         try {
             var runtime = EventRuntime.of(player);
             var steps = runtime.request(STEPS, MANUAL);
             require(steps.started() != disabled, "manual command " + profile);
             PlayerEvents.stop(player);
+            if (profile.equals("removal")) RemovalCheck.prepare(player);
             if (profile.equals("v2-filtered")) {
                 require(EventRuntime.of(player).request(MIMIC, NATURAL).started(), "Overworld enabled");
                 require(BackroomsCheck.command(player, " 2") == 1, "enter a quiet dimension");

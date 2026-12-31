@@ -100,11 +100,11 @@ final class SettingsCheck {
         try (var config = new TestSettings()) {
             config.set("graceDays", 3).apply();
             require(!Settings.current().graceOver(72000) && Settings.current().graceOver(72001), "grace boundary");
-            require(CommonClass.historyEnabled(), "record public chat by default");
+            require(PlayerMemory.historyEnabled(), "record public chat by default");
             config.set("privacy.recordChat", false).apply();
-            require(!CommonClass.historyEnabled(), "explicit recording opt-out");
+            require(!PlayerMemory.historyEnabled(), "explicit recording opt-out");
             config.set("privacy.recordChat", true).set("enabled", false).apply();
-            require(!CommonClass.historyEnabled(), "master switch prevents chat recording");
+            require(!PlayerMemory.historyEnabled(), "master switch prevents chat recording");
         }
         try (var config = new TestSettings()) {
             config.set("naturalDimensions.include", List.of("minecraft:overworld"))
@@ -120,16 +120,16 @@ final class SettingsCheck {
         try (var config = new TestSettings()) {
             System.clearProperty(key);
             config.apply();
-            require(CommonClass.historyEnabled(), "defaults record");
+            require(PlayerMemory.historyEnabled(), "defaults record");
             System.setProperty(key, "true");
-            require(!CommonClass.historyEnabled(), "JVM veto");
+            require(!PlayerMemory.historyEnabled(), "JVM veto");
             System.setProperty(key, "false");
-            require(CommonClass.historyEnabled(), "JVM opt-in");
+            require(PlayerMemory.historyEnabled(), "JVM opt-in");
             config.set("privacy.recordChat", false).apply();
-            require(!CommonClass.historyEnabled(), "explicit privacy veto");
+            require(!PlayerMemory.historyEnabled(), "explicit privacy veto");
             System.setProperty(key, "true");
             config.set("privacy.recordChat", true).apply();
-            require(!CommonClass.historyEnabled(), "process-level veto");
+            require(!PlayerMemory.historyEnabled(), "process-level veto");
         } finally {
             if (previous == null) System.clearProperty(key);
             else System.setProperty(key, previous);
@@ -179,10 +179,21 @@ final class SettingsCheck {
                     .set("events.long_night.tuning.releaseOneIn", 0).apply();
             require(!NightClock.freeze(level, MANUAL), "do not claim someone else's pause");
             NightClock.release(level);
-            require(instance.isPaused(), "do not release someone else's pause");
+            require(instance.isPaused() && manager.packState().clocks().get(clock).paused(),
+                    "do not release or erase someone else's pause");
             manager.setPaused(clock, false);
             require(NightClock.freeze(level, MANUAL) && instance.isPaused()
                     && Math.floorMod(instance.totalTicks(), 24000) == 11000, "configurable freeze time");
+            var saved = manager.packState().clocks().get(clock);
+            require(!saved.paused() && instance.isPaused() && saved.totalTicks() == instance.totalTicks()
+                    && saved.partialTick() == instance.partialTick() && saved.rate() == instance.rate(),
+                    "event pause only affects the live clock");
+            var data = level.getDataStorage().get(SavedDataHorror.TYPE);
+            long start = data.nightStart();
+            instance.loadFrom(saved);
+            NightClock.restore(level);
+            require(instance.isPaused() && data.getLongNight() && data.nightStart() == start,
+                    "restart resumes the same event");
             NightClock.tick(level);
             require(instance.isPaused(), "manual-only freeze retained");
             config.set("events.long_night.manual", false).apply();
@@ -194,6 +205,12 @@ final class SettingsCheck {
             config.set("events.long_night.enabled", false).apply();
             NightClock.tick(level);
             require(!instance.isPaused(), "disabled clock releases owned freeze");
+            config.set("events.long_night.enabled", true).apply();
+            require(NightClock.freeze(level, MANUAL), "freeze before admin takeover");
+            manager.setPaused(clock, true);
+            NightClock.release(level);
+            require(!data.getLongNight() && instance.isPaused() && manager.packState().clocks().get(clock).paused(),
+                    "administrator can take ownership of a running pause");
         } finally {
             NightClock.release(level);
             manager.setTotalTicks(clock, time);

@@ -10,8 +10,12 @@ final class SafeFooting {
         if (!level.isInWorldBounds(pos.below()) || !level.isInWorldBounds(pos.above())
                 || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)
                 || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) return false;
-        var floor = level.getBlockState(pos.below());
-        return floor.isCollisionShapeFullBlock(level, pos.below()) && floor.getFluidState().isEmpty()
-                && !floor.is(Blocks.MAGMA_BLOCK) && !floor.is(Blocks.CACTUS);
+        return floor(level, pos.below());
+    }
+
+    static boolean floor(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return !state.is(Blocks.MAGMA_BLOCK) && !state.is(Blocks.CACTUS)
+                && state.getFluidState().isEmpty() && state.isCollisionShapeFullBlock(level, pos);
     }
 }

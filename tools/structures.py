@@ -4,7 +4,7 @@ from itertools import product
 from struct import pack
 import gzip
 
-ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/data/serversidehorror'
+ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/night-signals/data/serversidehorror'
 MC = 'minecraft:'
 
 class Byte(int): pass

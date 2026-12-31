@@ -1,4 +1,5 @@
 {
+  "You cannot set a spawn point in a temporary Backrooms level.": "В Закулисье нельзя установить точку возрождения, потому что уровни временные.",
   "Sign history disabled.": "История табличек отключена.",
   "Write a non-empty sign first.": "Сначала напишите что-нибудь на табличке.",
   "Set your spawn at an intact bed in this dimension and load both halves.": "Установите точку возрождения на целой кровати в этом измерении. Обе половины должны быть загружены.",
@@ -41,6 +42,7 @@
   "Lightning already pending.": "Удар молнии уже запланирован.",
   "No open sky.": "Небо закрыто.",
   "Missing dungeon template.": "Отсутствует шаблон подземелья.",
+  "Unsafe dungeon template.": "Небезопасный шаблон подземелья.",
   "No empty dungeon site with an air gap nearby.": "Рядом нет свободного места с зазором вокруг подземелья.",
   "No jumpscare output enabled.": "Все эффекты скримера отключены.",
   "Only available from a world hook.": "Доступно только при событии в мире.",

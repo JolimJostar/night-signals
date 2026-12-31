@@ -32,7 +32,7 @@ public final class TestEvents {
     static boolean spawnFakePlayer(ServerPlayer player, String name, int radius, boolean hidden) {
         var id = hidden ? WATCHER : STARER;
         return EventRuntime.of(player).request(id, MANUAL, r -> {
-            var result = Apparitions.spawn(r, name, radius, null, new Watcher.Search(), WatcherSession.KEY.of(player));
+            var result = Apparitions.spawn(r, name, radius, null, new WatcherSearch(), WatcherSession.KEY.of(player));
             return result.spawned();
         }).started();
     }

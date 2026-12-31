@@ -12,6 +12,10 @@ Everyone on the server shares one maze across Levels 0–5 and the boiler room. 
 
 **Take everything you want to keep.** You can build, drop items and store equipment during a visit. When the last player leaves, the server detaches the levels, closes their chunks and deletes that visit's storage, including every block and item left behind. The next visit can start while the old files finish closing. A normal shutdown ends the visit. A crash can leave an unused folder under `night-signals-visits`. The game creates a new folder each time and never reopens an old one.
 
+While you are inside, an autosave writes an outside location to the player file without moving you. Ender pearls thrown inside the visit stay out of the save. You cannot use `/spawnpoint` or `/setworldspawn` to make a temporary level a permanent spawn. If the server stops during death recovery, the next login uses your personal respawn with the mod installed, or world spawn [after removal](../README.md#removing-night-signals).
+
+The server deletes only the directory it created for that visit. It leaves the files in place and logs a warning if a level fails to close, the directory loses its ownership marker or the file tree contains a link.
+
 Four notes from an earlier explorer stand just south of the Level 0 starting point. Read the six boards from left to right. The two longer messages each fill a pair. The notes describe the changing maze and a possible portal beyond the signs.
 
 ### Fragments of the Overworld

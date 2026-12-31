@@ -77,7 +77,7 @@ public final class Horde {
         var from = viewer.blockPosition();
         var to = mob.blockPosition();
         if (!scans.canTrace(5)
-                || !CommonClass.loadedArea(level, Math.min(from.getX(), to.getX()) - 1, Math.min(from.getZ(), to.getZ()) - 1,
+                || !LoadedTerrain.area(level, Math.min(from.getX(), to.getX()) - 1, Math.min(from.getZ(), to.getZ()) - 1,
                         Math.max(from.getX(), to.getX()) + 1, Math.max(from.getZ(), to.getZ()) + 1)) return false;
         var side = new Vec3(offset.z, 0, -offset.x).normalize().scale(mob.getBbWidth() * .48);
         for (var point : List.of(mob.getEyePosition(), center, center.add(side), center.subtract(side),
@@ -157,9 +157,9 @@ public final class Horde {
             var step = retreat.scale(2);
             var pos = BlockPos.containing(mob.position().add(step));
             var box = mob.getBoundingBox().expandTowards(step);
-            return CommonClass.loadedArea(level, Mth.floor(box.minX), Mth.floor(box.minZ),
+            return LoadedTerrain.area(level, Mth.floor(box.minX), Mth.floor(box.minZ),
                     Mth.floor(box.maxX), Mth.floor(box.maxZ)) && level.getWorldBorder().isWithinBounds(box)
-                    && MimicScene.floor(level, pos.below()) && level.getFluidState(pos).isEmpty()
+                    && SafeFooting.floor(level, pos.below()) && level.getFluidState(pos).isEmpty()
                     && level.noCollision(mob, box);
         }
 

@@ -25,7 +25,7 @@ final class Apparitions {
     }
 
     static WatcherResult spawn(EventRun run, String name, int radius, WatcherReveal.Kind requested,
-                               Watcher.Search search, WatcherSession session) {
+                               WatcherSearch search, WatcherSession session) {
         var target = run.player;
         var options = run.id.options(WatcherOptions.class);
         boolean hideNameTag = options.hideNameTag();
@@ -34,7 +34,7 @@ final class Apparitions {
         ServerLevel level = target.level();
         if (name != null && (name.isBlank() || name.length() > 16))
             return WatcherResult.failed("Use a name of 1 to 16 characters.");
-        var site = Watcher.find(target, radius, requested, search, options);
+        var site = search.find(target, radius, requested, options);
         if (site.plan()==null) return WatcherResult.failed(site.reason());
         var appearance = run.id == EventId.PASSING ? WatcherAppearance.adventurer(run.random)
                 : WatcherAppearance.choose(ProfileStore.of(server), target, name, options).orElse(null);
@@ -78,7 +78,7 @@ final class Apparitions {
         var name = fake.getScoreboardName();
         if (WatcherAppearance.excluded(name) || !ScanBudget.watcher()) return null;
         var options = WatcherOptions.GLIMPSE;
-        var site = Watcher.find(owner, options.radius(), WatcherReveal.Kind.STEP, new Watcher.Search(), options);
+        var site = new WatcherSearch().find(owner, options.radius(), WatcherReveal.Kind.STEP, options);
         if (site.plan() == null) return null;
         var appearance = WatcherAppearance.choose(ProfileStore.of(owner.level().getServer()), owner, name, options).orElse(null);
         if (appearance == null) return null;
@@ -97,7 +97,7 @@ final class Apparitions {
         var options = WatcherOptions.ARCHER;
         int radius = Math.min(options.radius(), Settings.current().limits.maxRadius());
         if (radius < options.minDistance() || !ScanBudget.watcher()) return null;
-        var plan = Watcher.find(owner, radius, WatcherReveal.Kind.STEP, new Watcher.Search(), options).plan();
+        var plan = new WatcherSearch().find(owner, radius, WatcherReveal.Kind.STEP, options).plan();
         if (plan == null) return null;
         var level = owner.level();
         var appearance = WatcherAppearance.choose(ProfileStore.of(level.getServer()), owner, null, options).orElse(null);

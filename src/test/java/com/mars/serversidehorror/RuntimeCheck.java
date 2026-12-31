@@ -15,6 +15,8 @@ final class RuntimeCheck {
     static void run(ServerPlayer player, BlockPos at) throws InterruptedException {
         try {
             lifecycle(player);
+            notifications(player);
+            conflicts(player);
             pacing(player);
             standalone(player);
             timeouts(player, at);
@@ -83,6 +85,62 @@ final class RuntimeCheck {
             second.run();
             fresh.request(SPLASH, MANUAL, r -> true);
             require(receipts.size() == 2 && !fresh.has(STEPS), "listener release and recursive dispatch prevention");
+            PlayerEvents.stop(player);
+        }
+    }
+
+    private static void notifications(ServerPlayer player) {
+        try (var config = new TestSettings()) {
+            config.only().apply();
+            var runtime = EventRuntime.of(player);
+            var receipts = new ArrayList<EventOutcome>();
+            var queued = runtime.request(MINING, MANUAL, EventRun::queue);
+            runtime.onTerminal(queued.sequence, receipts::add);
+            runtime.request(SPLASH, MANUAL, run -> true);
+            queued.start();
+            queued.discover();
+            require(receipts.isEmpty(), "other requests, start and discovery are not terminal");
+            queued.complete();
+            queued.cancel("late");
+            require(receipts.size() == 1 && receipts.getFirst().phase() == COMPLETED, "one terminal reply");
+
+            receipts.clear();
+            var listener = runtime.observe(receipts::add);
+            runtime.request(SPLASH, MANUAL, run -> {
+                PlayerEvents.stop(player);
+                return true;
+            });
+            require(receipts.stream().map(EventOutcome::phase).toList().equals(List.of(STARTED, COMPLETED)),
+                    "a transfer can finish its request while the session closes");
+            listener.run();
+            require(!runtime.request(SPLASH, MANUAL, run -> true).accepted() && receipts.size() == 2,
+                    "closed subscriptions released after transfer");
+        }
+    }
+
+    private static void conflicts(ServerPlayer player) {
+        var runtime = EventRuntime.of(player);
+        try {
+            var run = new EventRun(runtime, WATCHER, MANUAL, 1);
+            run.queue();
+            var live = List.of(run);
+            require(EventConflicts.blocked(KNOCKING, MANUAL, live) != null
+                    && EventConflicts.blocked(SPLASH, NATURAL, live) == null
+                    && "Event already pending.".equals(EventConflicts.blocked(WATCHER, NATURAL, live)),
+                    "a queued watcher reserves knocking and duplicate rolls only");
+            run.start();
+            require(EventConflicts.blocked(SPLASH, NATURAL, live) != null
+                    && EventConflicts.blocked(SPLASH, MANUAL, live) == null
+                    && EventConflicts.blocked(ARCHER, MANUAL, live) != null,
+                    "manual overlap, idle requirement and exclusive encounter");
+            run.complete();
+            var steps = new EventRun(runtime, STEPS, NATURAL, 2);
+            steps.queue();
+            for (var id : List.of(STEPS, SPRINT, MIMIC))
+                require("Footsteps already active.".equals(EventConflicts.blocked(id, NATURAL, List.of(steps))),
+                        "movement conflict takes priority " + id);
+            steps.cancel("done");
+        } finally {
             PlayerEvents.stop(player);
         }
     }

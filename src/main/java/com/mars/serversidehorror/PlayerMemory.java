@@ -176,12 +176,19 @@ public final class PlayerMemory extends SavedData {
 
     private static int limit() { return Math.min(MAX_LINES, Settings.current().privacy.historyLimit()); }
 
+    public static boolean historyEnabled() {
+        var settings = Settings.current();
+        if (!settings.enabled || !settings.privacy.recordChat()) return false;
+        String override = System.getProperty("nightsignals.disableChatHistory");
+        return override == null || "false".equalsIgnoreCase(override);
+    }
+
     public static boolean publicChat(ServerPlayer sender, PlayerChatMessage message, ChatType.Bound type) {
         if (!Settings.current().enabled || !type.chatType().is(ChatType.CHAT) || type.targetName().isPresent()
                 || message.isSystem() || !message.sender().equals(sender.getUUID()) || !message.filterMask().isEmpty()) return false;
         String line = message.signedContent();
         if (line.isBlank() || line.stripLeading().startsWith("/") || line.length() > 256) return false;
-        if (CommonClass.historyEnabled()) of(sender.level().getServer()).append(sender.getUUID(), line);
+        if (historyEnabled()) of(sender.level().getServer()).append(sender.getUUID(), line);
         return true;
     }
 

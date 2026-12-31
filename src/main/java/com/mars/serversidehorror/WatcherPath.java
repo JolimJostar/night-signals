@@ -86,7 +86,7 @@ final class WatcherPath {
 
     boolean loadedTo(BlockPos end) {
         var start=owner.blockPosition();
-        return CommonClass.loadedArea(level, start.getX(), start.getZ(), end.getX(), end.getZ());
+        return LoadedTerrain.area(level, start.getX(), start.getZ(), end.getX(), end.getZ());
     }
 
     boolean blocked(Vec3 point) {

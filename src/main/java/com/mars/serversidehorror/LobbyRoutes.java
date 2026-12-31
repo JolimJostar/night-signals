@@ -3,12 +3,7 @@ package com.mars.serversidehorror;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.util.Unit;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -23,7 +18,7 @@ final class LobbyRoutes {
     private final long seed;
     private final VanillaBackrooms source;
     private final LobbyFragments fragments;
-    private final Map<Long,Grid> cache = new LinkedHashMap<>(16,.75f,true);
+    private final LinkedHashMap<Long,Grid> cache = new LinkedHashMap<>(16,.75f,true);
 
     LobbyRoutes(VanillaBackrooms source,long seed,LobbyFragments fragments) {
         this.source=source;
@@ -63,7 +58,7 @@ final class LobbyRoutes {
         var tile=cache.get(key);
         if (tile==null) {
             tile = new Grid(tx,tz, Math.max(Math.abs(tx+4),Math.abs(tz+4))<=8 ? 13 : 7);
-            if (cache.size()>=16) cache.remove(cache.keySet().iterator().next());
+            if (cache.size()>=16) cache.pollFirstEntry();
             cache.put(key,tile);
         }
         return tile.room(rx,rz);
@@ -71,7 +66,7 @@ final class LobbyRoutes {
 
     private static SignText text(String arrow) {
         var lines=List.of("",Text.pick("EXIT","ВЫХОД"),arrow,"");
-        return new LobbyFragments.Message(lines,lines).text();
+        return SignMessage.plain(lines);
     }
 
     void place(ChunkAccess chunk,int rx,int rz) {
@@ -87,14 +82,9 @@ final class LobbyRoutes {
             var state=standing ? Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,mark.rotation)
                     : (mark.torch ? Blocks.WALL_TORCH : Blocks.OAK_WALL_SIGN).defaultBlockState()
                         .setValue(BlockStateProperties.HORIZONTAL_FACING,mark.facing);
-            chunk.setBlockState(pos,state);
-            if (mark.torch) continue;
-            var entity=((SignBlock)state.getBlock()).newBlockEntity(pos,state);
-            var data=DataComponentMap.builder().set(DataComponents.SIGN_TEXT_FRONT,text(mark.arrow(false)))
-                    .set(DataComponents.WAXED,Unit.INSTANCE);
-            if (standing) data.set(DataComponents.SIGN_TEXT_BACK,text(mark.arrow(true)));
-            entity.applyComponents(data.build(),DataComponentPatch.EMPTY);
-            chunk.setBlockEntity(entity);
+            if (mark.torch) chunk.setBlockState(pos, state);
+            else LobbyDecor.placeSign(chunk, pos, state, text(mark.arrow(false)),
+                    standing ? text(mark.arrow(true)) : null);
         }
     }
 
@@ -108,8 +98,8 @@ final class LobbyRoutes {
             x1=(tx+TILE+pad)*SIDE; z1=(tz+TILE+pad)*SIDE;
             for (int rz=tz-pad;rz<tz+TILE+pad;rz++) for (int rx=tx-pad;rx<tx+TILE+pad;rx++) {
                 if (reserved(rx,rz)) continue;
-                var piece=source.plan(BackroomsLevel.LOBBY,seed,rx,rz).getFirst();
-                if (!piece.template().exits) continue;
+                var piece = source.lobbyExit(seed, rx, rz);
+                if (piece == null) continue;
                 int v=2-piece.y();
                 for (int z=0;z<SIDE;z++) for (int x=0;x<SIDE;x++) {
                     if (!piece.state(x,v,z).isAir() || !piece.state(x,v+1,z).isAir()) continue;

@@ -31,7 +31,6 @@ import static net.minecraft.world.entity.EntityTypes.*;
 
 /** World mobs keep their safety tag on disk. Survivors can resume normal targeting after a death. */
 public final class AttackWave {
-    private static final String TAG = "night_signals.wave";
     private static final Map<Mob, AttackWave> active = new IdentityHashMap<>();
     private static final List<EntityType<?>> TYPES = List.of(HUSK, ZOMBIE, DROWNED, STRAY, PARCHED,
             BOGGED, SKELETON, WITHER_SKELETON, ENDERMAN);
@@ -154,7 +153,7 @@ public final class AttackWave {
     private boolean open(Monster mob) {
         var level = p.level();
         var box = mob.getBoundingBox();
-        if (!CommonClass.loadedArea(level, Mth.floor(box.minX)-1, Mth.floor(box.minZ)-1,
+        if (!LoadedTerrain.area(level, Mth.floor(box.minX)-1, Mth.floor(box.minZ)-1,
                 Mth.floor(box.maxX)+1, Mth.floor(box.maxZ)+1) || !level.getWorldBorder().isWithinBounds(box)
                 || !level.noCollision(mob, box) || !level.getEntities(mob, box).isEmpty()) return false;
         for (var pos : BlockPos.betweenClosed(box))
@@ -163,20 +162,19 @@ public final class AttackWave {
     }
 
     private boolean enlist(Monster mob) {
-        if (!mob.addTag(TAG)) return false;
         if (ranged(mob.getType())) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
         if (mob.getType() == WITHER_SKELETON)
             mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
         configure(mob);
         var saved = p.level().getServer().overworld().getDataStorage().computeIfAbsent(SavedDataHorror.TYPE);
-        if (!saved.enlist(p.getUUID(), mob) || !p.level().addFreshEntity(mob)) return false;
+        if (!saved.hordes.enlist(p.getUUID(), mob, p.level()::addFreshEntity)) return false;
         fighters.add(mob);
         active.put(mob, this);
         return true;
     }
 
     public static boolean marked(Entity entity) {
-        return entity instanceof Monster && entity.entityTags().contains(TAG);
+        return HordeRoster.marked(entity);
     }
 
     public static boolean mayTarget(Mob mob, LivingEntity target) {

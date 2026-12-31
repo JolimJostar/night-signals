@@ -184,14 +184,9 @@ final class ScareMask {
 
     private static boolean loaded(ServerPlayer viewer, Vec3 eye, Vec3 center) {
         // Check the entire ray envelope including the mask before any clip or light query.
-        int x0 = (int)Math.floor(Math.min(eye.x, center.x) - 2) >> 4;
-        int x1 = (int)Math.floor(Math.max(eye.x, center.x) + 2) >> 4;
-        int z0 = (int)Math.floor(Math.min(eye.z, center.z) - 2) >> 4;
-        int z1 = (int)Math.floor(Math.max(eye.z, center.z) + 2) >> 4;
-        var chunks = viewer.level().getChunkSource();
-        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
-            if (chunks.getChunkNow(x, z) == null) return false;
-        return true;
+        return LoadedTerrain.area(viewer.level(), (int)Math.floor(Math.min(eye.x, center.x) - 2),
+                (int)Math.floor(Math.min(eye.z, center.z) - 2), (int)Math.floor(Math.max(eye.x, center.x) + 2),
+                (int)Math.floor(Math.max(eye.z, center.z) + 2));
     }
 
     record Flash(Pattern pattern, Vec3 center, Vec3 right, Vec3 up, float yaw, float pitch) {

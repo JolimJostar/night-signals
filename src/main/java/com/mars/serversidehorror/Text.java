@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,8 +102,7 @@ public final class Text {
 
     static void load(Path config) {
         try {
-            Files.createDirectories(config.getParent());
-            if (Files.notExists(config)) Files.writeString(config, DEFAULTS, StandardOpenOption.CREATE_NEW);
+            if (Files.notExists(config)) ConfigFile.createDefault(config, DEFAULTS);
             if (Files.size(config) > ConfigFile.MAX_BYTES) throw new IOException("chat file exceeds 4 MiB");
             language = parse(Files.readString(config));
         } catch (IOException | IllegalArgumentException bad) {

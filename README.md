@@ -1,6 +1,6 @@
-# Night Signals 0.5.67 for Minecraft Java 26.3
+# Night Signals 0.5.68 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.67.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.68.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -30,6 +30,8 @@ The descriptions below use the shipped defaults. Settings cover individual phase
 | Bedrock | Reuses existing bedrock or adds one isolated block in air with a clear landing |
 | Bed sign | Places a real sign beyond the foot of an intact respawn bed, in loaded air with support and no player in the way |
 | Door reopening and chunk unload | Opens an intact door while preserving both halves and suppressing neighbor updates |
+
+A replacement dungeon template must keep the closed 5×5×5 shell and a clear landing. Night Signals checks every palette before placement. It refuses fluids, block entities, explosive blocks and active mobs. The `entities` switch only permits simple marker or armor stand decorations. The bundled room needs no custom blocks or enabled data pack.
 
 Phantom mining, its temporary redstone torch, watcher door animations, stuck-door effects, chest lids and cosmetic lightning leave the real blocks alone. The mining torch appears only in air and cannot power a circuit. When the illusion ends, the viewer sees the current block, including anything just placed there. Travel never clears an obstructed return point.
 
@@ -265,6 +267,16 @@ Back up the world and stop the server before changing its mods. Keep a single Ni
 
 **To play with automatic events**, use [the default configuration](examples/serversidehorror.json) or allow the mod to create it on first start. The grace period uses the age of the world. An existing world older than 72,000 game ticks can see immediate events. Automatic effects include cosmetic lightning and dungeon teleports to clear sites. Stop does not undo edits.
 
+## Removing Night Signals
+
+1. Take everything you want to keep out of the [Backrooms](docs/backrooms.md#shared-visits). Use `/horror backrooms leave` or, if the return point is blocked, `/horror backrooms spawn`. Use `/horror back` for a manual Overworld trip before ending that session.
+2. Run `/horror stop all` as the owner or an operator (or `horror stop all` in the server console). Save and quit, or shut the server down normally. Wait for the process to exit.
+3. Back up the complete world, including player data, and the server configuration. Remove only the Night Signals JAR from `mods/`. Keep the same Minecraft version and other mods. Start the world and check player locations, inventories and time before discarding your backup.
+
+A save during a visit stores the player outside the temporary dimensions. A pending Backrooms death uses world spawn on removal. Personal spawn stays intact. Long Night records its pause in Night Signals' own saved data so vanilla time can advance without the mod. An administrator's own pause stays in effect.
+
+Removal leaves real doors, signs, dungeons, platforms and surviving vanilla mobs in the world. Items and builds left in a temporary visit disappear when the visit ends. Night Signals' config files and `serversidehorror` saved records can remain on disk. Those records can include player history. You do not need to edit `level.dat`, player files or region files.
+
 ## Server administration
 
 Run `horror help` from the server console or `/horror help` as an in-game operator with gamemaster permissions. For a first sound test from the console, use `horror target PlayerName steps` with a connected player standing on solid ground. Run `horror stop all` to clear active effects server-wide. A command permission check protects the entire command tree.
@@ -297,9 +309,11 @@ The build puts the mod in `build/libs/`. Test builds inspect the compiled JAR fo
 
 Use `--profiles` to boot separate servers for the current defaults, a manual-only preset, a dimension filter, disabled and invalid files, restricted Backrooms routes and missing or mismatched Backrooms room data. Supplying `--fabric-api` also runs those profiles with that API. Select one fixture with `--profile v2-filtered`. The `save` profile writes current data and reopens it from disk. Existing config files must remain byte-identical. The tests need verified dependencies on first use.
 
+Run `python build.py --profile removal` to save two visitors and an unrelated player during Long Night. Independent server processes reopen that save with events enabled, disabled, with Night Signals removed, and with only the vanilla server libraries and test driver. The test checks world generation, time, spawns, inventory, XP, ender pearls, builds, filtered signs, a surviving mob, the scoreboard, all six private records and a vanilla resave. With `--fabric-api`, removing Fabric API too can produce a missing `fabric-convention-tags-v2` warning. Removing only Night Signals must produce no missing pack warning.
+
 The server tests check both packet paths with a simulated Geyser session, including the event budget, timing, Java fallback and recovery. Test-only classes stay out of the release.
 
-These tests cannot establish what a connected client sees or hears, Bedrock translation through Geyser, compatibility with a complete third-party modpack. Skin resolution runs asynchronously. A watcher may initially use a default appearance. Large block scans can still affect tick time.
+These tests cannot establish what a connected client sees or hears, Bedrock translation through Geyser or compatibility with a complete third-party modpack. Skin resolution runs asynchronously. A watcher may initially use a default appearance. Large block scans can still affect tick time.
 
 ## Credits
 

@@ -5,6 +5,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 
 import static com.mars.serversidehorror.EventId.*;
@@ -192,6 +193,15 @@ public final class EventCatalog {
     public static void dugAt(ServerPlayer player, BlockPos pos) {
         var mining = PhantomMining.KEY.find(player);
         if (mining != null) mining.dugAt(pos);
+    }
+
+    public static void signEdited(ServerPlayer author, SignText before, SignText after, boolean sameLevel) {
+        var settings = Settings.current();
+        if (!settings.enabled || !settings.privacy.recordSigns()) return;
+        var message = SignMessage.changed(before, after);
+        if (message == null) return;
+        SignHistory.record(author, message);
+        if (sameLevel) BackroomsArchive.record(author, message);
     }
 
     public static void publicMessage(ServerPlayer sender, String line) { Visitors.publicMessage(sender, SharedChat.fingerprint(line)); }

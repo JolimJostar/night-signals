@@ -39,7 +39,7 @@ public final class PlayerEvents {
     public static PlayerEvents of(ServerPlayer player) {
         var old = sessions.get(player);
         if (old != null && old.level == player.level()) return old;
-        EventRuntime.requireOutsideListener();
+        EventNotices.requireOutsideListener();
         if (old != null) stop(player);
         var state = new PlayerEvents(player);
         sessions.put(player, state);
@@ -106,7 +106,7 @@ public final class PlayerEvents {
     }
 
     public static void stop(ServerPlayer player) {
-        EventRuntime.requireOutsideListener();
+        EventNotices.requireOutsideListener();
         var state = sessions.remove(player);
         if (state == null) return;
         snapshot = null;

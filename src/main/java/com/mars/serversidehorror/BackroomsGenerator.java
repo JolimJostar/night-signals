@@ -7,6 +7,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -33,6 +35,8 @@ final class BackroomsGenerator extends FlatLevelSource {
     final LobbyRoutes routes;
     private final long seed;
     private final LobbyFragments fragments;
+    private static final int MAX_PLANS = 128;
+    private final LinkedHashMap<Long, List<VanillaBackrooms.Piece>> plans = new LinkedHashMap<>(32, .75f, true);
 
     BackroomsGenerator(RegistryAccess registries, long seed, BackroomsLevel level, VanillaBackrooms source,
                        LobbyFragments fragments) {
@@ -61,18 +65,34 @@ final class BackroomsGenerator extends FlatLevelSource {
         return terrain.thenApply(this::place);
     }
 
+    // Nine chunks share a room. Cache only seeded plans, scoped to this visit and level.
+    // No world or chunk reads occur under this lock.
+    private synchronized List<VanillaBackrooms.Piece> plan(int rx, int rz) {
+        long key = ChunkPos.pack(rx, rz);
+        var plan = plans.get(key);
+        if (plan == null) {
+            plan = source.plan(level, seed, rx, rz);
+            if (plans.size() >= MAX_PLANS) plans.pollFirstEntry();
+            plans.put(key, plan);
+        }
+        return plan;
+    }
+
     // Return template fixtures, independent of any later construction in the visit.
-    List<BlockPos> lamps(int rx,int rz) {
+    List<BlockPos> lamps(int rx, int rz) {
         var fixtures = new java.util.ArrayList<BlockPos>();
-        boolean hall = rx==1 && rz==0;
-        var piece = hall ? null : source.plan(level,seed,rx,rz).getFirst();
-        for (int x=0;x<48;x++) for (int z=0;z<48;z++) {
-            if (hall) {
-                if (x%4==2 && z%4==2) fixtures.add(new BlockPos(rx*48+x,8,rz*48+z));
-            } else for (int y=5;y<=6;y++) {
-                int v = y-piece.y();
-                if (v>=0 && v<piece.template().height && piece.state(x,v,z).is(Blocks.REDSTONE_LAMP))
-                    fixtures.add(new BlockPos(rx*48+x,y,rz*48+z));
+        int side = VanillaBackrooms.SIDE;
+        if (rx == 1 && rz == 0) {
+            for (int x = 2; x < side; x += 4) for (int z = 2; z < side; z += 4)
+                fixtures.add(new BlockPos(side + x, 8, z));
+            return fixtures;
+        }
+        var piece = plan(rx, rz).getFirst();
+        for (int x = 0; x < side; x++) for (int z = 0; z < side; z++) {
+            for (int y = 5; y <= 6; y++) {
+                int v = y - piece.y();
+                if (v >= 0 && v < piece.template().height && piece.state(x, v, z).is(Blocks.REDSTONE_LAMP))
+                    fixtures.add(new BlockPos(rx * side + x, y, rz * side + z));
             }
         }
         return fixtures;
@@ -83,7 +103,7 @@ final class BackroomsGenerator extends FlatLevelSource {
         int side = VanillaBackrooms.SIDE;
         if (level == BackroomsLevel.LOBBY && Math.floorDiv(pos.getX(),side)==1
                 && Math.floorDiv(pos.getZ(),side)==0) return false;
-        var piece = source.plan(level, seed, Math.floorDiv(pos.getX(), side), Math.floorDiv(pos.getZ(), side)).getFirst();
+        var piece = plan(Math.floorDiv(pos.getX(), side), Math.floorDiv(pos.getZ(), side)).getFirst();
         int y = pos.getY() - piece.y();
         return piece.template().exits && y >= 0 && y < piece.template().height
                 && piece.state(Math.floorMod(pos.getX(), side), y, Math.floorMod(pos.getZ(), side)).is(Blocks.STRUCTURE_VOID);
@@ -98,7 +118,7 @@ final class BackroomsGenerator extends FlatLevelSource {
             return chunk;
         }
         var pos = new BlockPos.MutableBlockPos();
-        var plan = source.plan(level, seed, rx, rz);
+        var plan = plan(rx, rz);
         for (var piece : plan) {
             int px = rx * side + piece.x(), pz = rz * side + piece.z();
             int width = piece.template().width;

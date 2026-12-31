@@ -179,7 +179,7 @@ final class StuckDoor extends SessionPart {
             if (!usesBlockInput() || !selectLeaves(lower)) return false;
             if (armed > 0) engage(run);
             else {
-                boolean won = roll != null ? roll : CommonClass.chanceOneIn(
+                boolean won = roll != null ? roll : Rolls.oneIn(
                         PlayerEvents.random(player), STUCK_DOOR.rule().oneIn());
                 if (!won || !startNatural.getAsBoolean()) { cancel(); return false; }
             }
@@ -210,7 +210,7 @@ final class StuckDoor extends SessionPart {
         if (armed==0) {
             if (Boolean.FALSE.equals(nextRoll)) return;
             if (!available()) { cancel(); return; }
-            if (nextRoll==null) nextRoll=CommonClass.chanceOneIn(PlayerEvents.random(player), STUCK_DOOR.rule().oneIn());
+            if (nextRoll==null) nextRoll=Rolls.oneIn(PlayerEvents.random(player), STUCK_DOOR.rule().oneIn());
             if (!nextRoll) { cancel(); return; }
         }
         var lower=aimedDoor();

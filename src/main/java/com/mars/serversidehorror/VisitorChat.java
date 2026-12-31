@@ -72,8 +72,8 @@ final class VisitorChat {
         if (options.isEmpty()) return null;
         nextLine = age + 40;
         // Consult the world only at delivery so resets and recording opt-outs apply to pending visits.
-        if (CommonClass.historyEnabled()
-                && CommonClass.chanceOneIn(run.random, run.id.options(Tuning.Join.class).learnedOneIn())) {
+        if (PlayerMemory.historyEnabled()
+                && Rolls.oneIn(run.random, run.id.options(Tuning.Join.class).learnedOneIn())) {
             var memory = run.player.level().getServer().overworld().getDataStorage().get(PlayerMemory.TYPE);
             if (memory != null) {
                 var learned = memory.shared().pick(kind, group, trigger, run.random);

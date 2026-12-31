@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "MinecraftServerMixin",
+    "ServerClockMixin",
     "PlayerAccessor",
     "BlockDisplayAccessor",
     "DisplayAccessor",
@@ -21,7 +22,9 @@
     "MiningActionMixin",
     "BackroomsBlockMixin",
     "BackroomsServerAccess",
+    "StructureTemplateAccessor",
     "BedUseMixin",
+    "SpawnCommandMixin",
     "AttackMobMixin",
     "AttackEntityMixin",
     "AttackLootMixin",

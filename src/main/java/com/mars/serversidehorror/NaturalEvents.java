@@ -60,7 +60,7 @@ public final class NaturalEvents {
         return rule.enabled() && rule.natural() && Settings.current().natural
                 && MimicDeath.readyToRoll(runtime.player, (Tuning.LowHealth)rule.tuning())
                 && runtime.blocked(MIMIC_DEATH, NATURAL) == null
-                && CommonClass.chanceOneIn(runtime.random(), rule.oneIn())
+                && Rolls.oneIn(runtime.random(), rule.oneIn())
                 && runtime.request(MIMIC_DEATH, NATURAL).started();
     }
 
@@ -82,7 +82,7 @@ public final class NaturalEvents {
             for (var id : plan.joins) {
                 if (id.requiresAbsence() && !away) continue;
                 if (runtime.conflicts(id, NATURAL) == null
-                        && CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn())
+                        && Rolls.oneIn(runtime.random(), settings.rule(id).oneIn())
                         && runtime.request(id, NATURAL).accepted()) return;
             }
             return;
@@ -90,7 +90,7 @@ public final class NaturalEvents {
         // Finish every eligible roll, even when another event won on this very tick.
         for (var id : plan.ticks) {
             if (!runtime.graceQueue.contains(id) && !runtime.coolingDown(id)
-                    && CommonClass.chanceOneIn(runtime.random(), settings.rule(id).oneIn()))
+                    && Rolls.oneIn(runtime.random(), settings.rule(id).oneIn()))
                 runtime.graceQueue.add(id);
         }
     }

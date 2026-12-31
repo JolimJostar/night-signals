@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import static com.mars.serversidehorror.CommonClass.*;
 import static com.mars.serversidehorror.EventId.DOOR_REOPEN;
 
 /** One real re-opening after a close. A later interaction invalidates the remembered state. */
@@ -64,7 +63,7 @@ final class HauntedDoor extends SessionPart {
         if (!DoorAccess.allowed(lower, options.materials())) return false;
         var part = KEY.of(player);
         if (!DoorAccess.eligible(lower) || !DoorAccess.intact(level, pos, lower) || !part.near(pos)) return false;
-        if (!run.manual() && (!ready(player) || !chanceOneIn(run.random, run.id.rule().oneIn()))) return false;
+        if (!run.manual() && (!ready(player) || !Rolls.oneIn(run.random, run.id.rule().oneIn()))) return false;
         part.cancel();
         part.door = pos;
         part.closed = lower;
@@ -98,10 +97,7 @@ final class HauntedDoor extends SessionPart {
         door = null;
         run = null;
         var block = (DoorBlock)closed.getBlock();
-        var open = closed.setValue(DoorBlock.OPEN, true);
-        level.setBlock(pos, open, Placement.FLAGS);
-        level.setBlock(pos.above(), open.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Placement.FLAGS);
-        if (!DoorAccess.intact(level, pos, open)) {
+        if (!DoorAccess.open(level, pos, closed, (at, state) -> level.setBlock(at, state, Placement.FLAGS))) {
             request.cancel("Door did not open.");
             return;
         }

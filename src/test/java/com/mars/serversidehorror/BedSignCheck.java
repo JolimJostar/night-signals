@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
@@ -92,7 +91,18 @@ public final class BedSignCheck {
             spawn(p, head, false);
             world.setBlock(foot, Blocks.AIR.defaultBlockState(), Placement.FLAGS);
             require(commands.execute("horror bedsign",op)==0, "missing half");
+            for (var wrong : List.of(bed.setValue(BED_PART, BedPart.HEAD),
+                    bed.setValue(BED_PART, BedPart.FOOT).setValue(HORIZONTAL_FACING, Direction.WEST),
+                    Blocks.BED.blue().defaultBlockState().setValue(HORIZONTAL_FACING, Direction.NORTH)
+                            .setValue(BED_PART, BedPart.FOOT))) {
+                world.setBlock(foot, wrong, Placement.FLAGS);
+                require(commands.execute("horror bedsign", op) == 0 && world.isEmptyBlock(dest)
+                        && world.getBlockState(foot) == wrong, "mismatched bed halves stay untouched");
+            }
             world.setBlock(foot, bed.setValue(BED_PART, BedPart.FOOT), Placement.FLAGS);
+            var pair = RespawnBed.loaded(world, head);
+            require(pair != null && pair.equals(RespawnBed.loaded(world, foot))
+                    && pair.foot().equals(foot) && pair.head().equals(head), "same pair from either half");
             world.setBlock(floor, Blocks.AIR.defaultBlockState(), Placement.FLAGS);
             require(commands.execute("horror bedsign",op)==0 && world.isEmptyBlock(dest), "no floor");
             world.setBlock(floor, Blocks.STONE.defaultBlockState(), Placement.FLAGS);

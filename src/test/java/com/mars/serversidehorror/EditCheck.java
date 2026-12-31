@@ -1,14 +1,20 @@
 package com.mars.serversidehorror;
 
+import com.mars.serversidehorror.mixin.StructureTemplateAccessor;
 import java.util.HashSet;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureEntityInfo;
+import net.minecraft.world.phys.Vec3;
 import static com.mars.serversidehorror.EventCause.*;
 import static com.mars.serversidehorror.EventId.*;
 import static com.mars.serversidehorror.EventOutcome.Phase.*;
@@ -23,6 +29,7 @@ public final class EditCheck {
             cursor(player.level());
             visibility(player, at.above(6));
             protectedBlocks(op, at);
+            dungeonTemplate(op);
             controls(op, at, config);
         } finally {
             PlayerEvents.stop(player);
@@ -112,7 +119,11 @@ public final class EditCheck {
         var chunks = level.getChunkSource();
         int cx = missing.getX() >> 4, cz = missing.getZ() >> 4;
         require(chunks.getChunkNow(cx, cz) == null, "unloaded fixture");
-        require(!CommonClass.loadedArea(level, missing.getX(), missing.getZ(), missing.getX()-16, missing.getZ()-16)
+        var window = LoadedTerrain.window(level, missing, 17);
+        require(window.at(missing.getX(), missing.getZ()) == null && !window.cover(missing).isSolidRender()
+                && window.at(0, 0) == null && chunks.getChunkNow(cx, cz) == null,
+                "unknown and out-of-window cells cannot provide cover or pull in terrain");
+        require(!LoadedTerrain.area(level, missing.getX(), missing.getZ(), missing.getX()-16, missing.getZ()-16)
                 && chunks.getChunkNow(cx, cz) == null, "visibility rejected without loading distant chunks");
         ScanBudget.beginTick();
         var remote = new BlockSearch(level, missing, 32, 32, s -> true);
@@ -203,6 +214,57 @@ public final class EditCheck {
             PlayerEvents.stop(player);
             before.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_NONE));
         }
+    }
+
+    private static void dungeonTemplate(CommandSourceStack op) throws Exception {
+        var player = op.getPlayerOrException();
+        var world = player.level();
+        var template = op.getServer().getStructureTemplateManager()
+                .get(Identifier.parse("serversidehorror:rejoin_dungeon")).orElseThrow();
+        var contents = (StructureTemplateAccessor) template;
+        require(DungeonTemplate.safe(template, true), "bundled dungeon is safe");
+        var blocks = contents.nightSignalsPalettes().getFirst().blocks();
+        var first = blocks.getFirst();
+        var origin = player.position();
+        var site = player.blockPosition().atY(236);
+        try (var config = new TestSettings()) {
+            config.only().set("events.dungeon.tuning.floorY", site.getY())
+                    .set("events.dungeon.tuning.maxCandidates", 1).apply();
+            for (var p : BlockPos.betweenClosed(site.offset(-1, -1, -1), site.offset(5, 5, 5)))
+                require(world.isEmptyBlock(p), "empty template test site " + p);
+            for (var block : List.of(Blocks.TNT, Blocks.FIRE, Blocks.LAVA, Blocks.CHEST, Blocks.SAND)) {
+                blocks.set(0, new StructureBlockInfo(first.pos(), block.defaultBlockState(), null));
+                require(!DungeonTemplate.safe(template, false), "reject unsafe block " + block);
+            }
+            blocks.set(0, new StructureBlockInfo(first.pos(), first.state(), new CompoundTag()));
+            require(!DungeonTemplate.safe(template, true), "no embedded block data");
+            blocks.set(0, new StructureBlockInfo(new BlockPos(5, 0, 0), first.state(), null));
+            require(!DungeonTemplate.safe(template, true), "reject writes outside the footprint");
+            blocks.set(0, blocks.getLast());
+            require(!DungeonTemplate.safe(template, true), "reject duplicate writes");
+            require(op.getServer().getCommands().getDispatcher().execute("horror dungeon", op) == 0
+                    && "Unsafe dungeon template.".equals(EventRuntime.of(player).lastFailure(DUNGEON))
+                    && player.position().equals(origin), "unsafe replacement cannot teleport");
+            for (var p : BlockPos.betweenClosed(site, site.offset(4, 4, 4)))
+                require(world.isEmptyBlock(p), "no partial dungeon placement");
+        } finally {
+            blocks.set(0, first);
+        }
+        var data = new CompoundTag();
+        data.putString("id", "minecraft:tnt");
+        var entity = new StructureEntityInfo(new Vec3(1.5, 1, 1.5), new BlockPos(1, 1, 1), data);
+        contents.nightSignalsEntities().add(entity);
+        try {
+            require(!DungeonTemplate.safe(template, true) && DungeonTemplate.safe(template, false),
+                    "exclude hazardous entities or suppress entity placement");
+            data.putString("id", "minecraft:armor_stand");
+            require(DungeonTemplate.safe(template, true), "allow an inert decoration");
+            data.put("Passengers", new net.minecraft.nbt.ListTag());
+            require(!DungeonTemplate.safe(template, true), "no nested entities");
+        } finally {
+            contents.nightSignalsEntities().remove(entity);
+        }
+        System.out.println("NIGHTCHECK OK dungeon palette, volume, block data, entities and safe rejection");
     }
 
     private static void controls(CommandSourceStack op, BlockPos at, TestSettings config) throws Exception {

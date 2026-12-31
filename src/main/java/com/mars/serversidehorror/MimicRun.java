@@ -62,7 +62,7 @@ record MimicRun(Vec3 start, Vec3 forward, List<Vec3> steps, int sprintTicks) {
         var box = new AABB(from.x-.3, from.y, from.z-.3, from.x+.3, from.y+1.8, from.z+.3)
                 .expandTowards(to.subtract(from));
         return run.scans.take() && level.isLoaded(pos) && level.getWorldBorder().isWithinBounds(box)
-                && MimicScene.floor(level, pos.below()) && level.getFluidState(pos).isEmpty()
+                && SafeFooting.floor(level, pos.below()) && level.getFluidState(pos).isEmpty()
                 && level.noCollision(run.player, box);
     }
 

@@ -6,9 +6,9 @@ import com.google.gson.stream.JsonToken;
 import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigDecimal;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 
 import static com.mars.serversidehorror.ConfigReader.JSON;
 
@@ -43,13 +43,27 @@ final class ConfigFile {
         return parse(Files.readString(file));
     }
 
+    /** Finish writing beside the destination before publishing. Existing operator files always win. */
+    static boolean createDefault(Path file, String contents) throws IOException {
+        var parent = Files.createDirectories(file.toAbsolutePath().getParent());
+        var staged = Files.createTempFile(parent, ".night-signals-", ".tmp");
+        try {
+            Files.writeString(staged, contents);
+            Files.move(staged, file);
+            return true;
+        } catch (FileAlreadyExistsException existing) {
+            return false;
+        } finally {
+            Files.deleteIfExists(staged);
+        }
+    }
+
     static LoadResult load(Path file) {
         try {
             Parsed config;
             if (Files.notExists(file)) {
                 config = defaults();
-                Files.createDirectories(file.toAbsolutePath().getParent());
-                Files.writeString(file, config.json(), StandardOpenOption.CREATE_NEW);
+                if (!createDefault(file, config.json())) config = read(file);
             } else config = read(file);
             Settings.install(config.settings());
             status = "schema v" + Settings.VERSION;

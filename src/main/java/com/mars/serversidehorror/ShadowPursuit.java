@@ -56,7 +56,7 @@ final class ShadowPursuit {
     private BlockPos hit(Vec3 point) {
         var from = target.blockPosition();
         var end = BlockPos.containing(point);
-        if (!CommonClass.loadedArea(world,from.getX(),from.getZ(),end.getX(),end.getZ())) return null;
+        if (!LoadedTerrain.area(world,from.getX(),from.getZ(),end.getX(),end.getZ())) return null;
         var ray = world.clip(new ClipContext(target.getEyePosition(),point,ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,target));
         return ray.getType()==HitResult.Type.BLOCK ? ray.getBlockPos() : null;

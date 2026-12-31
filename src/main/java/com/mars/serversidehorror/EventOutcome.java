@@ -6,4 +6,10 @@ import java.util.UUID;
 record EventOutcome(long sessionId, long sequence, EventId id, EventCause cause, UUID viewer, String dimension,
                     long tick, Phase phase, String reason) {
     enum Phase { REJECTED, QUEUED, STARTED, DISCOVERED, COMPLETED, CANCELLED, EXPIRED }
+    boolean terminal() {
+        return switch (phase) {
+            case REJECTED, COMPLETED, CANCELLED, EXPIRED -> true;
+            case QUEUED, STARTED, DISCOVERED -> false;
+        };
+    }
 }

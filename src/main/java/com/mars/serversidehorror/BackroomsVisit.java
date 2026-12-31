@@ -5,21 +5,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
-import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.LevelStorageSource;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
@@ -87,19 +80,27 @@ public final class BackroomsVisit {
 
     static final class MazeLevel extends ServerLevel {
         final Trip trip;
+        private final BackroomsLevel area;
+
         MazeLevel(MinecraftServer server, Trip trip, BackroomsLevel area, VanillaBackrooms source) {
-            super(server, Util.backgroundExecutor(), trip.storage,
+            super(server, Util.backgroundExecutor(), trip.storage.acquire(area),
                     new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()),
                     area.key, new LevelStem(server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE)
                     .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                     new BackroomsGenerator(server.registryAccess(), trip.seed, area, source, trip.fragments)),
                     false, BiomeManager.obfuscateSeed(trip.seed), List.of(), false);
             this.trip = trip;
+            this.area = area;
             getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
             server.getPlayerList().addWorldborderListener(this);
         }
 
         @Override public long getSeed() { return trip == null ? super.getSeed() : trip.seed; }
+
+        @Override public void close() throws IOException {
+            super.close();
+            trip.storage.closed(area);
+        }
     }
 
     static final class Trip {
@@ -109,25 +110,16 @@ public final class BackroomsVisit {
         final BedRoom rooms = new BedRoom();
         final LobbyFragments fragments;
         boolean entered;
-        final Path path;
-        final LevelStorageSource.LevelStorageAccess storage;
+        final VisitStorage storage;
 
         Trip(MinecraftServer server, BackroomsArchive archive, UUID opener, LobbyFragments last) throws IOException {
             fragments = archive==null ? LobbyFragments.EMPTY : archive.draw(opener,seed,last);
-            // Create a new, exclusive root. Never open or delete a saved dimension or a previous visit.
-            var root = server.getWorldPath(LevelResource.ROOT).toRealPath().resolve("night-signals-visits");
-            Files.createDirectories(root);
-            if (Files.isSymbolicLink(root)) throw new IOException("Unsafe visit root");
-            path = Files.createTempDirectory(root, "visit-");
-            storage = LevelStorageSource.createDefault(root).createAccess(path.getFileName().toString());
-            if (!Files.isSameFile(path, storage.getLevelPath(LevelResource.ROOT))) {
-                storage.safeClose();
-                throw new IOException("Unexpected visit storage path");
-            }
+            storage = new VisitStorage(server);
         }
 
         boolean occupied() {
-            return worlds.values().stream().anyMatch(world -> !world.players().isEmpty());
+            for (var world : worlds.values()) if (!world.players().isEmpty()) return true;
+            return false;
         }
 
         // Let outstanding chunk tasks settle without retaining an empty visit in the server map.
@@ -142,25 +134,12 @@ public final class BackroomsVisit {
                 if (chunks.chunkMap.hasWork()) continue;
                 try {
                     world.close();
-                    it.remove();
                 } catch (IOException e) {
                     Constants.LOG.error("Failed to close a temporary Backrooms level", e);
-                    return false;
                 }
+                it.remove(); // A failed close prevents storage deletion. Never tick a half-closed level.
             }
             return worlds.isEmpty();
-        }
-
-        void delete() {
-            try {
-                if (Files.isSymbolicLink(path) || !Files.isSameFile(path, storage.getLevelPath(LevelResource.ROOT)))
-                    throw new IOException("Visit root changed");
-                storage.deleteLevel();
-            } catch (IOException e) {
-                Constants.LOG.error("Could not discard temporary Backrooms visit {}", path, e);
-            } finally {
-                storage.safeClose();
-            }
         }
     }
 
@@ -179,55 +158,26 @@ public final class BackroomsVisit {
             if (!trip.drain()) return false;
             // Only file I/O after every world has closed. Windows may still be releasing region
             // handles, and vanilla retries deletion with a sleep that must not block a server tick.
-            owner.deleting.add(CompletableFuture.runAsync(trip::delete,
+            owner.deleting.add(CompletableFuture.runAsync(trip.storage::discard,
                     CompletableFuture.delayedExecutor(250, TimeUnit.MILLISECONDS)));
             return true;
         });
     }
 
-    // Vanilla has closed the still-registered levels by this point.
+    // Vanilla has tried to close the still-registered levels by this point.
     public static void stop(MinecraftServer server) {
         var owner = SERVERS.remove(server);
         if (owner == null) return;
         owner.deleting.forEach(CompletableFuture::join);
-        if (owner.active != null) owner.active.delete();
+        if (owner.active != null) owner.active.storage.discard();
         for (var trip : owner.draining) {
             for (var world : trip.worlds.values()) {
                 try { world.close(); }
-                catch (IOException e) { Constants.LOG.error("Error closing temporary Backrooms", e); }
+                catch (IOException e) {
+                    Constants.LOG.error("Error closing temporary Backrooms", e);
+                }
             }
-            trip.delete();
+            trip.storage.discard();
         }
-    }
-
-    public static final String RETURN = "serversidehorror.backrooms_return";
-
-    // Offline players cannot be loaded into a future maze that happens to have the same ID.
-    public static void saveOutside(ServerPlayer p, ValueOutput out) {
-        if (!(p.level() instanceof MazeLevel)) return;
-        var server = p.level().getServer();
-        var data = server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
-        var origin = data.get(p);
-        var spawn = server.getRespawnData();
-        boolean useOrigin = origin != null && !Backrooms.awaitingRespawn(p)
-                && origin.dimension() == Level.OVERWORLD;
-        out.putString("Dimension", Level.OVERWORLD.identifier().toString());
-        out.putBoolean(RETURN,true);
-        out.store("Pos", Vec3.CODEC, useOrigin ? origin.pos() : Vec3.atBottomCenterOf(spawn.pos()));
-        out.store("Motion", Vec3.CODEC, Vec3.ZERO);
-        out.putFloat("fall_distance", 0);
-        out.discard("RootVehicle");
-    }
-
-    public static void joined(ServerPlayer player) {
-        if (!player.removeTag(RETURN)) return;
-        var data = player.level().getServer().overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
-        var saved = data.get(player);
-        if (Backrooms.awaitingRespawn(player) || saved == null || saved.dimension()!=Level.OVERWORLD
-                || !TravelSafety.clear(player.level(),player.position(),player.getAbilities().flying)) {
-            Backrooms.respawn(player);
-            player.removeTag(Backrooms.RESCUE);
-        }
-        data.set(player,null);
     }
 }

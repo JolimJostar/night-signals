@@ -41,7 +41,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import java.util.UUID;
-import static com.mars.serversidehorror.CommonClass.*;
 
 public final class Check {
     private static void verify(boolean passed, String detail) {
@@ -635,7 +634,7 @@ public final class Check {
             && root.canUse(source.withPermission(LevelBasedPermissionSet.OWNER)), "34 commands and permissions, retired chain routes absent");
         com.mars.serversidehorror.BackroomsCheck.run(server);
         var data=new SavedDataHorror();
-        data.setLongNight(true);
+        data.beginNight(0);
         var json=SavedDataHorror.CODEC.encodeStart(JsonOps.INSTANCE,data).getOrThrow();
         var loaded=SavedDataHorror.CODEC.parse(JsonOps.INSTANCE,json).getOrThrow();
         verify(loaded.getLongNight(), "saved data round trip");
@@ -813,7 +812,7 @@ public final class Check {
             run(op,"steps");
             run(source,"stop");
             verify(!Footsteps.busy(p),"console stop");
-            verify(historyEnabled(),"public chat recording enabled by default");
+            verify(com.mars.serversidehorror.PlayerMemory.historyEnabled(),"public chat recording enabled by default");
             run(op,"visitor");
             run(source,"stop");
             com.mars.serversidehorror.IsolationCheck.run(p,at.offset(16,36,16));

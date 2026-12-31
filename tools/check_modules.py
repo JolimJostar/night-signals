@@ -17,7 +17,7 @@ MODULES = {
     "STAGED_ATTACK": "StagedAttack AttackWave",
     "ARCHER": "Archer",
     "MIMIC": "MimicSteps",
-    "MINING": "PhantomMining",
+    "MINING": "PhantomMining MiningTunnel",
     "STARE": "MobStare",
     "LIGHTNING": "CosmeticLightning",
     "JUMPSCARE": "Jumpscares ScareMask",
@@ -32,32 +32,33 @@ MODULES = {
     "STUCK_DOOR": "StuckDoor DoorTarget",
     "DOOR_REOPEN": "HauntedDoor",
     "DOOR_UNLOAD": "DoorUnload",
-    "DUNGEON": "DungeonEntry",
+    "DUNGEON": "DungeonEntry DungeonSite DungeonTemplate",
     "BEDROCK": "BedrockPlatform",
     "LONG_NIGHT": "NightClock",
-    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns LobbyLayout LobbyRoutes VanillaBackrooms BackroomsSurvival BackroomsVisit BedRoom BackroomsArchive LobbyFragments",
+    "BACKROOMS": "Backrooms BackroomsLevel BackroomsGenerator BackroomsReturns BackroomsRecovery LobbyLayout LobbyRoutes VanillaBackrooms BackroomsSurvival BackroomsVisit VisitStorage BedRoom BackroomsArchive LobbyDecor LobbyFragments",
     "OVERSTAY": "Overstay ShadowPursuit Forgotten RoomLights",
     "PASSING WATCHER STARER RANDOM_STARER COPY": (
-        "WatcherSession Apparitions Watcher WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
+        "WatcherSession Apparitions Watcher WatcherSearch WatcherPlacement WatcherAppearance WatcherDoors WatcherEscape WatcherPath WatcherReveal WatcherTerrain"
     ),
 }
 OWNERS = {name: ids for ids, names in MODULES.items() for name in names.split()}
 REGISTERED = {key for ids in MODULES for key in ids.split()}
-SHARED = set(("MazeClock MimicScene MimicRun Encounter Horde AttackArrow AttackLookout BlockSearch CommonClass Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore "
+SHARED = set(("MazeClock MimicScene MimicDrops MimicReturn MimicRun Encounter Horde HordeRoster AttackArrow AttackLookout BlockSearch LoadedTerrain Rolls Constants DoorAccess ManualTravel TravelSafety Placement PrivateBlocks PrivateSound Profiles ProfileStore SignMessage RespawnBed "
               "RoamingVisitor VisitorRoute VisualGear SafeFooting ChestView GeyserPlayers ModSavedData SavedDataHorror PlayerMemory ScanBudget StepAudio TerrainJob Visitors VisitorChat SharedChat Text SessionKey SessionPart").split())
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
-RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
-ADAPTERS = {"ServersideHorror", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents",
-            "mixin.BackroomsBlockMixin", "mixin.BedUseMixin", "mixin.PlayerPlacementMixin"}
-ACCESSORS = {"mixin.BackroomsServerAccess", "mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
+RUNNER = {"EventRuntime", "EventConflicts", "EventNotices", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
+ADAPTERS = {"ServersideHorror", "AdminFeedback", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents",
+            "mixin.BackroomsBlockMixin", "mixin.BedUseMixin", "mixin.PlayerPlacementMixin", "mixin.ServerClockMixin",
+            "mixin.SpawnCommandMixin"}
+ACCESSORS = {"mixin.StructureTemplateAccessor", "mixin.BackroomsServerAccess", "mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
              "mixin.BlockDisplayAccessor", "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 
 
 def group(name):
     if name in OWNERS:
         return "module"
-    if name in ACCESSORS or name in SHARED or name.startswith("platform."):
+    if name in ACCESSORS or name in SHARED:
         return "shared"
     if name in CONFIG:
         return "config"

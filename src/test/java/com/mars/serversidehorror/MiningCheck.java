@@ -16,7 +16,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import static com.mars.serversidehorror.CommonClass.*;
 
 import static com.mars.serversidehorror.EventId.MINING;
 
@@ -252,6 +251,15 @@ public final class MiningCheck {
         System.out.println("NIGHTCHECK OK all discovery outcomes after previous suspicion");
     }
 
+    private static void visibility(ServerPlayer player, BlockPos at) {
+        var terrain = LoadedTerrain.window(player.level(), at, 13);
+        for (var base : BlockPos.betweenClosed(at.offset(-12, -5, -12), at.offset(12, 2, 12))) {
+            var top = base.above();
+            boolean hidden = !LoadedTerrain.visible(player, base) && !LoadedTerrain.visible(player, top);
+            check(terrain.concealedColumn(player, base, top) == hidden, "vanilla ray agreement at " + base);
+        }
+    }
+
     public static void run(ServerPlayer p,BlockPos at,List<ClientboundSoundPacket> sounds,
                            List<ClientboundBlockUpdatePacket> updates) {
         var level=p.level();
@@ -273,19 +281,27 @@ public final class MiningCheck {
             PlayerEvents.tick();
             check(!PhantomMining.KEY.of(p).active(),"emerged into daylight");
             level.clockManager().setTotalTicks(clock,18000);
+            var times = new long[64];
+            int route = 1;
             for (int attempt=0;attempt<64;attempt++) {
                 PlayerEvents.of(p).random = RandomSource.create(123 + attempt);
                 sounds.clear();
+                long begin = System.nanoTime();
                 check(TestEvents.fakeMining(p),"night start");
+                times[attempt] = System.nanoTime() - begin;
                 for (int i=0;i<10;i++) PlayerEvents.tick();
                 var hit=sounds.getFirst();
                 var source=BlockPos.containing(hit.getX(),hit.getY(),hit.getZ());
+                route = 31 * route + source.subtract(at).hashCode();
                 double dist=net.minecraft.world.phys.Vec3.atCenterOf(source).add(0,0.5,0).distanceTo(p.position());
                 check(dist>=6 && dist<=12 && sounds.size()>=4 && sounds.get(3).getY()==hit.getY()+1,
                         "start distance and first pair "+dist);
                 PlayerEvents.stop(p);
             }
-            System.out.println("NIGHTCHECK OK daylight, shelter, 64 natural approaches with first pair");
+            Arrays.sort(times, 16, times.length); // Skip warmup. Timings are diagnostic only.
+            System.out.println("NIGHTCHECK OK daylight, shelter, 64 natural approaches with first pair, route " + route
+                    + ", median start " + times[40] / 1000 + " us");
+            visibility(p, at);
             // stop() creates a fresh random stream. Exercise every permitted gap deterministically.
             PlayerEvents.of(p).random = new net.minecraft.world.level.levelgen.LegacyRandomSource(723) {
                 int gap;

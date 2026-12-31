@@ -9,17 +9,21 @@ import subprocess
 import sys
 import tempfile
 from urllib.request import urlopen
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "build"
-DIST = OUT / "libs" / "night-signals-26.3-0.5.67.jar"
+DIST = OUT / "libs" / "night-signals-26.3-0.5.68.jar"
 SERVER_URL = "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar"
 SERVER_SHA = "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64"
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    result = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            result.update(chunk)
+    return result.hexdigest()
 
 
 @contextmanager
@@ -102,7 +106,6 @@ def compile_jar(part, dependencies, classes, dest):
     entries["LICENSE.txt"] = ROOT / "LICENSE.txt"
     with staged(dest) as part_path, ZipFile(part_path, "w", ZIP_DEFLATED) as z:
         for name, path in sorted(entries.items()):
-            from zipfile import ZipInfo
             z.writestr(ZipInfo(name), path.read_bytes(), compress_type=ZIP_DEFLATED)
 
 
@@ -110,6 +113,7 @@ def profiles():
     examples = ROOT / "examples"
     return {
         "save": (examples / "serversidehorror.json").read_bytes(),
+        "removal": b'{"schemaVersion":2,"events":{"long_night":{"tuning":{"releaseOneIn":0}}}}',
         "unsupported": b'{"fake_steps_enable":false}',
         "v2-manual": (examples / "manual-only/serversidehorror.json").read_bytes(),
         "v2-filtered": (b'{"schemaVersion":2,"graceDays":-1,"naturalDimensions":{"include":["minecraft:overworld"]},'
@@ -143,35 +147,97 @@ def test(files, temp, smoke, api=None, profile="", content=None):
     label = (("api-" if api else "") + profile) if profile else ("api" if api else "loader")
     mod = mods / "night-signals.jar"
     shutil.copy2(DIST, mod)
-    text = boot(files, game, label, profile)
-    log = OUT / ("test-" + label + ".log")
-    if profile and f"NIGHTCHECK OK config startup {profile}" not in text:
-        raise SystemExit(f"Startup profile did not execute, see {log}")
+    boot(files, game, label, profile)
     if content is not None and path.read_bytes() != content:
         raise SystemExit(f"GameTest rewrote the {profile} config")
     if content is None:
         expected = ROOT / "examples/serversidehorror.json"
         if path.read_text(encoding="utf-8") != expected.read_text(encoding="utf-8"):
             raise SystemExit("Generated server config differs from the checked-in example")
+    if profile == "removal":
+        test_removal(files, game, smoke, mod, path, label)
+
+
+def fingerprints(folder, pattern):
+    return {path.relative_to(folder): digest(path) for path in folder.glob(pattern) if path.is_file()}
+
+
+def test_removal(files, game, smoke, mod, config, label):
+    # GameTestMain deletes its universe. Reopen copies of the same on-disk snapshot instead.
+    universe, = game.glob("test-*/gametestworld")
+    saved = fingerprints(universe, "**/serversidehorror/*.dat")
+    expected = {"backrooms_archive", "backrooms_returns", "player_memory", "saved_data_horror",
+                "sign_history", "watcher_skins"}
+    missing = expected - {path.stem for path in saved}
+    if missing:
+        raise SystemExit(f"Removal fixture did not persist {sorted(missing)}")
+    configs = fingerprints(config.parent, "**/*")
+    shutil.copytree(universe, game / "resume" / "gametestworld")
+    boot(files, game, label + "-resume", "resume")
+    if fingerprints(config.parent, "**/*") != configs:
+        raise SystemExit("Restart modified the operator config")
+
+    disabled = game.parent / "disabled"
+    shutil.copytree(universe, disabled / "resume" / "gametestworld")
+    shutil.copytree(mod.parent, disabled / "mods")
+    shutil.copy2(game / "server.properties", disabled)
+    (disabled / "config").mkdir()
+    (disabled / "config" / config.name).write_bytes(profiles()["disabled"])
+    boot(files, disabled, label + "-disabled", "resume-disabled")
+
+    removed = game.parent / "without-night-signals"
+    world = removed / "removed" / "gametestworld"
+    shutil.copytree(universe, world)
+    shutil.copytree(config.parent, removed / "config")
+    shutil.copy2(game / "server.properties", removed)
+    shutil.copytree(mod.parent, removed / "mods", ignore=shutil.ignore_patterns(mod.name))
+    boot(files, removed, label + "-fabric", "removed")
+    if fingerprints(removed / "config", "**/*") != configs:
+        raise SystemExit("Removal modified the operator config")
+
+    # Only the bundled server, its own libraries and the test driver. No mod loader.
+    vanilla = [path for path in files if any(path.is_relative_to(OUT / "META-INF" / folder)
+                                             for folder in ("libraries", "versions"))]
+    run_server(universe.parent, label + "-vanilla", "Vanilla reopen",
+               ["-cp", cp([*vanilla, smoke]), "smoke.VanillaReopen"], ["VANILLA REOPEN PASS"])
+    for folder in (world, universe):
+        if fingerprints(folder, "**/serversidehorror/*.dat") != saved:
+            raise SystemExit(f"Removal modified private saved data in {folder}")
+    print("REMOVAL PASS", label, len(saved), "saved records and", len(configs), "config files unchanged", flush=True)
 
 
 def boot(files, game, label, profile):
-    log = OUT / ("test-" + label + ".log")
+    command = ["-DnightsignalsTest=true", "-DnightsignalsTest.profile=" + profile,
+               "-cp", cp(files), "net.fabricmc.loader.impl.launch.knot.KnotServer", "--initSettings", "nogui"]
+    if profile in ("resume", "resume-disabled"):
+        return run_server(game, label, "Modded restart", command, [f"NIGHTCHECK RESUME PASS {profile}"])
+    if profile == "removed":
+        return run_server(game, label, "Fabric removal", command, ["VANILLA REOPEN PASS"], ["Missing data pack"])
+    required = ["NIGHTCHECK PASS", "All 1 required tests passed"]
+    if profile:
+        required.append(f"NIGHTCHECK OK config startup {profile}")
+    if profile in ("invalid", "unsupported"):
+        required.extend(["Night Signals events disabled.", "Invalid JSON" if profile == "invalid" else "Missing schemaVersion"])
+    run_server(game, label, "GameTest", command, required)
+
+
+def run_server(game, label, kind, command, required, forbidden=()):
+    log = OUT / f"test-{label}.log"
     with log.open("wb") as stream:
         result = subprocess.run(["java", "-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED",
-                                 "-XX:ActiveProcessorCount=5", "-Xmx2G", "-DnightsignalsTest=true",
-                                 "-DnightsignalsTest.profile=" + profile, "-cp", cp(files), "net.fabricmc.loader.impl.launch.knot.KnotServer",
-                                 "--initSettings", "nogui"], cwd=game, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+                                 "-XX:ActiveProcessorCount=5", "-Xmx2G", *command],
+                                cwd=game, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
     text = log.read_text(encoding="utf-8", errors="replace")
-    if (result.returncode or "NIGHTCHECK PASS" not in text or "All 1 required tests passed" not in text
-            or "Error loading saved data: SavedDataType[serversidehorror:" in text):
-        errors = [line for line in text.splitlines() if any(marker in line for marker in
-                  ("AssertionError", "Exception:", "Caused by:", "NIGHTCHECK FAIL", "com.mars.serversidehorror."))]
-        if errors:
-            print("\n".join(errors[-12:]), file=sys.stderr)
-        raise SystemExit(f"GameTest failed, see {log}")
-    print("GameTest passed", log, flush=True)
-    return text
+    errors = [f"Missing: {marker}" for marker in required if marker not in text]
+    failures = (*forbidden, "Error loading saved data: SavedDataType[serversidehorror:",
+                "UUID of added entity already exists", "Exception closing the level", "Failed to save player data")
+    errors.extend(f"Unexpected: {marker}" for marker in failures if marker in text)
+    if result.returncode or errors:
+        details = [line for line in text.splitlines() if any(marker in line for marker in
+                   ("AssertionError", "Exception:", "Caused by:", "NIGHTCHECK FAIL", "com.mars.serversidehorror."))]
+        print(*details[-12:], *errors, sep="\n", file=sys.stderr)
+        raise SystemExit(f"{kind} failed, see {log}")
+    print(kind, "passed", log, flush=True)
 
 
 def main():

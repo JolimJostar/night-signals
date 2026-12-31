@@ -116,6 +116,16 @@ public final class AppearanceCheck {
                     .anyMatch(ClientboundRemoveEntitiesPacket.class::isInstance),"cleanup");
             var isolated=new ProfileStore(List.of());
             isolated.remember(profile);
+            check(id.equals(Profiles.playerFileId(file)) && Profiles.playerFileId(file.resolveSibling("0-0-0-0-0.dat")) == null
+                    && Profiles.playerFileId(file.resolveSibling(id + ".dat.dat")) == null, "only player data filenames");
+            check(isolated.known(".pastvisitor").orElseThrow().id().equals(id), "case-insensitive lookup");
+            isolated.remember(new GameProfile(id, "Changed"));
+            check(isolated.known(profile.name()).isEmpty() && isolated.known("CHANGED").isPresent(), "forget old name");
+            isolated.remember(new GameProfile(id, profile.name()));
+            check(isolated.known(profile.name()).orElseThrow().properties().isEmpty(), "clear old texture");
+            isolated.remember(profile);
+            check(isolated.known(profile.name()).orElseThrow().properties().get("textures").contains(property),
+                    "refresh texture without rename");
             var encoded=ProfileStore.CODEC.encodeStart(JsonOps.INSTANCE,isolated).getOrThrow();
             var restored=ProfileStore.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow();
             check(WatcherAppearance.choose(restored,viewer,profile.name(),options).orElseThrow().gear().isEmpty(),"missing player file");

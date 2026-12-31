@@ -53,7 +53,7 @@ public final class ModuleCheck {
             require(group.stream().allMatch(p -> p.received.size() == 1), "vanilla admin copies without local filter");
             group.forEach(p -> p.received.clear());
             Files.writeString(file, "AdminProbe\n");
-            CommonClass.loadFeedbackRecipient(file);
+            AdminFeedback.load(file);
             source.sendSuccess(() -> line, true);
             require(issuer.received.equals(List.of(line)) && recipient.received.size() == 1
                     && other.received.isEmpty(), "only sender and exact admin receive feedback");
@@ -61,7 +61,7 @@ public final class ModuleCheck {
             require(recipient.received.size() == 2 && issuer.received.size() == 1 && other.received.isEmpty(),
                     "no duplicate when recipient issues command");
             Files.writeString(file, "adminprobe");
-            CommonClass.loadFeedbackRecipient(file);
+            AdminFeedback.load(file);
             source.sendSuccess(() -> line, true);
             require(recipient.received.size() == 2 && issuer.received.size() == 2 && other.received.isEmpty(),
                     "no case folding or fallback broadcast");
@@ -69,7 +69,7 @@ public final class ModuleCheck {
             TestSettings.operator(recipient, false);
             players.add(recipient);
             Files.writeString(file, "AdminProbe");
-            CommonClass.loadFeedbackRecipient(file);
+            AdminFeedback.load(file);
             source.sendSuccess(() -> line, true);
             require(recipient.received.size() == 2 && issuer.received.size() == 3 && other.received.isEmpty(),
                     "filter grants no operator rights");
@@ -78,7 +78,7 @@ public final class ModuleCheck {
             players.removeAll(group);
             for (var player : group) TestSettings.operator(player, false);
             Files.deleteIfExists(file);
-            CommonClass.loadFeedbackRecipient(file);
+            AdminFeedback.load(file);
         }
     }
 

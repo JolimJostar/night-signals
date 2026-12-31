@@ -196,6 +196,12 @@ final class ConfigCheck {
         var file = temp.resolve("test-config/serversidehorror.json");
         ConfigFile.load(file);
         require(Files.readString(file).equals(defaults.json()), "first startup");
+        require(!ConfigFile.createDefault(file, "replacement") && Files.readString(file).equals(defaults.json()),
+                "do not overwrite an operator file created during startup");
+        try (var siblings = Files.list(file.getParent())) {
+            require(siblings.noneMatch(path -> path.getFileName().toString().endsWith(".tmp")),
+                    "no unfinished configuration left behind");
+        }
         Files.writeString(file, "{}" + " ".repeat(ConfigFile.MAX_BYTES));
         ConfigFile.load(file);
         require(!Settings.current().enabled && Files.size(file) == ConfigFile.MAX_BYTES + 2, "oversize veto");

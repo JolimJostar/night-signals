@@ -1,7 +1,6 @@
 package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
@@ -9,22 +8,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.PriorityQueue;
 
 import static com.mars.serversidehorror.PrivateSound.sound;
 
 /** One private, two-block-high tunnel. Positions are never excavated. */
-public final class PhantomMining extends SessionPart {
+final class PhantomMining extends SessionPart {
     static final SessionKey<PhantomMining> KEY = new SessionKey<>(PhantomMining::new);
     private Tuning.Mining options = EventId.MINING.options(Tuning.Mining.class);
     private EventRun run;
@@ -32,7 +26,7 @@ public final class PhantomMining extends SessionPart {
     private StepAudio.Sprint sprint;
     private int elapsed;
     private double watchCos;
-    private static final double STOP_DISTANCE_SQ = 2.75 * 2.75;
+    private final MiningTunnel tunnel;
     private final ServerPlayer player;
     private final ServerLevel level;
     private final List<BlockPos> trail = new ArrayList<>();
@@ -48,10 +42,11 @@ public final class PhantomMining extends SessionPart {
     PhantomMining(ServerPlayer player) {
         this.player = player;
         this.level = player.level();
+        tunnel = new MiningTunnel(player);
         random = PlayerEvents.random(player);
     }
 
-    public boolean active() { return column != null; }
+    boolean active() { return column != null; }
     boolean busy() { return active() || retreat > 0 || torchDelay > 0 || sprint != null; }
     boolean sprinting() { return sprint != null; }
 
@@ -70,98 +65,6 @@ public final class PhantomMining extends SessionPart {
         return run.start();
     }
 
-    private boolean outsideByDay() {
-        if (!options.avoidDaylight() || level.dimension() != Level.OVERWORLD) return false;
-        long time = Math.floorMod(level.getOverworldClockTime(), 24000L);
-        if (time >= 13000 && time < 23000) return false;
-        var pos = player.blockPosition();
-        // Glass roofs count as shelter, individual tree leaves do not.
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ())
-                <= player.getEyeY();
-    }
-
-    private boolean solid(BlockPos pos) {
-        if (!level.isLoaded(pos) || !level.getWorldBorder().isWithinBounds(pos)) return false;
-        var state = level.getBlockState(pos);
-        return !state.isAir() && state.getFluidState().isEmpty() && state.isCollisionShapeFullBlock(level,pos)
-                && (state.getDestroySpeed(level,pos) >= 0 || state.is(Blocks.BEDROCK)
-                    && EventPolicy.maze(level.dimension().identifier().toString()));
-    }
-
-    // Only faces on the viewer's side can be visible. Require a full layer
-    // over those faces, including when the player is looking elsewhere.
-    private boolean covered(BlockPos pos) {
-        var toEye = player.getEyePosition().subtract(Vec3.atCenterOf(pos));
-        for (Direction side : Direction.values()) {
-            double toward = toEye.x*side.getStepX()+toEye.y*side.getStepY()+toEye.z*side.getStepZ();
-            if (toward <= 0.5) continue;
-            var cover = pos.relative(side);
-            if (!level.isLoaded(cover) || !level.getBlockState(cover).isSolidRender()) return false;
-        }
-        return true;
-    }
-
-    private boolean valid(BlockPos base) {
-        return solid(base) && solid(base.above()) && covered(base) && covered(base.above())
-                && !CommonClass.canSeeBlock(player,base) && !CommonClass.canSeeBlock(player,base.above());
-    }
-
-    private boolean natural(BlockPos pos) {
-        var state = level.getBlockState(pos);
-        return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER)
-                || state.is(Blocks.DIRT) || state.is(Blocks.GRAVEL) || state.is(Blocks.END_STONE);
-    }
-
-    private boolean reached(BlockPos pos) {
-        double dx = pos.getX()+0.5-player.getX(), dz = pos.getZ()+0.5-player.getZ();
-        return dx*dx+dz*dz <= STOP_DISTANCE_SQ && distance2(pos) <= 12.25;
-    }
-
-    private double distance2(BlockPos base) {
-        return Vec3.atCenterOf(base).add(0,0.5,0).distanceToSqr(player.position());
-    }
-
-    private BlockPos findStart() {
-        var at = player.blockPosition();
-        if (manual) {
-            var behind = at.relative(player.getDirection().getOpposite(), options.manualDistance());
-            for (int dy : new int[]{-2, -3, 0, -1, 1}) {
-                var candidate = behind.above(dy);
-                if (audible(candidate) && valid(candidate)) return candidate;
-            }
-        }
-        // Reservoir sampling avoids a large list and still finds rare valid starts.
-        BlockPos chosen = null;
-        int count = 0;
-        int max = options.distance().max(), min = options.distance().min();
-        for (var pos : BlockPos.betweenClosed(at.offset(-max, -3, -max), at.offset(max, 1, max))) {
-            double d = distance2(pos);
-            if (d < min * min || d > max * max || (manual && !audible(pos)) || !valid(pos)) continue;
-            int weight = natural(pos) ? 3 : 1;
-            count += weight;
-            if (random.nextInt(count)<weight) chosen = pos.immutable();
-        }
-        if (chosen != null || !manual) return chosen;
-        // A deck, snow layer or raised floor can leave the entire shallow slice exposed.
-        // Probe four short lines below it. Keep both blocks hidden and within hearing range.
-        var behind = player.getDirection().getOpposite();
-        for (int depth = 4; depth <= 11; depth++) {
-            for (int radius = Math.min(12, options.manualDistance()); radius >= 3; radius--) {
-                var side = behind;
-                for (int i = 0; i < 4; i++, side = side.getClockWise()) {
-                    var base = at.relative(side, radius).below(depth);
-                    double d = distance2(base);
-                    if (d >= min * min && d <= max * max && audible(base) && valid(base)) return base;
-                }
-            }
-        }
-        return null;
-    }
-
-    private boolean audible(BlockPos base) {
-        return player.getEyePosition().distanceToSqr(Vec3.atCenterOf(base)) <= 13 * 13;
-    }
-
     boolean start(boolean preview) {
         if (busy()) return false;
         random = PlayerEvents.random(player);
@@ -169,9 +72,9 @@ public final class PhantomMining extends SessionPart {
         elapsed = 0;
         watchCos = Math.cos(Math.toRadians(options.watchDegrees()));
         if (!player.isAlive() || player.hasDisconnected()
-                || (!preview && outsideByDay())) return false;
+                || (!preview && tunnel.outsideByDay(options))) return false;
         manual = preview;
-        column = findStart();
+        column = tunnel.findStart(options, random, manual);
         if (column == null) return false;
         origin = player.position();
         trail.clear();
@@ -179,46 +82,6 @@ public final class PhantomMining extends SessionPart {
         upper = waitingForLookAway = rushing = digging = false;
         age = gap = gaze = pause = 0;
         return true;
-    }
-
-    private record Node(BlockPos pos, BlockPos first, int length, double cost, double priority)
-            implements Comparable<Node> {
-        public int compareTo(Node other) { return Double.compare(priority,other.priority); }
-    }
-
-    // A bounded A* search returns only the first step. Replan each section
-    // against live terrain. Never cross air or revisit a completed section.
-    private BlockPos nextColumn(BlockPos from) {
-        var open = new PriorityQueue<Node>();
-        var cost = new HashMap<BlockPos,Double>();
-        var blocked = new HashSet<>(trail);
-        open.add(new Node(from,null,0,0,0));
-        cost.put(from,0.0);
-        double startDistance = Math.sqrt(distance2(from));
-        double closest = startDistance;
-        BlockPos fallback = null;
-        for (int visited=0; visited<128 && !open.isEmpty(); visited++) {
-            var node = open.remove();
-            if (node.cost > cost.get(node.pos)) continue;
-            if (node.first != null && reached(node.pos)) return node.first;
-            if (node.length >= Math.min(16,options.maxColumns()-trail.size())) continue;
-            for (var dir : Direction.Plane.HORIZONTAL) {
-                var pos = node.pos.relative(dir);
-                if (blocked.contains(pos)) continue;
-                double d = Math.sqrt(distance2(pos));
-                if (d < 2 || d > Math.min(14,startDistance+2)) continue;
-                double nextCost = node.cost + 1;
-                if (cost.getOrDefault(pos,Double.MAX_VALUE) <= nextCost) continue;
-                if (!valid(pos)) { blocked.add(pos); continue; }
-                if (!natural(pos)) nextCost += 0.6;
-                if (cost.getOrDefault(pos,Double.MAX_VALUE) <= nextCost) continue;
-                var first = node.first == null ? pos : node.first;
-                cost.put(pos,nextCost);
-                open.add(new Node(pos,first,node.length+1,nextCost,nextCost+d));
-                if (d < closest) { closest = d; fallback = first; }
-            }
-        }
-        return fallback;
     }
 
     // Same destroy progress as a grounded, dry player without effects. Vanilla
@@ -327,7 +190,7 @@ public final class PhantomMining extends SessionPart {
         }
         upper = false;
         trail.add(column);
-        if (reached(column)) {
+        if (tunnel.reached(column)) {
             column = null;
             ending(options.endings().roll(random::nextInt));
         } else {
@@ -366,15 +229,16 @@ public final class PhantomMining extends SessionPart {
         if (retreat > 0) { retreatStep(); return; }
         if (!active()) return;
         int max = Math.max(options.distance().max(), manual ? options.manualDistance() : 0) + 2;
-        if ((!manual && outsideByDay()) || distance2(column) > max * max) { column = null; return; }
+        double distance = tunnel.distance2(column);
+        if ((!manual && tunnel.outsideByDay(options)) || distance > max * max) { column = null; return; }
         if (investigating()) return;
-        if (distance2(column) < 4) { column = null; return; }
+        if (distance < 4) { column = null; return; }
         if (gap > 0 && --gap > 0) return;
         // The player may move during a pause or between one pair and the next.
         if (!upper && age == 0 && !trail.isEmpty()) {
-            column = nextColumn(trail.getLast());
-        } else if (!valid(column)) {
-            column = nextColumn(trail.isEmpty() ? column : trail.getLast());
+            column = tunnel.nextColumn(trail.getLast(), trail, options.maxColumns());
+        } else if (!tunnel.valid(column)) {
+            column = tunnel.nextColumn(trail.isEmpty() ? column : trail.getLast(), trail, options.maxColumns());
             upper = false;
             age = 0;
         }
@@ -408,7 +272,7 @@ public final class PhantomMining extends SessionPart {
         BlockPos pos = trail.removeLast();
         retreat--;
         gap = options.retreatIntervalTicks();
-        if (!solid(pos)) { retreat = 0; return; }
+        if (!tunnel.solid(pos)) { retreat = 0; return; }
         var type = level.getBlockState(pos).getSoundType();
         sound(player,pos,type.getStepSound(),SoundSource.BLOCKS,type.getVolume()*options.retreatVolume()*options.volume(),type.getPitch());
     }
