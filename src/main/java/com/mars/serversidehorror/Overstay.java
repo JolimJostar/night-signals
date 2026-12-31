@@ -1,5 +1,6 @@
 package com.mars.serversidehorror;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /** One 48-block segment at a time. A pursuit survives leaving its original room. */
@@ -45,6 +46,7 @@ final class Overstay extends SessionPart {
         if (age >= 2400) {
             if (shadow == null) shadow = new ShadowPursuit(player);
             if (shadow.tick()) {
+                player.sendSystemMessage(Component.literal(Text.pick("The Forgotten caught you.", "Забытый поймал тебя.")));
                 reset(true);
                 rest = 1200;
             }

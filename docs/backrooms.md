@@ -92,7 +92,7 @@ Each 48 × 48 room has a personal timer. The ceiling lights flicker after 30 sec
 
 At 120 seconds a cave sound announces the Forgotten, a 2.5-block-tall black silhouette with three pale, ring-shaped eyes. One large eye sits beside two smaller ones. Its rigid limbs slide past each other while its head stays level and tracks you. If you stay put, it tries to emerge onto the open floor ahead of you before closing in. Nearby players see it, but it follows only the visitor who summoned it, even into another room. It starts at 2.5 blocks per second, then speeds up to 4, 5.5, 7 and 8 at 15-second intervals. If it cannot find a route it waits at the barrier, makes a low sound after five seconds, watches for three, simulates four seconds of mining, then goes silent for two seconds before passing through. Repeated barriers or a full minute of pursuit let it phase freely. The cracks are temporary and no blocks change.
 
-The figure disappears harmlessly on contact. Lighting returns and the room timer rests for a minute. Leaving Level 0, disconnecting or stopping the event clears the pursuit. No destination dimension is required.
+The figure disappears harmlessly on contact. Only the player it caught receives a chat message, “The Forgotten caught you.” or “Забытый поймал тебя.” Lighting returns and the room timer rests for a minute. Leaving Level 0, disconnecting or stopping the event clears the pursuit. No destination dimension is required.
 
 ## Inventory and recovery
 

@@ -23,6 +23,7 @@ import static com.mars.serversidehorror.EventCause.*;
 
 final class MazeCheck {
     private static final class View extends ServerGamePacketListenerImpl {
+        int catches;
         int lights, cracks, clears, parts, removed, sounds, masks, white, black, frames;
         final Set<Integer> displays = new HashSet<>();
         final Map<Integer,net.minecraft.world.phys.Vec3> positions = new HashMap<>();
@@ -32,7 +33,13 @@ final class MazeCheck {
                     CommonListenerCookie.createInitial(player.getGameProfile(),false));
         }
         @Override public boolean hasClientLoaded() { return true; }
+        @Override public void send(Packet<?> packet, io.netty.channel.ChannelFutureListener listener) {
+            send(packet);
+        }
         @Override public void send(Packet<?> packet) {
+            if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()
+                    && chat.content().getString().equals(Text.pick("The Forgotten caught you.", "Забытый поймал тебя.")))
+                catches++;
             if (packet instanceof ClientboundBundlePacket bundle) {
                 for (var nested : bundle.subPackets()) {
                     if (nested instanceof ClientboundAddEntityPacket p && p.getType()==EntityTypes.BLOCK_DISPLAY) {
@@ -325,7 +332,11 @@ final class MazeCheck {
                     && view.displays.equals(bystander.displays) && view.sounds>0
                     && view.white==3*7 && bystander.white==view.white && view.black==6 && view.black==bystander.black,
                     "shared arrival "+view.parts+"/"+bystander.parts);
-            for(int i=0;i<1500 && room.shadow!=null;i++) runtime.tick();
+            for(int i=0;i<1500 && room.shadow!=null;i++) {
+                require(view.catches==0 && bystander.catches==0,"catch message before contact");
+                runtime.tick();
+            }
+            require(view.catches==1 && bystander.catches==0,"missing or public catch message");
             require(!room.blackout() && room.shadow==null && !runtime.has(OVERSTAY) && view.cracks>0 && bystander.cracks>0
                     && bystander.clears>0 && bystander.removed>0,"breach and cleanup "+view.cracks);
             require(view.displays.isEmpty() && bystander.displays.isEmpty()
@@ -338,6 +349,8 @@ final class MazeCheck {
                     "pursuit caused harm");
             for(int i=0;i<1200;i++) runtime.tick();
             require(room.age==0,"missing post-contact rest");
+            require(view.catches==1 && bystander.catches==0,"repeated catch message");
+            System.out.println("NIGHTCHECK OK one private chat message on Forgotten contact");
             require(ShadowPursuit.speed(0)==2.5 && ShadowPursuit.speed(300)==4 && ShadowPursuit.speed(600)==5.5
                     && ShadowPursuit.speed(900)==7 && ShadowPursuit.speed(1200)==8,"pursuit ramp");
             var random=RandomSource.create(2468);
