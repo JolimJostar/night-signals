@@ -6,11 +6,25 @@ Place the unmodified [Vanilla Backrooms 0.1.2 archive](https://modrinth.com/mod/
 
 After a restart, look for `Vanilla Backrooms loaded 132 templates from 44 pools`. Missing or changed data disables new visits. Recovery commands remain available. Minecraft never downloads or executes the archive.
 
+## Shared visits
+
+Everyone on the server shares one maze across Levels 0–5 and the boiler room. The first visitor starts a new random layout. Travelling between levels keeps the same visit alive, even if Level 0 is empty. A disconnect counts as leaving. Reconnecting starts you outside, using a safe return point or respawn.
+
+**Take everything you want to keep.** You can build, drop items and store equipment during a visit. When the last player leaves, the server detaches the levels, closes their chunks and deletes that visit's storage, including every block and item left behind. The next visit can start while the old files finish closing. A normal shutdown ends the visit. A crash can leave an unused folder under `night-signals-visits`. The game creates a new folder each time and never reopens an old one.
+
+Four notes from an earlier explorer stand just south of the Level 0 starting point. They explain how the maze changes, point to the exit signs and warn you to take your gear. The notes use the server language.
+
+### The bed hall
+
+Look in the first 48 × 48 segment east of the Level 0 entrance, from X 48 to 95 and Z 0 to 47. A visitor with an intact Overworld respawn bed adds a shared copy when they reach Level 0. The first open spot is at X 54, Y 3, Z 6. The hall has 16 spaces. Each player and bed can contribute once per visit. Blocked spaces are skipped and a full hall stays as it is.
+
+Each display samples 9 × 5 × 9 blocks, from the floor below the bed to three blocks above it. It keeps the bed, common building materials, stairs, fences, glass and carpet. Missing floor tiles use birch. It leaves out containers, inventory, player messages, entities, fluids and machinery. Beds in the maze cannot change your spawn. Forced spawn points, missing beds and anchors produce no display. Turn off either `privacy.rememberLocations` or `capabilities.worldEdits` to disable the copies.
+
 ## Generation
 
-Use a fresh world to see the original Level 0 spawn. Existing chunks and player builds stay intact. The generator places only the part of a 48 × 48 segment inside the chunk being generated. All six levels use the original start rooms, weighted distance bands, room templates and exit locations. Level 1 includes parking regions and nested rooms. The hotel and boiler share Level 5.
+Existing saves work without regenerating the Overworld. The generator places only the part of a 48 × 48 segment inside the chunk being generated. All six levels use the original start rooms, weighted distance bands, room templates and exit locations. Level 1 includes parking regions and nested rooms. The hotel and boiler share Level 5.
 
-Level 0 has 36 room types. When a pool draws Common 07, 11 or 20, the generator draws a different common room from that pool. Other seeded room choices stay in place, including both exit rooms.
+Level 0 has 36 template room types plus the bed hall. When a pool draws Common 07, 11 or 20, the generator draws a different common room from that pool. Both original exit rooms remain in the pools.
 
 Level 0 multirooms change only the interior wall columns. Inside the four original shells, [Server Backrooms](https://modrinth.com/mod/backrooms-server) patterns combine empty space, pillars, solid sections and partitions in 4 × 4 cells. Occasionally a whole chunk repeats one pattern. Stripped bamboo walls meet the original birch surfaces and lamp grid. The planner opens paths between isolated areas and all eight doorways before placing blocks.
 

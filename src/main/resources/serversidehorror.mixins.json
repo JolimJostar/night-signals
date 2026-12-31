@@ -18,6 +18,8 @@
     "SignTextMixin",
     "MiningActionMixin",
     "BackroomsBlockMixin",
+    "BackroomsServerAccess",
+    "BedUseMixin",
     "AttackMobMixin",
     "AttackEntityMixin",
     "AttackLootMixin",

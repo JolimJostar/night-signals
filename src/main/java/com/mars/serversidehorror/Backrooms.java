@@ -1,51 +1,15 @@
 package com.mars.serversidehorror;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.block.Blocks;
-import java.nio.file.Files;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
-import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Set;
 
 public final class Backrooms {
-
-    // Supply a runtime level to vanilla's creation loop without changing saved generator codecs.
-    public static Set<Map.Entry<ResourceKey<LevelStem>, LevelStem>> levels(MinecraftServer server,
-            Set<Map.Entry<ResourceKey<LevelStem>, LevelStem>> original) {
-        var levels = new LinkedHashSet<>(original);
-        var registries = server.registryAccess();
-        var type = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD);
-        long seed = server.getWorldGenSettings().options().seed();
-        var settings = Settings.current();
-        var rule = settings.rule(EventId.BACKROOMS);
-        boolean allowNew = settings.enabled && settings.family(EventId.Family.TRAVEL)
-                && settings.capabilities.travel() && rule.enabled()
-                && (settings.manual && rule.manual() || settings.natural && rule.natural());
-        var options = (Tuning.Travel)rule.tuning();
-        var root = server.getWorldPath(LevelResource.ROOT).resolve("dimensions").resolve(Constants.MOD_ID);
-        // A player may still be inside a saved level after entry was disabled.
-        var source = allowNew || Files.isDirectory(root.resolve("vanilla_backrooms")) ? VanillaBackrooms.load() : null;
-        for (var level : BackroomsLevel.values()) {
-            var id = level.key.identifier();
-            var stem = ResourceKey.create(Registries.LEVEL_STEM, id);
-            if (original.stream().anyMatch(e -> e.getKey().equals(stem))) continue;
-            if ((allowNew && source != null && options.levels().contains(level.number))
-                    || Files.isDirectory(root.resolve(id.getPath())))
-                levels.add(Map.entry(stem, new LevelStem(type, new BackroomsGenerator(registries, seed, level, source))));
-        }
-        return levels;
-    }
 
     static boolean request(EventRun run) {
         return run.manual() ? visit(run, BackroomsLevel.LOBBY, false) : BackroomsSurvival.start(run);
@@ -125,7 +89,7 @@ public final class Backrooms {
     }
 
     // Persist the pending recovery if the player disconnects before the next server tick.
-    private static final String RESCUE = "serversidehorror.backrooms_respawn";
+    static final String RESCUE = "serversidehorror.backrooms_respawn";
 
     public static boolean awaitingRespawn(ServerPlayer player) {
         return player.entityTags().contains(RESCUE);
@@ -206,7 +170,7 @@ public final class Backrooms {
             return run.fail("Already here. Use /horror backrooms next or /horror backrooms room.");
         if (!TravelSafety.ready(player)) return run.fail("Stand up and dismount before travelling.");
         var server = player.level().getServer();
-        var destination = server.getLevel(target.key);
+        var destination = BackroomsVisit.of(server).open(target);
         if (destination == null || BackroomsLevel.current(destination) != target
                 || ((BackroomsGenerator)destination.getChunkSource().getGenerator()).source == null)
             return run.fail("The world is unavailable.");
@@ -215,6 +179,10 @@ public final class Backrooms {
         boolean outside = !inside(player.level());
         if (!move(player, destination, landing, player.getYRot(), player.getXRot())) return run.fail("Teleport failed.");
         if (outside) server.overworld().getDataStorage().computeIfAbsent(BackroomsReturns.TYPE).set(player, origin);
+        if (destination instanceof BackroomsVisit.MazeLevel maze) {
+            maze.trip.entered = true;
+            if (target == BackroomsLevel.LOBBY) maze.trip.rooms.prepare(maze, player);
+        }
         String title = boiler ? "Level 5 - Boiler Room" : target.title;
         return run.success(Text.tr(title) + " · /horror backrooms next · /horror backrooms leave");
     }
