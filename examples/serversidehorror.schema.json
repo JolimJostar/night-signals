@@ -4052,6 +4052,11 @@
               "default": true,
               "description": "Allow the event through any supported route"
             },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow manual starts"
+            },
             "natural": {
               "type": "boolean",
               "default": true,
@@ -4119,6 +4124,11 @@
               "type": "boolean",
               "default": true,
               "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",
@@ -4188,6 +4198,11 @@
               "default": true,
               "description": "Allow the event through any supported route"
             },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow manual starts"
+            },
             "natural": {
               "type": "boolean",
               "default": true,
@@ -4255,6 +4270,11 @@
               "type": "boolean",
               "default": true,
               "description": "Allow the event through any supported route"
+            },
+            "manual": {
+              "type": "boolean",
+              "default": true,
+              "description": "Allow manual starts"
             },
             "natural": {
               "type": "boolean",

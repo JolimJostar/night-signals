@@ -20,9 +20,45 @@ enum EventCommands {
         return this == SELF ? context.getSource().getPlayerOrException() : EntityArgument.getPlayer(context, "player");
     }
 
+    // An explicit test picks one eligible effect, without simulating a disconnect or consuming login history.
+    int away(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        var viewer = player(context);
+        var runtime = EventRuntime.of(viewer);
+        var choices = new java.util.ArrayList<EventId>();
+        for (var id : EventId.ALL)
+            if (id.requiresAbsence() && runtime.blocked(id, MANUAL) == null) choices.add(id);
+        while (!choices.isEmpty()) {
+            var id = choices.remove(runtime.random().nextInt(choices.size()));
+            var run = runtime.request(EventCatalog.action(id), MANUAL);
+            if (run.accepted()) return awayReply(context, viewer, run);
+        }
+        return reply(context, viewer, "No suitable conditions.", false);
+    }
+
+    private int awayReply(CommandContext<CommandSourceStack> context, ServerPlayer viewer, EventRun run) {
+        if (!run.accepted()) return reply(context, viewer, run.message(), false);
+        if (run.queued()) {
+            // Follow only this attempt. A delayed failure must go to the issuer, even for a target.
+            var runtime = EventRuntime.of(viewer);
+            long sequence = run.sequence;
+            Runnable[] unsubscribe = new Runnable[1];
+            unsubscribe[0] = runtime.observe(outcome -> {
+                if (outcome.sequence() != sequence) return;
+                unsubscribe[0].run();
+                if (outcome.phase() == EventOutcome.Phase.STARTED) {
+                    if (run.id.travels()) reply(context, viewer, "Use /horror back before leaving the world to return.", true);
+                } else if (outcome.reason() != null && !viewer.hasDisconnected()) {
+                    reply(context, viewer, outcome.reason(), false);
+                }
+            });
+        }
+        return reply(context, viewer, Text.pick("Testing ", "Проверка · ") + "/horror " + run.id.command, true);
+    }
+
     int start(CommandContext<CommandSourceStack> context, EventCatalog.Binding binding) throws CommandSyntaxException {
         var viewer = player(context);
         var run = EventRuntime.of(viewer).request(binding, MANUAL);
+        if (binding.id.requiresAbsence()) return awayReply(context, viewer, run);
         if (this == SELF) return message(viewer, run.message(), run.accepted());
         // Watchers report placement and retries directly to the issuing source.
         if (!run.accepted() || binding.id.family != EventId.Family.WATCHERS) {

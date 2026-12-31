@@ -701,6 +701,7 @@
     },
     "login_cave": {
       "enabled": true,
+      "manual": true,
       "natural": false,
       "oneIn": 100,
       "worldGrace": true,
@@ -712,6 +713,7 @@
     },
     "login_shift": {
       "enabled": true,
+      "manual": true,
       "natural": false,
       "oneIn": 12,
       "worldGrace": true,
@@ -723,6 +725,7 @@
     },
     "login_shuffle": {
       "enabled": true,
+      "manual": true,
       "natural": false,
       "oneIn": 10,
       "worldGrace": true,
@@ -734,6 +737,7 @@
     },
     "login_chest": {
       "enabled": true,
+      "manual": true,
       "natural": false,
       "oneIn": 8,
       "worldGrace": true,

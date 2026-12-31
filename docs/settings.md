@@ -609,25 +609,25 @@ Use `events.dungeon.tuning` for these settings.
 
 Return in a safe nearby cave with mining supplies after an hour offline.
 
-Fields under `events.login_cave` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.login_cave` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## login_shift
 
 Return a short walk away after an hour offline.
 
-Fields under `events.login_shift` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.login_shift` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## login_shuffle
 
 Reorder existing stacks after an hour offline.
 
-Fields under `events.login_shuffle` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.login_shuffle` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## login_chest
 
 Catch the nearest chest closing after an hour offline.
 
-Fields under `events.login_chest` include `enabled`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
+Fields under `events.login_chest` include `enabled`, `manual`, `natural`, `oneIn`, `worldGrace`, `personalGrace`, `cooldownSeconds`, `dimensions`, `excludedDimensions`.
 
 ## long_night
 
