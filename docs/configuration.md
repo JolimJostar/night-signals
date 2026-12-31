@@ -151,10 +151,10 @@ Each sequence is an independent event in the visitors family. The default chance
 
 | Event ID | Test command | Default behavior |
 | --- | --- | --- |
-| `void_loop` | `/horror chain void Alex` | Optional greeting at 8 seconds (`tuning.greetingPercent`, default 40). The first void death appears after 40–50 seconds. Four more follow at shorter intervals, then a burst of 5–10. The guest always leaves. |
-| `wrong_dimension` | `/horror chain dimension Alex` | Nether and End advancements appear, followed by a void death and departure at 16 seconds. |
+| `void_loop` | `/horror chain void Alex` | Optional greeting at 8 seconds (`tuning.greetingPercent`, default 40). The first void death appears after 40–50 seconds. Four more follow at shorter intervals, then a burst of 5–10. Only the last notice names the guest twice. The guest always leaves. |
+| `wrong_dimension` | `/horror chain dimension Alex` | Nether and End advancements appear, then “Alex fell out of the world while fighting Alex”. The guest leaves at 16 seconds. |
 | `other_you` | `/horror chain other_you Alex` | The guest asks where you are, then says they see you. A matching figure can step out of cover 20–50 blocks away. If the search finds no safe entrance, the conversation still finishes. |
-| `last_message` | `/horror chain last_message Alex` | After a greeting and a void death the guest leaves TAB. The same greeting arrives 30 seconds later. |
+| `last_message` | `/horror chain last_message Alex` | After a greeting, one of five death notices names the guest as both victim and attacker. The guest leaves TAB and repeats the greeting 30 seconds later. |
 
 Omit the name to pick an offline player. Manual tests have fictional fallback names. One sequence can run per viewer. It never starts another event or clears chat. Only that viewer receives the packets. No deaths or advancements are recorded. The scripted lines are independent of ordinary visitor chat rolls and history. A real login under that name cancels pending cues, including after a departure. Use `/horror chain stop` to end the sequence without interrupting other visits.
 
