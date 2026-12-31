@@ -2,6 +2,11 @@ package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.NaturalEvents;
 import com.mars.serversidehorror.EventCatalog;
+import com.mars.serversidehorror.Backrooms;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.ExperienceOrb;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +22,12 @@ import java.util.function.BooleanSupplier;
 
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelMixin {
+    @Inject(method = "addFreshEntity", at = @At("HEAD"), cancellable = true)
+    private void nightSignalsBlockLoot(Entity entity, CallbackInfoReturnable<Boolean> result) {
+        if ((entity instanceof ItemEntity || entity instanceof ExperienceOrb)
+                && Backrooms.breaking((ServerLevel)(Object)this)) result.setReturnValue(false);
+    }
+
     @Inject(method = "gameEvent", at = @At("HEAD"))
     private void nightSignalsStep(Holder<GameEvent> event, Vec3 pos, GameEvent.Context context, CallbackInfo ci) {
         if (event == GameEvent.STEP && context.sourceEntity() instanceof ServerPlayer player)

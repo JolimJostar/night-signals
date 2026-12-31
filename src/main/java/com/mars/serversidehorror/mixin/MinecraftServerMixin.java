@@ -30,6 +30,8 @@ public abstract class MinecraftServerMixin{
 
     @Inject(at = @At("HEAD"), method = "tickServer")
     private void tickServer(BooleanSupplier hasTimeLeft, CallbackInfo info) {
+        for (var player : ((MinecraftServer)(Object)this).getPlayerList().getPlayers())
+            Backrooms.recover(player);
         PlayerEvents.tick();
     }
 

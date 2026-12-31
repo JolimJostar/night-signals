@@ -2,6 +2,7 @@ package com.mars.serversidehorror.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
 import com.mars.serversidehorror.NaturalEvents;
+import com.mars.serversidehorror.Backrooms;
 import com.mars.serversidehorror.EventCatalog;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,6 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
+    @Inject(method = "die", at = @At("HEAD"), cancellable = true)
+    private void nightSignalsBackroomsDeath(DamageSource source, CallbackInfo ci) {
+        var player = (ServerPlayer)(Object)this;
+        if (Backrooms.interceptDeath(player)) {
+            SavedDataHorror.onDeath(player);
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "die", at = @At("TAIL"))
     private void nightSignalsClearHorde(DamageSource source, CallbackInfo ci) {
         SavedDataHorror.onDeath((ServerPlayer)(Object)this);
@@ -48,6 +58,7 @@ public class ServerPlayerMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void tick(CallbackInfo ci) {
         ServerPlayer self = (ServerPlayer)(Object)this;
-        if (self.isAlive() && !self.hasDisconnected() && !EventCatalog.backroomsTick(self)) NaturalEvents.tick(self);
+        if (self.isAlive() && !self.hasDisconnected() && !Backrooms.awaitingRespawn(self)
+                && !EventCatalog.backroomsTick(self)) NaturalEvents.tick(self);
     }
 }

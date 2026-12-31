@@ -15,6 +15,10 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -29,11 +33,16 @@ public final class BackroomsCheck {
     private static void signs(VanillaBackrooms rooms, boolean russian) {
         var found = new HashSet<String>();
         var designs = new HashSet<String>();
+        var fronts = new java.util.HashMap<String, Integer>();
         int signs = 0, exits = 0, backs = 0, blank = 0;
         for (var level : new BackroomsLevel[]{BackroomsLevel.LOBBY, BackroomsLevel.STATION}) {
             for (int x = -25; x <= 25; ++x) for (int z = -25; z <= 25; ++z) {
                 var root = rooms.plan(level,2468,x,z).getFirst().template();
                 if (root.signs.isEmpty() || !found.add(root.key)) continue;
+                int physical = 0;
+                for (short block : root.blocks)
+                    if (root.palette[0][block].getBlock() instanceof net.minecraft.world.level.block.SignBlock) physical++;
+                check(physical == root.signs.size(), "orphan sign in " + root.key);
                 for (var sign : root.signs.values()) {
                     signs++;
                     StringBuilder design = new StringBuilder();
@@ -41,6 +50,7 @@ public final class BackroomsCheck {
                         var lines = sign.get(side).getMessages(false).stream().map(Component::getString).toList();
                         check(lines.size() == 4, "sign line count");
                         String text = String.join("\n",lines);
+                        if (side == DataComponents.SIGN_TEXT_FRONT) fronts.merge(text.strip(), 1, Integer::sum);
                         design.append(text).append('|');
                         if (!text.isBlank() && side == DataComponents.SIGN_TEXT_BACK) backs++;
                         if (text.isBlank() && side == DataComponents.SIGN_TEXT_FRONT) blank++;
@@ -52,9 +62,15 @@ public final class BackroomsCheck {
                 }
             }
         }
-        check(found.size() == 9 && signs == 282 && designs.size() == 32 && blank == 26 && backs == 7 && exits == 8,
+        check(found.size() == 9 && signs == 123 && designs.size() == 24 && blank == 26 && backs == 7 && exits == 8,
                 "sign coverage " + found + " " + signs + " " + designs.size() + " " + blank + " " + backs + " " + exits);
-        System.out.println("NIGHTCHECK OK 282 Backrooms signs, both faces, " + (russian ? "ru" : "en"));
+        if (russian) {
+            var edits = java.util.Map.of("Я уже устал\nздесь сидеть,\nкогда оно\nуже уйдет",1,
+                    "Выхода тут нет",1, "Почему я здесь?",9, "Ответь мне",23,
+                    "Похоже я\nне вернусь",2, "Хотя бы\nесть еда",1, "тупик, заебись",1);
+            edits.forEach((text,n) -> check(fronts.getOrDefault(text,0).equals(n), "sign edit " + text));
+        }
+        System.out.println("NIGHTCHECK OK 123 Backrooms signs, both faces, " + (russian ? "ru" : "en"));
     }
 
     private static void generation(MinecraftServer server) {
@@ -103,6 +119,8 @@ public final class BackroomsCheck {
                 }
             }
             check(seen.size() > 4, "insufficient variety " + area);
+            if (area == lobby) check(seen.size() == 36 && java.util.Collections.disjoint(seen,
+                    java.util.Set.of("level_0/common/7","level_0/common/11","level_0/common/20")), "Level 0 pool " + seen);
             if (area == BackroomsLevel.GARAGE) check(parking, "missing parking");
             if (area == BackroomsLevel.GARAGE) check(nested, "missing multirooms");
             var home = source.plan(area, world.getSeed(), 0, 0);
@@ -339,6 +357,102 @@ public final class BackroomsCheck {
         }
     }
 
+    private static void recovery(ServerPlayer p, ServerPlayer other, BlockPos first, BlockPos spawn) throws Exception {
+        var world = p.level();
+        var returns = world.getDataStorage().computeIfAbsent(BackroomsReturns.TYPE);
+        var oldSpawn = p.getRespawnConfig();
+        var initial = world.getBlockState(first);
+        var stack = new ItemStack(Items.GOLD_INGOT, 11);
+        p.getInventory().setItem(22, stack);
+        p.giveExperiencePoints(329);
+        int xp = p.experienceLevel;
+        float progress = p.experienceProgress;
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setRespawnPosition(new ServerPlayer.RespawnConfig(
+                net.minecraft.world.level.storage.LevelData.RespawnData.of(world.dimension(), spawn,0,0),true),false);
+        p.snapTo(first, 40, 0);
+        var origin = new BackroomsReturns.Origin(p);
+        try {
+            for (int test=0; test<6; test++) {
+                check(command(p, test == 1 ? " boiler" : "") == 1, "recovery entry " + test);
+                var level = p.level();
+                Backrooms.recover(p);
+                check(p.level() == level && p.getInventory().getItem(22) == stack, "normal arrival " + test);
+                if (test == 0) mining(p, world, first);
+                if (test < 4) {
+                    if (test == 2) returns.set(p, null);
+                    if (test == 3) world.setBlock(first, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                    p.snapTo(24, test == 1 ? -64.01 : 48, 24, 0, 0);
+                    p.setDeltaMovement(0,-3,0);
+                } else {
+                    p.damageCooldownTime = 0;
+                    if (test == 4) p.kill(level);
+                    else p.hurtServer(level,level.damageSources().lava(),1000);
+                    check(p.isAlive() && p.getInventory().getItem(22) == stack, "death intercepted " + test);
+                }
+                try (var disabled = new TestSettings()) {
+                    disabled.set("enabled",false).apply();
+                    Backrooms.recover(p);
+                }
+                if (p.isChangingDimension()) p.hasChangedDimension();
+                check(p.level()==world && returns.get(p)==null && other.level()==world, "personal recovery " + test);
+                check(test < 2 ? origin.equals(new BackroomsReturns.Origin(p)) : p.blockPosition().equals(spawn),
+                        "wrong recovery target " + test + " " + p.position());
+                check(p.getInventory().getItem(22)==stack && stack.getCount()==11 && p.experienceLevel==xp
+                        && p.totalExperience==329 && p.experienceProgress==progress, "equipment or XP " + test);
+                check(p.getDeltaMovement().lengthSqr()==0 && p.isAlive(), "unsafe recovery " + test);
+                if (test == 3) world.setBlock(first,initial,Block.UPDATE_NONE);
+                p.snapTo(first,40,0);
+            }
+            System.out.println("NIGHTCHECK OK roof, void, missing and blocked origins, kill and lava keep gear and XP");
+        } finally {
+            world.setBlock(first,initial,Block.UPDATE_NONE);
+            p.setRespawnPosition(oldSpawn,false);
+        }
+    }
+
+    private static java.util.List<Entity> drops;
+
+    public static void observeLoot(Entity entity) {
+        if (drops != null && (entity instanceof ItemEntity || entity instanceof ExperienceOrb)) drops.add(entity);
+    }
+
+    private static void mining(ServerPlayer p, ServerLevel outside, BlockPos start) {
+        var rule = net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS;
+        boolean original = outside.getGameRules().get(rule);
+        drops = new java.util.ArrayList<>();
+        try {
+            outside.getGameRules().set(rule,true,outside.getServer());
+            check(p.level().getGameRules().get(rule), "vanilla drops enabled for control");
+            breakBlocks(p,outside,start);
+        } finally {
+            outside.getGameRules().set(rule,original,outside.getServer());
+            drops.forEach(Entity::discard);
+            drops = null;
+        }
+    }
+
+    private static void breakBlocks(ServerPlayer p, ServerLevel outside, BlockPos start) {
+        var level = p.level();
+        var pos = p.blockPosition().east(2);
+        check(level.isEmptyBlock(pos), "mining fixture");
+        var tool = new ItemStack(Items.DIAMOND_PICKAXE);
+        p.getInventory().setItem(0,tool);
+        for (var block : new Block[]{Blocks.DIAMOND_ORE, Blocks.CHEST}) {
+            level.setBlock(pos,block.defaultBlockState(),Block.UPDATE_NONE);
+            if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container chest)
+                chest.setItem(0,new ItemStack(Items.EMERALD,5));
+            check(p.gameMode.destroyBlock(pos) && level.isEmptyBlock(pos), "real mining " + block);
+        }
+        Block.popResource(level,pos,new ItemStack(Items.APPLE));
+        check(drops.isEmpty(), "block drops or XP " + drops);
+        var item = new ItemEntity(level,pos.getX(),pos.getY(),pos.getZ(),new ItemStack(Items.APPLE));
+        check(level.addFreshEntity(item) && drops.equals(java.util.List.of(item)), "ordinary item blocked");
+        Block.popResource(outside,start,new ItemStack(Items.APPLE));
+        check(drops.size() == 2 && drops.getLast().level() == outside, "outside drops changed " + drops);
+        System.out.println("NIGHTCHECK OK Backrooms ore and chest no drops, outside and voluntary drops unaffected");
+    }
+
     static ServerPlayer player(MinecraftServer server, String name, BlockPos at) {
         var profile = new GameProfile(UUID.randomUUID(), name);
         var level = server.overworld();
@@ -441,6 +555,7 @@ public final class BackroomsCheck {
             }
             check(command(a, " boiler") == 1 && command(a, " spawn") == 1 && a.level() == world, "spawn exit");
             survival(a,b,first);
+            recovery(a,b,first,second);
             System.out.println("NIGHTCHECK OK all six levels plus boiler, tour, room, direct and return");
             System.out.println("NIGHTCHECK OK Level 0 two players, saved return, blocked destination, emergency exit");
         } finally {

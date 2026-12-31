@@ -27,3 +27,12 @@ class Verify {
         smoke.Check.run(server);
     }
 }
+
+// GameTest runs during startup, before every generated chunk is visible to entity queries.
+@Mixin(net.minecraft.server.level.ServerLevel.class)
+class LootProbe {
+    @Inject(method = "addEntity", at = @At("RETURN"))
+    private void observe(net.minecraft.world.entity.Entity entity, CallbackInfoReturnable<Boolean> ci) {
+        if (ci.getReturnValueZ()) com.mars.serversidehorror.BackroomsCheck.observeLoot(entity);
+    }
+}

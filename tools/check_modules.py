@@ -46,7 +46,8 @@ SHARED = set(("MimicScene MimicRun AttackLookout BlockSearch CommonClass Constan
 CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause Settings Tuning WatcherOptions").split())
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
-ADAPTERS = {"ServersideHorror", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
+ADAPTERS = {"ServersideHorror", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents",
+            "mixin.BackroomsBlockMixin"}
 ACCESSORS = {"mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
              "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 

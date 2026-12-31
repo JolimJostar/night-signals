@@ -10,13 +10,25 @@ After a restart, look for `Vanilla Backrooms loaded 132 templates from 44 pools`
 
 Use a fresh world to see the original Level 0 spawn. Existing chunks and player builds stay intact. The generator places only the part of a 48 × 48 segment inside the chunk being generated. All six levels use the original start rooms, weighted distance bands, room templates and exit locations. Level 1 includes parking regions and nested rooms. The hotel and boiler share Level 5.
 
-Only the interior wall columns of Level 0 multirooms change. Inside the four original shells, [Server Backrooms](https://modrinth.com/mod/backrooms-server) patterns combine empty space, pillars, solid sections and partitions in 4 × 4 cells. Occasionally a whole chunk repeats one pattern. Stripped bamboo walls meet the original birch surfaces and lamp grid. The planner opens paths between isolated areas and all eight doorways before placing blocks.
+Level 0 has 36 room types. When a pool draws Common 07, 11 or 20, the generator draws a different common room from that pool. Other seeded room choices stay in place, including both exit rooms.
+
+Level 0 multirooms change only the interior wall columns. Inside the four original shells, [Server Backrooms](https://modrinth.com/mod/backrooms-server) patterns combine empty space, pillars, solid sections and partitions in 4 × 4 cells. Occasionally a whole chunk repeats one pattern. Stripped bamboo walls meet the original birch surfaces and lamp grid. The planner opens paths between isolated areas and all eight doorways before placing blocks.
 
 The 26.3 adapter uses vanilla client blocks and literal sign text. It represents active lights with lit lamps, flickering lights with their saved lamp state and sky panels with light blue concrete. It skips template entities, inventory contents and executable data. It does not run the original mod's item, inventory or lamp-tick code. Seeded room choices can differ from the 1.21.11 mod. The garage, utility and office arrivals stand on the floor one block above the nominal coordinates.
 
 ## Sign language
 
-New rooms use the server language in `config/night-signals-chat.json`. Choose `ru` for Russian or `en` for the original English and restart. Both faces use the same language for every viewer. The arrows, symbols and blank signs stay in place. Previously generated signs and player text stay untouched.
+New rooms use the server language in `config/night-signals-chat.json`. Choose `ru` for Russian or `en` for English and restart. Both faces use the same language for every viewer. The arrows, symbols and blank signs stay in place. Previously generated signs and player text stay untouched.
+
+The gallery IDs refer to the original review. Common 05 and Epic 03/05 use the revised lines on S02, S08, S15–S17, S20, S21 and S26. New rooms omit the sign blocks for S04, S12–S14 and S23–S25.
+
+## Inventory and recovery
+
+Travel between levels, entry and exit preserve inventory and XP. Breaking blocks in any Backrooms level yields no items or XP. Empty a container before breaking it. You can still drop items by hand.
+
+* At Y 48 or higher, or below Y −64, the game tries your saved Overworld entry point. A suffocation entry uses nearby safe footing. A missing, non-Overworld or obstructed return point sends you to your personal respawn point instead.
+* Fatal damage inside the Backrooms triggers recovery on the next server tick. You return to your personal respawn point with your inventory, equipment and XP. There is no death screen. If your spawn is unavailable or inside the Backrooms, you return to world spawn.
+* Both forms of recovery work with automatic travel turned off. Other dimensions retain their normal death and block drop rules.
 
 ## Survival and exits
 
