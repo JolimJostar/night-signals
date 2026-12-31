@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.54` | 26.3 | [0.5.54](night-signals-26.3-0.5.54.jar) | Hordes weigh damage in both directions to choose Power bows and Sharpness swords |
 | `v0.5.53` | 26.3 | [0.5.53](night-signals-26.3-0.5.53.jar) | Arrive beside a random chest within 32 blocks, facing it as the lid closes |
 | `v0.5.52` | 26.3 | [0.5.52](night-signals-26.3-0.5.52.jar) | Remove the torch tutorial board and shorten the Russian portal note in Level 0. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.51` | 26.3 | [0.5.51](night-signals-26.3-0.5.51.jar) | Add Level 0 exit signs, torches, Overstay and the anonymous passer. Keep Backrooms scares harmless and let the horde track players behind cover outside the maze. Requires the [room archive](../docs/backrooms.md#room-data). |

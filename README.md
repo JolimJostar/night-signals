@@ -1,6 +1,6 @@
-# Night Signals 0.5.53 for Minecraft Java 26.3
+# Night Signals 0.5.54 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.53.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.54.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -12,7 +12,7 @@ Use the [event whitelist](docs/configuration.md#limit-automatic-events-to-specif
 
 Use `/horror explain` to check the active format. For example, `/horror explain mining` shows automatic and manual starts for mining. Setting `events.mining.enabled` to `false` blocks both. Setting just `events.mining.natural` to `false` still allows manual starts. Family switches and shared capability limits apply to every entry point.
 
-A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. The horde pursues its target behind cover for up to 30 seconds. Get more than 35 blocks from every surviving attacker to escape. Their attacks spare your last half-heart. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
+A [staged attack](docs/configuration.md#staged-attack) aims to spawn four to ten real monsters in dark or crowded areas. If your defenses reduce incoming damage and you can defeat the attackers quickly, they may carry Power bows or Sharpness stone swords. The horde pursues its target behind cover for up to 30 seconds. Get more than 35 blocks from every surviving attacker to escape. Their attacks spare your last half-heart. Stay at three hearts or less for three continuous seconds and a mimic can stage your death. The survivors watch it move until you disconnect. Then they return to normal targeting while another nearby player can see them. Each disappears as soon as nobody nearby sees it. Test with `/horror attack`.
 
 Use `/horror archer` for the separate [archer event](docs/configuration.md#archer). Nearby mobs turn toward the shooter. It fires a guided arrow when spotted or after three seconds in position. A hit inflicts five seconds of Poison II. The archer runs for cover when spotted and otherwise despawns four to five seconds after firing. Automatic archer encounters are off by default.
 
