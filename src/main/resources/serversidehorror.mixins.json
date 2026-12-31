@@ -9,6 +9,8 @@
     "DisplayAccessor",
     "TextDisplayAccessor",
     "PlayerListMixin",
+    "PlayerSaveAccessor",
+    "MimicInputMixin",
     "ServerLevelMixin",
     "LevelChunkMixin",
     "ServerPlayerMixin",

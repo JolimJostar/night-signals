@@ -21,6 +21,17 @@ public class ServerPlayerMixin {
         if (player.connection != null) PlayerMemory.respawnChanged(player);
     }
 
+    @Inject(method = {"tick", "doTick"}, at = @At("HEAD"), cancellable = true)
+    private void nightSignalsFreeze(CallbackInfo ci) {
+        if (EventCatalog.mimicScene((ServerPlayer)(Object)this)) ci.cancel();
+    }
+
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void nightSignalsProtection(ServerLevel world, DamageSource damage, float amount,
+                                        CallbackInfoReturnable<Boolean> result) {
+        if (EventCatalog.mimicScene((ServerPlayer)(Object)this)) result.setReturnValue(false);
+    }
+
     @Inject(method = "hurtServer", at = @At("RETURN"))
     private void nightSignalsWall(ServerLevel world, DamageSource damage, float amount,
                                   CallbackInfoReturnable<Boolean> result) {

@@ -13,6 +13,7 @@ PREFIX = PACKAGE.replace(".", "/")
 MODULES = {
     "STEPS": "Footsteps",
     "SPRINT": "SprintSteps",
+    "MIMIC_DEATH": "MimicDeath",
     "MIMIC": "MimicSteps",
     "MINING": "PhantomMining",
     "STARE": "MobStare",
@@ -47,7 +48,7 @@ CONFIG = set(("ConfigFile ConfigLists ConfigReader EventId EventCause LegacyConf
 CONTRACT = {"EventRun", "EventOutcome", "EventPolicy", "PlayerEvents"}
 RUNNER = {"EventRuntime", "EventPacing", "GraceQueue", "PlayerAction", "EventCommands"}
 ADAPTERS = {"ServersideHorror", "CommandRegistry", "ManualCommands", "BackroomsCommands", "EventCatalog", "NaturalEvents"}
-ACCESSORS = {"mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
+ACCESSORS = {"mixin.PlayerSaveAccessor", "mixin.CombatAccessor", "mixin.InteractionAccessor", "mixin.PlayerAccessor",
              "mixin.DisplayAccessor", "mixin.TextDisplayAccessor"}
 
 

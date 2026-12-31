@@ -44,6 +44,7 @@ public final class EventCatalog {
             case MINING -> PhantomMining::request;
             case STEPS -> Footsteps::request;
             case SPRINT -> SprintSteps::request;
+            case MIMIC_DEATH -> MimicDeath::request;
             case MIMIC -> MimicSteps::request;
             case KNOCKING -> run -> Knocking.request(run, Knocking.Source.ANY);
             case SPLASH -> WaterSplash::request;
@@ -124,6 +125,10 @@ public final class EventCatalog {
     static final Binding NEXT_LEVEL = new Binding(BACKROOMS, Backrooms::advance);
     static final Binding NEXT_ROOM = new Binding(BACKROOMS, Backrooms::nextRoom);
     static final Binding NIGHT_REACTION = new Binding(LONG_NIGHT, run -> true);
+
+    public static boolean mimicScene(ServerPlayer player) { return MimicDeath.active(player); }
+
+    public static boolean returnFromMimic(ServerPlayer player) { return MimicDeath.rejoin(player); }
 
     public static void suffocating(ServerPlayer player) {
         if (EventPolicy.blocked(player, BACKROOMS, EventCause.NATURAL) == null)

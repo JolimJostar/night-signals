@@ -40,6 +40,7 @@ enum EventId {
 
     KNOCKING       (TICK,      SOUNDS,    PRIVATE, "knock",    null,                   120_000),
 
+    MIMIC_DEATH    (LOW_HEALTH, HAZARDS, TRIP, "mimicdeath", null, 1),
     BEDROCK        (JOIN,      HAZARDS,   RELOCATE, "bedrock",  "joining_on_bedrock",      70),
     DUNGEON        (JOIN,      HAZARDS,   RELOCATE, "dungeon",  "joining_in_dungeon",     140),
     FIRE           (WAKE,      HAZARDS,   EDIT, "fire",     "burn_down_house",        100, "startRandomFire"),
@@ -54,7 +55,7 @@ enum EventId {
 
     enum Family { WATCHERS, VISITORS, HAUNTINGS, MOVEMENT, SCARES, SOUNDS, TORCHES, HAZARDS,
         TERRAIN, WEATHER, TIME, TRAVEL }
-    enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, NOCLIP, COMMAND }
+    enum Trigger { TICK, JOIN, WAKE, MIDNIGHT, USE, CLOSE, UNLOAD, NOCLIP, LOW_HEALTH, COMMAND }
     enum Scope { PRIVATE, TRACKED, MOBS, EDIT, RELOCATE, CLOCK, TRIP }
 
     static final List<EventId> ALL = List.of(values());
@@ -100,7 +101,7 @@ enum EventId {
             default -> false;
         };
     }
-    boolean defaultNatural() { return automatic() && this != BEDROCK && !retired(); }
+    boolean defaultNatural() { return automatic() && this != BEDROCK && this != MIMIC_DEATH && !retired(); }
     boolean personal() { return trigger != UNLOAD && trigger != MIDNIGHT; }
     boolean edits() { return scope == EDIT || scope == RELOCATE; }
     boolean travels() { return scope == RELOCATE || scope == TRIP; }

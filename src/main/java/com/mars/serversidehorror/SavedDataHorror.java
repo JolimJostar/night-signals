@@ -2,6 +2,7 @@ package com.mars.serversidehorror;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import java.util.ArrayList;
@@ -27,7 +28,9 @@ public final class SavedDataHorror extends SavedData {
                     .forGetter(data -> data.cycles),
             Codec.LONG.optionalFieldOf("night_start", -1L).forGetter(SavedDataHorror::nightStart),
             Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("door_ready_at", Map.of())
-                    .forGetter(data -> data.doors)
+                    .forGetter(data -> data.doors),
+            Codec.unboundedMap(Codec.STRING, GlobalPos.CODEC).optionalFieldOf("mimic_returns", Map.of())
+                    .forGetter(data -> data.mimicReturns)
     ).apply(instance, SavedDataHorror::new));
     public static final SavedDataType<SavedDataHorror> TYPE = ModSavedData.type(
             Constants.SAVED_DATA_HORROR,
@@ -36,13 +39,26 @@ public final class SavedDataHorror extends SavedData {
     private final List<String> messages;
     private final Map<String, ScareCycle> cycles;
     private final Map<String, Long> doors;
+    private final Map<String, GlobalPos> mimicReturns;
+    void markMimicReturn(UUID id, GlobalPos origin) {
+        mimicReturns.put(id.toString(), origin);
+        setDirty();
+    }
+    GlobalPos takeMimicReturn(UUID id) {
+        var pos = mimicReturns.remove(id.toString());
+        if (pos != null) setDirty();
+        return pos;
+    }
+
     private boolean longNight;
     private long nightStart;
     long nightStart() { return nightStart; }
     void setNightStart(long value) { nightStart = value; setDirty(); }
 
-    public SavedDataHorror() { this(List.of(), false, Map.of(), -1L, Map.of()); }
-    private SavedDataHorror(List<String> messages, boolean longNight, Map<String, ScareCycle> cycles, long nightStart, Map<String,Long> doors) {
+    public SavedDataHorror() { this(List.of(), false, Map.of(), -1L, Map.of(), Map.of()); }
+    private SavedDataHorror(List<String> messages, boolean longNight, Map<String, ScareCycle> cycles, long nightStart, Map<String,Long> doors,
+                            Map<String, GlobalPos> mimicReturns) {
+        this.mimicReturns = new HashMap<>(mimicReturns);
         this.messages = new ArrayList<>(messages);
         this.longNight = longNight;
         this.nightStart = nightStart;

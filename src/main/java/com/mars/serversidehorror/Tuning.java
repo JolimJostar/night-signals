@@ -16,6 +16,7 @@ interface Tuning {
             case STEPS -> new Steps(r);
             case SPRINT -> new Sprint(r, false);
             case MINING -> new Mining(r);
+            case MIMIC_DEATH -> new LowHealth(r);
             case MIMIC -> new Mimic(r);
             case WATCHER, STARER, RANDOM_STARER, COPY -> new WatcherOptions(id, r);
             case BED_SIGN -> new Plain();
@@ -50,6 +51,10 @@ interface Tuning {
         @Override public String unavailable(Settings.Capabilities caps) {
             return volume == 0 ? "Private sounds disabled." : null;
         }
+    }
+
+    record LowHealth(int maxHealth) implements Tuning {
+        LowHealth(ConfigReader r) { this(r.integer("maxHealth", 4, 1, 10)); }
     }
 
     record Plain() implements Tuning {}
