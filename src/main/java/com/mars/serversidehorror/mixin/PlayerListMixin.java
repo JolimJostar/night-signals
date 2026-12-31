@@ -39,6 +39,7 @@ public abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void placeNewPlayer(Connection connection, ServerPlayer player, net.minecraft.server.network.CommonListenerCookie cookie, CallbackInfo ci) {
 
+        com.mars.serversidehorror.BackroomsVisit.joined(player);
         Profiles.rememberSkin(player);
         PlayerMemory.join(player);
 

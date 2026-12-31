@@ -59,6 +59,8 @@ final class BackroomsGenerator extends FlatLevelSource {
     boolean exitAt(BlockPos pos) {
         if (source == null) return false;
         int side = VanillaBackrooms.SIDE;
+        if (level == BackroomsLevel.LOBBY && Math.floorDiv(pos.getX(),side)==1
+                && Math.floorDiv(pos.getZ(),side)==0) return false;
         var piece = source.plan(level, seed, Math.floorDiv(pos.getX(), side), Math.floorDiv(pos.getZ(), side)).getFirst();
         int y = pos.getY() - piece.y();
         return piece.template().exits && y >= 0 && y < piece.template().height
@@ -69,6 +71,10 @@ final class BackroomsGenerator extends FlatLevelSource {
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         int side = VanillaBackrooms.SIDE;
         int rx = Math.floorDiv(x0,side), rz = Math.floorDiv(z0,side);
+        if (level == BackroomsLevel.LOBBY && rx == 1 && rz == 0) {
+            BedRoom.generate(chunk, x0, z0);
+            return chunk;
+        }
         var pos = new BlockPos.MutableBlockPos();
         for (var piece : source.plan(level, seed, rx, rz)) {
             int px = rx * side + piece.x(), pz = rz * side + piece.z();

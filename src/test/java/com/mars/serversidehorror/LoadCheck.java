@@ -20,7 +20,8 @@ public final class LoadCheck {
         boolean unavailable = profile.equals("missing") || profile.equals("mismatch");
         for (var level : BackroomsLevel.values()) {
             boolean active = !disabled && !unavailable && (!profile.equals("limited") || level.number == 2);
-            require((server.getLevel(level.key) != null) == active, "startup dimensions " + profile + level);
+            require(server.getLevel(level.key) == null && BackroomsVisit.of(server).available(level) == active,
+                    "lazy dimensions " + profile + level);
         }
         if (profile.equals("save")) SaveCheck.verify(server);
         if (profile.endsWith("manual")) {

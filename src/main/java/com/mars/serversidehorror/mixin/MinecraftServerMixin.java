@@ -2,10 +2,7 @@ package com.mars.serversidehorror.mixin;
 
 import com.mars.serversidehorror.*;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.dimension.LevelStem;
-import java.util.Map;
-import java.util.Set;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,11 +13,26 @@ import java.util.function.BooleanSupplier;
 
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerMixin{
-    @ModifyExpressionValue(method = "createLevels", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/core/Registry;entrySet()Ljava/util/Set;"))
-    private Set<Map.Entry<ResourceKey<LevelStem>, LevelStem>> nightSignalsLevels(
-            Set<Map.Entry<ResourceKey<LevelStem>, LevelStem>> original) {
-        return Backrooms.levels((MinecraftServer)(Object)this, original);
+    @Inject(method = "createLevels", at = @At("RETURN"))
+    private void nightSignalsStart(CallbackInfo ci) {
+        BackroomsVisit.start((MinecraftServer)(Object)this);
+    }
+
+    // A player's tick can enter a fresh dimension. Iterate a stable view for this tick.
+    @ModifyExpressionValue(method = "tickChildren", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/MinecraftServer;getAllLevels()Ljava/lang/Iterable;"))
+    private Iterable<ServerLevel> nightSignalsTickLevels(Iterable<ServerLevel> levels) {
+        return com.google.common.collect.ImmutableList.copyOf(levels);
+    }
+
+    @Inject(method = "tickServer", at = @At("RETURN"))
+    private void nightSignalsRetire(BooleanSupplier time, CallbackInfo ci) {
+        BackroomsVisit.tick((MinecraftServer)(Object)this);
+    }
+
+    @Inject(method = "stopServer", at = @At("RETURN"))
+    private void nightSignalsClosed(CallbackInfo ci) {
+        BackroomsVisit.stop((MinecraftServer)(Object)this);
     }
 
     @Inject(at = @At("HEAD"), method = "stopServer")

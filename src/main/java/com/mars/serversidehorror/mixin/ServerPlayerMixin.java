@@ -17,6 +17,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void nightSignalsLoadVisit(net.minecraft.world.level.storage.ValueInput input, CallbackInfo ci) {
+        if (input.getBooleanOr(com.mars.serversidehorror.BackroomsVisit.RETURN,false))
+            ((ServerPlayer)(Object)this).addTag(com.mars.serversidehorror.BackroomsVisit.RETURN);
+    }
+
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void nightSignalsSaveVisit(net.minecraft.world.level.storage.ValueOutput output, CallbackInfo ci) {
+        com.mars.serversidehorror.BackroomsVisit.saveOutside((ServerPlayer)(Object)this, output);
+    }
+
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)
     private void nightSignalsBackroomsDeath(DamageSource source, CallbackInfo ci) {
         var player = (ServerPlayer)(Object)this;

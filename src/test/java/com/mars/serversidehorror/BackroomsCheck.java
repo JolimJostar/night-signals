@@ -81,7 +81,7 @@ public final class BackroomsCheck {
         check(VanillaBackrooms.pool(lobby, 0, 19, 0).equals("level_0/ring9"), "outer ring");
         check(VanillaBackrooms.pool(BackroomsLevel.HOTEL, 0, 17, 0).equals("level_5/ring4"), "hotel edge");
         for (var area : BackroomsLevel.values()) {
-            var world = server.getLevel(area.key);
+            var world = BackroomsVisit.of(server).open(area);
             check(world != null && BackroomsLevel.current(world) == area, "missing " + area);
             var source = ((BackroomsGenerator)world.getChunkSource().getGenerator()).source;
             check(source != null, "missing data");
@@ -131,6 +131,7 @@ public final class BackroomsCheck {
             if (nested || area == lobby) {
                 boolean placed = false;
                 for (int x = 0; x <= 48 && !placed; x++) for (int z = 0; z <= 48; z++) {
+                    if (area == lobby && x == 1 && z == 0) continue;
                     var plan = source.plan(area, world.getSeed(), x, z);
                     if (area == lobby ? plan.getFirst().walls() == null : plan.size() != 5) continue;
                     inspect(world, plan, x, z);
@@ -476,6 +477,84 @@ public final class BackroomsCheck {
         return result;
     }
 
+    private static void temporary(ServerPlayer a, ServerPlayer b, BlockPos first, BlockPos second) throws Exception {
+        var world = a.level();
+        var server = world.getServer();
+        BackroomsVisit.tick(server);
+        for (var area : BackroomsLevel.values()) check(server.getLevel(area.key)==null,"still registered " + area);
+        var head = first.north(14);
+        var foot = head.south();
+        var old = a.getRespawnConfig();
+        var bed = Blocks.BED.red().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.NORTH);
+        var part = net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART;
+        var restore = new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        for (var pos : java.util.List.of(head,foot,head.east(),head.west(),head.below(),foot.below())) {
+            check(world.isEmptyBlock(pos),"occupied test fixture");
+            restore.put(pos,world.getBlockState(pos));
+        }
+        a.snapTo(first,0,0);
+        b.snapTo(second,0,0);
+        try {
+            world.setBlock(head.below(),Blocks.OAK_PLANKS.defaultBlockState(),Placement.FLAGS);
+            world.setBlock(foot.below(),Blocks.OAK_PLANKS.defaultBlockState(),Placement.FLAGS);
+            world.setBlock(head,bed.setValue(part,net.minecraft.world.level.block.state.properties.BedPart.HEAD),Placement.FLAGS);
+            world.setBlock(foot,bed.setValue(part,net.minecraft.world.level.block.state.properties.BedPart.FOOT),Placement.FLAGS);
+            world.setBlock(head.east(),Blocks.GLASS.defaultBlockState(),Placement.FLAGS);
+            world.setBlock(head.west(),Blocks.CHEST.defaultBlockState(),Placement.FLAGS);
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(head.west());
+            chest.setItem(0,new ItemStack(Items.DIAMOND,3));
+            a.setRespawnPosition(new ServerPlayer.RespawnConfig(
+                    net.minecraft.world.level.storage.LevelData.RespawnData.of(world.dimension(),head,0,0),false),false);
+            check(command(b,"")==1,"initial guest");
+            var lobby = (BackroomsVisit.MazeLevel)b.level();
+            for (int z : new int[]{7,10,37,40}) {
+                check(lobby.isEmptyBlock(new BlockPos(48,5,z))
+                        && lobby.getBlockState(new BlockPos(48,6,z)).is(Blocks.STRIPPED_BIRCH_WOOD)
+                        && lobby.getBlockState(new BlockPos(48,7,z)).is(Blocks.STRIPPED_BIRCH_WOOD),"door trim");
+            }
+            var slot = new BlockPos(54,3,6);
+            check(lobby.isEmptyBlock(slot),"unexpected copy without bed");
+            lobby.setBlock(slot,Blocks.GOLD_BLOCK.defaultBlockState(),Placement.FLAGS);
+            check(command(a,"")==1 && a.level()==lobby,"shared visit");
+            var copy = slot.east(12);
+            check(lobby.getBlockState(slot).is(Blocks.GOLD_BLOCK) && lobby.getBlockState(copy)==world.getBlockState(head)
+                    && lobby.getBlockState(copy.south())==world.getBlockState(foot)
+                    && lobby.getBlockState(copy.below()).is(Blocks.OAK_PLANKS)
+                    && lobby.getBlockState(copy.east()).is(Blocks.GLASS) && lobby.isEmptyBlock(copy.west()),"bed copy");
+            for (int x=21; x<=27; x+=2) {
+                var sign = lobby.getBlockEntity(new BlockPos(x,2,28));
+                check(sign instanceof net.minecraft.world.level.block.entity.SignBlockEntity note
+                        && note.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(false)
+                        && note.getText(net.minecraft.world.level.block.entity.SignTextSlot.BACK).hasMessage(false),
+                        "guide " + x);
+            }
+            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                    net.minecraft.util.ProblemReporter.DISCARDING,server.registryAccess());
+            a.saveWithoutId(out);
+            var tag = out.buildResult();
+            check(tag.getBooleanOr(BackroomsVisit.RETURN,false) && tag.getStringOr("Dimension","").equals("minecraft:overworld")
+                    && tag.read("Pos",net.minecraft.world.phys.Vec3.CODEC).orElseThrow()
+                    .equals(net.minecraft.world.phys.Vec3.atBottomCenterOf(first)),
+                    "save while visiting " + tag.get("Pos"));
+            check(command(a," 1")==1 && command(b," leave")==1,"split party");
+            BackroomsVisit.tick(server);
+            check(server.getLevel(lobby.dimension())==lobby && command(a," 0")==1 && a.level()==lobby
+                    && lobby.getBlockState(slot).is(Blocks.GOLD_BLOCK) && lobby.isEmptyBlock(new BlockPos(77,3,6)),
+                    "reset or duplicate while occupied");
+            check(command(a," leave")==1,"last guest left");
+            check(command(b,"")==1 && b.level()!=lobby
+                    && b.level().getSeed()!=lobby.getSeed() && b.level().isEmptyBlock(slot)
+                    && b.level().isEmptyBlock(copy),"fresh generation");
+            check(command(b," leave")==1 && chest.getItem(0).getCount()==3 && world.getBlockState(head).is(bed.getBlock()),
+                    "original build and chest");
+            BackroomsVisit.tick(server);
+            System.out.println("NIGHTCHECK OK shared visit, bed copy, guide, safe save and last exit reset");
+        } finally {
+            a.setRespawnPosition(old,false);
+            restore.forEach((pos,state) -> world.setBlock(pos,state,Placement.FLAGS));
+        }
+    }
+
     public static void run(MinecraftServer server) throws Exception {
         check(server.getCommands().getDispatcher().getRoot().getChild("horror").getChild("backrooms") != null,
                 "command missing");
@@ -556,6 +635,7 @@ public final class BackroomsCheck {
             check(command(a, " boiler") == 1 && command(a, " spawn") == 1 && a.level() == world, "spawn exit");
             survival(a,b,first);
             recovery(a,b,first,second);
+            temporary(a,b,first,second);
             System.out.println("NIGHTCHECK OK all six levels plus boiler, tour, room, direct and return");
             System.out.println("NIGHTCHECK OK Level 0 two players, saved return, blocked destination, emergency exit");
         } finally {
