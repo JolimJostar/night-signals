@@ -1,6 +1,6 @@
-# Night Signals 0.5.63 · singleplayer and server commands for 26.3
+# Night Signals 0.5.64 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.63.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.64.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -38,7 +38,7 @@ Try `/horror jumpscare` in open space. Every [private flash](README.md#private-m
 | Command | Design | Reveal |
 |---|---|---|
 | `/horror jumpscare 1` | Split mask | The original dark mask appears instantly. |
-| `/horror jumpscare 4` | [Splinter](screenshots/04-splinter.png) | A cracked skull between curved spines. |
+| `/horror jumpscare 4` | Splinter | A cracked skull between curved spines. |
 | `/horror jumpscare 12` | Only one | A single bright eye in a dark silhouette. |
 | `/horror jumpscare 17` | Bellows | A gaping mouth lined with long teeth. |
 
