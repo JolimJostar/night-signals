@@ -261,10 +261,36 @@ public final class AttackWave {
         return !canFight();
     }
 
-    void release(boolean connected) {
+    // A temporary look goal wins over wandering without setting an attack target or anger.
+    static final class Gaze extends Goal {
+        private final Monster mob;
+        private Vec3 eyes;
+
+        Gaze(Monster mob, Vec3 eyes) {
+            this.mob = mob;
+            this.eyes = eyes;
+            setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK));
+            mob.getGoalSelector().addGoal(1, this);
+        }
+
+        @Override public boolean canUse() { return true; }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+        @Override public void start() { mob.getNavigation().stop(); }
+        @Override public void tick() {
+            float turn = Mth.approachDegrees(mob.getYRot(), yaw(eyes.subtract(mob.position())), 30);
+            mob.setYRot(turn);
+            mob.setYBodyRot(turn);
+            mob.getLookControl().setLookAt(eyes.x, eyes.y, eyes.z, 35, 25);
+        }
+
+        void follow(Vec3 position) { eyes = position; }
+        void detach() { mob.getGoalSelector().removeGoal(this); }
+    }
+
+    List<Monster> release(boolean connected) {
         ceaseFire();
         if (connected) shots.forEach(AttackArrow::remove);
         shots.clear();
-        fighters.clear();
+        return fighters;
     }
 }

@@ -339,7 +339,7 @@ final class Watcher {
         if (visible && inFocus(owner.getLookAngle(),offset,options)) {
             if (++focus>=options.focusTicks()) reaction=options.reactionTicks();
         } else focus=0;
-        if (visible && remaining%2==0) track(owner,fake,offset);
+        if (visible && remaining%2==0 && !fake.isUsingItem()) track(owner,fake,offset);
         return false;
     }
 
@@ -349,14 +349,28 @@ final class Watcher {
         return escape.tick();
     }
 
+    // A shot forces flight even when unnoticed. Keep checking gaze while the archer is exposed.
+    boolean retreat(ServerPlayer owner, ServerPlayer fake) {
+        if (!noticed()) {
+            var offset = fake.getEyePosition().subtract(owner.getEyePosition());
+            focus = inFocus(owner.getLookAngle(), offset, options) && owner.hasLineOfSight(fake) ? focus + 1 : 0;
+        }
+        return escape == null ? flee(owner, fake) : escape.tick();
+    }
+
+    void aim(ServerPlayer owner, ServerPlayer fake) {
+        track(owner, fake, fake.getEyePosition().subtract(owner.getEyePosition()));
+    }
+
     private void track(ServerPlayer owner, ServerPlayer fake, Vec3 offset) {
         float yaw = (float)Math.toDegrees(Math.atan2(offset.x,-offset.z));
         float pitch = (float)Math.toDegrees(Math.atan2(offset.y,offset.horizontalDistance()));
-        float head = Mth.approachDegrees(fake.getYHeadRot(),yaw,15);
+        boolean drawing = fake.isUsingItem();
+        float head = Mth.approachDegrees(fake.getYHeadRot(),yaw,drawing ? 25 : 15);
         float tilt = Mth.approach(fake.getXRot(),pitch,10);
         // Turn the shoulders only when needed to stay within a natural neck angle.
         float twist = Mth.wrapDegrees(head-fake.getYRot());
-        float body = fake.getYRot()+twist-Mth.clamp(twist,-60f,60f);
+        float body = drawing ? head : fake.getYRot()+twist-Mth.clamp(twist,-60f,60f);
         byte bodyByte = Mth.packDegrees(body), tiltByte = Mth.packDegrees(tilt), headByte = Mth.packDegrees(head);
         if (bodyByte!=Mth.packDegrees(fake.getYRot()) || tiltByte!=Mth.packDegrees(fake.getXRot()))
             owner.connection.send(new ClientboundMoveEntityPacket.Rot(fake.getId(),bodyByte,tiltByte,true));
