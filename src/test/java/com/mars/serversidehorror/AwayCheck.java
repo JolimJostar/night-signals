@@ -212,6 +212,40 @@ public final class AwayCheck {
                     && torches.is(Items.TORCH) && torches.getCount() >= 10 && torches.getCount() <= 25
                     && cobble >= 32 && cobble <= 54 && inv.countItem(Items.COAL) > 0
                     && inv.countItem(Items.RAW_IRON) + inv.countItem(Items.RAW_COPPER) > 0, "cave landing and full mining kit");
+
+            PlayerEvents.stop(p);
+            p.snapTo(at.west(3), 0, 0);
+            var start = p.position();
+            var source = op.withEntity(p);
+            inv.clearContent();
+            inv.setItem(0, a);
+            inv.setItem(10, b);
+            settings.only().isolate(LOGIN_SHUFFLE).apply();
+            long stamp = record.disconnectedAt;
+            check(dispatcher.execute("horror away", source) == 1 && inv.getItem(0) == b
+                    && dispatcher.execute("horror target @s away shuffle", source) == 1 && inv.getItem(0) == a,
+                    "random manual selection and targeted shuffle without reconnect");
+            settings.set("events.login_shuffle.manual", false).apply();
+            check(dispatcher.execute("horror away", source) == 0, "random command honors manual veto");
+            settings.isolate(LOGIN_CHEST).apply();
+            own.clear();
+            check(dispatcher.execute("horror away chest", source) == 1, "manual nearby chest");
+            tick(20);
+            check(own.stream().filter(c -> c instanceof ClientboundBlockEventPacket e && e.getPos().equals(distant)).count() == 2,
+                    "manual chest uses current position instead of saved logout");
+            settings.isolate(LOGIN_SHIFT).apply();
+            check(dispatcher.execute("horror away shift", source) == 1, "manual shift");
+            tick(100);
+            check(start.distanceTo(p.position()) >= 3 && start.distanceTo(p.position()) <= 8
+                    && dispatcher.execute("horror back", source) == 1 && p.position().equals(start), "manual shift return");
+            settings.isolate(LOGIN_CAVE).apply();
+            PlayerEvents.of(p).random = RandomSource.create(321);
+            check(dispatcher.execute("horror target @s away cave", source) == 1, "manual cave");
+            tick(101);
+            check(p.getY() < start.y && inv.countItem(Items.COBBLESTONE) >= 32
+                    && dispatcher.execute("horror back", source) == 1 && p.position().equals(start)
+                    && record.disconnectedAt == stamp && p.connection.hasClientLoaded(),
+                    "manual cave grants kit, returns and preserves real connection history");
         } finally {
             PlayerEvents.stop(p);
             PlayerEvents.stop(witness);

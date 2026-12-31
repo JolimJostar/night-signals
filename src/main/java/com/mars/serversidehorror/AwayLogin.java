@@ -28,24 +28,27 @@ final class AwayLogin extends TerrainJob {
         level = player.level();
     }
 
-    private static boolean ready(ServerPlayer p) {
-        return TravelSafety.ready(p) && p.gameMode() == GameType.SURVIVAL && p.containerMenu == p.inventoryMenu
+    private static boolean ready(ServerPlayer p, boolean manual) {
+        return TravelSafety.ready(p) && (p.gameMode() == GameType.SURVIVAL || manual && p.isCreative())
+                && p.containerMenu == p.inventoryMenu
                 && p.inventoryMenu.getCarried().isEmpty() && p.level() == p.level().getServer().overworld();
     }
 
     static boolean request(EventRun run) {
         var p = run.player;
-        if (!ready(p)) return false;
+        if (!ready(p, run.manual())) return run.fail("Stand in the Overworld in Survival or Creative with no menu open.");
+        var job = KEY.of(p);
+        if (job.run != null) return run.fail("Another encounter is active.");
         if (run.id == LOGIN_SHUFFLE) {
             var plan = new AwayInventory(p);
-            if (!plan.shuffle(run.random)) return false;
+            if (!plan.shuffle(run.random)) return run.fail("No items to shuffle.");
             plan.apply(p);
             return true;
         }
-        var job = KEY.of(p);
-        if (job.run != null) return false;
+        if (run.manual() && run.id == LOGIN_CHEST && nearestChest(p.level(), p.position(), run.scans) == null)
+            return run.fail("No nearby chest.");
         job.origin = p.position();
-        if (Settings.current().privacy.rememberLocations()) {
+        if (!run.manual() && Settings.current().privacy.rememberLocations()) {
             var profile = PlayerMemory.of(p.level().getServer()).get(p.getUUID());
             if (profile != null && profile.logout().isPresent()) {
                 var last = profile.logout().get();
@@ -69,7 +72,7 @@ final class AwayLogin extends TerrainJob {
             }
             return;
         }
-        if (!ready(player) || player.position().distanceToSqr(origin) > 4 || player.hurtTime > 0) {
+        if (!ready(player, run.manual()) || player.position().distanceToSqr(origin) > 4 || player.hurtTime > 0) {
             run.cancel("Login interrupted.");
             return;
         }

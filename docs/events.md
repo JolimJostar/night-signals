@@ -32,10 +32,10 @@ Use these IDs under `events` and with `/horror explain <id>`. Commands are liste
 | [`mimic_death`](settings.md#mimic_death) | `hazards` | trip | `/horror mimicdeath` | Roll once per low-health episode. Recovery shortens the wait from three seconds to two and then one. A mimic death resets the wait |
 | [`bedrock`](settings.md#bedrock) | `hazards` | relocate | `/horror bedrock` | Move to an Overworld bedrock platform |
 | [`dungeon`](settings.md#dungeon) | `hazards` | relocate | `/horror dungeon` | Build a dungeon in empty space and move the viewer inside |
-| [`login_cave`](settings.md#login_cave) | `travel` | trip | — | Return in a safe nearby cave with mining supplies after an hour offline |
-| [`login_shift`](settings.md#login_shift) | `travel` | trip | — | Return a short walk away after an hour offline |
-| [`login_shuffle`](settings.md#login_shuffle) | `hauntings` | private | — | Reorder existing stacks after an hour offline |
-| [`login_chest`](settings.md#login_chest) | `hauntings` | private | — | Catch the nearest chest closing after an hour offline |
+| [`login_cave`](settings.md#login_cave) | `travel` | trip | `/horror away cave` | Return in a safe nearby cave with mining supplies after an hour offline |
+| [`login_shift`](settings.md#login_shift) | `travel` | trip | `/horror away shift` | Return a short walk away after an hour offline |
+| [`login_shuffle`](settings.md#login_shuffle) | `hauntings` | private | `/horror away shuffle` | Reorder existing stacks after an hour offline |
+| [`login_chest`](settings.md#login_chest) | `hauntings` | private | `/horror away chest` | Catch the nearest chest closing after an hour offline |
 | [`long_night`](settings.md#long_night) | `time` | clock | `/horror night` | Pause and release the shared Overworld clock |
 | [`stuck_door`](settings.md#stuck_door) | `hauntings` | private | `/horror door` | Briefly block one viewer's use of an eligible door |
 | [`door_reopen`](settings.md#door_reopen) | `hauntings` | edit | `/horror reopen` | Remember and reopen a real closed door |
