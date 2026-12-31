@@ -246,9 +246,11 @@ final class VanillaBackrooms {
         String prefix = "level_" + level.number + "/";
         if (rx == 0 && rz == 0) return prefix + "start";
         if (level == BackroomsLevel.GARAGE) {
-            // Upstream groups 16 chunks with truncating division and an inclusive first weight.
-            var region = random(seed, rx * 3 / 16, rz * 3 / 16);
-            if (region.nextInt(150) > 100) return prefix + "parking";
+            // Keep the original arrival room above. Truncating division groups rooms -5..5
+            // on each axis into the central garage. Other regions keep their seeded roll.
+            int regionX = rx * 3 / 16, regionZ = rz * 3 / 16;
+            if (regionX == 0 && regionZ == 0) return prefix + "parking";
+            if (random(seed, regionX, regionZ).nextInt(150) > 100) return prefix + "parking";
         }
         long x = (long)rx * SIDE, z = (long)rz * SIDE;
         int ring = (int)(Math.sqrt(x*x + z*z) / (level.number == 0 ? 100 : 200));
