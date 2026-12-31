@@ -190,7 +190,7 @@ final class ConfigReference {
             case LOGIN_CAVE -> "Return in a safe nearby cave with mining supplies after an hour offline";
             case LOGIN_SHIFT -> "Return a short walk away after an hour offline";
             case LOGIN_SHUFFLE -> "Reorder existing stacks after an hour offline";
-            case LOGIN_CHEST -> "Catch the nearest chest closing after an hour offline";
+            case LOGIN_CHEST -> "Return beside a random chest within 32 blocks as its lid closes";
             case BEDROCK -> "Move to an Overworld bedrock platform";
             case DUNGEON -> "Build a dungeon in empty space and move the viewer inside";
             case LONG_NIGHT -> "Pause and release the shared Overworld clock";

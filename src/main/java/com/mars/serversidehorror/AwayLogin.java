@@ -1,5 +1,8 @@
 package com.mars.serversidehorror;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -8,6 +11,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -20,8 +24,11 @@ final class AwayLogin extends TerrainJob {
     private final ServerPlayer player;
     private final ServerLevel level;
     private Vec3 origin;
-    private ChestView lid;
-    private int ticks, remaining;
+    private static final int CHEST_RADIUS = 32;
+    private static final int LID_TICKS = 10;
+    private record Arrival(ChestView lid, BlockPos feet) {}
+    private Arrival arrival;
+    private int ticks, openedAt;
 
     private AwayLogin(ServerPlayer player) {
         this.player = player;
@@ -45,9 +52,11 @@ final class AwayLogin extends TerrainJob {
             plan.apply(p);
             return true;
         }
-        if (run.manual() && run.id == LOGIN_CHEST && nearestChest(p.level(), p.position(), run.scans) == null)
-            return run.fail("No nearby chest.");
         job.origin = p.position();
+        if (run.manual() && run.id == LOGIN_CHEST) {
+            job.arrival = job.chooseChest(run);
+            if (job.arrival == null) return run.fail("No safe chest within 32 blocks.");
+        }
         if (!run.manual() && Settings.current().privacy.rememberLocations()) {
             var profile = PlayerMemory.of(p.level().getServer()).get(p.getUUID());
             if (profile != null && profile.logout().isPresent()) {
@@ -63,33 +72,18 @@ final class AwayLogin extends TerrainJob {
     }
 
     @Override void advance() {
-        if (lid != null) {
-            if (!lid.equals(ChestView.find(level, lid.pos()))) run.cancel("Chest in use.");
-            else if (--remaining <= 0) {
-                lid.show(player, false, true);
-                lid = null;
-                run.complete();
-            }
-            return;
-        }
         if (!ready(player, run.manual()) || player.position().distanceToSqr(origin) > 4 || player.hurtTime > 0) {
             run.cancel("Login interrupted.");
             return;
         }
         // Allow the ordinary login chunk stream to arrive. Never request a chunk for the search.
         if (++ticks > 100) { run.expire("No safe return site."); return; }
-        if (ticks < 3 || !level.isLoaded(player.blockPosition())) return;
+        if (!level.isLoaded(player.blockPosition())) return;
         if (run.id == LOGIN_CHEST) {
-            if (!player.connection.hasClientLoaded()) return;
-            var nearest = nearestChest(level, player.position(), run.scans);
-            if (nearest == null) { run.cancel("No nearby chest."); return; }
-            if (!level.getChunkSource().chunkMap.isChunkTracked(player, nearest.pos().getX() >> 4, nearest.pos().getZ() >> 4)) return;
-            lid = nearest;
-            lid.show(player, true, false);
-            remaining = 14;
-            run.start();
+            chest();
             return;
         }
+        if (ticks < 3) return;
         boolean cave = run.id == LOGIN_CAVE;
         BlockPos site = cave ? caveSite() : nearby();
         if (site == null) return;
@@ -107,24 +101,90 @@ final class AwayLogin extends TerrainJob {
         run.complete();
     }
 
-    // Use the loaded block entity index, including both halves of a double chest.
-    static ChestView nearestChest(ServerLevel level, Vec3 center, ScanBudget budget) {
-        var at = BlockPos.containing(center);
-        double best = 16 * 16;
-        ChestView result = null;
-        for (int x = (at.getX() >> 4) - 1; x <= (at.getX() >> 4) + 1; x++)
-            for (int z = (at.getZ() >> 4) - 1; z <= (at.getZ() >> 4) + 1; z++) {
+    private boolean tracked(BlockPos pos) {
+        return level.isLoaded(pos) && level.getChunkSource().chunkMap
+                .isChunkTracked(player, pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    private boolean tracked(ChestView chest) {
+        return tracked(chest.pos()) && (chest.other() == null || tracked(chest.other()));
+    }
+
+    // Draw without replacement. Count a double chest once even when it straddles two chunks.
+    private Arrival chooseChest(EventRun request) {
+        var center = BlockPos.containing(origin);
+        var candidates = new ArrayList<ChestView>();
+        var seen = new HashSet<BlockPos>();
+        for (int x = (center.getX() - CHEST_RADIUS) >> 4; x <= (center.getX() + CHEST_RADIUS) >> 4; x++)
+            for (int z = (center.getZ() - CHEST_RADIUS) >> 4; z <= (center.getZ() + CHEST_RADIUS) >> 4; z++) {
                 var chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) continue;
                 for (var pos : chunk.getBlockEntities().keySet()) {
-                    if (!budget.take()) return null;
-                    double distance = Vec3.atCenterOf(pos).distanceToSqr(center);
-                    if (distance > best) continue;
-                    var candidate = ChestView.find(level, pos);
-                    if (candidate != null) { best = distance; result = candidate; }
+                    if (!request.scans.take()) return null;
+                    if (pos.distSqr(center) > CHEST_RADIUS * CHEST_RADIUS || seen.contains(pos)) continue;
+                    var chest = ChestView.find(level, pos);
+                    if (chest == null || !tracked(chest)) continue;
+                    if (chest.other() != null) seen.add(chest.other());
+                    candidates.add(chest);
                 }
             }
-        return result;
+        while (!candidates.isEmpty()) {
+            int index = request.random.nextInt(candidates.size());
+            var chest = candidates.get(index);
+            candidates.set(index, candidates.getLast());
+            candidates.removeLast();
+            var halves = chest.other() == null ? List.of(chest.pos()) : List.of(chest.pos(), chest.other());
+            var front = level.getBlockState(chest.pos()).getValue(ChestBlock.FACING);
+            for (var dir : List.of(front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite())) {
+                for (var half : halves) {
+                    var beside = half.relative(dir);
+                    // A shelf can put the chest one block above the player's feet.
+                    for (var feet : List.of(beside, beside.below())) {
+                        if (request.scans.reserve(40) != 40) return null;
+                        if (tracked(feet) && safe(level, feet)) return new Arrival(chest, feet);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private void chest() {
+        if (arrival == null) {
+            // On login, wait for the local chunk stream before choosing a destination.
+            if (!tracked(player.blockPosition())) return;
+            arrival = chooseChest(run);
+            if (arrival == null) {
+                if (player.connection.hasClientLoaded()) run.cancel("No safe chest within 32 blocks.");
+                return;
+            }
+        }
+        var lid = arrival.lid();
+        var feet = arrival.feet();
+        if (!tracked(lid) || !tracked(feet) || !lid.equals(ChestView.find(level, lid.pos()))) {
+            run.cancel("No safe chest within 32 blocks.");
+            return;
+        }
+        if (openedAt == 0) {
+            if (!safe(level, feet)) { run.cancel("No safe return site."); return; }
+            // Vanilla animates at 0.1 per tick. Prime the private lid before the arrival packet.
+            lid.show(player, true, false);
+            openedAt = ticks;
+            run.start();
+            return;
+        }
+        if (ticks - openedAt < LID_TICKS || !player.connection.hasClientLoaded()) return;
+        if (!safe(level, feet)) { run.cancel("No safe return site."); return; }
+        var landing = Vec3.atBottomCenterOf(feet);
+        var center = Vec3.atCenterOf(lid.pos());
+        if (lid.other() != null) center = center.lerp(Vec3.atCenterOf(lid.other()), 0.5);
+        var look = center.subtract(landing.add(0, player.getEyeHeight(), 0));
+        float yaw = (float)Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float)-Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
+        ManualTravel.land(run, landing.x, landing.y, landing.z, yaw, pitch);
+        lid.show(player, false, true);
+        openedAt = 0;
+        run.complete();
     }
 
     private static boolean safe(ServerLevel level, BlockPos pos) {
@@ -192,8 +252,10 @@ final class AwayLogin extends TerrainJob {
     }
 
     @Override void clear() {
-        if (lid != null && player.level() == level && !player.hasDisconnected()) lid.show(player, false, false);
-        lid = null;
+        if (openedAt != 0 && player.level() == level && !player.hasDisconnected())
+            arrival.lid().show(player, false, false);
+        openedAt = 0;
+        arrival = null;
         super.clear();
     }
 }

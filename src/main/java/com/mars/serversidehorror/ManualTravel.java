@@ -13,9 +13,13 @@ final class ManualTravel {
     static void reset() { returns.clear(); }
 
     static boolean land(EventRun run, double x, double y, double z) {
+        return land(run, x, y, z, run.player.getYRot(), run.player.getXRot());
+    }
+
+    static boolean land(EventRun run, double x, double y, double z, float yaw, float pitch) {
         var player = run.player;
         var origin = player.position();
-        player.connection.teleport(x, y, z, player.getYRot(), player.getXRot());
+        player.connection.teleport(x, y, z, yaw, pitch);
         if (run.manual()) returns.putIfAbsent(player.getUUID(), origin);
         TravelSafety.stopMotion(player);
         return run.success(run.manual() ? "Use /horror back before leaving the world to return." : "Travel complete.");

@@ -14,6 +14,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.*;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -184,10 +185,25 @@ public final class AwayCheck {
             check(inv.getItem(0) == b && inv.getItem(10) == a && a.getCount() == 4 && b.getCount() == 7, "swap exactly the existing stacks");
             own.clear();
             seen.clear();
+            var loginOrigin = p.position();
             login(p, settings, LOGIN_CHEST);
-            tick(20);
-            check(own.stream().filter(c -> c instanceof ClientboundBlockEventPacket e && e.getPos().equals(chest)).count() == 2
-                    && seen.stream().noneMatch(ClientboundBlockEventPacket.class::isInstance), "nearest lid opens and closes privately");
+            tick(10);
+            var opening = own.stream().filter(ClientboundBlockEventPacket.class::isInstance)
+                    .map(ClientboundBlockEventPacket.class::cast).findFirst().orElseThrow();
+            var selected = opening.getPos();
+            check((selected.equals(chest) || selected.equals(distant)) && opening.getB1() == 1
+                    && p.position().equals(loginOrigin), "private lid is ready before arrival");
+            own.clear();
+            tick(1);
+            check(p.blockPosition().distManhattan(selected) == 1
+                    && p.getLookAngle().dot(Vec3.atCenterOf(selected).subtract(p.getEyePosition()).normalize()) > 0.99
+                    && own.stream().anyMatch(ClientboundPlayerPositionPacket.class::isInstance)
+                    && own.stream().anyMatch(c -> c instanceof ClientboundBlockEventPacket e
+                            && e.getPos().equals(selected) && e.getB1() == 0)
+                    && seen.stream().noneMatch(ClientboundBlockEventPacket.class::isInstance)
+                    && ChestBlockEntity.getOpenCount(level, selected) == 0,
+                    "login lands facing the chest and closes its private lid on the arrival tick");
+            p.snapTo(loginOrigin);
             login(p, settings, LOGIN_CHEST);
             tick(4);
             settings.set("events.login_chest.enabled", false).apply();
@@ -228,11 +244,59 @@ public final class AwayCheck {
             settings.set("events.login_shuffle.manual", false).apply();
             check(dispatcher.execute("horror away", source) == 0, "random command honors manual veto");
             settings.isolate(LOGIN_CHEST).apply();
-            own.clear();
-            check(dispatcher.execute("horror away chest", source) == 1, "manual nearby chest");
-            tick(20);
-            check(own.stream().filter(c -> c instanceof ClientboundBlockEventPacket e && e.getPos().equals(distant)).count() == 2,
-                    "manual chest uses current position instead of saved logout");
+            var chosen = new HashSet<BlockPos>();
+            PlayerEvents.of(p).random = RandomSource.create(61);
+            for (int i = 0; i < 16; i++) {
+                own.clear();
+                if (dispatcher.execute("horror away chest", source) != 1) throw new AssertionError("manual chest");
+                tick(11);
+                var shut = own.stream().filter(c -> c instanceof ClientboundBlockEventPacket e && e.getB1() == 0)
+                        .map(ClientboundBlockEventPacket.class::cast).findFirst().orElseThrow();
+                chosen.add(shut.getPos());
+                if (p.blockPosition().distManhattan(shut.getPos()) != 1
+                        || dispatcher.execute("horror back", source) != 1 || !p.position().equals(start))
+                    throw new AssertionError("manual chest position and return");
+            }
+            check(chosen.equals(Set.of(chest, distant)), "manual random choice can select either chest");
+            // Only one eligible chest, at the inclusive edge of the search radius.
+            var edge = p.blockPosition().west(32);
+            var outside = p.blockPosition().east(33);
+            for (var pos : List.of(edge, outside)) {
+                for (var floor : BlockPos.betweenClosed(pos.offset(-2,-1,-2), pos.offset(2,-1,2))) {
+                    old.put(floor.immutable(), level.getBlockState(floor));
+                    level.setBlock(floor, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+                }
+                old.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_NONE);
+            }
+            for (var pos : List.of(chest.above(), distant.above(), edge.above())) {
+                old.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+            }
+            check(dispatcher.execute("horror away chest", source) == 0 && p.position().equals(start),
+                    "blocked chests and 33 blocks rejected");
+            level.setBlock(edge.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_NONE);
+            var container = (ChestBlockEntity)level.getBlockEntity(edge);
+            var contents = new ItemStack(Items.EMERALD, 12);
+            container.setItem(0, contents);
+            settings.set("capabilities.travel", false).apply();
+            check(dispatcher.execute("horror away chest", source) == 0, "chest travel veto");
+            settings.set("capabilities.travel", true).apply();
+            check(dispatcher.execute("horror target @s away chest", source) == 1, "target chest 32 blocks away");
+            tick(11);
+            check(p.blockPosition().distManhattan(edge) == 1 && container.getItem(0) == contents
+                    && contents.getCount() == 12 && ChestBlockEntity.getOpenCount(level, edge) == 0
+                    && dispatcher.execute("horror back", source) == 1 && p.position().equals(start),
+                    "32-block arrival preserves real inventory and supports back");
+            check(dispatcher.execute("horror away chest", source) == 1, "queue chest to revalidate");
+            tick(9);
+            var obstruction = edge.north();
+            old.put(obstruction, level.getBlockState(obstruction));
+            level.setBlock(obstruction, Blocks.GLASS.defaultBlockState(), Block.UPDATE_NONE);
+            tick(3);
+            check(p.position().equals(start) && level.getBlockState(obstruction).is(Blocks.GLASS)
+                    && !EventRuntime.of(p).has(LOGIN_CHEST) && dispatcher.execute("horror back", source) == 0,
+                    "late obstruction cancels arrival without removing a block or saving a return");
             settings.isolate(LOGIN_SHIFT).apply();
             check(dispatcher.execute("horror away shift", source) == 1, "manual shift");
             tick(100);
