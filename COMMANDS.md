@@ -1,6 +1,6 @@
-# Night Signals 0.5.40 · singleplayer and server commands for 26.3
+# Night Signals 0.5.41 · singleplayer and server commands for 26.3
 
-[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.40.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
+[Installation and testing](README.md) · [Mod JAR](releases/night-signals-26.3-0.5.41.jar) · [Manual-only preset](examples/manual-only/serversidehorror.json)
 
 The singleplayer owner can use `/horror` with cheats off. LAN guests and dedicated server players must be operators with gamemaster permissions or higher. The event whitelist never grants command access. Use `/horror help` or press Tab after `/horror ` to see the available commands.
 
@@ -94,6 +94,19 @@ Use `/horror jumpscare pool 3 4 7` to choose a personal rotation. Choose only ID
 | `/horror stop` | Clears your active scares and personal grace period. Long night continues. From the server console without a player, this clears all effects. |
 | `/horror stop all` | Clears everyone’s active scares and releases long night. World edits and future random events remain. |
 
+## Simulate a return without logging out
+
+Run `/horror away` in the Overworld to try a random enabled login effect. You can also pick one directly.
+
+| Command | What happens |
+| --- | --- |
+| `/horror away shift` | Move to a safe spot 3–8 blocks from here. |
+| `/horror away shuffle` | Move existing stacks around the hotbar, sometimes swapping one with the main inventory. |
+| `/horror away chest` | See the nearest free chest within 16 blocks open and close. |
+| `/horror away cave` | Move to a suitable loaded cave within 300 blocks and get the mining supplies. |
+
+Stand still while the mod checks the area. Use Survival or Creative with no menu open. Travel can fail if there is no safe destination or the supplies will not fit. The test skips the hour offline and leaves your login history alone. It uses real positions and inventory. **`/horror back` restores position only.** A targeted test works the same way, for example `/horror target Alex away shift` followed by `/horror target Alex back`.
+
 ## World edits and hazards
 
 Try these in a disposable world. Falls can kill you. Edits persist when you save.
@@ -105,4 +118,4 @@ Try these in a disposable world. Falls can kill you. Edits persist when you save
 | `/horror attack` | Start a [staged attack](docs/configuration.md#staged-attack) on dry ground above five hearts, in darkness or near three monsters. Real monsters stop attacking at five hearts. A Poison II arrow and a mimic disconnect can follow. Use `/horror target <player> attack` for another player. |
 | `/horror mimicdeath` | At three hearts or less in survival, bypass the natural delay and 5% chance to stage a private death and **disconnect** after three seconds on Java. Stand on clear ground away from lava and drops. Reconnect to return about ten blocks away with your original items and XP. See [low-health mimic](docs/configuration.md#enable-the-low-health-mimic). |
 | `/horror bedrock` | Reuses bedrock or adds one isolated block in air at the configured height (default Y=319). Moves you on top if the landing is clear. Overworld only. |
-| `/horror back` | Returns you to the first saved location from a manual dungeon or bedrock teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |
+| `/horror back` | Returns you to the first saved location from a manual dungeon, bedrock, away shift or away cave teleport. Blocked, flooded or unsupported return points stay available for another attempt. Return before leaving the server. Return points live in memory and are lost on restart. |

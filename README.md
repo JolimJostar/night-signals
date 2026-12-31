@@ -1,6 +1,6 @@
-# Night Signals 0.5.40 for Minecraft Java 26.3
+# Night Signals 0.5.41 for Minecraft Java 26.3
 
-Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.40.jar). It shares the mod ID `serversidehorror` with its predecessor.
+Night Signals runs in singleplayer and on dedicated Fabric servers. A dedicated server can accept vanilla Java clients. The release targets Java 25 and Fabric Loader 0.20.1. It works with or without Fabric API. Install [the mod JAR](releases/night-signals-26.3-0.5.41.jar). It shares the mod ID `serversidehorror` with its predecessor.
 
 ## Configure events
 
@@ -94,6 +94,8 @@ A hand-operated door can open on its own and **stay open for everyone**. Closed 
 Natural hauntings respect world age. Nearby openings use your personal break. The unload roll is shared. The separate [door reopen](docs/settings.md#door_reopen), [unload](docs/settings.md#door_unload) and [chest](docs/settings.md#chest) rules have independent odds and controls.
 
 ## Returning after an hour away
+
+Try [`/horror away`](COMMANDS.md#simulate-a-return-without-logging-out) without disconnecting. Add `shift`, `shuffle`, `chest` or `cave` to pick the effect. The command uses your current location. Inventory changes persist even after `/horror back` returns you to your starting position.
 
 The mod records the last disconnect time when `privacy.rememberLogins` is enabled. A Survival player returning to the Overworld after at least **one real hour offline** can notice one change. First joins and quick reconnects skip these rolls. Existing mimic returns and enabled login hazards take priority. The default three-day world grace and event whitelist apply.
 

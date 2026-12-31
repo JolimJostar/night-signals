@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.41` | 26.3 | [0.5.41](night-signals-26.3-0.5.41.jar) | Test a random or specific return effect with `/horror away` without disconnecting |
 | `v0.5.40` | 26.3 | [0.5.40](night-signals-26.3-0.5.40.jar) | Revise Level 0 rooms and signs, suppress block drops and recover players with their gear and XP after fatal damage or bedrock escapes. Requires the [room archive](../docs/backrooms.md#room-data). |
 | `v0.5.39` | 26.3 | [0.5.39](night-signals-26.3-0.5.39.jar) | Shared roaming doubles and four return events after an hour offline |
 | `v0.5.38` | 26.3 | [0.5.38](night-signals-26.3-0.5.38.jar) | Despawn surviving ambush mobs when their target dies or experiences a mimic death |
