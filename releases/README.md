@@ -4,6 +4,7 @@ Each version tag points to its source snapshot and includes the matching JAR in 
 
 | Tag | Minecraft Java | JAR | Main change |
 |---|---|---|---|
+| `v0.5.43` | 26.3 | [0.5.43](night-signals-26.3-0.5.43.jar) | Larger hordes, five seconds of Poison II and a three-second low-health requirement for the killing mimic |
 | `v0.5.42` | 26.3 | [0.5.42](night-signals-26.3-0.5.42.jar) | The horde watches the archer draw, shoot and run for cover |
 | `v0.5.41` | 26.3 | [0.5.41](night-signals-26.3-0.5.41.jar) | Test a random or specific return effect with `/horror away` without disconnecting |
 | `v0.5.40` | 26.3 | [0.5.40](night-signals-26.3-0.5.40.jar) | Revise Level 0 rooms and signs, suppress block drops and recover players with their gear and XP after fatal damage or bedrock escapes. Requires the [room archive](../docs/backrooms.md#room-data). |
